@@ -128,15 +128,17 @@ function keysFor(f, L) {
     ks.push(base, ...base.split(/\s*-\s*/).filter(x => x.length > 2), ...base.split(/\s*&\s*/).filter(x => x.length > 2));
   }
   for (const a of (EXTRA_ALTS[L.key] || {})[f.id] || (EXTRA_ALTS[L.key] || {})[f.name] || []) ks.push(a);
+  if (L.key === 'usa' && /^US-[A-Z]{2}$/.test(f.id)) ks.push(f.id.slice(3));
   const ly = LY(L) && LY(L).norm;
   f.short = ly || L.key === 'usc' ? [] : ks.map(x => norm(x)).filter(k => k && k !== normCity(k));  /* city-less forms: added below only where no other place owns them */
   return [...new Set([...ks.map(ly || normCity), ...ks.map(raw)].filter(Boolean))];
 }
 /* everyday names people type (independent audit, round 5) */
 const EXTRA_ALTS = {
-  world: { SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'] },
+  world: { SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'], NZ: ['NZ'], CZ: ['Czech'], AE: ['Emirates'], BA: ['Bosnia'], TT: ['Trinidad'], AG: ['Antigua'], KN: ['St Kitts'], VC: ['St Vincent'], ST: ['Sao Tome'] },
   usc: { 'CAP-MO': ['Jeff City'] },
-  php: { 'PH-NCR': ['Quezon City', 'Manila'] },
+  php: { 'PH-NCR': ['Quezon City', 'Manila'], 'PH-405600000': ['Quezon Province'], 'PH-501700000': ['CamSur'], 'PH-1804500000': ['Negros Occ'], 'PH-1804600000': ['Negros Or'] },
+  nysub: { cx461: ['Queensboro'] },
   mnl: { 'MM-1381500000': ['BGC', 'Bonifacio Global City'] },
   nyc: { MN0302: ['LES'], MN0602: ['Gramercy Park'], MN0201: ['Nolita'], MN0203: ['Meatpacking District', 'Meatpacking'], MN0202: ['NoHo', 'The Village'],
     MN0501: ['NoMad', 'Koreatown'], MN0502: ['Theater District', 'Garment District'], MN0604: ['Sutton Place'], BK0202: ['Vinegar Hill'],
@@ -161,6 +163,12 @@ async function build(L, bg) {
   L.feats = src.map((f, i) => { const g = { ...f, i }; g.keys = f.req ? keysFor(g, L) : []; return g });
   { const own = new Map(); for (const f of L.feats) if (f.req) for (const k of f.keys) own.set(k, (own.get(k) || new Set()).add(f));
     for (const f of L.feats) if (f.req && f.short) { for (const k of f.short) { const o = own.get(k); if (!o || (o.size === 1 && o.has(f))) f.keys.includes(k) || f.keys.push(k) } delete f.short } }
+  { /* the first word(s) of a long name count when no other place here starts that way and it names nothing else anywhere */
+    const starts = f => [f.name, ...(f.alts || [])].flatMap(n => { const w = String(n).replace(/\s*\(.*?\)/g, '').split(/[\s\-\/]+/).filter(Boolean); return w.slice(0, -1).map((_, i) => normCity(w.slice(0, i + 1).join(' '))).filter(k => k.length >= 5) });
+    const cnt = new Map(); for (const f of L.feats) if (f.req) for (const k of new Set([...starts(f), ...f.keys])) cnt.set(k, (cnt.get(k) || 0) + 1);
+    const other = new Set((window.KM_ANSWERS || []).map(n => normCity(n)));
+    for (const f of L.feats) if (f.req) for (const k of starts(f)) if (cnt.get(k) === 1 && !f.keys.includes(k) && !other.has(k) && !/^\d+$/.test(k)) f.keys.push(k);
+  }
   if (L.key === 'nyhd') { /* a part counts only when no other district uses it ("Hamilton Heights" stays its own) */
     const parts = f => f.name.split(/\s*[\/–&]\s*|\s+-\s+|-/).map(x => x.trim()).filter(x => x.replace(/[^a-z]/gi, '').length >= 4 && !/\d/.test(x) && x !== f.name);
     const cnt = new Map(); for (const f of L.feats) if (f.req) for (const k of new Set([...parts(f).map(normCity), ...f.keys])) cnt.set(k, (cnt.get(k) || 0) + 1);
@@ -832,7 +840,8 @@ async function goTo(k, thenPlay) {
   } catch (e) { toast('That map could not be loaded.', true) }
   card.classList.remove('busy'); busy = false; renderCard(); if (thenPlay && P && P.key === k) play();
 }
-const step = d => { const list = games(); if (!P || busy) return; const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]) };
+let pendStep = 0;
+const step = d => { const list = games(); if (!P) return; if (busy) { pendStep = d; return } const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]).then(() => { const n = pendStep; pendStep = 0; if (n) step(n) }) };
 
 function play() {
   if (!P || busy) return; const k = P.key, L = P.L;
@@ -1002,7 +1011,7 @@ function findLeft(group) {
   if (!P || P.done) return;
   const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c && (!group || groupsOf(o, P.L).includes(group))); if (!rest.length) { toast('All named here!'); return }
   P.findIx = ((P.findIx || 0) + 1) % rest.length; const f = rest[P.findIx];
-  if (P.L.kind !== 'globe') { const v = P.view, big = (f.bb[2] - f.bb[0]) * v.s > 30, z = big ? v.z : Math.max(v.z, P.L.findZ || 2), s = $('#pc')._s, kbG = s ? (($('#sheet').offsetHeight || 0) + ($('#kbd').offsetHeight || 0)) / s.px : 0; tween(v, { z, cx: f.pc[0], cy: f.pc[1] + kbG / 2 / (v.s * z) }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
+  if (P.L.kind !== 'globe') { const v = P.view, s0 = $('#pc')._s, z = Math.max(1, Math.min(P.L.findZ ? P.L.findZ * 1.6 : 24, .33 * Math.min(s0.W / Math.max(1e-9, (f.bb[2] - f.bb[0]) * v.s), (s0.H * .45) / Math.max(1e-9, (f.bb[3] - f.bb[1]) * v.s)))), s = $('#pc')._s, kbG = s ? (($('#sheet').offsetHeight || 0) + ($('#kbd').offsetHeight || 0)) / s.px : 0; tween(v, { z, cx: f.pc[0], cy: f.pc[1] + kbG / 2 / (v.s * z) }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
   askNote = ''; setSel(f.i, true); blip(440, .05);
 }
 function burst(c) { if (!P.tap) return; wake(); for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
@@ -1152,7 +1161,12 @@ const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind ===
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
 $('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L, true), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
-$('#cplay').addEventListener('click', play);
+$('#brand').addEventListener('click', () => $('#listbtn').click());
+$('#cplay').addEventListener('click', e => {
+  const b = e.currentTarget, pr = P && save.prog[P.key];
+  if (pr && pr.done && !b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to start fresh'; setTimeout(() => { b.classList.remove('armed'); renderCard() }, 3000); return }
+  b.classList.remove('armed'); play();
+});
 $('#tipok').addEventListener('click', () => { if (fresh('tip')) return; save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
 $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; renderList(''); overlay('games', true) });
 $('#gclose').addEventListener('click', () => overlay('games', false));

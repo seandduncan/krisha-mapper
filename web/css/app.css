@@ -259,3 +259,8 @@ html.hotwhite .btn{color:#fff}
 .offarrow svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges}
 @keyframes offpulse{50%{border-color:var(--acc)}}
 #main.browse ~ * .offarrow,#main.browse .offarrow{display:none}
+
+/* a downward swipe on the answer panel hides the keyboard: the browser must not take it as a scroll */
+#dock .sheet{touch-action:none}
+
+button.brand{cursor:pointer;color:var(--ink);border-radius:0}

@@ -837,12 +837,12 @@ def build_nyhd():
     for f in nyc["feats"]:  # surrounding land (NJ, Westchester, Long Island ...) exactly as on the NYC map
         if not f["req"] and not f.get("boro") and not f.get("kind"):
             L.add(f["id"], f["name"], f["p"], False, 0.0005, raw=True, extra={k: v for k, v in f.items() if k in ("far",)})
-    boros = defaultdict(list)
+    # the city underneath, neighbourhood by neighbourhood (outlines and parks only: their names are answers
+    # in NYC Neighborhoods, so they are never labelled here), so a player can tell where a district is
     for f in nyc["feats"]:
         if f.get("boro") and (f["req"] or f.get("kind")):
-            boros[f["boro"]].append(f["p"])
-    for b, regs in sorted(boros.items()):
-        L.add("ctx-boro-" + b.replace(" ", ""), b, G.dissolve(regs), False, 0.0003, kind="boro")
+            ex = {k: v for k, v in f.items() if k in ("col",)}
+            L.add("ctx-nta-" + f["id"], f["name"], f["p"], False, 0.0003, kind=f.get("kind") or "nta", extra=ex, raw=True)
     for name, g in sorted(groups.items()):
         # a part lying inside another part of the same place (an incorporated older district) adds nothing:
         # drop it rather than dissolve overlapping shapes
