@@ -70,7 +70,8 @@ TH.nysub = { oc: [[188, 221, 238], [176, 212, 232], [162, 201, 225]], land: [243
 TH.usc = TH.usa;
 /* optional per-level drawing/picking hook (web/js/subway.js documents the contract) */
 const LY = L => (L && window.KM_LAYERS && KM_LAYERS[L.key]) || null;
-const nz = L => (LY(L) && LY(L).norm) || norm;
+const normCity = s => norm(s, true);
+const nz = L => (LY(L) && LY(L).norm) || (L.key === 'usc' ? normCity : norm);
 let th = TH.world, artKey = 'world';
 function theme(k) {
   th = TH[k] || TH.world; artKey = k;
@@ -80,9 +81,9 @@ function theme(k) {
 }
 
 /* ---------- small utilities ---------- */
-const norm = s => {
+const norm = (s, keepCity) => {
   let t = ' ' + String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ') + ' ', p;
-  do { p = t; t = t.replace(/ (the|of|and|county|st|saint|ste|islands?|city|historic|district) /g, ' ') } while (p !== t);
+  do { p = t; t = t.replace(keepCity ? / (the|of|and|county|st|saint|ste|islands?|historic|district) /g : / (the|of|and|county|st|saint|ste|islands?|city|historic|district) /g, ' ') } while (p !== t);
   return t.replace(/ /g, '');
 };
 const lev = (a, b) => {
@@ -117,6 +118,7 @@ function keysFor(f, L) {
   const ks = [f.name, ...(f.alts || [])];
   if (L.key === 'nyc' || L.key === 'nyhd') {
     const base = f.name.replace(/\s*\(.*?\)/g, '');
+    for (const [a, b] of [['Throgs', 'Throggs']]) if (base.includes(a)) ks.push(base.replace(a, b), b + ' Neck');
     ks.push(base, ...base.split(/\s*-\s*/).filter(x => x.length > 2), ...base.split(/\s*&\s*/).filter(x => x.length > 2));
   }
   return [...new Set(ks.map(nz(L)).filter(Boolean))];
@@ -477,7 +479,7 @@ const CARD = {
   nyc: ['New York City', n => `${n} neighborhoods`, 'Neighborhoods'],
   nysub: ['NYC Subway', n => `${n} stations`, 'Subway'],
   nyhd: ['Historic NYC', n => `${n} historic districts`, 'Historic'],
-  phi: ['Philippines', n => `${n} biggest islands`, 'Islands'],
+  phi: ['Philippines', n => `${n} major islands`, 'Islands'],
   php: ['Philippines', n => `${n} provinces`, 'Provinces'],
   mnl: ['Metro Manila', n => `${n} cities and towns`, 'Manila']
 };
