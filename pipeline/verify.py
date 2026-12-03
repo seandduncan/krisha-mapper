@@ -449,7 +449,8 @@ def main():
                 ph = math.pi / 2 - 2 * math.atan(tt * ((1 - e * math.sin(ph)) / (1 + e * math.sin(ph))) ** (e / 2))
             return math.degrees(th / n + l0), math.degrees(ph)
         base = lambda nm: re.sub(r"^Expanded\s+", "", re.sub(r"\s*-\s*", "-", re.sub(r"\s+Extension(\s+[IVX\d]+)?$", "", re.sub(r"\s+Historic District.*$", "", nm.strip())))).strip()
-        base2 = lambda nm: re.sub(r"\s+(II|III|IV)$", "", base(nm))
+        base3 = lambda nm: re.sub(r"\s+(II|III|IV)$", "", base(nm))
+        base2 = lambda nm: "Upper West Side/Central Park West" if base3(nm) in ("Central Park West-76th Street", "Central Park West-West 73rd-74th Street") else base3(nm)
         other = json.load(open(os.path.join(ROOT, "data", "raw", "lpc_check", "historic.json"), encoding="utf-8"))["features"]
         names_ours = {f["name"] for f in req}; names_other = {base2(f["properties"]["nm"]) for f in other}
         miss = sorted(names_other - names_ours); extra = sorted(names_ours - names_other)

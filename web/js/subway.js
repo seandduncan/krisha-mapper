@@ -17,7 +17,7 @@ const INK = [26, 26, 28], WHITE = [255, 255, 255], REV = [150, 150, 150], HOT = 
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /* ---------- answers: "86th Street" = "86 St" = "86", "W 4 St-Wash Sq" = "West Fourth Street" ---------- */
-const AB = { st: 'street', sts: 'streets', av: 'avenue', ave: 'avenue', avs: 'avenues', aves: 'avenues', sq: 'square', pkwy: 'parkway', pky: 'parkway',
+const AB = { st: 'street', sts: 'streets', av: 'avenue', ave: 'avenue', avs: 'avenues', aves: 'avenues', sq: 'square', pkwy: 'parkway', pky: 'parkway', pk: 'park',
   blvd: 'boulevard', hts: 'heights', pl: 'place', rd: 'road', ctr: 'center', centre: 'center', jct: 'junction', tpke: 'turnpike', hwy: 'highway',
   ft: 'fort', lex: 'lexington', mt: 'mount', wash: 'washington', n: 'north', s: 'south', e: 'east', w: 'west', gdns: 'gardens', univ: 'university', coll: 'college', hosp: 'hospital' };
 const NUMW = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12 };
@@ -232,7 +232,7 @@ LAYERS.nysub = {
     if (P.preview) return;  /* the carousel card stays clean: borough names only, station names appear in play */
     const named = L$.st.filter(f => f.req && (P.solved.has(f.id) || P.rev.has(f.id)) && f !== fl).sort((a, b) => b.lines.length - a.lines.length);
     for (const f of named) station(f, P.rev.has(f.id));
-    if (m < 75) for (const f of L$.st) if (!f.req) station(f, true);
+    /* Staten Island Railway stops are drawn but not named: many share names with NYC neighbourhood answers */
   }
 };
 })();

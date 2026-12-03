@@ -809,6 +809,9 @@ def hd_base(name):
     n = re.sub(r"\s*-\s*", "-", n)                      # "West End - Collegiate" = "West End-Collegiate"
     n = re.sub(r"^Expanded\s+", "", n)                    # "Expanded Carnegie Hill" extends Carnegie Hill
     n = re.sub(r"\s+(II|III|IV)$", "", n)                 # "Crown Heights North II" extends Crown Heights North
+    # LPC: the Upper West Side/Central Park West district (LP-01647) incorporates LP-0713 and LP-0964
+    if n in ("Central Park West-76th Street", "Central Park West-West 73rd-74th Street"):
+        n = "Upper West Side/Central Park West"
     return n.strip()
 
 
@@ -841,7 +844,10 @@ def build_nyhd():
     for b, regs in sorted(boros.items()):
         L.add("ctx-boro-" + b.replace(" ", ""), b, G.dissolve(regs), False, 0.0003, kind="boro")
     for name, g in sorted(groups.items()):
-        region = G.dissolve([[p] for p in g["polys"]]) if len(g["polys"]) > 1 else [g["polys"][0]]
+        # a part lying inside another part of the same place (an incorporated older district) adds nothing:
+        # drop it rather than dissolve overlapping shapes
+        polys = [p for i, p in enumerate(g["polys"]) if not any(j != i and G.contains([q], *G.interior_point([p])) and G.ring_area(q[0]) > G.ring_area(p[0]) for j, q in enumerate(g["polys"]))]
+        region = G.dissolve([[p] for p in polys]) if len(polys) > 1 else [polys[0]]
         alts = [name + " Historic District"]
         L.add("hd-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), name, region, True, 0.00003, alts,
               extra={"grp": sorted(g["boro"])[0], "lp": g["lp"]}, nd=6)

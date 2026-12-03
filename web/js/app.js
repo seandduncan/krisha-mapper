@@ -47,20 +47,20 @@ const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
 /* Colour rules: unnamed = plain land, named = the level's palette, selected = blinking white with a
    bright outline in a colour that no named region uses. Borders are always drawn darker. */
 const TH = {
-  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [12, 10, 24], bord: .4,
+  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [255, 0, 255], bord: .4,
     sol: [[47, 211, 224], [255, 226, 70], [255, 105, 180], [165, 135, 255], [255, 140, 50], [235, 55, 70]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
   usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [240, 226, 190], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
     sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [200, 96, 150], [150, 84, 60], [128, 78, 140]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
   ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
-  nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
+  nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [112, 118, 150], ctx: [44, 46, 62], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [150, 140, 150], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
-    sol: [[34, 112, 140], [96, 132, 56], [212, 158, 36], [116, 70, 146], [32, 62, 112], [196, 64, 120]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
-  phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
+  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [226, 214, 190], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
+    sol: [[240, 150, 170], [96, 132, 56], [212, 158, 36], [116, 70, 146], [90, 200, 170], [196, 64, 120]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
+  phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [150, 140, 110], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
     sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [120, 60, 140], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
   php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
-    sol: [[230, 50, 60], [255, 204, 40], [90, 170, 255], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
+    sol: [[230, 50, 60], [255, 204, 40], [90, 170, 255], [176, 96, 220], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
   mnl: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [222, 208, 178], ctx: [120, 108, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
     sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' }
 };
@@ -71,7 +71,9 @@ TH.usc = TH.usa;
 /* optional per-level drawing/picking hook (web/js/subway.js documents the contract) */
 const LY = L => (L && window.KM_LAYERS && KM_LAYERS[L.key]) || null;
 const normCity = s => norm(s, true);
-const nz = L => (LY(L) && LY(L).norm) || (L.key === 'usc' ? normCity : norm);
+/* guesses keep the word "city" ("Quezon City" is not Quezon province; "Kansas City" is not Kansas);
+   place keys carry both forms, so "Co-op" still names Co-op City */
+const nz = L => (LY(L) && LY(L).norm) || normCity;
 let th = TH.world, artKey = 'world';
 function theme(k) {
   th = TH[k] || TH.world; artKey = k; document.documentElement.classList.toggle('hotwhite', /^(usa|usc|ny|php|mnl)$/.test(k));
@@ -83,6 +85,7 @@ function theme(k) {
 /* ---------- small utilities ---------- */
 const norm = (s, keepCity) => {
   let t = ' ' + String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ') + ' ', p;
+  t = t.replace(/ hts /g, ' heights ').replace(/ ft /g, ' fort ').replace(/ mt /g, ' mount ').replace(/ pk /g, ' park ');
   do { p = t; t = t.replace(keepCity ? / (the|of|and|county|st|saint|ste|islands?|historic|district) /g : / (the|of|and|county|st|saint|ste|islands?|city|historic|district) /g, ' ') } while (p !== t);
   return t.replace(/ /g, '');
 };
@@ -124,8 +127,25 @@ function keysFor(f, L) {
     for (const [a, b] of [['Throgs', 'Throggs']]) if (base.includes(a)) ks.push(base.replace(a, b), b + ' Neck');
     ks.push(base, ...base.split(/\s*-\s*/).filter(x => x.length > 2), ...base.split(/\s*&\s*/).filter(x => x.length > 2));
   }
-  return [...new Set([...ks.map(nz(L)), ...ks.map(raw)].filter(Boolean))];
+  for (const a of (EXTRA_ALTS[L.key] || {})[f.id] || (EXTRA_ALTS[L.key] || {})[f.name] || []) ks.push(a);
+  const ly = LY(L) && LY(L).norm;
+  f.short = ly || L.key === 'usc' ? [] : ks.map(x => norm(x)).filter(k => k && k !== normCity(k));  /* city-less forms: added below only where no other place owns them */
+  return [...new Set([...ks.map(ly || normCity), ...ks.map(raw)].filter(Boolean))];
 }
+/* everyday names people type (independent audit, round 5) */
+const EXTRA_ALTS = {
+  world: { SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'] },
+  usc: { 'CAP-MO': ['Jeff City'] },
+  php: { 'PH-NCR': ['Quezon City', 'Manila'] },
+  mnl: { 'MM-1381500000': ['BGC', 'Bonifacio Global City'] },
+  nyc: { MN0302: ['LES'], MN0602: ['Gramercy Park'], MN0201: ['Nolita'], MN0203: ['Meatpacking District', 'Meatpacking'], MN0202: ['NoHo', 'The Village'],
+    MN0501: ['NoMad', 'Koreatown'], MN0502: ['Theater District', 'Garment District'], MN0604: ['Sutton Place'], BK0202: ['Vinegar Hill'],
+    BK0902: ['Lefferts Gardens'], BX0803: ['Fieldston'], BK1202: ['Boro Park'], QN0102: ['Astoria'], QN0105: ['Long Island City', 'LIC'], BX0503: ['Fordham'] },
+  nyhd: { 'Brooklyn Academy of Music': ['BAM'], 'New York City Farm Colony-Seaview Hospital': ['Farm Colony', 'Seaview Hospital', 'Farm Colony-Seaview Hospital'],
+    'Bedford Stuyvesant/Expanded Stuyvesant Heights': ['Bed-Stuy', 'Bedford-Stuyvesant'] }
+};
+/* names that are not answers anywhere but sit right next to one: typo help must never turn them into a place */
+const DECOYS = ['Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City'];
 /* the name exactly as typed, letters and digits only: "City Island" must not shrink to nothing */
 const raw = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 
@@ -138,7 +158,14 @@ async function build(L, bg) {
   const d = await getData(L);
   let src = d.feats;
   if (L.ctxFrom) { const w = await getData(LV[L.ctxFrom]); const mine = new Set(src.map(f => f.id)); src = w.feats.filter(f => f.id !== L.gid && !mine.has(f.id)).map(f => ({ ...f, req: false, small: false })).concat(src.filter(f => !String(f.id).startsWith('ctx-') || !f.req)) }
-  L.feats = src.map((f, i) => ({ ...f, i, keys: f.req ? keysFor(f, L) : [] }));
+  L.feats = src.map((f, i) => { const g = { ...f, i }; g.keys = f.req ? keysFor(g, L) : []; return g });
+  { const own = new Map(); for (const f of L.feats) if (f.req) for (const k of f.keys) own.set(k, (own.get(k) || new Set()).add(f));
+    for (const f of L.feats) if (f.req && f.short) { for (const k of f.short) { const o = own.get(k); if (!o || (o.size === 1 && o.has(f))) f.keys.includes(k) || f.keys.push(k) } delete f.short } }
+  if (L.key === 'nyhd') { /* a part counts only when no other district uses it ("Hamilton Heights" stays its own) */
+    const parts = f => f.name.split(/\s*[\/–&]\s*|\s+-\s+|-/).map(x => x.trim()).filter(x => x.replace(/[^a-z]/gi, '').length >= 4 && !/\d/.test(x) && x !== f.name);
+    const cnt = new Map(); for (const f of L.feats) if (f.req) for (const k of new Set([...parts(f).map(normCity), ...f.keys])) cnt.set(k, (cnt.get(k) || 0) + 1);
+    for (const f of L.feats) if (f.req) for (const p of parts(f)) { const k = normCity(p); if (cnt.get(k) === 1 && !f.keys.includes(k)) f.keys.push(k, raw(p)) }
+  }
   L.req = L.feats.filter(f => f.req);
   L.water = d.water || [];
   /* far: coarse background land beyond the detailed window. L.nb[i] = 1 for far features, 2 for other
@@ -277,18 +304,19 @@ function colorOf(L, i, st, t, bio) {
    (it does Set lookups). kind 0 = fixed colour, 1 = context land dimmed from the biome, 2 = world land biome */
 const BIODIM = BIOME.map(b => [b[0] * .62 + 30, b[1] * .62 + 30, b[2] * .62 + 34]);
 let FCOL = [], FKIND = new Uint8Array(0);
-function featColors(L, st, t, globe) {
+function featColors(L, st, t, globe, bigR) {
   const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const f = L.feats[i];
     if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
     if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world')) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
+    else if (bigR && f.c) { /* zoomed in: one landscape colour per country (its centre's), so no seams cut a country */ FKIND[i] = 0; FCOL[i] = BIOME[f.bc ?? (f.bc = biomeAt(f.c[1], f.c[0]))] }
     else FKIND[i] = 2;
   }
 }
 function paint(s, st, L, t, globe) {
   const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
-  featColors(L, st, t, globe); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
+  featColors(L, st, t, globe, bigR); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
     if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = 120; d[o + 1] = 180; d[o + 2] = 240 } else { d[o] = 60; d[o + 1] = 110; d[o + 2] = 190 } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
@@ -347,7 +375,10 @@ function globeIds(s, L, g, t) {
     let lo = (DL[i] + lam) % 360; if (lo < 0) lo += 360;
     let u = lo / 360 * mw | 0; if (u >= mw) u = mw - 1;
     const mix = v * mw + u; ids[i] = m[mix]; mi[i] = mix;
-    if (clouds) { const cu = ((u / mw + drift) % 1) * cw | 0, cv2 = v / mh * chh | 0, q = CLOUD.a[cv2 * cw + cu] - LA[i] * .08; cl[i] = q > .74 ? 2 : q > .66 && ((x + y) & 1) ? 1 : 0 } else cl[i] = 0;
+    if (clouds) { /* bilinear sample + a dithered fringe: soft pixel clouds, never ruler-straight blocks */
+      const fx = ((u / mw + drift) % 1) * cw, fy = Math.min(chh - 1.001, v / mh * chh), x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % cw, y1 = y0 + 1, ax = fx - x0, ay = fy - y0, A = CLOUD.a;
+      const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08 + (bay(x, y) - .5) * .06;
+      cl[i] = q > .74 ? 2 : q > .67 && ((x + y) & 1) ? 1 : 0 } else cl[i] = 0;
   }
 }
 const ringsPath = (polys, path = new Path2D()) => { for (const p of polys) for (const r of p) { path.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j], r[j + 1]); path.closePath() } return path };
@@ -445,11 +476,19 @@ function drawMarks(s, L, g, st, t) {
   const c = s.ctx, left = L.req.length - st.solved.size - st.rev.size, few = left > 0 && left <= 5;
   const tiny = L.marks.filter(f => tinyNow(f, L, s));
   const list = few ? tiny.concat(L.req.filter(f => !tiny.includes(f) && f.c && !st.solved.has(f.id) && !st.rev.has(f.id))) : tiny;
-  for (const f of list) {
+  const isDone = f => st.solved.has(f.id) || st.rev.has(f.id), rank = f => st.sel === f.i ? 0 : isDone(f) ? 2 : 1;
+  /* markers never pile up into ladders: a marker that would overlap one already drawn is skipped
+     (its place stays tappable, and "Find one I missed" still finds it); zooming in separates them */
+  const boxes = [], hit = (x0, y0, x1, y1) => boxes.some(b => x0 <= b[2] && x1 >= b[0] && y0 <= b[3] && y1 >= b[1]);
+  const R0 = L.kind === 'globe' ? 1 : 2;
+  for (const f of list.slice().sort((a, b) => rank(a) - rank(b))) {
     const [x, y, z] = markXY(f, s); if (z < .1) continue;
-    const X = Math.round(x), Y = Math.round(y), done = st.solved.has(f.id) || st.rev.has(f.id), sel = st.sel === f.i;
-    if (done) { /* a named tiny place stays a visible coloured square (the payoff), with a dark outline */ const col = st.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : th.rev; c.fillStyle = 'rgb(30,20,15)'; c.fillRect(X - 2, Y - 2, 5, 5); c.fillStyle = `rgb(${col})`; c.fillRect(X - 1, Y - 1, 3, 3); continue }
-    const r = sel ? 3 + ((t / 260 | 0) % 2) : 2;
+    const X = Math.round(x), Y = Math.round(y), done = isDone(f), sel = st.sel === f.i, r = sel ? R0 + 1 + ((t / 260 | 0) % 2) : R0;
+    if (!sel && hit(X - r - 1, Y - r - 1, X + r + 1, Y + r + 1)) continue;
+    boxes.push([X - r - 1, Y - r - 1, X + r + 1, Y + r + 1]);
+    if (done) { /* a named tiny place stays a visible coloured square (the payoff), with a dark outline */ const col = st.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : th.rev; c.fillStyle = 'rgb(30,20,15)'; c.fillRect(X - r, Y - r, 2 * r + 1, 2 * r + 1); c.fillStyle = `rgb(${col})`; c.fillRect(X - r + 1, Y - r + 1, 2 * r - 1, 2 * r - 1); continue }
+    c.fillStyle = 'rgba(20,14,24,.85)'; /* dark ring so the marker reads on any background */
+    c.fillRect(X - r - 1, Y - r - 1, 2 * r + 3, 1); c.fillRect(X - r - 1, Y + r + 1, 2 * r + 3, 1); c.fillRect(X - r - 1, Y - r - 1, 1, 2 * r + 3); c.fillRect(X + r + 1, Y - r - 1, 1, 2 * r + 3);
     c.fillStyle = sel ? `rgb(${th.sel2})` : 'rgba(255,240,200,.95)';
     c.fillRect(X - r, Y - r, 2 * r + 1, 1); c.fillRect(X - r, Y + r, 2 * r + 1, 1); c.fillRect(X - r, Y - r, 1, 2 * r + 1); c.fillRect(X + r, Y - r, 1, 2 * r + 1);
   }
@@ -492,6 +531,37 @@ function spoils(f, L) {
   const n = f.name.replace(/,\s*[A-Z]{2}$/, ''); return ANS.has(norm(n)) || ANS.has(raw(n));
 }
 window.KM_SPOILS = spoils;
+/* places still to name that are out of view on the US globes (Alaska, Hawaii): a small unlabeled arrow at the
+   screen edge points at them (no names: that would give answers away); tapping it turns the globe there */
+const OFF_GAMES = { usa: 1, usc: 1 };
+function offArrows(s, L, globe, sx, sy) {
+  const pool = window.__offPool || (window.__offPool = []);
+  const groups = new Map();
+  if (globe && OFF_GAMES[L.key] && !P.preview && mode === 'play') {
+    const g = P.view, W = s.W, H = s.H - visDockG(s), cx = W / 2, cy = s.H / 2 + (g.oy || 0);
+    for (const f of L.req) {
+      if (!f.c || P.solved.has(f.id) || P.rev.has(f.id)) continue;
+      const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H);
+      if (z > .15 && x > 4 && x < W - 4 && y > 4 && y < H - 4) continue;
+      const a = Math.atan2(y - cy, x - cx), key = Math.round(a / (Math.PI / 4));
+      if (!groups.has(key)) groups.set(key, { a, f });
+    }
+  }
+  const items = [...groups.values()].slice(0, 4);
+  while (pool.length < items.length) {
+    const b = document.createElement('button'); b.className = 'offarrow'; b.setAttribute('aria-label', 'A place to name is this way');
+    b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v2h2v2h2v2H2V6h2V4h2zM6 8h4v6H6z"/></svg>';
+    b.addEventListener('click', () => { if (P && b._f) { setSel(b._f.i); focusOn(b._f); blip(440, .05) } }); $('#stage').appendChild(b); pool.push(b);
+  }
+  const st = $('#stage').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), dock = visDockG(s) * sy;
+  pool.forEach((b, i) => {
+    const it = items[i]; b.classList.toggle('hide', !it); if (!it) return; b._f = it.f;
+    const w = lb.width, h = lb.height - dock, ca = Math.cos(it.a), sa = Math.sin(it.a), k = Math.min((w / 2 - 34) / Math.max(1e-6, Math.abs(ca)), (h / 2 - 34) / Math.max(1e-6, Math.abs(sa)));
+    const x = w / 2 + ca * k, y = h / 2 + sa * k;
+    b.style.left = (lb.left - st.left + x - 20) + 'px'; b.style.top = (lb.top - st.top + y - 20) + 'px';
+    b.style.transform = `rotate(${it.a * 180 / Math.PI + 90}deg)`;
+  });
+}
 function drawLabels() {
   const cv = $('#lbl'), s = $('#pc')._s; if (!s || !P) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1), r = lay().lbl;
@@ -505,12 +575,21 @@ function drawLabels() {
   const reg = (x0, y0, x1, y1, lo, la) => { lc.items.push({ x0, y0, x1, y1, ax: (x0 + x1) / 2, ay: (y0 + y1) / 2, lo, la }) };
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   const flash = P.flash && P.flash.until > performance.now() ? P.flash.id : null;
+  offArrows(s, L, globe, sx, sy);
   if (LY(L) && LY(L).labels) { LY(L).labels(c, s, L, P, r, flash, reg, textCtx(c)); return }
   const tc = textCtx(c); let lo = 0, la = 0;
+  { /* no label under the header, the zoom buttons, the minimap, the arrows or the answer panel */
+    const lr = cv.getBoundingClientRect();
+    for (const sel of ['header.bar', '.zoom', '#mini', '#prev', '#next', '#prevcap', '#nextcap', '#dock', '#card']) {
+      const e = document.querySelector(sel); if (!e || e.classList.contains('hide') || !e.offsetParent && getComputedStyle(e).position !== 'fixed') continue;
+      const q = e.getBoundingClientRect(); if (!q.width || !q.height) continue;
+      boxes.push([q.left - lr.left - 2, q.top - lr.top - 2, q.right - lr.left + 2, q.bottom - lr.top + 2]);
+    }
+  }
   const put = (txt, x, y, room, ctx, force) => {
     tc.setFont((ctx ? '400 8px ' : '700 8px ') + 'Silkscreen, monospace');
     const w = tc.width(txt); if ((!force && w > room * 1.3) || x < 0 || y < 0 || x > r.width || y > r.height) return;
-    const bb = [x - w / 2 - 2, y - 7, x + w / 2 + 2, y + 7]; if (boxes.some(o => !(bb[2] < o[0] || bb[0] > o[2] || bb[3] < o[1] || bb[1] > o[3]))) return;
+    const bb = [x - w / 2 - 2, y - 7, x + w / 2 + 2, y + 7]; if (bb[0] < 2 || bb[2] > r.width - 2) return; if (boxes.some(o => !(bb[2] < o[0] || bb[0] > o[2] || bb[3] < o[1] || bb[1] > o[3]))) return;
     boxes.push(bb); reg(bb[0], bb[1], bb[2], bb[3], lo, la); c.lineWidth = 3; c.strokeStyle = th.lab; c.strokeText(txt, x, y); c.fillStyle = ctx ? 'rgba(255,255,255,.55)' : '#fff'; c.fillText(txt, x, y);
   };
   if (globe) {
@@ -657,13 +736,22 @@ const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classLi
 const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
 const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
 const flatFit = (L, s) => Math.min((s.W - 4 - zoomG(s)) / (L.b[2] - L.b[0]), (s.fullH - dockG(s)) / (L.b[3] - L.b[1])) * .97;
-function homeView(L) {
+/* where a flat game opens (lon0, lat0, lon1, lat1); "Show the whole map" still shows everything */
+const HOMEBOX = { nyhd: [-74.025, 40.665, -73.935, 40.81] };
+function homeView(L, whole) {
+  const hb = !whole && HOMEBOX[L.key], s0 = $('#pc')._s;
+  if (hb && s0 && L.kind !== 'globe') {
+    const [ax, ay] = L.P('', hb[0], hb[3]), [bx, by] = L.P('', hb[2], hb[1]), fit = flatFit(L, s0);
+    const z = Math.max(1, Math.min((s0.W - zoomG(s0)) / ((bx - ax) * fit), (s0.fullH - dockG(s0)) / ((by - ay) * fit)));
+    return { z, cx: (ax + bx) / 2 + zoomG(s0) / 2 / (fit * z), cy: (ay + by) / 2 + dockG(s0) / 2 / (fit * z), s: 0 };
+  }
   if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: L.zoom || a[2], R: 0 } }
   /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
   const s = $('#pc')._s, sh = s && L.kind !== 'globe' ? dockG(s) / 2 / flatFit(L, s) : 0;
   return { z: 1, cx: (L.b[0] + L.b[2]) / 2 + (s && L.kind !== 'globe' ? zoomG(s) / 2 / flatFit(L, s) : 0), cy: (L.b[1] + L.b[3]) / 2 + sh + (L.key === 'nysub' && !sh ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 };
 }
 function setMode(m) {
+  for (const b of window.__offPool || []) b.classList.add('hide');
   if (m !== 'play') showKbd(false); togglePanel(false);
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
   LAY = null; $('#lbl').style.transform = ''; LC = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; wake();
@@ -734,7 +822,7 @@ async function goTo(k, thenPlay) {
         await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 170), wipe(true, 160, sp)]);
         await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }, true); await wipe(false, 170, sp);
       }
-      P.transit = true; await flyGlobe(b);
+      P.transit = true; theme(P.key); if (P.key === 'world') artKey = 'home'; /* fly in the globe's own colours, not the game we left */ await flyGlobe(b);
       if (B.kind === 'globe' && B.key === P.key) { /* already there */ }
       else if (B.kind === 'globe') { await wipe(true, 160, col, [.5, .5]); await preview(k, { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }); await wipe(false, 200, col, [.5, .5]) }
       else { await wipe(true, 160, col, [.5, .5]); await preview(k, { z: .65 }); await Promise.all([wipe(false, 200, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: 1 }, 320)]) }
@@ -814,7 +902,7 @@ function setSel(i, keep) {
 }
 function pause(on) {
   if (!P || P.preview || P.done) return;
-  if (on && !paused) { P.base = elapsed(); paused = true; $('#prestart').classList.remove('armed'); $('#prestart').textContent = 'Start this map over'; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${P.L.name} · ${n} of ${P.L.req.length} ${P.L.units} named`; overlay('paused', true); $('#guess').blur() }
+  if (on && !paused) { P.base = elapsed(); paused = true; $('#prestart').classList.remove('armed'); $('#prestart').textContent = 'Start this map over'; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${n} / ${P.L.req.length} ${P.L.units}`; overlay('paused', true); $('#guess').blur() }
   else if (!on && paused) { paused = false; P.t0 = performance.now(); overlay('paused', false) }
 }
 window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true) }, resume: () => {} };
@@ -848,8 +936,9 @@ function pick(gx, gy) {
    y/i, doubled letters). Numbers must match exactly, and a guess is never accepted when it is as close to
    another place on the map. */
 const ph = x => x.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/y/g, 'i').replace(/x/g, 'ks').replace(/([^aeiou])h/g, '$1').replace(/(.)\1+/g, '$1');
-const typoTol = (g, q) => { const lenT = q.length >= 12 ? 3 : q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0, words = String(g).trim().split(/[\s\-]+/).filter(w => w.replace(/[^a-z0-9]/gi, '').length >= 4).length; return Math.min(4, Math.max(lenT, words)) };
+const typoTol = (g, q) => { const lenT = q.length >= 12 ? 3 : q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0, words = String(g).trim().split(/[\s\-\/]+/).filter(w => normCity(w).length >= 4).length; return Math.min(Math.floor(q.length / 4), Math.max(lenT, words)) };
 const near = (k, q) => Math.min(lev(k, q), lev(ph(k), ph(q)));
+let ALLK = null; const ALLKEYS = () => ALLK || (ALLK = [...new Set([...(window.KM_ANSWERS || []), ...DECOYS].flatMap(n => [normCity(n), norm(n)]).filter(k => k.length >= 3))]);
 function check(g, f) {
   const r = raw(g); if (r && f.keys.includes(r)) return true;
   const q = nz(P.L)(g) || r; if (!q) return false; if (f.keys.includes(q)) return true;
@@ -859,14 +948,16 @@ function check(g, f) {
   const tol = typoTol(g, q); if (!tol) return same.some(k => ph(k) === ph(q));
   const mine = Math.min(...same.map(k => near(k, q))); if (mine > tol) return false;
   for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && near(k, q) <= mine))) return false }
+  for (const k of ALLKEYS()) if (!f.keys.includes(k) && Math.abs(k.length - q.length) <= mine + 1 && dg(k) === qd && near(k, q) <= mine) return false;  /* another game's place, or a decoy */
   return true;
 }
 /* a helpful message for a wrong answer */
 function hint(v, f) {
   const r = raw(v), q = nz(P.L)(v) || r; if (!q) return 'Type a name first';
   const other = P.L.req.find(o => o !== f && (o.keys.includes(q) || o.keys.includes(r)));
-  if (other) return (P.solved.has(other.id) ? `You already named ${other.name} — this is another one` : `${other.name} is somewhere else on this map`);
-  if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
+  if (other) return (P.solved.has(other.id) ? `You already named ${v.trim()} — this is another one` : `${v.trim()} is somewhere else on this map`);
+  if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.endsWith(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
+  if (q.length >= 4 && f.keys.some(k => k.length > q.length && k.includes(q))) return 'Close — the full name has a bit more';
   if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
   if (save.spell && Math.min(...f.keys.map(k => near(k, q))) <= typoTol(v, q) + 2) return 'So close — check the spelling';
   return 'Not quite — try again';
@@ -881,6 +972,8 @@ function nextNear(f) {
 }
 /* ---------- expandable progress: totals by borough / continent / subway line / region ---------- */
 const GROUP_LABEL = { world: 'By continent', usa: 'By region', usc: 'By region', ny: 'By region', nyc: 'By borough', nyhd: 'By borough', nysub: 'By line', phi: 'By island group', php: 'By island group', mnl: 'By district' };
+/* group labels that would name an answer get a neutral name (Luzon and Mindanao are islands to name) */
+const GROUP_NAME = { phi: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' }, php: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' } };
 const groupsOf = (f, L) => L.key === 'nysub' ? (f.lines || []) : f.grp ? [f.grp] : f.boro ? [f.boro] : [];
 function groupTable(L) {
   const m = new Map(); for (const f of L.req) for (const g of groupsOf(f, L)) { if (!m.has(g)) m.set(g, []); m.get(g).push(f) }
@@ -897,7 +990,7 @@ function renderGroups() {
   if (!P) return; const L = P.L, done = f => P.solved.has(f.id) || P.rev.has(f.id), n = L.req.filter(done).length, N = L.req.length, rows = groupTable(L);
   const row = (key, label, list) => { const d = list.filter(done).length, pct = Math.round(100 * d / list.length); return `<button class="grow2${d === list.length ? ' full' : ''}" data-g="${key}"><span class="gname">${label}</span><span class="gbar"><i style="width:${pct}%"></i></span><span class="gnum">${d}/${list.length}</span></button>` };
   $('#gpanel').innerHTML = `<div class="gtop"><b>${n} of ${N} named</b><span>${Math.round(100 * n / Math.max(1, N))}%</span></div>` +
-    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : k, list)).join('') : '') +
+    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : (GROUP_NAME[L.key] || {})[k] || k, list)).join('') : '') +
     `<button class="link gfind" data-g="">Find one I missed</button>`;
 }
 function togglePanel(on) {
@@ -1057,7 +1150,7 @@ $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() 
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
-$('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
+$('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L, true), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
 $('#cplay').addEventListener('click', play);
 $('#tipok').addEventListener('click', () => { if (fresh('tip')) return; save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
@@ -1123,7 +1216,7 @@ gestures($('#pc'), {
     if (id < 0) { setSel(-1); return }
     const f = P.L.feats[id];
     if (!f.req && P.L.key === 'usc') { const cap = P.L.req.find(c => c.st === f.name); if (cap) { if (P.solved.has(cap.id) || P.rev.has(cap.id)) { toast(`${cap.name}, ${f.name}`) } else { setSel(cap.i); blip(440, .05); buzz('tap'); focusOn(cap) } return } }
-    if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : f.name + ' — not part of this map'); return }
+    if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : spoils(f, P.L) ? 'Not part of this map' : f.name + ' — not part of this map'); return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
       if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500) { P.lastTap = null; openWiki(f) }
@@ -1209,7 +1302,23 @@ function update(t) {
 
 /* ---------- boot ---------- */
 theme('world'); wake();
-if (!save.hello && window.KM_NOTES && KM_NOTES.hello) { $('#hellomsg').textContent = KM_NOTES.hello; overlay('hello', true) }
+/* a 24x24 pixel birthday cake; the three candle flames flicker while the card is open */
+function drawCake(f) {
+  const cv = $('#cake'); if (!cv) return; const c = cv.getContext('2d'); c.clearRect(0, 0, 24, 24);
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h) };
+  R(3, 21, 18, 2, '#3a2a40');                                   // plate
+  R(4, 13, 16, 8, '#f4d2a0'); R(4, 13, 16, 2, '#fff4f8');       // cake + icing
+  for (const x of [5, 9, 13, 17]) R(x, 15, 2, 2 + (x % 3), '#fff4f8'); // drips
+  R(4, 18, 16, 1, '#e86a8a'); R(6, 19, 2, 1, '#ffd23f'); R(12, 19, 2, 1, '#2fd3e0'); R(16, 19, 2, 1, '#ffd23f'); // sprinkles
+  for (const [x, col] of [[7, '#ff6b9a'], [11, '#2fd3e0'], [15, '#ffd23f']]) {
+    R(x, 8, 2, 5, col);                                         // candle
+    const up = (f + x) % 3 === 0; R(x, up ? 5 : 6, 2, up ? 3 : 2, '#ffb02e'); R(x + (f % 2), up ? 4 : 5, 1, 1, '#fff3b0'); // flame
+  }
+}
+if (!save.hello && window.KM_NOTES && KM_NOTES.hello) {
+  $('#hellomsg').textContent = KM_NOTES.hello; overlay('hello', true);
+  let f = 0; drawCake(0); const ck = setInterval(() => { if ($('#hello').classList.contains('hide')) { clearInterval(ck); return } drawCake(++f) }, 220);
+}
 $('#hellook').addEventListener('click', () => { save.hello = true; persist(); overlay('hello', false) });
 loadScript('maps/wiki.js').catch(() => {});
 (async () => {

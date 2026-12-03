@@ -669,22 +669,22 @@ function flagSun(cx, cy, r) {
   }
 }
 /* the flag's three five-pointed stars */
-const STAR5 = SP(['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', 'xx...xx'], { x: [252, 209, 22] });
+const STAR5 = SP(['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', 'xx...xx'], { x: [252, 209, 22] }), STAR5I = SP(['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', 'xx...xx'], { x: [176, 120, 0] });
 const nearSun = (x, y, sun, k) => Math.hypot(x - sun[0], y - sun[1]) < sun[2] * k;
 
 /* ================= PHILIPPINE provinces: sunset sea ================= */
 const BIRD = [SP(['.x.x.', 'x...x'], { x: [60, 40, 70] }), SP(['.....', 'xx.xx'], { x: [60, 40, 70] })];
 A.php = { deco(c) {
   C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sr = Math.round(Math.min(W, H) * .055), sx = Math.round(W * .26), sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .1)), sun = [sx, sy, sr];
-  const D = dist(s); skyFill(radialSky(s, 'pf' + sy, sx, sy), D);
+  const D = dist(s); skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
   for (let i = 0; i < n; i++) { if (ids[i] !== -1 || D[i] >= 4) continue; const o = i * 4; d[o] = Math.min(255, d[o] + 22); d[o + 1] = Math.min(255, d[o + 1] + 20); d[o + 2] = Math.min(255, d[o + 2] + 26) }
   flagSun(sx, sy, sr);
   for (let k = 0; k < 3; k++) { // the three stars, in a triangle round the sun like the flag's corners
     const a = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(sx + Math.cos(a) * sr * 3.4) - 3, y = Math.round(sy + Math.sin(a) * sr * 3.4) - 3;
-    if (y > (c.top || 0) && ((T / 1100 + k * 1.7) | 0) % 6) blit(STAR5, x, y, 1);
+    if (y > (c.top || 0) && ((T / 1100 + k * 1.7) | 0) % 6) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) blit(STAR5I, x + dx, y + dy, 1); blit(STAR5, x, y, 1) }  /* outlined, so the stars read on gold */
   }
   const tk = T / 220 | 0, Y0 = sy + Math.round(sr * 2.4), Y1 = Math.round(H * .62); // glitter only in open water, never like an islet
-  for (let y = Y0; y < Y1; y += 2) {
+  for (let y = Y0; y < Y1; y += 4) {  /* sparse: a sun path, not a line of islets */
     const f = (y - Y0) / Math.max(1, Y1 - Y0), hw = sr * .5 + f * sr * 1.3;
     for (let j = 0; j < 3; j++) { const h = hash(y * 3 + j, tk); if (h > .7 - f * .25) continue; const x = Math.round(sx + (hash(y + j * 999, tk) * 2 - 1) * hw), len = 1 + (h * 3 | 0); let ok = true; for (let q = 0; q < len; q++) { const X = x + q; if (X < 0 || X >= W || D[y * W + X] < 8) { ok = false; break } } if (ok) for (let q = 0; q < len; q++) px(x + q, y, [255, 250, 225], .5 - f * .3) }
   }
@@ -698,8 +698,13 @@ const FLAGS = [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [25
 const STRING = [236, 226, 206], SHIPL1 = [255, 230, 140], SHIPL2 = [255, 120, 80], SHIPL3 = [255, 220, 130], GLIT2 = [255, 216, 130];
 A.mnl = { deco(c) {
   C = c; const s = state('mnl'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, D = dist(s);
-  const sr = Math.round(Math.min(W, H) * .06), sx = Math.round(sr * 2.3) + 2, sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .27)), sun = [sx, sy, sr];
-  skyFill(radialSky(s, 'pf' + sy, sx, sy), D);
+  const sr = Math.round(Math.min(W, H) * .06); let sx = Math.round(sr * 2.3) + 2, sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .27));
+  { /* set the sun in open water (Manila Bay), never on land: first spot with room for its rays */
+    const need = sr * 2.1 * 3; let found = false;
+    for (let y = sy; y < H * .6 && !found; y += 2) for (let x = Math.round(sr * 2.3); x < W * .45; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
+  }
+  const sun = [sx, sy, sr];
+  skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
   for (let i = 0; i < n; i++) { if (ids[i] !== -1 || D[i] >= 4) continue; const o = i * 4; d[o] = Math.min(255, d[o] + 18); d[o + 1] = Math.min(255, d[o + 1] + 16); d[o + 2] = Math.min(255, d[o + 2] + 22) }
   flagSun(sx, sy, sr);
   const tk = T / 240 | 0, X1 = Math.round(W * .55); // glitter path running east from the sun

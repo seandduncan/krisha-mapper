@@ -244,3 +244,18 @@ html.hotwhite .btn{color:#fff}
 #main.playing:has(#dock.kb-on) #mini{display:none}
 
 .key.khide svg{width:18px;height:18px;fill:currentColor;shape-rendering:crispEdges}
+
+/* the birthday card: a pixel cake with flickering candles above the title */
+.wmsg{font-style:normal}
+.hellocard{text-align:center}
+#cake{display:block;width:96px;height:96px;margin:2px auto 6px;image-rendering:pixelated}
+
+#wkids .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(15px,4.6vw,21px)}
+.grow2{grid-template-columns:7.5em minmax(0,1fr) auto!important}
+.grow2 .gname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* edge arrows toward places out of view (Alaska, Hawaii) */
+.offarrow{position:absolute;z-index:3;width:40px;height:40px;border:2px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(5,10,20,.55);color:#fff;display:grid;place-items:center;padding:0;animation:offpulse 1.2s steps(2) infinite}
+.offarrow svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges}
+@keyframes offpulse{50%{border-color:var(--acc)}}
+#main.browse ~ * .offarrow,#main.browse .offarrow{display:none}

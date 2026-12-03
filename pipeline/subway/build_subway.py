@@ -128,6 +128,15 @@ RIDER_NAMES = {  # names riders actually say (subway critic round 2, P1-3)
     "34 St-Penn Station": ["Penn Station", "Penn"],  # both Penn Station complexes (1 2 3 and A C E)
     "Chambers St/WTC/Park Place/Cortlandt St": ["World Trade Center", "Cortlandt"], "WTC Cortlandt": ["World Trade Center", "Cortlandt"],
     "Fulton St": ["Fulton Center"],
+    # names riders use (correctness audit, round 5)
+    "Inwood-207 St": ["Inwood", "207 St"], "Wakefield-241 St": ["Wakefield"], "Canarsie-Rockaway Pkwy": ["Canarsie"],
+    "Flushing-Main St": ["Flushing"], "Mets-Willets Point": ["Mets", "Citi Field"], "Astoria-Ditmars Blvd": ["Ditmars"],
+    "Howard Beach-JFK Airport": ["JFK", "JFK Airport"], "Sutphin Blvd-Archer Av-JFK Airport": ["JFK Airport", "Sutphin Blvd"],
+    "Jackson Hts-Roosevelt Av/74 St-Broadway": ["Jackson Heights", "Roosevelt Av"], "Atlantic Av-Barclays Ctr": ["Barclays", "Atlantic Terminal", "Atlantic Av"],
+    "Franklin Av-Medgar Evers College/Botanic Garden": ["Franklin Av"], "Crown Hts-Utica Av": ["Utica Av"], "116 St-Columbia University": ["116 St", "Columbia"],
+    "Cathedral Pkwy (110 St)": ["110 St"], "Forest Hills-71 Av": ["Continental Av"], "8 St-NYU": ["NYU"],
+    "President St-Medgar Evers College": ["Medgar Evers College"], "81 St-Museum of Natural History": ["Natural History Museum", "Museum of Natural History"],
+    "W 8 St-NY Aquarium": ["New York Aquarium", "Aquarium"], "Coney Island-Stillwell Av": ["Coney Island", "Stillwell Av"],
 }
 
 
@@ -430,6 +439,7 @@ def main():
                    extra={"c": [round(lon, 6), round(lat, 6)], "pt": True, "small": True, "lines": routes,
                           "boro": BORO[c["Borough"]], "s": si, "sir": c["Borough"] == "SI" and routes == ["SIR"],
                           "ada": c["ADA"], "struct": c["Structure Type"]})
+        f["_cons"] = {x.strip() for x in c["Constituent Station Names"].split(";")} | {disp}
         stations.append(f)
     segs = []
     for (a, b), e in edges.items():
@@ -469,10 +479,14 @@ def main():
         # kept: unique names, the station's own name, names riders use for several stops at one hub (World Trade
         # Center), and names shared only by same-named stations (both "34 St-Penn Station" complexes)
         same = lambda a: len({names[i] for i in owners[ak(a)]}) == 1
-        keep = [a for a in f.get("alts", []) if len(owners[ak(a)]) == 1 or ak(a) == ak(f["name"]) or a in RIDER_NAMES.get(f["name"], []) or same(a)]
+        # ... and a platform's own MTA name inside a transfer complex ("14 St" at 14 St/8 Av), shared or not
+        keep = [a for a in f.get("alts", []) if len(owners[ak(a)]) == 1 or ak(a) == ak(f["name"]) or a in RIDER_NAMES.get(f["name"], []) or same(a)
+                or any(ak(a) == ak(p) for c_ in f["_cons"] for p in name_parts(c_))]
         dropped += [(f["name"], a) for a in f.get("alts", []) if a not in keep]
         f["alts"] = keep
     rep["ambiguous_alts_dropped"] = dropped
+    for f in stations:
+        f.pop("_cons", None)
     for f in stations:
         f["req"] = not f["sir"]
         if f["sir"] and f["name"] == "St George":
