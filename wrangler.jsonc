@@ -1,0 +1,8 @@
+// Cloudflare Workers static site: serves the game in web/ (no build step, no server code).
+{
+  "name": "krisha-mapper",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./web"
+  }
+}
