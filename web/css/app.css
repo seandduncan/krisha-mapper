@@ -147,7 +147,7 @@ html.kb .sheet{padding-bottom:10px}
 .btn{font:22px "Jersey 10",sans-serif;letter-spacing:.5px}
 .btn.small{font-size:18px}
 .playbtn{font-size:26px}
-#toast{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));font-size:19px}
+#toast{top:calc(env(safe-area-inset-top) + 74px);bottom:auto;font-size:19px}
 html.kb #toast{bottom:150px}
 .mini{left:auto;right:10px}
 .brand{padding:4px 10px;background:color-mix(in srgb,var(--bg) 72%,transparent);border:2px solid var(--line);font-size:13px}
@@ -211,3 +211,6 @@ html.kb #toast{bottom:150px}
 .gnum{font:12px Silkscreen,monospace;color:var(--dim);white-space:nowrap}
 .bul{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 4px;border-radius:12px;font:16px "Jersey 10",sans-serif}
 .gfind{display:block;margin-top:8px;font-size:18px}
+
+#main.playing ~ #toast,#toast{z-index:20}
+#main.playing + #games ~ #toast{top:auto}

@@ -1,19 +1,24 @@
 # Krisha Mapper
 
-A pixel-art geography game for iPhone. Spin the globe, name every country, and unlock deeper maps:
+A pixel-art geography game for iPhone, made for Krisha. Swipe through the games, tap a place, type its name, and fill in the whole map.
 
-```
-The World (196 countries)
-├── United States (50 states)
-│   └── New York (62 counties)
-│       ├── New York City (197 neighborhoods)
-│       └── NYC historic districts  (switches on when its data is added)
-└── Philippines (32 major islands)
-    └── Philippine provinces (82 + Metro Manila)
-        └── Metro Manila (16 cities + Pateros)
-```
+**Games** (one carousel; arrows or swipe; ☰ shows them all with search):
 
-Everything (maps, fonts, art) is inside the app, so it works on the subway. Wikipedia summaries are saved on the phone the first time it's online.
+| Game | What you name |
+|---|---|
+| The World | 196 countries (UN members except Israel, plus Vatican City, Palestine, Taiwan, Kosovo) |
+| United States | 50 states |
+| State Capitals | 50 capitals |
+| New York State | 62 counties |
+| New York City | 197 neighborhoods (NYC Planning 2020 NTAs) |
+| NYC Subway | 424 stations (all 472 MTA stations; transfer complexes count once) |
+| Historic NYC | LPC historic districts (appears once its data is downloaded, see below) |
+| Philippines | the biggest islands, then 82 provinces + Metro Manila |
+| Metro Manila | 16 cities + Pateros |
+
+Everything (maps, fonts, art) is inside the app, so it works on the subway. Wikipedia fact cards are saved on the phone whenever it's online.
+
+**Make it personal:** edit `web/js/notes.js`. The `hello` line shows the first time she opens the app, and each game can have a note that appears when she completes it.
 
 ## Put it on your iPhone (Mac + Xcode, free Apple ID)
 
@@ -32,9 +37,18 @@ If the project won't open: `brew install xcodegen && cd ios && xcodegen`, then o
 
 ## Developer mode
 
-In the app: ⚙ Settings → tap **Krisha Mapper 1.0 (1)** at the bottom 7 times → **Unlock every game**.
+In the app: ⚙ Settings → tap **Krisha Mapper 1.0 (1)** at the bottom 7 times. The Developer section has **Almost finish this map**, which names everything but one place in the game on screen so you can test the ending. Every game is always playable; nothing is locked.
 
-## Optional before installing: bundle verified Wikipedia summaries
+## Settings she'll see
+
+- **Spelling help** (on by default): small typos in longer names still count, and it tells you when you're close. It never accepts a name that's as close to a different place. Turn it off for exact spelling only.
+- **Sound effects**, **Vibration**, **Start over**.
+
+## Optional before installing (needs internet, on your Mac)
+
+**Historic districts game:** `python3 pipeline/fetch_extra.py`, then `pip3 install numpy scipy pillow && python3 pipeline/build.py && python3 pipeline/verify.py`. The game appears automatically once `web/maps/nyhd.js` exists.
+
+**Bundle verified Wikipedia summaries**
 
 ```
 python3 pipeline/wiki_bundle.py
