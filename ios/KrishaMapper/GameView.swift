@@ -55,7 +55,12 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(pauseGame), name: UIApplication.willResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(pauseGame), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        tap.prepare(); notify.prepare()
     }
+
+    /// One long-lived generator each, prepared ahead of time, so key taps feel instant.
+    private let tap = UIImpactFeedbackGenerator(style: .light)
+    private let notify = UINotificationFeedbackGenerator()
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -73,9 +78,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
             defaults.set(value, forKey: "km." + key)
         case "haptic":
             switch message.body as? String {
-            case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
-            case "error": UINotificationFeedbackGenerator().notificationOccurred(.error)
-            default: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            case "success": notify.notificationOccurred(.success); notify.prepare()
+            case "error": notify.notificationOccurred(.error); notify.prepare()
+            default: tap.impactOccurred(); tap.prepare()  // kept warm: a fresh generator per key adds delay
             }
         case "open":
             guard let text = message.body as? String, let url = URL(string: text),

@@ -251,11 +251,29 @@ const SCHOONER = SP([
   '.kbbbbbbbk.',
   '..kkkkkkk..'], { k: INK, w: PAPER, r: ARED, b: [150, 90, 60] });
 function graticule(s, key) {
-  const v = C.view, sig = v.lam + ',' + v.phi + ',' + v.R;
+  const v = C.view, sig = v.lam + ',' + v.phi + ',' + v.R + ',' + (v.oy || 0) + ',' + C.W + 'x' + C.H;   /* oy: the globe lifts above the answer panel */
   if (s.gsig === sig) return s.gr;
   s.gsig = sig; const W = C.W, H = C.H, seen = new Uint8Array(W * H), out = [];
   const add = (lo, la, j) => { if (!geo(key, lo, la) || (j & 3) === 3) return; const x = Math.round(GP[0]), y = Math.round(GP[1]); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (!seen[i]) { seen[i] = 1; out.push(i) } };
   const step = Math.min(2, 57.3 / v.R * .5);
+  if (C.globe && v.R) {
+    /* same arithmetic as geo(), with the per-line sines and cosines hoisted out of the inner loop
+       (it runs on every frame while the globe moves: ~60k points) */
+    const lam = v.lam * RAD, ph = v.phi * RAD, sph = Math.sin(ph), cph = Math.cos(ph), R = v.R, cx = W / 2, cy = H / 2 + (v.oy || 0);
+    const put = (j, X, Y) => { if ((j & 3) === 3) return; const x = Math.round(X), y = Math.round(Y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (!seen[i]) { seen[i] = 1; out.push(i) } };
+    /* every parallel walks the same longitudes and every meridian the same latitudes: their sines and cosines once */
+    const CD = [], SD = []; for (let lo = -180; lo < 180; lo += step) { const dl = lo * RAD - lam; CD.push(Math.cos(dl)); SD.push(Math.sin(dl)) }
+    const SA = [], CA = []; for (let la = -80; la <= 80; la += step) { const a = la * RAD; SA.push(Math.sin(a)); CA.push(Math.cos(a)) }
+    for (let la = -60; la <= 80; la += 10) {
+      const a = la * RAD, sa = Math.sin(a), ca = Math.cos(a), s1 = sph * sa, c1 = cph * ca, Rc = R * ca, c2 = cph * sa, s2 = sph * ca;
+      for (let j = 0; j < CD.length; j++) { const cd = CD[j], cz = s1 + c1 * cd; if (cz > .15) put(j, cx + Rc * SD[j], cy - R * (c2 - s2 * cd)) }
+    }
+    for (let lo = -180; lo < 180; lo += 10) {
+      const dl = lo * RAD - lam, cd = Math.cos(dl), sd = Math.sin(dl);
+      for (let j = 0; j < SA.length; j++) { const sa = SA[j], ca = CA[j], cz = sph * sa + cph * ca * cd; if (cz > .15) put(j, cx + R * ca * sd, cy - R * (cph * sa - sph * ca * cd)) }
+    }
+    return (s.gr = Int32Array.from(out));
+  }
   for (let la = -60; la <= 80; la += 10) { let j = 0; for (let lo = -180; lo < 180; lo += step) add(lo, la, j++) }
   for (let lo = -180; lo < 180; lo += 10) { let j = 0; for (let la = -80; la <= 80; la += step) add(lo, la, j++) }
   return (s.gr = Int32Array.from(out));

@@ -188,15 +188,18 @@ LAYERS.nysub = {
     return -2;
   },
 
-  labels(c, s, L, P, r, flash) {
+  labels(c, s, L, P, r, flash, reg, tc) {
+    /* reg(x0, y0, x1, y1): tells the engine where each label is, so it can move them while the map moves.
+       tc: optional font/measure cache from the engine */
+    const font = f => tc ? tc.setFont(f) : (c.font = f), width = t => tc ? tc.width(t) : c.measureText(t).width;
     const [k, ox, oy] = view(s, P), m = mpp(k), sx = r.width / s.W, sy = r.height / s.H, boxes = [];
     const hit = b => boxes.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     c.textBaseline = 'middle'; c.lineJoin = 'round';
     const text = (txt, x, y, align, faded, big) => {
-      c.font = (big ? '700 10px ' : '400 8px ') + 'Silkscreen, monospace';
-      const w = c.measureText(txt).width, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2, bb = [x0 - 2, y - 6, x0 + w + 2, y + 6];
+      font((big ? '700 10px ' : '400 8px ') + 'Silkscreen, monospace');
+      const w = width(txt), x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2, bb = [x0 - 2, y - 6, x0 + w + 2, y + 6];
       if (bb[0] < 0 || bb[2] > r.width || bb[1] < 0 || bb[3] > r.height || hit(bb)) return false;
-      boxes.push(bb); c.textAlign = align; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(txt, x, y);
+      boxes.push(bb); if (reg) reg(bb[0], bb[1] - (big ? 2 : 0), bb[2], bb[3] + (big ? 2 : 0)); c.textAlign = align; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(txt, x, y);
       c.fillStyle = faded ? 'rgba(40,40,44,.55)' : '#151517'; c.fillText(txt, x, y); return true;
     };
     // reserve the markers themselves so labels don't cover stations
@@ -208,7 +211,7 @@ LAYERS.nysub = {
     const station = (f, faded) => {
       const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy, g = 5 + (m < 14 ? 4 : 0);
       /* right, then above/below; left only for short names, so a long name never ends up lying over another neighbourhood */
-      c.font = '400 8px Silkscreen, monospace'; const short = c.measureText(f.name).width < 90;
+      font('400 8px Silkscreen, monospace'); const short = width(f.name) < 90;
       text(f.name, X + g, Y, 'left', faded) || text(f.name, X, Y - 9, 'center', faded) || text(f.name, X, Y + 9, 'center', faded) || (short && text(f.name, X - g, Y, 'right', faded));
     };
     // the selected station gets its route bullets (like the MTA map), never its name
@@ -216,8 +219,8 @@ LAYERS.nysub = {
     if (sel && sel.lines) {
       const X = (ox + sel.pc[0] * k) * sx, Y = (oy + sel.pc[1] * k) * sy, n = sel.lines.length, R = 6.5;
       let x = X - (n * (2 * R + 1)) / 2 + R, y = Y - 24; if (y < 12) y = Y + 24;
-      boxes.push([x - R - 2, y - R - 2, x + n * (2 * R + 1), y + R + 2]);
-      c.font = '700 8px Silkscreen, monospace'; c.textAlign = 'center';
+      boxes.push([x - R - 2, y - R - 2, x + n * (2 * R + 1), y + R + 2]); if (reg) reg(x - R - 2, y - R - 2, x + n * (2 * R + 1), y + R + 2);
+      font('700 8px Silkscreen, monospace'); c.textAlign = 'center';
       for (const ln of sel.lines) {
         const col = L$.rcol[ln] || INK; c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
         c.fillStyle = 'NQRW'.includes(ln) ? '#111' : '#fff'; c.fillText(ln === 'SIR' ? 'SI' : ln, x, y + .5); x += 2 * R + 1;

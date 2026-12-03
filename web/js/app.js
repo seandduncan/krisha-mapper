@@ -96,7 +96,7 @@ const fmt = ms => { const s = Math.floor(ms / 1000), h = s / 3600 | 0, m = (s / 
 let tt; const toast = (t, bad) => { const e = $('#toast'); e.textContent = t; e.className = 'show' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => e.className = '', 1700) };
 let ac;
 const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, ac.currentTime); if (f2) o.frequency.linearRampToValueAtTime(f2, ac.currentTime + d); g.gain.setValueAtTime(.045, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) {} };
-const buzz = k => { if (save.haptic) native('haptic', k) };
+const buzz = k => { if (save.haptic && HAS_NATIVE) native('haptic', k) };   /* in a browser there is no bridge: skip the throw/catch on every key */
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 /* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
 const overlay = (id, on) => { const el = $('#' + id); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
@@ -140,6 +140,12 @@ async function build(L, bg) {
   L.feats = src.map((f, i) => ({ ...f, i, keys: f.req ? keysFor(f, L) : [] }));
   L.req = L.feats.filter(f => f.req);
   L.water = d.water || [];
+  /* far: coarse background land beyond the detailed window. L.nb[i] = 1 for far features, 2 for other
+     context; no dark border is drawn between a far feature and other context land (no window-edge line).
+     A far feature whose name is also on a detailed feature gets no label (Québec once, not twice). */
+  L.nb = new Uint8Array(L.feats.length); L.hasFar = false;
+  for (const f of L.feats) if (!f.req) { L.nb[f.i] = f.far ? 1 : 2; if (f.far) L.hasFar = true }
+  if (L.hasFar) { const near = new Set(); for (const f of L.feats) if (!f.far) { near.add(f.name); near.add(f.name.replace(/ County.*$/, '')) } for (const f of L.feats) if (f.far) f.farDup = near.has(f.name) || near.has(f.name.replace(/ County.*$/, '')) }
   if (L.kind === 'globe') await buildGlobe(L, bg); else buildFlat(L, d.proj);
   if (LY(L) && LY(L).init) LY(L).init(L, d);
   L.ready = true;
@@ -242,8 +248,8 @@ const CLOUD = (() => { const W = 96, H = 48, a = new Float32Array(W * H); let s 
 
 /* ---------- pixel renderer ---------- */
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32), bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
-function surf(cv, px) {
-  const r = cv.getBoundingClientRect(), W = Math.max(8, Math.round(r.width / px)), H = Math.max(8, Math.round(r.height / px));
+function surf(cv, px, rect) {
+  const r = rect || cv.getBoundingClientRect(), W = Math.max(8, Math.round(r.width / px)), H = Math.max(8, Math.round(r.height / px));
   let s = cv._s;
   if (!s || s.W !== W || s.H !== H) {
     cv.width = W; cv.height = H;
@@ -266,17 +272,32 @@ function colorOf(L, i, st, t, bio) {
   if (st.rev.has(f.id)) return th.rev;
   return bio !== undefined && L.key === 'world' ? BIOME[bio] : th.land;
 }
+/* per-feature colours for one painted frame: colorOf() once per region instead of once per pixel
+   (it does Set lookups). kind 0 = fixed colour, 1 = context land dimmed from the biome, 2 = world land biome */
+const BIODIM = BIOME.map(b => [b[0] * .62 + 30, b[1] * .62 + 30, b[2] * .62 + 34]);
+let FCOL = [], FKIND = new Uint8Array(0);
+function featColors(L, st, t, globe) {
+  const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const f = L.feats[i];
+    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
+    if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world')) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
+    else FKIND[i] = 2;
+  }
+}
 function paint(s, st, L, t, globe) {
   const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
+  featColors(L, st, t, globe); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
     if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = 120; d[o + 1] = 180; d[o + 2] = 240 } else { d[o] = 60; d[o + 1] = 110; d[o + 2] = 190 } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
     let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .3); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
     if (id < 0) c = oc[band];
     else {
-      c = colorOf(L, id, st, t, globe ? L.bio[s.mi[i]] : undefined); if (globe) f = band === 0 ? 1.04 : band === 1 ? .86 : .68;
+      const kd = FK[id]; c = kd === 0 ? FC[id] : kd === 1 ? BIODIM[bio[mi[i]]] : BIOME[bio[mi[i]]]; if (globe) f = band === 0 ? 1.04 : band === 1 ? .86 : .68;
       const r = x < W - 1 ? ids[i + 1] : id, b = y < H - 1 ? ids[i + W] : id, l = x > 0 ? ids[i - 1] : id, u = y > 0 ? ids[i - W] : id;
-      const edge = (r !== id && r !== -2) || (b !== id && b !== -2) || l === -1 || u === -1;
+      let edge = (r !== id && r !== -2) || (b !== id && b !== -2) || l === -1 || u === -1;
+      if (edge && nb && nb[id]) { const a = nb[id]; edge = (r !== id && r !== -2 && !(r >= 0 && nb[r] && (a | nb[r]) === 3)) || (b !== id && b !== -2 && !(b >= 0 && nb[b] && (a | nb[b]) === 3)) || l === -1 || u === -1 }
       if (id === st.sel && (edge || l !== id || u !== id)) { c = th.sel2; f = 1 } else if (edge) f *= bd;
     }
     let r0 = c[0] * f, g0 = c[1] * f, b0 = c[2] * f;
@@ -329,12 +350,21 @@ function globeIds(s, L, g, t) {
   }
 }
 const ringsPath = (polys, path = new Path2D()) => { for (const p of polys) for (const r of p) { path.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j], r[j + 1]); path.closePath() } return path };
-function flatIds(s, L, v) {
+function flatIds(s, L, v, shift) {
   const { W, H, ids, sh } = s; s.gc = null;
-  if (!s.rc || s.rc.width !== W || s.rc.height !== H) { s.rc = document.createElement('canvas'); s.rc.width = W; s.rc.height = H; s.rx = s.rc.getContext('2d', { willReadFrequently: true }) }
-  const x = s.rx, k = v.s * v.z;
+  if (!s.rc || s.rc.width !== W || s.rc.height !== H) { s.rc = document.createElement('canvas'); s.rc.width = W; s.rc.height = H; s.rx = s.rc.getContext('2d', { willReadFrequently: true }); s.fr = null }
+  const x = s.rx, k = v.s * v.z, ox = W / 2 - v.cx * k, oy = H / 2 - v.cy * k, fr = s.fr;
+  /* while a finger drags the map by whole game pixels, slide the old ids and draw only the strips that
+     came into view (plus a few pixels of margin so seams heal as in a full draw); full draw when it settles */
+  if (shift && fr && fr.L === L && fr.k === k) {
+    const ddx = ox - fr.ox, ddy = oy - fr.oy, dx = Math.round(ddx), dy = Math.round(ddy);
+    if (Math.abs(ddx - dx) < 1e-6 && Math.abs(ddy - dy) < 1e-6 && Math.abs(dx) < W / 3 && Math.abs(dy) < H / 3) {
+      if (dx || dy) { shiftIds(s, L, v, dx, dy, k, ox, oy); fr.ox = ox; fr.oy = oy; fr.inc = true }
+      return;
+    }
+  }
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
-  x.setTransform(k, 0, 0, k, W / 2 - v.cx * k, H / 2 - v.cy * k);
+  x.setTransform(k, 0, 0, k, ox, oy);
   const vx0 = v.cx - W / 2 / k, vx1 = v.cx + W / 2 / k, vy0 = v.cy - H / 2 / k, vy1 = v.cy + H / 2 / k;
   for (const f of L.feats) {
     const b = f.bb; if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
@@ -349,6 +379,45 @@ function flatIds(s, L, v) {
   const d = x.getImageData(0, 0, W, H).data, n = L.feats.length;
   for (let i = 0; i < W * H; i++) { ids[i] = dec(d, i * 4, n); sh[i] = 0 }
   healSeams(ids, d, W, H);
+  s.fr = { L, k, ox, oy, inc: false };
+}
+function shiftIds(s, L, v, dx, dy, k, ox, oy) {
+  const { W, H, ids } = s, x = s.rx, M = 3, n = L.feats.length;
+  /* 1. slide what is still on screen (copyWithin is overlap-safe; rows in the order that never overwrites a source) */
+  const rows = [], cw = W - Math.abs(dx), sx0 = Math.max(0, -dx), dx0 = Math.max(0, dx);
+  for (let y = 0; y < H; y++) rows.push(y);
+  if (dy > 0) rows.reverse();
+  for (const y of rows) { const sy = y - dy; if (sy < 0 || sy >= H || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) }
+  /* 2. the strips that came into view, with a margin into the old area */
+  const R = [];
+  if (dy > 0) R.push([0, 0, W, Math.min(H, dy + M)]); else if (dy < 0) R.push([0, Math.max(0, H + dy - M), W, H]);
+  if (dx > 0) R.push([0, 0, Math.min(W, dx + M), H]); else if (dx < 0) R.push([Math.max(0, W + dx - M), 0, W, H]);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.save(); x.beginPath();
+  for (const [a, b, c, d] of R) { x.clearRect(a, b, c - a, d - b); x.rect(a, b, c - a, d - b) }
+  x.clip(); x.setTransform(k, 0, 0, k, ox, oy);
+  for (const f of L.feats) {
+    const b = f.bb, bx0 = b[0] * k + ox, bx1 = b[2] * k + ox, by0 = b[1] * k + oy, by1 = b[3] * k + oy;
+    if (!R.some(r => bx1 >= r[0] - 1 && bx0 <= r[2] + 1 && by1 >= r[1] - 1 && by0 <= r[3] + 1)) continue;
+    x.fillStyle = code(f.i + 1); x.fill(f.path || (f.path = ringsPath(f.pp)), 'evenodd');
+  }
+  if (L.wp.length) {
+    if (!L.wpath) { L.wpath = new Path2D(); for (const w of L.wp) ringsPath(w, L.wpath) }
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(L.wpath, 'evenodd'); x.globalCompositeOperation = 'source-over';
+  }
+  x.restore();
+  /* 3. decode and heal each strip (same rules as healSeams, applied inside the strip) */
+  for (const [a, b, c, e] of R) {
+    const w = c - a, h = e - b; if (w <= 0 || h <= 0) continue;
+    const d = x.getImageData(a, b, w, h).data;
+    for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) ids[(b + y) * W + a + q] = dec(d, (y * w + q) * 4, n);
+    for (let pass = 0; pass < 2; pass++) for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) {
+      const X = a + q, Y = b + y, i = Y * W + X; if (ids[i] >= 0 || d[(y * w + q) * 4 + 3] < 128) continue;
+      let v = -1, nn = 0;
+      if (X > 0 && ids[i - 1] >= 0) { v = ids[i - 1]; nn++ } if (X < W - 1 && ids[i + 1] >= 0) { v = v < 0 ? ids[i + 1] : v; nn++ }
+      if (Y > 0 && ids[i - W] >= 0) { v = v < 0 ? ids[i - W] : v; nn++ } if (Y < H - 1 && ids[i + W] >= 0) { v = v < 0 ? ids[i + W] : v; nn++ }
+      if (nn >= 2) ids[i] = v;
+    }
+  }
 }
 /* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
@@ -391,28 +460,56 @@ function beacon(s, g, ll, t) {
   c.fillRect(x - r, y - r, 2 * r, 1); c.fillRect(x - r, y + r, 2 * r, 1); c.fillRect(x - r, y - r, 1, 2 * r); c.fillRect(x + r, y - r, 1, 2 * r + 1);
 }
 
-/* ---------- labels (solved places and neighbours, drawn crisp over the pixels) ---------- */
+/* ---------- labels (solved places and neighbours, drawn crisp over the pixels) ----------
+   A full redraw places every label (measure, collide, stroke, fill). While the map moves that only
+   happens every 120 ms, so in between labelsFast() moves the labels already placed with the map:
+   each one is copied out of a snapshot of the last full redraw to where its anchor is now. Text never
+   scales and the pixels are the same; the full redraw runs again as soon as the map settles. */
+let LC = null;                                    /* last full redraw: items + the view it was drawn at */
+const TW = new Map();                             /* measured text widths by font + text */
+let twOk = false;
+const fontsOk = () => { try { return document.fonts.check('700 8px Silkscreen') && document.fonts.check('400 8px Silkscreen') } catch (e) { return false } };
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { TW.clear(); twOk = false; if (P) { P.lblDirty = true; wake() } });
+/* a 2D context wrapper that remembers the last font and caches measureText widths (once the pixel font is in) */
+function textCtx(c) {
+  let font = '';
+  return {
+    setFont(f) { if (f !== font) { c.font = font = f } },
+    width(txt) {
+      if (!twOk) twOk = fontsOk();
+      if (!twOk) return c.measureText(txt).width;
+      const key = font + '|' + txt; let w = TW.get(key); if (w === undefined) { w = c.measureText(txt).width; TW.set(key, w) } return w;
+    }
+  };
+}
 function drawLabels() {
   const cv = $('#lbl'), s = $('#pc')._s; if (!s || !P) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1), r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1), r = lay().lbl;
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr) }
+  if (cv.style.transform) cv.style.transform = '';
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
-  const L = P.L, sx = r.width / s.W, sy = r.height / s.H, boxes = [];
+  const L = P.L, sx = r.width / s.W, sy = r.height / s.H, boxes = [], v0 = P.view, globe = L.kind === 'globe';
+  const lc = LC = { items: [], dpr, sx, sy, W: s.W, H: s.H, cw: cv.width, ch: cv.height, globe, L, cx: v0.cx, cy: v0.cy, k: v0.s * v0.z, sig: lblSig(v0, globe), fsig: '', snap: false, shown: 'full' };
+  lc.fsig = lc.sig;
+  /* reg(x0, y0, x1, y1[, lon, lat]): one label's box in CSS px (and its place on a globe) */
+  const reg = (x0, y0, x1, y1, lo, la) => { lc.items.push({ x0, y0, x1, y1, ax: (x0 + x1) / 2, ay: (y0 + y1) / 2, lo, la }) };
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   const flash = P.flash && P.flash.until > performance.now() ? P.flash.id : null;
-  if (LY(L) && LY(L).labels) { LY(L).labels(c, s, L, P, r, flash); return }
+  if (LY(L) && LY(L).labels) { LY(L).labels(c, s, L, P, r, flash, reg, textCtx(c)); return }
+  const tc = textCtx(c); let lo = 0, la = 0;
   const put = (txt, x, y, room, ctx, force) => {
-    c.font = (ctx ? '400 8px ' : '700 8px ') + 'Silkscreen, monospace';
-    const w = c.measureText(txt).width; if ((!force && w > room * 1.3) || x < 0 || y < 0 || x > r.width || y > r.height) return;
+    tc.setFont((ctx ? '400 8px ' : '700 8px ') + 'Silkscreen, monospace');
+    const w = tc.width(txt); if ((!force && w > room * 1.3) || x < 0 || y < 0 || x > r.width || y > r.height) return;
     const bb = [x - w / 2 - 2, y - 7, x + w / 2 + 2, y + 7]; if (boxes.some(o => !(bb[2] < o[0] || bb[0] > o[2] || bb[3] < o[1] || bb[1] > o[3]))) return;
-    boxes.push(bb); c.lineWidth = 3; c.strokeStyle = th.lab; c.strokeText(txt, x, y); c.fillStyle = ctx ? 'rgba(255,255,255,.55)' : '#fff'; c.fillText(txt, x, y);
+    boxes.push(bb); reg(bb[0], bb[1], bb[2], bb[3], lo, la); c.lineWidth = 3; c.strokeStyle = th.lab; c.strokeText(txt, x, y); c.fillStyle = ctx ? 'rgba(255,255,255,.55)' : '#fff'; c.fillText(txt, x, y);
   };
-  if (L.kind === 'globe') {
+  if (globe) {
     const g = P.view; if (g.zoom < 1.6 && !flash) return;
     for (const f of L.feats) {
       const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id));
-      if (!f.c || (f.req && !done) || (!f.req && L.key === 'world')) continue;
+      if (!f.c || (f.req && !done) || (!f.req && L.key === 'world') || f.farDup) continue;
       const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H); if (z < .3) continue;
+      lo = f.c[0]; la = f.c[1];
       put(f.name, x * sx, y * sy, Math.max(f.small ? 30 : 0, f.wdeg * RAD * g.R * Math.cos(f.c[1] * RAD) * sx * z), !f.req, f.id === flash);
     }
     return;
@@ -420,9 +517,42 @@ function drawLabels() {
   const v = P.view, k = v.s * v.z;
   const order = flash ? [L.feats.find(f => f.id === flash), ...L.feats] : L.feats;
   for (const f of order) {
-    const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small') continue;
+    const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small' || f.farDup) continue;
     const x = (W2(s) + (f.pc[0] - v.cx) * k) * sx, y = (H2(s) + (f.pc[1] - v.cy) * k) * sy, room = (f.bb[2] - f.bb[0]) * k * sx;
     put(f.req ? f.name : f.name.replace(/ County.*$/, ''), x, y, room, !f.req, f.id === flash);
+  }
+}
+const lblSig = (v, globe) => globe ? v.lam + ',' + v.phi + ',' + v.R + ',' + (v.oy || 0) : v.cx + ',' + v.cy + ',' + v.s * v.z;
+let lblSnap = null;   /* copy of the last full redraw, taken lazily when a zoom or a globe turn needs it */
+/* move the labels of the last full redraw to the current view (no text drawing, no layout) */
+function labelsFast() {
+  const cv = $('#lbl'), s = $('#pc')._s, lc = LC;
+  if (!s || !P || !lc || lc.L !== P.L || lc.W !== s.W || lc.H !== s.H || cv.width !== lc.cw || cv.height !== lc.ch) { drawLabels(); return }
+  const v = P.view, globe = lc.globe, sig = lblSig(v, globe); if (sig === lc.fsig) return; lc.fsig = sig;
+  const sx = lc.sx, sy = lc.sy, W = s.W, H = s.H, k = globe ? 0 : v.s * v.z;
+  /* a pan of what the canvas still shows: move the canvas layer itself (compositor only, no canvas work) */
+  if (!globe && k === lc.k && lc.shown !== 'items') {
+    const q = window.devicePixelRatio || 1, dx = Math.round((lc.cx - v.cx) * k * sx * q) / q, dy = Math.round((lc.cy - v.cy) * k * sy * q) / q;
+    cv.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : ''; lc.shown = 'xf'; return;
+  }
+  const c = cv.getContext('2d'), dpr = lc.dpr;
+  if (!lc.items.length) { if (lc.shown !== 'items') { cv.style.transform = ''; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); lc.shown = 'items' } return }   /* nothing to move */
+  if (!lc.snap) {   /* the canvas still holds the full redraw: keep a copy to cut the labels out of */
+    if (!lblSnap) lblSnap = document.createElement('canvas');
+    if (lblSnap.width !== cv.width || lblSnap.height !== cv.height) { lblSnap.width = cv.width; lblSnap.height = cv.height }
+    const x = lblSnap.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, lblSnap.width, lblSnap.height); x.drawImage(cv, 0, 0); lc.snap = true;
+  }
+  if (cv.style.transform) cv.style.transform = '';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); lc.shown = 'items';
+  if (!globe && k === lc.k) { c.drawImage(lblSnap, Math.round((lc.cx - v.cx) * k * sx * dpr), Math.round((lc.cy - v.cy) * k * sy * dpr)); return }
+  for (const it of lc.items) {
+    let nx, ny;
+    if (globe) { const [x, y, z] = gproj(v, it.lo, it.la, W, H); if (z < .3) continue; nx = x * sx; ny = y * sy }
+    else { const ux = lc.cx + (it.ax / sx - W / 2) / lc.k, uy = lc.cy + (it.ay / sy - H / 2) / lc.k; nx = (W / 2 + (ux - v.cx) * k) * sx; ny = (H / 2 + (uy - v.cy) * k) * sy }
+    const X0 = Math.max(0, Math.floor(it.x0 * dpr)), Y0 = Math.max(0, Math.floor(it.y0 * dpr)), X1 = Math.min(cv.width, Math.ceil(it.x1 * dpr)), Y1 = Math.min(cv.height, Math.ceil(it.y1 * dpr));
+    if (X1 <= X0 || Y1 <= Y0) continue;
+    const dx = Math.round((nx - it.ax) * dpr), dy = Math.round((ny - it.ay) * dpr);
+    c.drawImage(lblSnap, X0, Y0, X1 - X0, Y1 - Y0, X0 + dx, Y0 + dy, X1 - X0, Y1 - Y0);
   }
 }
 const W2 = s => s.W / 2, H2 = s => s.H / 2;
@@ -502,9 +632,20 @@ function makeState(k, v, playing) {
 }
 /* in play the answer panel covers the bottom of the stage: fit and centre maps in the part above it */
 /* height of the answer panel as it is now (with the keyboard when it is up), in game pixels */
-const visDockG = s => mode === 'play' && s ? (($('#sheet').offsetHeight || 0) + ($('#dock').classList.contains('kb-on') ? ($('#kbd').offsetHeight || 0) : 0)) / s.px : 0;
-const dockG = s => mode === 'play' && s ? ($('#sheet').offsetHeight || 0) / s.px : 0;
-const zoomG = s => mode === 'play' && s ? (($('.zoom').offsetWidth || 0) + 10) / s.px : 0;
+/* Layout measurements used by the render loop, read once and kept until something can have changed them
+   (a resize of the stage, header, answer panel, keyboard or zoom buttons, a mode switch, the keyboard
+   sliding). Reading them every frame forced a synchronous layout inside requestAnimationFrame. */
+let LAY = null;
+function relayout() { LAY = null; if (P) P.lblDirty = true; wake() }
+function lay() {
+  if (LAY) return LAY;
+  const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
+  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (LAY) relayout() }); for (const q of ['#stage', 'header.bar', '#sheet', '#kbd', '.zoom', '#lbl']) ro.observe($(q)) }
+const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classList.contains('kb-on') ? lay().kbdH : 0)) / s.px : 0;
+const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
+const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
 const flatFit = (L, s) => Math.min((s.W - 4 - zoomG(s)) / (L.b[2] - L.b[0]), (s.fullH - dockG(s)) / (L.b[3] - L.b[1])) * .97;
 function homeView(L) {
   if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: L.zoom || a[2], R: 0 } }
@@ -515,7 +656,7 @@ function homeView(L) {
 function setMode(m) {
   if (m !== 'play') showKbd(false); togglePanel(false);
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
-  $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; wake();
+  LAY = null; $('#lbl').style.transform = ''; LC = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; wake();
 }
 function renderCard(k) {
   k = k || (P && P.key); if (!k) return; const L = LV[k], [title, what] = CARD[k] || [L.name, () => L.sub];
@@ -874,7 +1015,7 @@ function numRow(L) { const need = !!(L && L.req && L.req.some(f => /\d/.test(f.n
 function showKbd(on) {
   if (on && P) numRow(P.L);
   const d = $('#dock'), kb = $('#kbd'); d.style.setProperty('--kbh', kb.offsetHeight + 'px'); d.classList.toggle('kb-on', on);
-  document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px');
+  document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px'); LAY = null;
   /* labels avoid the zoom buttons, which slide with the dock: relabel once they settle */
   setTimeout(() => { if (P) { P.lblDirty = true; wake() } }, 260);
 }
@@ -938,14 +1079,17 @@ $('#sreset').addEventListener('click', e => {
 
 let swipe = 0;
 gestures($('#pc'), {
-  down() { swipe = 0 },
-  up() { const cv = $('#pc'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
+  down() { swipe = 0; if (P) P.remX = P.remY = 0 },
+  up() { if (P) P.dirty = true; const cv = $('#pc'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
   drag(dx, dy) {
     if (!P || busy) return;
     if (mode === 'browse') { swipe += dx; $('#pc').style.transform = `translateX(${Math.max(-60, Math.min(60, swipe * .35))}px)`; return }
     const s = $('#pc')._s, v = P.view;
     if (P.L.kind === 'globe') { v.lam -= dx / s.px / v.R / RAD; v.phi = Math.max(-85, Math.min(85, v.phi + dy / s.px / v.R / RAD)) }
-    else { const k = v.s * v.z; v.cx -= dx / s.px / k; v.cy -= dy / s.px / k; P.dirty = true }
+    else {   /* pan by whole game pixels (the remainder carries over), so flatIds can slide the raster instead of redrawing it */
+      const k = v.s * v.z, gx = dx / s.px + (P.remX || 0), gy = dy / s.px + (P.remY || 0), qx = Math.round(gx), qy = Math.round(gy);
+      P.remX = gx - qx; P.remY = gy - qy; v.cx -= qx / k; v.cy -= qy / k; P.dirty = true;
+    }
     P.lblDirty = true;
   },
   zoom(f, m) {
@@ -978,7 +1122,7 @@ gestures($('#pc'), {
 /* keyboard: shrink the layout to the visible area so the map stays above the keyboard */
 const vv = window.visualViewport;
 let kbOpen = false;
-const fitVV = () => { const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
+const fitVV = () => { LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
@@ -1007,8 +1151,8 @@ function update(t) {
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
-  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', s = surf(cv, globe ? 3 : 2), v = P.view;
-  { const hb = $('header.bar').getBoundingClientRect().bottom, st = $('#stage').getBoundingClientRect().top; s.top = Math.max(0, Math.round((hb - st) / s.px)) }
+  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, globe ? 3 : 2, ly0.pc), v = P.view;
+  s.top = Math.max(0, Math.round(ly0.hdr / s.px));
   const spin = globe && P.preview && L.key === 'world' && !busy;
   if (globe) {
     if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
@@ -1029,13 +1173,13 @@ function update(t) {
   if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= AMBIENT_MS - 8) {
     P.blink = blink; P.redraw = false;
     if (globe) globeIds(s, L, v, t);   /* returns at once when the view has not changed */
-    else if (P.dirty) { flatIds(s, L, v); P.dirty = false }
+    else if (P.dirty || (s.fr && s.fr.inc && !moving)) { flatIds(s, L, v, active && !tweens.length); P.dirty = false }   /* a slid raster is redrawn in full once the map settles */
     lastPaint = t; paint(s, P, L, t, globe);
     if (ly && ly.draw) ly.draw(s, L, P, t); else if (marks) drawMarks(s, L, v, P, t);
     const c = s.ctx;
     for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
-    if (P.lblDirty && (t - lastLbl > (moving ? 120 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
-    else if (moving) P.lblDirty = true;
+    if (P.lblDirty && (t - lastLbl > (moving ? 200 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
+    else if (moving) { P.lblDirty = true; labelsFast(); drawMini() }   /* labels and the minimap frame follow the map on every frame */
   }
   if (moving) return 0;
   if (spin) return SPIN_MS;
