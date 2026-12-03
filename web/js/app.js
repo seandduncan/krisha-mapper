@@ -97,7 +97,7 @@ let ac;
 const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, ac.currentTime); if (f2) o.frequency.linearRampToValueAtTime(f2, ac.currentTime + d); g.gain.setValueAtTime(.045, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) {} };
 const buzz = k => { if (save.haptic) native('haptic', k) };
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
-const overlay = (id, on) => { $('#' + id).classList.toggle('hide', !on); if (on) $('#toast').className = '' };
+const overlay = (id, on) => { $('#' + id).classList.toggle('hide', !on); if (on) $('#toast').className = ''; wake() };
 
 /* ---------- data ---------- */
 async function getData(L) {
@@ -122,39 +122,59 @@ function keysFor(f, L) {
   return [...new Set(ks.map(nz(L)).filter(Boolean))];
 }
 
-async function prepare(L) {
-  if (L.ready) return;
+/* prepare(L, bg): one build per level even if asked twice; bg = time-slice the build so the UI keeps animating */
+function prepare(L, bg) {
+  if (L.ready) return Promise.resolve();
+  return L.prep || (L.prep = build(L, bg).catch(e => { L.prep = null; throw e }));
+}
+async function build(L, bg) {
   const d = await getData(L);
   let src = d.feats;
   if (L.ctxFrom) { const w = await getData(LV[L.ctxFrom]); const mine = new Set(src.map(f => f.id)); src = w.feats.filter(f => f.id !== L.gid && !mine.has(f.id)).map(f => ({ ...f, req: false, small: false })).concat(src.filter(f => !String(f.id).startsWith('ctx-') || !f.req)) }
   L.feats = src.map((f, i) => ({ ...f, i, keys: f.req ? keysFor(f, L) : [] }));
   L.req = L.feats.filter(f => f.req);
   L.water = d.water || [];
-  if (L.kind === 'globe') buildGlobe(L); else buildFlat(L, d.proj);
+  if (L.kind === 'globe') await buildGlobe(L, bg); else buildFlat(L, d.proj);
   if (LY(L) && LY(L).init) LY(L).init(L, d);
   L.ready = true;
 }
-function buildGlobe(L) {
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+async function buildGlobe(L, bg) {
   const W = L.idres || 2048, H = W / 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d', { willReadFrequently: true });
+  let t0 = performance.now();
+  const tick = async () => { if (bg && performance.now() - t0 > 12) { await nextFrame(); t0 = performance.now() } };
   for (const f of L.feats) {
     x.fillStyle = code(f.i + 1);
-    for (const poly of f.p) for (const off of [-W, 0, W]) {
-      x.beginPath();
-      for (const ring of poly) { let pl = null; ring.forEach(([lo, la], j) => { if (pl !== null) { while (lo - pl > 180) lo -= 360; while (lo - pl < -180) lo += 360 } pl = lo; const px = (lo + 180) / 360 * W + off, py = (90 - la) / 180 * H; j ? x.lineTo(px, py) : x.moveTo(px, py) }); x.closePath() }
-      x.fill('evenodd');
+    for (const poly of f.p) {
+      /* unwrap each ring once, then fill only the copies (-W, 0, +W) that land on the map */
+      let a = 1e9, b = -1e9;
+      const rings = poly.map(ring => { let pl = null; const o = new Float64Array(ring.length * 2); ring.forEach(([lo, la], j) => { if (pl !== null) { while (lo - pl > 180) lo -= 360; while (lo - pl < -180) lo += 360 } pl = lo; const px = (lo + 180) / 360 * W; o[j * 2] = px; o[j * 2 + 1] = (90 - la) / 180 * H; if (px < a) a = px; if (px > b) b = px }); return o });
+      for (const off of [-W, 0, W]) {
+        if (b + off < 0 || a + off > W) continue;
+        x.beginPath();
+        for (const o of rings) { x.moveTo(o[0] + off, o[1]); for (let j = 2; j < o.length; j += 2) x.lineTo(o[j] + off, o[j + 1]); x.closePath() }
+        x.fill('evenodd');
+      }
     }
+    await tick();
   }
   if (L.water.length) {
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
     for (const w of L.water) for (const poly of w.p) { x.beginPath(); for (const ring of poly) { ring.forEach(([lo, la], j) => { const px = (lo + 180) / 360 * W, py = (90 - la) / 180 * H; j ? x.lineTo(px, py) : x.moveTo(px, py) }); x.closePath() } x.fill('evenodd') }
     x.globalCompositeOperation = 'source-over';
   }
-  const dd = x.getImageData(0, 0, W, H).data, m = new Int16Array(W * H);
-  for (let i = 0; i < W * H; i++) m[i] = dec(dd, i * 4, L.feats.length);
-  healSeams(m, dd, W, H);
+  /* read back in strips (no 32 MB ImageData for the USA, and room to yield between strips) */
+  const m = new Int16Array(W * H), al = new Uint8Array(W * H), n = L.feats.length, SH = 128;
+  for (let y0 = 0; y0 < H; y0 += SH) {
+    const h = Math.min(SH, H - y0), dd = x.getImageData(0, y0, W, h).data;
+    for (let j = 0, i = y0 * W; j < W * h; j++, i++) { m[i] = dec(dd, j * 4, n); al[i] = dd[j * 4 + 3] }
+    await tick();
+  }
+  cv.width = cv.height = 0;   /* release the W x H x 4 byte backing store now instead of at some later GC */
+  for (let pass = 0; pass < 2; pass++) for (let y0 = 0; y0 < H; y0 += SH) { healRows(m, al, 1, W, H, y0, Math.min(H, y0 + SH)); await tick() }
   L.idm = m; L.mw = W; L.mh = H;
-  L.bio = biomeMap(W, H);
+  L.bio = await biomeMap(W, H, tick);   /* cached per size: globes of the same resolution share one map */
   for (const f of L.feats) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of f.p) for (const [lo, la] of p[0]) { if (lo < a) a = lo; if (lo > b) b = lo; if (la < c) c = la; if (la > d) d = la } f.wdeg = Math.min(b - a, 60); f.hdeg = d - c; if (f.small === undefined) f.small = f.req && f.wdeg * f.hdeg < 1.2 }
   L.marks = L.req.filter(f => f.small && f.c);
 }
@@ -199,11 +219,14 @@ function biomeAt(la, lo) {
   if (Math.abs(la) < 13) return 4;
   return 3;
 }
-function biomeMap(W, H) {
-  const b = new Uint8Array(W * H);
-  const hsh = (a, c) => { let h = (a * 374761393 + c * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
-  for (let y = 0; y < H; y++) { const la = 90 - (y + .5) / H * 180; for (let x = 0; x < W; x++) b[y * W + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 3, (x + .5) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 3) }
-  return b;
+const BIOMAPS = {};
+function biomeMap(W, H, tick) {
+  return BIOMAPS[W] || (BIOMAPS[W] = (async () => {
+    const b = new Uint8Array(W * H);
+    const hsh = (a, c) => { let h = (a * 374761393 + c * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
+    for (let y = 0; y < H; y++) { const la = 90 - (y + .5) / H * 180; for (let x = 0; x < W; x++) b[y * W + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 3, (x + .5) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 3); if (tick && (y & 31) === 31) await tick() }
+    return b;
+  })());
 }
 /* soft pixel clouds that drift over the home globe */
 const CLOUD = (() => { const W = 96, H = 48, a = new Float32Array(W * H); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const base = Array.from({ length: (W / 8 + 1) * (H / 8 + 1) }, rnd);
@@ -271,21 +294,36 @@ function paint(s, st, L, t, globe) {
   s.ctx.putImageData(img, 0, 0);
 }
 function globeIds(s, L, g, t) {
-  const { W, H, ids, sh, mi, cl } = s, clouds = g.clouds && t !== undefined, cw = CLOUD.W, chh = CLOUD.H, drift = (t || 0) / 90000, R = g.R, cx = W / 2, cy = H / 2, lam = g.lam * RAD, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD), Lx = -.45, Ly = .5, Lz = .74, rim = (1 + 2.2 / R) ** 2, rim2 = (1 + 1 / R) ** 2, mw = L.mw, mh = L.mh, m = L.idm;
-  for (let y = 0; y < H; y++) {
-    const dy = -(y + .5 - cy) / R;
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x, dx = (x + .5 - cx) / R, r2 = dx * dx + dy * dy;
-      if (r2 > 1) { ids[i] = -2; sh[i] = r2 < rim ? (r2 < rim2 ? 1 : .3) : 0; continue }
-      const z = Math.sqrt(1 - r2), la = Math.asin(z * sp + dy * cp), lo = lam + Math.atan2(dx, z * cp - dy * sp);
-      let u = (((lo / RAD + 180) % 360 + 360) % 360) / 360 * mw | 0, v = (90 - la / RAD) / 180 * mh | 0; if (v >= mh) v = mh - 1; if (u >= mw) u = mw - 1;
-      const mix = v * mw + u; ids[i] = m[mix]; mi[i] = mix; sh[i] = dx * Lx + dy * Ly + z * Lz;
-      if (clouds) { const cu = ((u / mw + drift) % 1) * cw | 0, cv2 = v / mh * chh | 0, q = CLOUD.a[cv2 * cw + cu] - Math.abs(la) * .08; cl[i] = q > .74 ? 2 : q > .66 && ((x + y) & 1) ? 1 : 0 } else cl[i] = 0;
+  const { W, H, ids, sh, mi, cl } = s, clouds = g.clouds && t !== undefined, R = g.R, mw = L.mw, mh = L.mh, m = L.idm;
+  let c = s.gc;
+  if (!c || c.R !== R || c.phi !== g.phi || c.mh !== mh) {
+    /* the inverse projection depends only on R and phi, so cache it: spinning (lam) then costs one lookup per pixel */
+    c = s.gc = { R, phi: g.phi, mh, lam: NaN, L: null, cl: true, v: c ? c.v : new Int32Array(W * H), dl: c ? c.dl : new Float32Array(W * H), la: c ? c.la : new Float32Array(W * H) };
+    const cx = W / 2, cy = H / 2, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD), Lx = -.45, Ly = .5, Lz = .74, rim = (1 + 2.2 / R) ** 2, rim2 = (1 + 1 / R) ** 2;
+    for (let y = 0; y < H; y++) {
+      const dy = -(y + .5 - cy) / R;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x, dx = (x + .5 - cx) / R, r2 = dx * dx + dy * dy;
+        if (r2 > 1) { c.v[i] = -1; sh[i] = r2 < rim ? (r2 < rim2 ? 1 : .3) : 0; continue }
+        const z = Math.sqrt(1 - r2), la = Math.asin(z * sp + dy * cp);
+        let v = (90 - la / RAD) / 180 * mh | 0; if (v >= mh) v = mh - 1;
+        c.v[i] = v; c.dl[i] = Math.atan2(dx, z * cp - dy * sp) / RAD + 180; c.la[i] = Math.abs(la); sh[i] = dx * Lx + dy * Ly + z * Lz;
+      }
     }
+  } else if (!clouds && !c.cl && c.lam === g.lam && c.L === L) return;   /* nothing moved: ids are still valid */
+  c.lam = g.lam; c.L = L; c.cl = clouds;
+  const V = c.v, DL = c.dl, LA = c.la, lam = g.lam, cw = CLOUD.W, chh = CLOUD.H, drift = (t || 0) / 90000;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+    const v = V[i]; if (v < 0) { ids[i] = -2; continue }
+    let lo = (DL[i] + lam) % 360; if (lo < 0) lo += 360;
+    let u = lo / 360 * mw | 0; if (u >= mw) u = mw - 1;
+    const mix = v * mw + u; ids[i] = m[mix]; mi[i] = mix;
+    if (clouds) { const cu = ((u / mw + drift) % 1) * cw | 0, cv2 = v / mh * chh | 0, q = CLOUD.a[cv2 * cw + cu] - LA[i] * .08; cl[i] = q > .74 ? 2 : q > .66 && ((x + y) & 1) ? 1 : 0 } else cl[i] = 0;
   }
 }
+const ringsPath = (polys, path = new Path2D()) => { for (const p of polys) for (const r of p) { path.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j], r[j + 1]); path.closePath() } return path };
 function flatIds(s, L, v) {
-  const { W, H, ids, sh } = s;
+  const { W, H, ids, sh } = s; s.gc = null;
   if (!s.rc || s.rc.width !== W || s.rc.height !== H) { s.rc = document.createElement('canvas'); s.rc.width = W; s.rc.height = H; s.rx = s.rc.getContext('2d', { willReadFrequently: true }) }
   const x = s.rx, k = v.s * v.z;
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
@@ -293,14 +331,13 @@ function flatIds(s, L, v) {
   const vx0 = v.cx - W / 2 / k, vx1 = v.cx + W / 2 / k, vy0 = v.cy - H / 2 / k, vy1 = v.cy + H / 2 / k;
   for (const f of L.feats) {
     const b = f.bb; if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
-    x.fillStyle = code(f.i + 1); x.beginPath();
-    for (const p of f.pp) for (const r of p) { x.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) x.lineTo(r[j], r[j + 1]); x.closePath() }
-    x.fill('evenodd');
+    x.fillStyle = code(f.i + 1);
+    x.fill(f.path || (f.path = ringsPath(f.pp)), 'evenodd');   /* Path2D built once per feature, reused on every pan/zoom */
   }
   if (L.wp.length) {
-    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath();
-    for (const w of L.wp) for (const p of w) for (const r of p) { x.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) x.lineTo(r[j], r[j + 1]); x.closePath() }
-    x.fill('evenodd'); x.globalCompositeOperation = 'source-over';
+    if (!L.wpath) { L.wpath = new Path2D(); for (const w of L.wp) ringsPath(w, L.wpath) }
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
+    x.fill(L.wpath, 'evenodd'); x.globalCompositeOperation = 'source-over';
   }
   const d = x.getImageData(0, 0, W, H).data, n = L.feats.length;
   for (let i = 0; i < W * H; i++) { ids[i] = dec(d, i * 4, n); sh[i] = 0 }
@@ -308,9 +345,10 @@ function flatIds(s, L, v) {
 }
 /* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
-function healSeams(m, d, W, H) {
-  for (let pass = 0; pass < 2; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x; if (m[i] >= 0 || d[i * 4 + 3] < 128) continue;
+function healSeams(m, d, W, H) { for (let pass = 0; pass < 2; pass++) healRows(m, d, 4, W, H, 0, H) }
+function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st bytes (st - 1 = its offset) */
+  for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (m[i] >= 0 || a[i * st + st - 1] < 128) continue;
     let v = -1, n = 0;
     if (x > 0 && m[i - 1] >= 0) { v = m[i - 1]; n++ } if (x < W - 1 && m[i + 1] >= 0) { v = v < 0 ? m[i + 1] : v; n++ }
     if (y > 0 && m[i - W] >= 0) { v = v < 0 ? m[i - W] : v; n++ } if (y < H - 1 && m[i + W] >= 0) { v = v < 0 ? m[i + W] : v; n++ }
@@ -343,7 +381,7 @@ function beacon(s, g, ll, t) {
 /* ---------- labels (solved places and neighbours, drawn crisp over the pixels) ---------- */
 function drawLabels() {
   const cv = $('#lbl'), s = $('#pc')._s; if (!s || !P) return;
-  const dpr = Math.min(3, window.devicePixelRatio || 1), r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1), r = cv.getBoundingClientRect();
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr) }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
   const L = P.L, sx = r.width / s.W, sy = r.height / s.H, boxes = [];
@@ -399,23 +437,23 @@ function drawMini() {
 function gestures(cv, h) {
   const pts = new Map(); let moved = 0, pd = 0;
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }, mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
-  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId) } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; if (pts.size === 2) pd = dist(); active = true; h.down && h.down() });
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId) } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; if (pts.size === 2) pd = dist(); active = true; wake(); h.down && h.down() });
   cv.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) h.drag(dx, dy) } else if (pts.size === 2) { const d = dist(); if (pd) h.zoom(d / pd, mid()); pd = d; moved = 99 }
   });
   const up = e => { if (!pts.has(e.pointerId)) return; const one = pts.size === 1; pts.delete(e.pointerId); if (one && moved < 10 && e.type === 'pointerup') h.tap(e.clientX, e.clientY); if (pts.size < 2) pd = 0; if (!pts.size) { active = false; h.up && h.up() } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); h.zoom(Math.exp(-e.deltaY * .002), { x: e.clientX, y: e.clientY }) }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); wake(); h.zoom(Math.exp(-e.deltaY * .002), { x: e.clientX, y: e.clientY }) }, { passive: false });
 }
 const toGame = (cv, cx, cy) => { const r = cv.getBoundingClientRect(), s = cv._s; return [(cx - r.left) / r.width * s.W, (cy - r.top) / r.height * s.H] };
 
 /* ---------- state ---------- */
-let mode = 'browse', P = null, busy = false, active = false, paused = false;
+let mode = 'browse', P = null, busy = false, active = false, paused = false, rafId = 0, napT = 0;
 const tweens = [];
 const H_ = null;
 const progOf = k => save.prog[k] || (save.prog[k] = { s: [], r: [], t: 0 });
-const tween = (o, to, ms) => new Promise(r => { const fr = {}; for (const k in to) fr[k] = o[k]; tweens.push({ o, fr, to, ms, t0: performance.now(), r }) });
+const tween = (o, to, ms) => new Promise(r => { const fr = {}; for (const k in to) fr[k] = o[k]; tweens.push({ o, fr, to, ms, t0: performance.now(), r }); wake() });
 const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -456,7 +494,7 @@ function homeView(L) {
 function setMode(m) {
   if (m !== 'play') showKbd(false); togglePanel(false);
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
-  $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true;
+  $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; wake();
 }
 function renderCard(k) {
   k = k || (P && P.key); if (!k) return; const L = LV[k], [title, what] = CARD[k] || [L.name, () => L.sub];
@@ -577,7 +615,7 @@ let askNote = '', askT = 0;
 function say(msg, kind) { askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, 2400) }
 function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = on ? (LY(P.L) && LY(P.L).ask ? LY(P.L).ask(P.L.feats[P.sel]) : `Which ${P.L.unit} is this?`) : `Tap ${an} ${P.L.unit} on the map`; }
 function setSel(i, keep) {
-  P.sel = i; const on = i >= 0;
+  P.sel = i; P.redraw = true; wake(); const on = i >= 0;
   $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('typing'); showKbd(on);
   setAsk(); $('#findbtn').classList.toggle('hide', on);
   if (P) P.lblDirty = true;
@@ -671,9 +709,9 @@ function findLeft(group) {
   if (P.L.kind !== 'globe') { const v = P.view, big = (f.bb[2] - f.bb[0]) * v.s > 30; tween(v, { z: big ? v.z : Math.max(v.z, P.L.findZ || 2), cx: f.pc[0], cy: f.pc[1] }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
   setSel(f.i, true); blip(440, .05);
 }
-function burst(c) { if (!P.tap) return; for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
+function burst(c) { if (!P.tap) return; wake(); for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
 function after() {
-  P.lblDirty = P.miniDirty = true; snapshot(); hud();
+  P.lblDirty = P.miniDirty = P.redraw = true; wake(); snapshot(); hud();
   if (P.solved.size + P.rev.size >= P.L.req.length && !P.done) win();
 }
 function win() {
@@ -753,10 +791,10 @@ async function downloadWiki(quiet) {
   const keys = games();
   const jobs = [];
   for (const k of keys) { try { await prepare(LV[k]) } catch (e) { continue } for (const f of LV[k].req) jobs.push([f, LV[k]]) }
-  let done = 0, fail = 0;
+  let done = 0, fail = 0, streak = 0;
   const todo = jobs.filter(([f, L]) => f.wiki && !(window.KM_WIKI && KM_WIKI[L.key] && KM_WIKI[L.key][f.id]) && !(wikiCache[wkey(L, f)] && wikiCache[wkey(L, f)].q === f.wiki));
   done = jobs.length - todo.length; wikiStat(done, jobs.length);
-  const worker = async () => { while (todo.length) { const [f, L] = todo.shift(); try { await wikiGet(f, L) } catch (e) { fail++ } done++; wikiStat(done, jobs.length) } };
+  const worker = async () => { while (todo.length && streak < 6) { const [f, L] = todo.shift(); try { await wikiGet(f, L); streak = 0 } catch (e) { fail++; streak++ } done++; wikiStat(done, jobs.length); await sleep(40) } };
   if (todo.length && navigator.onLine !== false) await Promise.all([worker(), worker(), worker(), worker()]);
   dlRunning = false; persistWiki();
   if (!quiet) toast(fail ? `Saved ${done - fail} summaries (${fail} could not be fetched)` : 'Wikipedia summaries saved for offline');
@@ -803,7 +841,7 @@ $('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!
 $('#phome').addEventListener('click', toBrowse);
 $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
-const zoomBy = f => { if (!P) return; const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
+const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
 $('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
@@ -882,27 +920,40 @@ gestures($('#pc'), {
 /* keyboard: shrink the layout to the visible area so the map stays above the keyboard */
 const vv = window.visualViewport;
 let kbOpen = false;
-const fitVV = () => { const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } };
+const fitVV = () => { const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
 /* pause and save when the app is backgrounded or closed */
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); persistWiki() } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); persistWiki() } else wake() });
 window.addEventListener('pagehide', () => { snapshot(true); store.set('wiki', wikiCache) });
-setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 5000);
+setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 20000);
 
-/* ---------- main loop ---------- */
+/* ---------- main loop ----------
+   Runs every vsync only while something moves (drag, pinch, tween, particles). Otherwise it naps on a
+   timer: the spinning preview globe at ~20 fps, maps ~9x a second for their ambient art (and exactly on
+   each blink), and not at all behind a dim overlay or while the app is hidden. Anything that changes
+   what is on screen calls wake(). */
 let lastT = 0, lastPaint = 0, lastLbl = 0;
+const SPIN_MS = 50, AMBIENT_MS = 110;
+function wake() { clearTimeout(napT); napT = 0; if (!rafId) rafId = requestAnimationFrame(frame) }
 function frame(t) {
-  requestAnimationFrame(frame);
+  rafId = 0;
+  const ms = update(t);
+  if (ms === 0) rafId = requestAnimationFrame(frame);
+  else if (ms > 0) napT = setTimeout(wake, Math.max(0, ms - 12));   /* -12: the next vsync rounds it up */
+}
+function update(t) {
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = w.fr[q] + (w.to[q] - w.fr[q]) * e; if (k >= 1) { tweens.splice(i, 1); w.r() } }
-  const moving = active || tweens.length;
-  if (!moving && t - lastT < 33) return; lastT = t;
-  if (document.hidden || !P || !P.L.ready || document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return;
-  const cv = $('#pc'), L = P.L, s = surf(cv, L.kind === 'globe' ? 3 : 2), v = P.view;
-  if (L.kind === 'globe') {
-    if (P.preview && L.key === 'world' && !busy) v.lam -= .08;
-    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key; globeIds(s, L, v, t);
+  const moving = active || tweens.length, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
+  if (document.hidden) return -1;
+  if (!P || !P.L.ready) return 100;
+  if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
+  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', s = surf(cv, globe ? 3 : 2), v = P.view;
+  const spin = globe && P.preview && L.key === 'world' && !busy;
+  if (globe) {
+    if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
+    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
   } else {
     const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.fullH / (L.b[3] - L.b[1]));
     if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
@@ -912,20 +963,31 @@ function frame(t) {
       v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5, v.cy));
     }
     if (moving) P.dirty = true;
-    const need = P.dirty || P.sel >= 0 || P.parts.length || t - lastPaint > 110 || moving; if (!need) return;
-    if (P.dirty) { flatIds(s, L, v); P.dirty = false }
   }
-  lastPaint = t; paint(s, P, L, t, L.kind === 'globe');
-  const ly = LY(L); if (ly && ly.draw) ly.draw(s, L, P, t);
-  else if (!P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5)) drawMarks(s, L, v, P, t);
-  const c = s.ctx;
-  for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
-  if (P.lblDirty && (t - lastLbl > (moving ? 120 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
-  else if (moving) P.lblDirty = true;
+  const ly = LY(L), marks = ly && ly.draw ? true : !P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5);
+  const blink = (P.sel >= 0 ? t / 260 | 0 : 0) + (marks ? (t / 400 | 0) * 1e6 : 0);
+  if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= AMBIENT_MS - 8) {
+    P.blink = blink; P.redraw = false;
+    if (globe) globeIds(s, L, v, t);   /* returns at once when the view has not changed */
+    else if (P.dirty) { flatIds(s, L, v); P.dirty = false }
+    lastPaint = t; paint(s, P, L, t, globe);
+    if (ly && ly.draw) ly.draw(s, L, P, t); else if (marks) drawMarks(s, L, v, P, t);
+    const c = s.ctx;
+    for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
+    if (P.lblDirty && (t - lastLbl > (moving ? 120 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
+    else if (moving) P.lblDirty = true;
+  }
+  if (moving) return 0;
+  if (spin) return SPIN_MS;
+  if (P.parts.length || P.lblDirty) return 33;
+  let ms = AMBIENT_MS - (t - lastPaint);
+  if (P.sel >= 0) ms = Math.min(ms, 260 - t % 260);
+  if (marks) ms = Math.min(ms, 400 - t % 400);
+  return Math.max(1, ms);
 }
 
 /* ---------- boot ---------- */
-theme('world'); requestAnimationFrame(frame);
+theme('world'); wake();
 if (!save.hello && window.KM_NOTES && KM_NOTES.hello) { $('#hellomsg').textContent = KM_NOTES.hello; overlay('hello', true) }
 $('#hellook').addEventListener('click', () => { save.hello = true; persist(); overlay('hello', false) });
 loadScript('maps/wiki.js').catch(() => {});
@@ -933,7 +995,7 @@ loadScript('maps/wiki.js').catch(() => {});
   await Promise.all(CAROUSEL.filter(k => LV[k] && LV[k].optional).map(k => loadScript('maps/' + k + '.js').catch(() => {})));
   const start = save.cur && LV[save.cur] && available(save.cur) ? save.cur : 'world';
   try { await prepare(LV.world); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').textContent = 'Could not load the map data.' }
-  for (const k of games()) prepare(LV[k]).catch(() => {});
+  for (const k of games()) await prepare(LV[k], true).catch(() => {});   /* one at a time, time-sliced, so the globe keeps spinning */
 })();
 setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);
 window.addEventListener('online', () => downloadWiki(true));

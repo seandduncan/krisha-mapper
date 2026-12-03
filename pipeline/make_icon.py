@@ -16,7 +16,7 @@ mask = np.array(land)
 
 def box(la, lo, a, b, c, e): return a <= la <= b and c <= lo <= e
 def biome(la, lo):
-    if la >= 72 or la <= -60 or (la > 59 and -74 < lo < -11): return (234, 240, 244)
+    if la >= 72 or la <= -60 or (la > 59 and -74 < lo < -11): return (196, 212, 226)
     if la >= 61: return (168, 172, 146)
     if box(la, lo, 15, 33, -17, 35) or box(la, lo, 14, 33, 35, 60) or box(la, lo, -31, -19, 118, 142) or box(la, lo, 28, 38, -118, -106): return (214, 184, 122)
     if box(la, lo, 31, 49, -105, -97) or box(la, lo, 11, 16, -17, 38) or box(la, lo, -52, -38, -73, -63): return (172, 164, 104)
@@ -27,20 +27,20 @@ def biome(la, lo):
 BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 img = Image.new("RGB", (N, N))
 px = img.load()
-R, cx, cy = 25.5, N / 2, N / 2 + 1
+R, cx, cy = 27.5, N / 2, N / 2
 lam, phi = math.radians(-60), math.radians(18)
 random.seed(3)
-stars = {(random.randrange(N), random.randrange(N)) for _ in range(40)}
+stars = {(3, 5), (58, 8), (9, 52), (55, 57), (50, 3), (4, 30), (61, 34)}
 for y in range(N):
     for x in range(N):
         b = BY[(y & 3) * 4 + (x & 3)] / 16
         t = y / N
-        bg = (16, 30, 62) if t * 1.1 < b else (8, 14, 30)
-        if (x, y) in stars: bg = (230, 236, 255) if random.random() < .5 else (120, 140, 190)
+        bg = (14, 26, 54) if y < N / 2 else (8, 14, 30)
+        if (x, y) in stars: bg = (230, 236, 255)
         dx, dy = (x + .5 - cx) / R, -(y + .5 - cy) / R
         r2 = dx * dx + dy * dy
         if r2 > 1:
-            px[x, y] = (47, 211, 224) if r2 < (1 + 1.3 / R) ** 2 else bg
+            px[x, y] = (120, 180, 240) if r2 < (1 + 1.2 / R) ** 2 else (60, 110, 190) if r2 < (1 + 2.2 / R) ** 2 else bg
             continue
         z = math.sqrt(1 - r2)
         la = math.asin(z * math.sin(phi) + dy * math.cos(phi)); lo = lam + math.atan2(dx, z * math.cos(phi) - dy * math.sin(phi))
@@ -55,8 +55,31 @@ for y in range(N):
             f = 1
         c = tuple(min(255, int(k * f)) for k in c)
         cloud = (math.sin(lod * .09 + lad * .2) + math.sin(lod * .05 - lad * .13 + 1.7)) > 1.25 and abs(lad) < 65
-        if cloud: c = tuple(int(k + (250 - k) * (.75 if (x + y) % 2 else .45)) for k in c)
+        if cloud and (y % 3 != 0): c = (240, 244, 250)
         px[x, y] = c
+# a small red heart on New York City: the personal touch
+hx, hy = None, None
+for y in range(N):
+    for x in range(N):
+        dx, dy = (x + .5 - cx) / R, -(y + .5 - cy) / R
+        if dx * dx + dy * dy > 1: continue
+        z = math.sqrt(1 - dx * dx - dy * dy)
+        la = math.degrees(math.asin(z * math.sin(phi) + dy * math.cos(phi))); lo = math.degrees(lam + math.atan2(dx, z * math.cos(phi) - dy * math.sin(phi)))
+        if abs(la - 40.7) < 1.2 and abs(((lo + 540) % 360 - 180) + 74) < 1.6: hx, hy = x, y
+HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]
+if hx is not None:
+    for j, row in enumerate(HEART):
+        for i, ch in enumerate(row):
+            X, Y = hx - 3 + i, hy - 4 + j
+            if ch == "#": px[X, Y] = (255, 70, 90)
+    for j, row in enumerate(HEART):
+        for i, ch in enumerate(row):
+            if ch != "#": continue
+            for ax, ay in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ii, jj = i + ax, j + ay
+                if not (0 <= jj < len(HEART) and 0 <= ii < len(row)) or HEART[jj][ii] != "#":
+                    X, Y = hx - 3 + ii, hy - 4 + jj
+                    if px[X, Y] != (255, 70, 90): px[X, Y] = (255, 255, 255)
 out = os.path.join(ROOT, "ios/KrishaMapper/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
 img.resize((1024, 1024), Image.NEAREST).save(out)
 img.resize((256, 256), Image.NEAREST).save(os.path.join(ROOT, "web/icon.png"))
