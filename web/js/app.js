@@ -47,9 +47,9 @@ const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
    bright outline in a colour that no named region uses. Borders are always drawn darker. */
 const TH = {
   world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [255, 40, 90], bord: .55,
-    sol: [[47, 211, 224], [255, 196, 87], [255, 140, 170], [170, 150, 255], [120, 226, 190], [255, 150, 90]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
-  usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [246, 234, 204], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
-    sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [70, 142, 136], [150, 84, 60], [110, 150, 200]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
+    sol: [[47, 211, 224], [255, 226, 70], [255, 140, 170], [170, 150, 255], [120, 226, 190], [255, 150, 90]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
+  usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [240, 226, 190], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
+    sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [200, 96, 150], [150, 84, 60], [128, 78, 140]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
   ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [150, 40, 40], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
   nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
@@ -57,10 +57,10 @@ const TH = {
   nyhd: { oc: [[70, 56, 43], [58, 46, 36], [50, 40, 32]], land: [196, 120, 92], ctx: [104, 92, 80], rev: [150, 130, 120], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
     sol: [[140, 60, 46], [96, 120, 80], [200, 160, 90], [70, 90, 120], [170, 90, 70], [120, 80, 110]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
   phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
-    sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [90, 140, 230], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
+    sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [120, 60, 140], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
   php: { oc: [[96, 70, 150], [64, 52, 124], [42, 34, 92]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
-    sol: [[230, 50, 60], [255, 204, 40], [40, 90, 200], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#0e0a1c', '#1f1838', '#433873', '#ffb44a', '#ff5a6a'], lab: '#0e0a1c' },
-  mnl: { oc: [[40, 44, 92], [30, 38, 78], [22, 32, 66]], land: [222, 208, 178], ctx: [110, 104, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
+    sol: [[230, 50, 60], [255, 204, 40], [90, 170, 255], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#0e0a1c', '#1f1838', '#433873', '#ffb44a', '#ff5a6a'], lab: '#0e0a1c' },
+  mnl: { oc: [[40, 44, 92], [30, 38, 78], [22, 32, 66]], land: [222, 208, 178], ctx: [120, 108, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
     sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#070a14', '#141c33', '#2c3a66', '#ffd21e', '#e62832'], lab: '#070a14' }
 };
 TH.usc = TH.usa;
@@ -179,7 +179,7 @@ function buildFlat(L, proj) {
 }
 
 /* ---------- realistic Earth colours for the globes (pixel biomes) ---------- */
-const BIOME = [[234, 240, 244], [168, 172, 146], [64, 104, 70], [98, 146, 82], [46, 122, 62], [214, 184, 122], [172, 164, 104], [130, 120, 96]];
+const BIOME = [[196, 212, 226], [168, 172, 146], [64, 104, 70], [98, 146, 82], [46, 122, 62], [214, 184, 122], [172, 164, 104], [130, 120, 96]];
 const inBox = (la, lo, a, b, c, d) => la >= a && la <= b && lo >= c && lo <= d;
 function biomeAt(la, lo) {
   if (la >= 72 || la <= -60 || (la > 59 && lo > -74 && lo < -11)) return 0;
@@ -193,7 +193,8 @@ function biomeAt(la, lo) {
 }
 function biomeMap(W, H) {
   const b = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) { const la = 90 - (y + .5) / H * 180; for (let x = 0; x < W; x++) b[y * W + x] = biomeAt(la, (x + .5) / W * 360 - 180) }
+  const hsh = (a, c) => { let h = (a * 374761393 + c * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
+  for (let y = 0; y < H; y++) { const la = 90 - (y + .5) / H * 180; for (let x = 0; x < W; x++) b[y * W + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 3, (x + .5) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 3) }
   return b;
 }
 /* soft pixel clouds that drift over the home globe */
@@ -226,14 +227,14 @@ function colorOf(L, i, st, t, bio) {
   if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : th.sel2;
   if (st.solved.has(f.id)) return th.sol[i % 6];
   if (st.rev.has(f.id)) return th.rev;
-  return bio !== undefined ? BIOME[bio] : th.land;
+  return bio !== undefined && L.key === 'world' ? BIOME[bio] : th.land;
 }
 function paint(s, st, L, t, globe) {
-  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0;
+  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
-    if (id === -2) { const g = sh[i]; if (g > 0) { const k = g > .5 ? 1 : .5; d[o] = 47 * k; d[o + 1] = 211 * k; d[o + 2] = 224 * k } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
-    let band; if (globe) { const q = sh[i] + (bay(x, y) - .5) * .3; band = q > .55 ? 0 : q > .2 ? 1 : 2 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
+    if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = 120; d[o + 1] = 180; d[o + 2] = 240 } else { d[o] = 60; d[o + 1] = 110; d[o + 2] = 190 } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
+    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .3); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
     if (id < 0) c = oc[band];
     else {
       c = colorOf(L, id, st, t, globe ? L.bio[s.mi[i]] : undefined); if (globe) f = band === 0 ? 1.04 : band === 1 ? .86 : .68;
@@ -246,7 +247,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const art = window.KM_ART && KM_ART[artKey];
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
     if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
@@ -367,7 +368,7 @@ function drawLabels() {
 const W2 = s => s.W / 2, H2 = s => s.H / 2;
 
 function drawMini() {
-  const cv = $('#mini'), L = P && P.L; if (!L || L.kind === 'globe') { cv.classList.add('hide'); return }
+  const cv = $('#mini'), L = P && P.L; if (!L || L.kind === 'globe' || P.preview || busy) { cv.classList.add('hide'); return }
   const v = P.view; if (v.z < 1.4) { cv.classList.add('hide'); return }
   cv.classList.remove('hide');
   const ar = (L.b[2] - L.b[0]) / (L.b[3] - L.b[1]), W = 96, H = Math.round(Math.max(48, Math.min(140, 96 / ar)));
@@ -414,105 +415,116 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
    Every game is one stop along a camera path. Moving between neighbours zooms the camera in or out
    (World -> United States -> New York -> NYC), or pulls back to the globe and flies (NYC -> Philippines). */
 const CAROUSEL = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
+/* [place (title), what you name (kicker), short name for arrows/headers] */
 const CARD = {
-  world: ['Earth', 'Countries of the World', n => `Name all ${n} countries`],
-  usa: ['United States', 'The 50 States', n => `Name all ${n} states`],
-  usc: ['United States', 'State Capitals', n => `Find and name all ${n} state capitals`],
-  ny: ['New York State', 'Counties', n => `Name all ${n} counties`],
-  nyc: ['New York City', 'Neighborhoods', n => `Name all ${n} neighborhoods`],
-  nysub: ['New York City', 'Subway Stations', n => `Name all ${n} subway stations`],
-  nyhd: ['New York City', 'Historic Districts', n => `Name all ${n} historic districts`],
-  phi: ['Philippines', 'Islands', n => `Name the ${n} biggest islands`],
-  php: ['Philippines', 'Provinces', n => `Name all ${n - 1} provinces and Metro Manila`],
-  mnl: ['Metro Manila', 'Cities', n => `Name all ${n - 1} cities and Pateros`]
+  world: ['The World', n => `${n} countries`, 'World'],
+  usa: ['United States', n => `${n} states`, 'States'],
+  usc: ['United States', n => `${n} state capitals`, 'Capitals'],
+  ny: ['New York State', n => `${n} counties`, 'Counties'],
+  nyc: ['New York City', n => `${n} neighborhoods`, 'Neighborhoods'],
+  nysub: ['NYC Subway', n => `${n} stations`, 'Subway'],
+  nyhd: ['Historic NYC', n => `${n} historic districts`, 'Historic'],
+  phi: ['Philippines', n => `${n} biggest islands`, 'Islands'],
+  php: ['Philippines', n => `${n} provinces`, 'Provinces'],
+  mnl: ['Metro Manila', n => `${n} cities & towns`, 'Manila']
 };
 const SEARCH = { world: 'earth globe countries nations world', usa: 'usa america united states states', usc: 'capitals capital cities usa america states',
   ny: 'new york state counties upstate', nyc: 'nyc new york city neighborhoods neighbourhoods manhattan brooklyn queens bronx staten', nysub: 'subway train metro mta stations stops nyc',
   nyhd: 'historic districts landmarks old nyc', phi: 'philippines islands pilipinas', php: 'philippines provinces', mnl: 'manila metro manila ncr cities' };
-/* camera anchor on the globe: [lon, lat, zoom] */
-const ANCH = { world: [10, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 9], nyc: [-73.95, 40.7, 13], nysub: [-73.95, 40.72, 13], nyhd: [-73.97, 40.72, 13], phi: [122, 12, 5], php: [122, 12, 5], mnl: [121.03, 14.6, 13] };
+/* camera anchor on the globe [lon, lat, zoom]; never beyond the globe's map detail */
+const ANCH = { world: [10, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 5], nyc: [-73.95, 40.7, 5.5], nysub: [-73.95, 40.72, 5.5], nyhd: [-73.97, 40.72, 5.5], phi: [122, 12, 4.5], php: [122, 12, 4.5], mnl: [121.03, 14.6, 5.5] };
 const games = () => CAROUSEL.filter(k => LV[k] && available(k));
-const cardTitle = k => (CARD[k] || [LV[k].name, LV[k].sub])[1];
+const cardTitle = k => (CARD[k] || [LV[k].name])[0];
 
 function makeState(k, v, playing) {
   const L = LV[k], pr = progOf(k);
   return { key: k, L, preview: !playing, sel: -1, solved: new Set(pr.s), rev: new Set(pr.r), base: pr.t || 0, t0: performance.now(), done: !!pr.done, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true, view: v };
 }
 function homeView(L) {
-  if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: a[2], R: 0 } }
+  if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: L.zoom || a[2], R: 0 } }
   return { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2, s: 0 };
 }
 function setMode(m) {
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
-  $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); if (P) P.lblDirty = true;
+  $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true;
 }
-function renderCard() {
-  if (!P) return; const k = P.key, L = P.L, [grp, title, desc] = CARD[k] || [L.name, L.sub, () => ''];
-  const pr = progOf(k), n = L.req.length, got = pr.s.length + pr.r.length, b = save.best[k];
-  $('#cgroup').textContent = grp; $('#ctitle').textContent = title; $('#csub').textContent = desc(n);
-  const done = pr.done || (n && got >= n);
+function renderCard(k) {
+  k = k || (P && P.key); if (!k) return; const L = LV[k], [title, what] = CARD[k] || [L.name, () => L.sub];
+  const pr = progOf(k), n = L.req ? L.req.length : 0, got = pr.s.length + pr.r.length, b = save.best[k], done = pr.done || (n && got >= n);
+  $('#cgroup').textContent = what(n); $('#ctitle').textContent = title;
   $('#cbar').style.width = (done ? 100 : Math.round(100 * got / Math.max(1, n))) + '%';
-  $('#cstat').textContent = (done ? 'Complete' : got ? `${got} of ${n} named` : 'Not started yet') + (b ? ` · Best ${fmt(b.t)}` : '');
+  $('#cnum').textContent = done ? 'Complete!' : `${got} / ${n}`;
+  $('#cbest').textContent = b ? 'Best ' + fmt(b.t) : '';
   $('#cplay').textContent = done ? 'Play again' : got ? 'Keep going' : 'Play';
-  const list = games(), i = list.indexOf(k);
+  const list = games(), i = list.indexOf(k), nm = j => (CARD[list[(j + list.length) % list.length]] || [])[2] || '';
   $('#dots').innerHTML = list.map((g, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('');
-  $('#lname').textContent = grp;
+  $('#prevcap').textContent = nm(i - 1); $('#nextcap').textContent = nm(i + 1);
+  const r = document.documentElement.style, [, , ln, a, h] = TH[k].css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
 }
-async function preview(k, v) {
-  const L = LV[k]; await prepare(L); theme(k);
-  P = makeState(k, Object.assign(homeView(L), v || {}), false); renderCard(); setMode('browse');
+async function preview(k, v, quiet) {
+  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
+  P = makeState(k, Object.assign(homeView(L), v || {}), false); if (quiet) P.transit = true; else renderCard(k); setMode('browse');
 }
 const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };
-async function flyGlobe(to, ms) {
+/* zoom out, then pan, then zoom in: never pan while zoomed in */
+async function flyGlobe(to) {
   const v = P.view, lt = nearAngle(v.lam, to[0]), dist = Math.hypot((lt - v.lam) * Math.cos(((v.phi + to[1]) / 2) * RAD), to[1] - v.phi);
   if (REDUCED) { Object.assign(v, { lam: lt, phi: to[1], zoom: to[2] }); return }
-  if (dist > 35 && v.zoom > 1.6) await tween(v, { zoom: 1.4, lam: v.lam + (lt - v.lam) * .3, phi: v.phi + (to[1] - v.phi) * .3 }, ms * .45);
-  else if (dist > 35) await tween(v, { lam: v.lam + (lt - v.lam) * .3, phi: v.phi + (to[1] - v.phi) * .3 }, ms * .3);
-  await tween(v, { lam: lt, phi: to[1], zoom: to[2] }, ms * .7);
+  if (dist < 12) { await tween(v, { lam: lt, phi: to[1], zoom: to[2] }, 600); return }
+  if (v.zoom > 1.5) await tween(v, { zoom: 1.3 }, 300);
+  await tween(v, { lam: lt, phi: to[1] }, Math.min(650, 250 + dist * 3));
+  await tween(v, { zoom: to[2] }, 380);
 }
-/* pixel dissolve over the map area (covers, swaps, uncovers) */
-let wipeCells = null;
-function wipe(on, ms, col) {
-  const cv = $('#dc'), sw = surf(cv, 8), c = sw.ctx;
-  if (!wipeCells || wipeCells.n !== sw.W * sw.H) { wipeCells = [...Array(sw.W * sw.H).keys()].sort(() => Math.random() - .5); wipeCells.n = sw.W * sw.H }
+/* pixel dissolve over the map: covers from a point outward (zoom in) or from the edges inward (zoom out) */
+let wipeCells = null, wipeKey = '';
+function wipe(on, ms, col, from) {
   $('#wipe').classList.remove('hide');
-  if (on) c.clearRect(0, 0, sw.W, sw.H);
-  return new Promise(done => { const t0 = performance.now(); let n = 0; const st = t => { const k = Math.min(1, (t - t0) / ms), m = Math.floor(k * wipeCells.length); for (; n < m; n++) { const q = wipeCells[n], x = q % sw.W, y = q / sw.W | 0; if (on) { c.fillStyle = (x + y) % 2 ? col[0] : col[1]; c.fillRect(x, y, 1, 1) } else c.clearRect(x, y, 1, 1) } if (k < 1) requestAnimationFrame(st); else { if (!on) $('#wipe').classList.add('hide'); done() } }; requestAnimationFrame(st) });
+  const cv = $('#dc'), sw = surf(cv, 10), c = sw.ctx, W = sw.W, H = sw.H, key = W + 'x' + H + ':' + (from ? from.join(',') : 'edge');
+  if (wipeKey !== key) {
+    const fx = from ? from[0] * W : W / 2, fy = from ? from[1] * H : H / 2, maxd = Math.hypot(W, H);
+    wipeCells = [...Array(W * H).keys()].map(q => { const x = q % W, y = q / W | 0, d = Math.hypot(x - fx, y - fy) / maxd; return [q, (from ? d : 1 - d) + Math.random() * .15] }).sort((a, b) => a[1] - b[1]).map(a => a[0]); wipeKey = key;
+  }
+  if (on) c.clearRect(0, 0, W, H);
+  if (REDUCED) ms = Math.min(ms, 150);
+  return new Promise(done => { const t0 = performance.now(); let n = 0; const st = t => { const k = Math.min(1, (t - t0) / ms), m = Math.floor(k * wipeCells.length); for (; n < m; n++) { const q = on ? wipeCells[n] : wipeCells[wipeCells.length - 1 - n], x = q % W, y = q / W | 0; if (on) { c.fillStyle = (x + y) % 2 ? col[0] : col[1]; c.fillRect(x, y, 1, 1) } else c.clearRect(x, y, 1, 1) } if (k < 1) requestAnimationFrame(st); else { if (!on) $('#wipe').classList.add('hide'); done() } }; requestAnimationFrame(st) });
 }
 const inFlat = (A, lon, lat) => { if (A.kind === 'globe') return false; const [x, y] = A.P('', lon, lat); return x >= A.b[0] && x <= A.b[2] && y >= A.b[1] && y <= A.b[3] };
-async function goTo(k) {
+const screenOf = (A, lon, lat) => { const s = $('#pc')._s, v = P.view; if (!s) return [.5, .5]; if (A.kind === 'globe') { const [x, y] = gproj(v, lon, lat, s.W, s.H); return [x / s.W, y / s.H] } const [ux, uy] = A.P('', lon, lat), k = v.s * v.z; return [(s.W / 2 + (ux - v.cx) * k) / s.W, (s.H / 2 + (uy - v.cy) * k) / s.H] };
+async function goTo(k, thenPlay) {
   if (busy || !P || k === P.key) return; busy = true;
+  const card = $('#card'), list = games(), dir = list.indexOf(k) >= list.indexOf(P.key) ? 1 : -1;
+  card.classList.remove('slide-l', 'slide-r'); void card.offsetWidth; card.classList.add(dir > 0 ? 'slide-l' : 'slide-r', 'busy');
+  renderCard(k);
   try {
     const A = P.L, B = LV[k]; await prepare(B);
-    const a = ANCH[A.key], b = ANCH[k], col = [TH[k].css[1], TH[k].css[0]], deeper = (B.lvl || 0) > (A.lvl || 0);
-    $('#card').classList.add('swap'); blip(deeper ? 520 : 380, .12, deeper ? 700 : 300);
+    const b = ANCH[k], col = [TH[k].css[1], TH[k].css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
+    blip(deeper ? 520 : 380, .12, deeper ? 700 : 300);
     if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
-      // same map family: zoom straight in (or cross-fade if it's the same area)
-      if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 650).then(() => P.dirty = true), sleep(REDUCED ? 0 : 380).then(() => wipe(true, 260, col))]) }
-      else await wipe(true, 260, col);
+      if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 450), sleep(REDUCED ? 0 : 250).then(() => wipe(true, 220, col, pt))]) }
+      else await wipe(true, 220, col, pt);
       await preview(k, deeper ? { z: .7 } : {});
-      wipe(false, 300, col); if (deeper && !REDUCED) await tween(P.view, { z: 1 }, 450);
+      await Promise.all([wipe(false, 240, col, [.5, .5]), deeper && !REDUCED ? tween(P.view, { z: 1 }, 320) : 0]);
     } else if (B.kind !== 'globe' && A.kind !== 'globe' && inFlat(B, A.center[0], A.center[1])) {
-      // zooming back out to a bigger map
-      await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 300), wipe(true, 260, col)]);
+      await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 250), sleep(80).then(() => wipe(true, 200, col))]);
       const [x, y] = B.P('', A.center[0], A.center[1]);
-      await preview(k, { cx: x, cy: y, z: 5 }); wipe(false, 300, col);
-      if (!REDUCED) await tween(P.view, homeView(B), 650);
+      await preview(k, { cx: x, cy: y, z: 4 }); await Promise.all([wipe(false, 220, col), REDUCED ? 0 : tween(P.view, homeView(B), 520)]);
     } else {
-      // through the globe
       if (A.kind !== 'globe') {
-        await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .55) }, REDUCED ? 1 : 300), wipe(true, 260, ['#050a14', '#0b1a33'])]);
-        await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }); P.transit = true; wipe(false, 260, col);
+        const a = ANCH[A.key], sp = ['#050a14', '#0b1a33'];
+        await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 220), wipe(true, 200, sp)]);
+        await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }, true); await wipe(false, 220, sp);
       }
-      if (P.L.kind === 'globe') { P.transit = true; await flyGlobe(b, REDUCED ? 1 : 1500) }
-      if (B.kind === 'globe') { await preview(k, { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }) }
-      else { await wipe(true, 240, col); await preview(k, { z: .6 }); wipe(false, 300, col); if (!REDUCED) await tween(P.view, { z: 1 }, 500) }
+      P.transit = true; await flyGlobe(b);
+      if (B.kind === 'globe' && B.key === P.key) { /* already there */ }
+      else if (B.kind === 'globe') { await wipe(true, 160, col, [.5, .5]); await preview(k, { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }); await wipe(false, 200, col, [.5, .5]) }
+      else { await wipe(true, 200, col, [.5, .5]); await preview(k, { z: .65 }); await Promise.all([wipe(false, 240, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: 1 }, 380)]) }
     }
-    P.dirty = P.lblDirty = true; save.cur = k; persist();
+    if (P.key !== k) await preview(k);
+    P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
   } catch (e) { toast('That map could not be loaded.', true) }
-  $('#card').classList.remove('swap'); busy = false; renderCard();
+  card.classList.remove('busy'); busy = false; renderCard(); if (thenPlay && P && P.key === k) play();
 }
-const step = d => { const list = games(); if (!P) return; const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]) };
+const step = d => { const list = games(); if (!P || busy) return; const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]) };
 
 function play() {
   if (!P || busy) return; const k = P.key, L = P.L;
@@ -520,24 +532,28 @@ function play() {
   if (pr.done || pr.s.length + pr.r.length >= L.req.length) { pr = save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false }
   P.preview = false; P.base = pr.t || 0; P.t0 = performance.now(); paused = false;
   if (pr.v) Object.assign(P.view, pr.v);
-  $('#lname').textContent = CARD[k] ? (k === 'world' ? 'Countries' : CARD[k][1]) + ' · ' + CARD[k][0].replace(' State', '').replace('New York City', 'NYC').replace('United States', 'USA') : L.name;
+  $('#lname').textContent = CARD[k] ? CARD[k][0] : L.name;
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08);
   if (!save.tip) overlay('tip', true);
+  if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
 }
 function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
 function renderList(q) {
-  q = (q || '').trim().toLowerCase(); let html = '', last = '';
+  q = norm2(q); let html = '', last = '';
   for (const k of CAROUSEL) {
-    if (!LV[k]) continue; const ok = available(k), [grp, title, desc] = CARD[k] || [LV[k].name, LV[k].sub, () => ''];
-    const hay = (grp + ' ' + title + ' ' + (SEARCH[k] || '')).toLowerCase(); if (q && !q.split(/\s+/).every(w => hay.includes(w))) continue;
-    const pr = save.prog[k], n = LV[k].req ? LV[k].req.length : 0, got = pr ? pr.s.length + pr.r.length : 0, b = save.best[k];
+    if (!LV[k]) continue; const ok = available(k), [title, what] = CARD[k] || [LV[k].name, () => LV[k].sub];
+    const n = LV[k].req ? LV[k].req.length : 0, words = norm2(title + ' ' + what(n) + ' ' + (SEARCH[k] || '')).split(' ');
+    if (q && !q.split(' ').every(w => words.some(x => x.startsWith(w) || (w.length >= 5 && lev(x.slice(0, w.length + 1), w) <= 1) || (w.length >= 5 && lev(x, w) <= 2)))) continue;
+    const pr = save.prog[k], got = pr ? pr.s.length + pr.r.length : 0, b = save.best[k], grp = title;
     if (grp !== last) { html += `<h3>${grp}</h3>`; last = grp }
     const pct = n ? Math.round(100 * (pr && pr.done ? 1 : got / n)) : 0;
-    html += `<button class="grow" data-k="${k}" ${ok ? '' : 'disabled'}><span><b>${title}</b><small>${ok ? desc(n) : 'Coming soon'}</small></span><span class="gst">${b ? 'Best ' + fmt(b.t) : ok && got ? pct + '%' : ''}</span><i style="width:${pct}%"></i></button>`;
+    html += `<button class="grow${P && P.key === k ? ' cur' : ''}" data-k="${k}" ${ok ? '' : 'disabled'}><span><b>${ok ? what(n).replace(/^\d+ /, s => s) : (CARD[k] ? CARD[k][2] : '')}</b><small>${ok ? (pr && pr.done ? 'Complete' : got ? got + ' / ' + n + ' named' : 'Not started') : 'Coming soon'}</small></span><span class="gst">${b ? 'Best ' + fmt(b.t) : ''}</span><i style="width:${pct}%"></i></button>`;
   }
-  $('#glist').innerHTML = html || '<p class="empty">No games match that. Try “subway”, “manila” or “capitals”.</p>';
+  $('#glist').innerHTML = html || `<p class="empty">Nothing called “${q.replace(/[<>&"]/g, '')}” yet.</p><button class="link" id="gall">Show all games</button>`;
+  const ga = $('#gall'); if (ga) ga.onclick = () => { $('#gsearch').value = ''; renderList('') };
 }
+const norm2 = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const elapsed = () => P && !P.preview ? P.base + (P.done || paused ? 0 : performance.now() - P.t0) : (P ? P.base : 0);
 function snapshot(now) {
   if (!P || P.preview || P.transit) return;
@@ -546,14 +562,15 @@ function snapshot(now) {
   persist(now);
 }
 function leave() { snapshot(true) }
-function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length, left = N - n; $('#lprog').textContent = `${n} of ${N} named` + (left && n ? ` · ${left} to go · find one ›` : '') }
+function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named` }
+let askNote = '', askT = 0;
+function say(msg, kind) { askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, 2400) }
+function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = on ? `Which ${P.L.unit} is this?` : `Tap ${an} ${P.L.unit} on the map`; }
 function setSel(i, keep) {
   P.sel = i; const on = i >= 0;
   $('#gb').disabled = $('#peek').disabled = !on; $('#guess').disabled = !on && !keep;
   if (on && keep) { $('#guess').value = ''; if (document.activeElement !== $('#guess')) $('#guess').focus({ preventScroll: true }) }
-  const a = $('#ask'); a.classList.toggle('on', on);
-  const an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a';
-  a.textContent = on ? `Which ${P.L.unit} is this?` : `Tap ${an} ${P.L.unit} to name it`;
+  setAsk(); $('#findbtn').classList.toggle('hide', on);
   if (!on) { $('#guess').value = ''; $('#guess').blur() }
   if (P) P.lblDirty = true;
 }
@@ -573,7 +590,6 @@ function pick(gx, gy) {
   const s = $('#pc')._s; if (!s) return -1;
   const W = s.W, H2 = s.H, x0 = gx | 0, y0 = gy | 0, under = (x0 >= 0 && y0 >= 0 && x0 < W && y0 < H2) ? s.ids[y0 * W + x0] : -1;
   const uf = under >= 0 ? P.L.feats[under] : null;
-  if (uf && uf.req && !uf.small) return under;
   if (P.L.marks && P.L.marks.length) {
     let best = -1, bd = uf && uf.req ? 3 : 6;
     for (const f of P.L.marks) {
@@ -616,7 +632,7 @@ function findLeft() {
   if (!P || P.done) return;
   const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c); if (!rest.length) return;
   P.findIx = ((P.findIx || 0) + 1) % rest.length; const f = rest[P.findIx];
-  if (P.L.kind !== 'globe') { const v = P.view; tween(v, { z: Math.max(v.z, 3), cx: f.pc[0], cy: f.pc[1] }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
+  if (P.L.kind !== 'globe') { const v = P.view, big = (f.bb[2] - f.bb[0]) * v.s > 30; tween(v, { z: big ? v.z : Math.max(v.z, 2), cx: f.pc[0], cy: f.pc[1] }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
   setSel(f.i, true); blip(440, .05);
 }
 function burst(c) { if (!P.tap) return; for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
@@ -625,17 +641,18 @@ function after() {
   if (P.solved.size + P.rev.size >= P.L.req.length && !P.done) win();
 }
 function win() {
+  setSel(-1); tween(P.view, homeView(P.L), 600).then(() => { if (P) P.dirty = P.lblDirty = true });
   P.base = elapsed(); P.done = true; const t = P.base, pr = progOf(P.key); pr.t = t; pr.done = true; const peeks = P.rev.size;
   const b = save.best[P.key]; const isBest = !b || t < b.t; if (isBest) save.best[P.key] = { t, peeks };
-  const list = games(), nk = list[(list.indexOf(P.key) + 1) % list.length], kids = nk && nk !== P.key ? [nk] : [];
+  const list = games(), i0 = list.indexOf(P.key), order = list.slice(i0 + 1).concat(list.slice(0, i0)), nk = order.find(g => !(save.prog[g] && save.prog[g].done)) || order[0], kids = nk && nk !== P.key ? [nk] : [];
   persist(true);
-  $('#wname').textContent = `${P.L.name} — all ${P.L.req.length} ${P.L.units} named`; $('#wtime').textContent = fmt(t);
-  $('#wnote').textContent = (peeks ? `${peeks} reveal${peeks > 1 ? 's' : ''} (+30 s each)` : 'No reveals') + ' · ' + (!b ? 'First clear!' : isBest ? 'New best time!' : 'Best ' + fmt(b.t));
+  $('#wname').textContent = `All ${P.L.req.length} ${P.L.units} named`; $('#wtime').textContent = fmt(t);
+  $('#wnote').textContent = (peeks ? `You used “Show me” ${peeks} time${peeks > 1 ? 's' : ''}` : 'No help needed!') + (b && isBest ? ' · New best time!' : b ? ' · Best ' + fmt(b.t) : '');
   const note = window.KM_NOTES && KM_NOTES[P.key]; $('#wmsg').textContent = note || ''; $('#wmsg').classList.toggle('hide', !note);
-  $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next game: ${CARD[k] ? CARD[k][0] + ' · ' + CARD[k][1] : LV[k].name}</button>`).join('');
+  $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next: ${CARD[k] ? CARD[k][0] + ' ' + CARD[k][2] : LV[k].name} ›</button>`).join('');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
-  setTimeout(() => overlay('win', true), 650);
+  setTimeout(() => overlay('win', true), 900);
 }
 /* keep the selected place visible above the keyboard */
 function focusOn(f) {
@@ -679,7 +696,7 @@ async function wikiGet(f, L) {
 async function openWiki(f) {
   const L = P.L;
   $('#wkick').textContent = (P.solved.has(f.id) ? 'Named' : 'Revealed') + ' · ' + L.name;
-  $('#wtitle').textContent = f.name; $('#wtext').textContent = 'Loading…'; $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
+  $('#wtitle').textContent = f.name; $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
   overlay('wiki', true);
   try {
     const e = await wikiGet(f, L);
@@ -687,9 +704,8 @@ async function openWiki(f) {
     if (e.u) { $('#wlink').href = e.u; $('#wlink').classList.remove('hide') }
     if (e.i && navigator.onLine) { const im = $('#wimg'); im.onload = () => im.classList.remove('hide'); im.onerror = () => im.classList.add('hide'); im.src = e.i }
   } catch (x) {
-    $('#wtext').textContent = navigator.onLine === false
-      ? 'You are offline and this summary has not been saved yet. Connect once (Settings → Wikipedia for offline) and it will be here next time.'
-      : (String(x.message) === 'unverified' ? 'No Wikipedia article could be confirmed for this exact place, so none is shown.' : 'Could not load the Wikipedia summary right now.');
+    $('#wtext').textContent = String(x.message) === 'unverified' ? 'There’s no Wikipedia article for this exact place yet.' : 'No signal right now — this page will be saved the next time you’re online.';
+    $('#wfine').classList.add('hide');
   }
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
@@ -714,18 +730,18 @@ function wikiStat(d, n) { const e = $('#wstat'); if (e) e.textContent = n ? `${M
 /* ---------- UI wiring ---------- */
 $('#sheet').addEventListener('submit', e => {
   e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
-  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); toast('Yes — ' + f.name); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) nextNear(f); else setSel(-1) }
-  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); toast(hint(g.value, f), true); g.select() }
+  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) }
+  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); say(hint(g.value, f), 'bad'); g.select() }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; toast(`It's ${f.name} (+30 s)`); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) nextNear(f); else setSel(-1) });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
-$('#lprog').addEventListener('click', findLeft);
+$('#lprog').addEventListener('click', findLeft); $('#findbtn').addEventListener('click', findLeft);
 $('#presume').addEventListener('click', () => pause(false));
 $('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); P.lblDirty = P.miniDirty = true; hud(); persist(true) });
 $('#phome').addEventListener('click', toBrowse);
 $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
-$('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k) });
+$('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
 const zoomBy = f => { if (!P) return; const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
 $('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
@@ -766,10 +782,10 @@ $('#sreset').addEventListener('click', e => {
 let swipe = 0;
 gestures($('#pc'), {
   down() { swipe = 0 },
-  up() { if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
+  up() { const cv = $('#pc'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
   drag(dx, dy) {
     if (!P || busy) return;
-    if (mode === 'browse') { swipe += dx; return }
+    if (mode === 'browse') { swipe += dx; $('#pc').style.transform = `translateX(${Math.max(-60, Math.min(60, swipe * .35))}px)`; return }
     const s = $('#pc')._s, v = P.view;
     if (P.L.kind === 'globe') { v.lam -= dx / s.px / v.R / RAD; v.phi = Math.max(-85, Math.min(85, v.phi + dy / s.px / v.R / RAD)) }
     else { const k = v.s * v.z; v.cx -= dx / s.px / k; v.cy -= dy / s.px / k; P.dirty = true }
@@ -819,11 +835,11 @@ function frame(t) {
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = w.fr[q] + (w.to[q] - w.fr[q]) * e; if (k >= 1) { tweens.splice(i, 1); w.r() } }
   const moving = active || tweens.length;
   if (!moving && t - lastT < 33) return; lastT = t;
-  if (document.hidden || !P || !P.L.ready || document.querySelector('.over.dim:not(.hide):not(#win)')) return;
+  if (document.hidden || !P || !P.L.ready || document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return;
   const cv = $('#pc'), L = P.L, s = surf(cv, L.kind === 'globe' ? 3 : 2), v = P.view;
   if (L.kind === 'globe') {
     if (P.preview && L.key === 'world' && !busy) v.lam -= .08;
-    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview; artKey = P.preview && L.key === 'world' ? 'home' : P.key; globeIds(s, L, v, t);
+    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key; globeIds(s, L, v, t);
   } else {
     const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.fullH / (L.b[3] - L.b[1]));
     if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }

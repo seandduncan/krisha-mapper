@@ -2,10 +2,10 @@
    Each level sets --bg/--deep/--acc/--hot from its theme (see THEMES in app.js). */
 @font-face{font-family:Silkscreen;src:url(../fonts/Silkscreen-Regular.ttf) format("truetype");font-weight:400}
 @font-face{font-family:Silkscreen;src:url(../fonts/Silkscreen-Bold.ttf) format("truetype");font-weight:700}
-@font-face{font-family:"Pixelify Sans";src:url(../fonts/PixelifySans.ttf) format("truetype");font-weight:400 700}
+@font-face{font-family:"Jersey 10";src:url(../fonts/Jersey10-Regular.ttf) format("truetype")}
 :root{color-scheme:dark;--bg:#050a14;--deep:#0b1a33;--line:#1f3b66;--ink:#eef5ff;--dim:#9db3d1;--acc:#2fd3e0;--hot:#ff6b5a;--gold:#ffc457;--vh:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 "Pixelify Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:20px/1.3 "Jersey 10",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,a{font:inherit;color:inherit;cursor:pointer}
 .screen{position:fixed;left:0;right:0;top:0;height:var(--vh);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:radial-gradient(130% 70% at 50% 0%,color-mix(in srgb,var(--deep) 80%,#fff 6%) 0%,var(--bg) 72%)}
 .hide{display:none!important}
@@ -45,7 +45,7 @@ h3{font:700 15px Silkscreen,monospace;color:var(--gold);margin:18px 0 6px}
 #win{place-items:end center;background:linear-gradient(to bottom,transparent 0%,rgba(3,7,14,.35) 45%,rgba(3,7,14,.85) 100%)}
 #win .card{margin-bottom:env(safe-area-inset-bottom)}
 .wmsg{font-style:italic;color:var(--ink)!important;margin-top:10px!important}
-#wkids .btn,#go,#cont,#tree .nm{font-family:"Pixelify Sans",sans-serif;letter-spacing:0;text-transform:none}
+#wkids .btn,#go,#cont,#tree .nm{font-family:"Jersey 10",sans-serif;letter-spacing:0;text-transform:none}
 #wkids .btn,#go,#cont{font-weight:700;font-size:17px}
 html.kb .sheet{padding-bottom:10px}
 .link{padding:12px 0 4px}
@@ -55,7 +55,7 @@ html.kb .sheet{padding-bottom:10px}
 .ttl{flex:1;display:flex;flex-direction:column;line-height:1.15}
 .ttl b{font:700 15px Silkscreen,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttl span,.prog{font-size:14px;color:var(--dim)}
-.prog{background:none;border:0;padding:2px 0;text-align:left;font-family:"Pixelify Sans",sans-serif;min-height:24px}
+.prog{background:none;border:0;padding:2px 0;text-align:left;font-family:"Jersey 10",sans-serif;min-height:24px}
 .stage{position:relative;flex:1;overflow:hidden}
 .lbl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mini{position:absolute;left:10px;top:10px;width:96px;height:96px;border:2px solid var(--line);border-radius:3px;background:var(--bg);image-rendering:pixelated;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.4)}
@@ -64,7 +64,7 @@ html.kb .sheet{padding-bottom:10px}
 .sheet label{display:block;font:13px Silkscreen,monospace;color:var(--dim);margin-bottom:8px;min-height:18px}
 .sheet label.on{color:var(--hot)}
 .row{display:flex;gap:8px}
-#guess{flex:1;min-height:46px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:18px "Pixelify Sans",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+#guess{flex:1;min-height:46px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:18px "Jersey 10",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
 #guess:focus{outline:2px solid var(--acc);outline-offset:1px}
 #guess:disabled{opacity:.5}
 .shake{animation:sh .35s}
@@ -118,11 +118,11 @@ html.kb .sheet{padding-bottom:10px}
 .pbar{height:8px;background:color-mix(in srgb,var(--bg) 70%,#000);border:2px solid var(--line);border-radius:2px;margin:12px 0 6px;overflow:hidden}
 .pbar i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
 .cstat{margin:0;font-size:14px;color:var(--dim)}
-.playbtn{width:100%;min-height:56px;margin-top:12px;font:700 20px "Pixelify Sans",sans-serif}
+.playbtn{width:100%;min-height:56px;margin-top:12px;font:700 20px "Jersey 10",sans-serif}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .dots i{width:6px;height:6px;background:var(--line)}.dots i.on{background:var(--acc)}
 .listcard{text-align:left;max-height:calc(var(--vh) - 60px)}
-#gsearch{width:100%;min-height:46px;margin:6px 0 4px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:17px "Pixelify Sans",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+#gsearch{width:100%;min-height:46px;margin:6px 0 4px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:17px "Jersey 10",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
 #glist h3{margin:14px 0 6px}
 .grow{position:relative;display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 12px;margin:6px 0;background:color-mix(in srgb,var(--deep) 70%,#000);border:2px solid var(--line);border-radius:4px;text-align:left;overflow:hidden}
 .grow b{display:block}.grow small{display:block;color:var(--dim);font-size:14px}
@@ -133,3 +133,46 @@ html.kb .sheet{padding-bottom:10px}
 #ask.pulse{animation:pl 1.2s ease-in-out 3}
 @keyframes pl{50%{color:var(--ink)}}
 @media (prefers-reduced-motion:reduce){#ask.pulse{animation:none}.gamecard{transition:none}}
+
+#main.browse .bar::before{content:"";position:absolute;inset:calc(-1 * env(safe-area-inset-top)) 0 -14px 0;background:linear-gradient(rgba(0,0,0,.45),transparent);z-index:-1;pointer-events:none}
+
+/* ---------- round 2 ---------- */
+.ttl span,.prog{font-size:18px}
+.sheet label{font:20px/1.2 "Jersey 10",sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;min-height:24px}
+.sheet label.on{color:var(--ink)}.sheet label.on::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--hot)}
+.sheet label.good{color:#7dffa8}.sheet label.bad{color:var(--hot)}
+.links{justify-content:space-between}.links .link{font-size:17px}
+#guess,.btn,#gsearch{font-family:"Jersey 10",sans-serif}
+#guess{font-size:22px}
+.btn{font:22px "Jersey 10",sans-serif;letter-spacing:.5px}
+.btn.small{font-size:18px}
+.playbtn{font-size:26px}
+#toast{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));font-size:19px}
+html.kb #toast{bottom:150px}
+.mini{left:auto;right:10px}
+.brand{padding:4px 10px;background:color-mix(in srgb,var(--bg) 72%,transparent);border:2px solid var(--line);font-size:13px}
+.arrow{width:44px;height:56px;top:50%;transform:translateY(-50%);border-radius:0;background:rgba(5,10,20,.42);border:2px solid rgba(255,255,255,.6);overflow:visible;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.arrow .cap{position:absolute;top:60px;left:50%;transform:translateX(-50%);font:11px Silkscreen,monospace;color:#fff;white-space:nowrap;text-shadow:0 1px 0 #000,0 0 4px #000}
+.arrow:not(.right) .cap{left:0;transform:none}.arrow.right .cap{left:auto;right:0;transform:none}
+.gamecard{padding:14px 18px calc(10px + env(safe-area-inset-bottom))}
+.gamecard .kicker{font:13px Silkscreen,monospace;color:var(--gold);letter-spacing:.5px;margin:0 0 2px}
+.gamecard h2{font-size:24px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:var(--ink)}
+.cardtext{transition:transform .16s steps(4),opacity .16s}
+.gamecard.slide-l .cardtext{animation:sl .22s steps(4)}.gamecard.slide-r .cardtext{animation:sr .22s steps(4)}
+@keyframes sl{from{transform:translateX(16px);opacity:.3}}@keyframes sr{from{transform:translateX(-16px);opacity:.3}}
+.gamecard.busy{pointer-events:none}.gamecard.swap{opacity:1}
+.statrow{display:flex;align-items:center;gap:10px;margin:10px 0 0}
+.pbar{position:relative;flex:1;height:18px;margin:0}
+#cnum{position:absolute;inset:0;display:grid;place-items:center;font:11px Silkscreen,monospace;color:#fff;text-shadow:0 1px 0 #000}
+.cbest{font:12px Silkscreen,monospace;color:var(--gold);white-space:nowrap}
+.dots{gap:8px}.dots i.on{width:12px}
+#games{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 50px)}
+.listcard{display:flex;flex-direction:column;max-height:calc(var(--vh) - env(safe-area-inset-top) - 70px)}
+#glist{overflow:auto;min-height:0;flex:1;-webkit-overflow-scrolling:touch}
+.grow.cur{border-left:4px solid var(--acc)}
+.grow b{font-size:20px;font-weight:400}.grow small{font-size:16px}
+.close{background:var(--deep)!important;border-color:var(--line)!important}
+.card .time{font-size:48px}
+.zoom .ic{opacity:.88}
+.wtext{font-size:19px}
+.how{font-size:20px}

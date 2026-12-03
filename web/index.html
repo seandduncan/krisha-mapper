@@ -21,30 +21,27 @@
     <canvas id="mini" class="mini hide" aria-hidden="true"></canvas>
     <div id="wipe" class="hide"><canvas id="dc" class="px"></canvas></div>
     <div id="pmsg" class="msg">loading the world…</div>
-    <button id="prev" class="arrow only-browse" aria-label="Previous game"><svg viewBox="0 0 16 16"><path d="M9 3h2v2H9zM7 5h2v2H7zM5 7h2v2H5zM7 9h2v2H7zM9 11h2v2H9z"/></svg></button>
-    <button id="next" class="arrow right only-browse" aria-label="Next game"><svg viewBox="0 0 16 16"><path d="M5 3h2v2H5zM7 5h2v2H7zM9 7h2v2H9zM7 9h2v2H7zM5 11h2v2H5z"/></svg></button>
+    <button id="prev" class="arrow only-browse" aria-label="Previous game"><svg viewBox="0 0 16 16"><path d="M9 3h2v2H9zM7 5h2v2H7zM5 7h2v2H5zM7 9h2v2H7zM9 11h2v2H9z"/></svg><span id="prevcap" class="cap"></span></button>
+    <button id="next" class="arrow right only-browse" aria-label="Next game"><svg viewBox="0 0 16 16"><path d="M5 3h2v2H5zM7 5h2v2H7zM9 7h2v2H9zM7 9h2v2H7zM5 11h2v2H5z"/></svg><span id="nextcap" class="cap"></span></button>
     <div class="zoom only-play"><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="zout" class="ic" aria-label="Zoom out">−</button><button id="zfit" class="ic" aria-label="Show the whole map"><svg viewBox="0 0 16 16"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg></button></div>
   </div>
   <div id="card" class="gamecard only-browse">
-    <p class="kicker" id="cgroup"></p>
-    <h2 id="ctitle"></h2>
-    <p id="csub" class="csub"></p>
-    <div class="pbar"><i id="cbar"></i></div>
-    <p id="cstat" class="cstat"></p>
+    <div class="cardtext"><p class="kicker" id="cgroup"></p><h2 id="ctitle"></h2></div>
+    <div class="statrow"><div class="pbar"><i id="cbar"></i><span id="cnum"></span></div><span id="cbest" class="cbest"></span></div>
     <button id="cplay" class="btn playbtn">Play</button>
     <div id="dots" class="dots" aria-hidden="true"></div>
   </div>
   <form id="sheet" class="sheet only-play" autocomplete="off">
     <label id="ask" for="guess"></label>
     <div class="row"><input id="guess" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="go" placeholder="Type its name" disabled><button class="btn" id="gb" disabled>Guess</button></div>
-    <button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button>
+    <div class="row links"><button type="button" id="findbtn" class="link">Find one I missed</button><button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button></div>
   </form>
 </section>
 
 <div id="games" class="over dim hide"><div class="card listcard">
   <button id="gclose" class="ic ghost close" aria-label="Close">✕</button>
   <h2>All games</h2>
-  <input id="gsearch" type="search" placeholder="Search: subway, manila, capitals…" autocomplete="off" autocorrect="off" spellcheck="false">
+   <input id="gsearch" type="search" placeholder="Search games" autocomplete="off" autocorrect="off" spellcheck="false">
   <div id="glist"></div>
 </div></div>
 
@@ -68,7 +65,7 @@
   <img id="wimg" alt="" class="hide">
   <div id="wtext" class="wtext"></div>
   <div class="row wrow"><a id="wlink" class="btn alt" href="#" target="_blank" rel="noopener">Read on Wikipedia</a></div>
-  <p class="fine">Summary from Wikipedia, available under CC BY-SA 4.0.</p>
+  <p class="fine" id="wfine">Summary from Wikipedia, available under CC BY-SA 4.0.</p>
 </div></div>
 
 <div id="settings" class="over dim hide"><div class="card setcard">
@@ -76,8 +73,11 @@
   <h2>Settings</h2>
   <label class="tog"><span>Sound effects</span><input type="checkbox" id="ssound"></label>
   <label class="tog" id="hapticrow"><span>Vibration</span><input type="checkbox" id="shaptic"></label>
-  <div class="srow"><div><b>Wikipedia for offline</b><span id="wstat"></span></div><button id="wdl" class="btn small">Download</button></div>
   <div class="srow"><div><b>Start over</b><span>Erase all progress and best times</span></div><button id="sreset" class="btn small danger">Erase</button></div>
+  <details class="about"><summary>Place facts for the subway</summary>
+    <div class="srow"><div><span id="wstat"></span></div><button id="wdl" class="btn small alt">Save now</button></div>
+    <p>Fact cards come from Wikipedia and are saved on the phone automatically whenever you're online.</p>
+  </details>
   <details class="about"><summary>Map data and credits</summary>
     <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
   </details>
@@ -91,7 +91,7 @@
 
 <div id="tip" class="over dim hide"><div class="card">
   <h2>How to play</h2>
-  <ol class="how"><li><b>Tap</b> a place on the map.</li><li><b>Type</b> its name and press Guess.</li><li>Name every place to finish. Pinch to zoom in.</li></ol>
+  <ol class="how"><li><b>Tap</b> a place on the map.</li><li><b>Type</b> its name and press Guess.</li><li>Name them all to win! Pinch to zoom; little squares are tiny places.</li></ol>
   <button id="tipok" class="btn">Got it</button>
 </div></div>
 
