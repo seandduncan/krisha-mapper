@@ -475,9 +475,20 @@ function gproj(g, lo, la, W, H) {
   const lam = g.lam * RAD, ph = g.phi * RAD, l = lo * RAD, a = la * RAD, cz = Math.sin(ph) * Math.sin(a) + Math.cos(ph) * Math.cos(a) * Math.cos(l - lam);
   return [W / 2 + g.R * Math.cos(a) * Math.sin(l - lam), H / 2 + (g.oy || 0) - g.R * (Math.cos(ph) * Math.sin(a) - Math.sin(ph) * Math.cos(a) * Math.cos(l - lam)), cz];
 }
+/* land area in square degrees (east-west scaled by latitude), cached */
+function landDeg(f) {
+  if (f.ld !== undefined) return f.ld; let a = 0;
+  for (const p of f.p || []) { const r = p[0]; if (!r || r.length < 3) continue; let t = 0; const cl = Math.cos(r[0][1] * RAD); for (let j = 0, n = r.length; j < n; j++) { const q = r[j], w = r[(j + 1) % n]; t += q[0] * w[1] - w[0] * q[1] } a += Math.abs(t) / 2 * cl }
+  return f.ld = a;
+}
 function tinyNow(f, L, s) {
   if (f.pt) return true;
-  if (L.kind === 'globe') { const R = P.view.R || 1, w = (f.wdeg || 0) * RAD * R * Math.cos((f.c ? f.c[1] : 0) * RAD), h = (f.hdeg || 0) * RAD * R; return w * h < 9 && Math.max(w, h) < 5 }
+  if (L.kind === 'globe') {
+    const R = P.view.R || 1, w = (f.wdeg || 0) * RAD * R * Math.cos((f.c ? f.c[1] : 0) * RAD), h = (f.hdeg || 0) * RAD * R; if (w * h < 9 && Math.max(w, h) < 5) return true;
+    /* island nations spread over a lot of ocean (Fiji, Vanuatu, the Solomons) have a big outline box but little land:
+       judge them by their land, so they keep a marker until the land itself is easy to see */
+    const a = landDeg(f), px = a * (RAD * R) ** 2; return a < .12 * Math.max(1e-6, (f.wdeg || 0) * Math.cos((f.c ? f.c[1] : 0) * RAD) * (f.hdeg || 0)) && px < 60;
+  }
   const k = P.view.s * P.view.z; return (f.bb[2] - f.bb[0]) * k * (f.bb[3] - f.bb[1]) * k < 9;
 }
 function drawMarks(s, L, g, st, t) {
@@ -566,7 +577,12 @@ function offArrows(s, L, globe, sx, sy) {
     const it = items[i]; b.classList.toggle('hide', !it); if (!it) return; b._f = it.f;
     const w = lb.width, h = lb.height - dock, ca = Math.cos(it.a), sa = Math.sin(it.a), k = Math.min((w / 2 - 34) / Math.max(1e-6, Math.abs(ca)), (h / 2 - 34) / Math.max(1e-6, Math.abs(sa)));
     const x = w / 2 + ca * k, y = h / 2 + sa * k;
-    b.style.left = (lb.left - st.left + x - 20) + 'px'; b.style.top = (lb.top - st.top + y - 20) + 'px';
+    let bx = lb.left - st.left + x - 20, by = lb.top - st.top + y - 20;
+    const mn = $('#mini'); if (!mn.classList.contains('hide')) {   /* slide along the edge so it never sits on the overview map */
+      const r = mn.getBoundingClientRect(), mx0 = r.left - st.left - 44, mx1 = r.right - st.left + 4, my0 = r.top - st.top - 44, my1 = r.bottom - st.top + 4;
+      if (r.width && bx > mx0 && bx < mx1 && by > my0 && by < my1) { if (Math.abs(ca) > Math.abs(sa)) by = my1; else bx = mx0 }
+    }
+    b.style.left = bx + 'px'; b.style.top = by + 'px';
     b.style.transform = `rotate(${it.a * 180 / Math.PI + 90}deg)`; b.setAttribute('aria-label', 'A place to name lies ' + ['to the right', 'below', 'to the left', 'above'][((Math.round(it.a / (Math.PI / 2)) % 4) + 4) % 4]);
   });
 }
@@ -654,35 +670,84 @@ function labelsFast() {
 }
 const W2 = s => s.W / 2, H2 = s => s.H / 2;
 
+/* the small overview map shown when zoomed in: the rest of the map is dimmed and the part on screen
+   is framed in a bright box with a dark edge, so it reads over any colour (globe games use a flat world view) */
+function miniBounds(L) {
+  if (L.mb) return L.mb; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const f of L.req) if (f.c) { const e = globeExt(f); x0 = Math.min(x0, f.c[0] - e[0] / 2); x1 = Math.max(x1, f.c[0] + e[0] / 2); y0 = Math.min(y0, f.c[1] - e[1] / 2); y1 = Math.max(y1, f.c[1] + e[1] / 2) }
+  const mx = (x1 - x0) * .05 + 2, my = (y1 - y0) * .05 + 2;
+  x0 = Math.max(-180, x0 - mx); x1 = Math.min(180, x1 + mx); y0 = Math.max(-62, y0 - my); y1 = Math.min(84, y1 + my);
+  const cm = Math.cos((y0 + y1) / 2 * RAD);
+  return L.mb = { x0, x1, y0, y1, cm, b: [0, 0, (x1 - x0) * cm, y1 - y0] };
+}
 function drawMini() {
-  const cv = $('#mini'), L = P && P.L; if (!L || L.kind === 'globe' || P.preview || busy) { cv.classList.add('hide'); return }
-  const v = P.view; if (v.z < 1.4) { cv.classList.add('hide'); return }
-  cv.classList.remove('hide');
-  const ar = (L.b[2] - L.b[0]) / (L.b[3] - L.b[1]), W = 96, H = Math.round(Math.max(48, Math.min(140, 96 / ar)));
-  if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; cv.style.height = H + 'px'; P.miniBase = null }
+  const cv = $('#mini'), L = P && P.L, globe = L && L.kind === 'globe', off = () => { if (!cv.classList.contains('hide')) { cv.classList.add('hide'); if (P) P.lblDirty = true } };
+  if (!L || P.preview || busy) { off(); return }
+  const v = P.view; if (globe ? v.zoom < homeView(L).zoom * 1.5 : v.z < 1.4) { off(); return }
+  if (cv.classList.contains('hide')) { cv.classList.remove('hide'); P.lblDirty = true }   /* edge arrows move off it */
+  const mb = globe ? miniBounds(L) : null, B = globe ? mb.b : L.b;
+  const ar = (B[2] - B[0]) / (B[3] - B[1]), W = ar > 1.6 ? 132 : 96, H = Math.round(Math.max(48, Math.min(140, W / ar)));
+  if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; cv.style.width = W + 'px'; cv.style.height = H + 'px'; P.miniBase = null }
   const c = cv.getContext('2d', { willReadFrequently: true });
   if (!P.miniBase || P.miniDirty) {
-    const k = Math.min(cv.width / (L.b[2] - L.b[0]), cv.height / (L.b[3] - L.b[1])), ox = (cv.width - (L.b[2] - L.b[0]) * k) / 2, oy = (cv.height - (L.b[3] - L.b[1]) * k) / 2;
+    const k = Math.min(cv.width / (B[2] - B[0]), cv.height / (B[3] - B[1])), ox = (cv.width - (B[2] - B[0]) * k) / 2, oy = (cv.height - (B[3] - B[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
-    c.setTransform(k, 0, 0, k, ox - L.b[0] * k, oy - L.b[1] * k);
-    for (const f of L.feats) { c.fillStyle = `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`; c.beginPath(); for (const p of f.pp) for (const r of p) { c.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) c.lineTo(r[j], r[j + 1]); c.closePath() } c.fill('evenodd') }
+    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`;
+    if (globe) {
+      const X = lo => ox + (lo - mb.x0) * mb.cm * k, Y = la => oy + (mb.y1 - la) * k;
+      for (const f of L.feats) { c.fillStyle = fill(f); c.beginPath(); for (const p of f.p || []) for (const r of p) { if (!r.length) continue; c.moveTo(X(r[0][0]), Y(r[0][1])); for (let j = 1; j < r.length; j++) { if (Math.abs(r[j][0] - r[j - 1][0]) > 180) c.moveTo(X(r[j][0]), Y(r[j][1])); else c.lineTo(X(r[j][0]), Y(r[j][1])) } c.closePath() } c.fill('evenodd') }
+    } else {
+      c.setTransform(k, 0, 0, k, ox - L.b[0] * k, oy - L.b[1] * k);
+      for (const f of L.feats) { c.fillStyle = fill(f); c.beginPath(); for (const p of f.pp) for (const r of p) { c.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) c.lineTo(r[j], r[j + 1]); c.closePath() } c.fill('evenodd') }
+    }
     P.miniBase = c.getImageData(0, 0, cv.width, cv.height); P.miniK = [k, ox, oy]; P.miniDirty = false;
   }
   c.setTransform(1, 0, 0, 1, 0, 0); c.putImageData(P.miniBase, 0, 0);
-  const s = $('#pc')._s, [k, ox, oy] = P.miniK, kk = v.s * v.z, hw = s.W / 2 / kk, hh = s.H / 2 / kk;
-  c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(ox + (v.cx - hw - L.b[0]) * k, oy + (v.cy - hh - L.b[1]) * k, 2 * hw * k, 2 * hh * k);
+  const s = $('#pc')._s, [k, ox, oy] = P.miniK; let x, y, w, h;
+  if (globe) {
+    let lam = v.lam; const mid = (mb.x0 + mb.x1) / 2; while (lam - mid > 180) lam -= 360; while (lam - mid < -180) lam += 360;
+    const hy = Math.asin(Math.min(1, s.H / 2 / v.R)) / RAD, hx = Math.min(180, Math.asin(Math.min(1, s.W / 2 / v.R)) / RAD / Math.max(.2, Math.cos(v.phi * RAD))), cyl = v.phi - (v.oy || 0) / v.R / RAD;
+    x = ox + (lam - hx - mb.x0) * mb.cm * k; w = 2 * hx * mb.cm * k; y = oy + (mb.y1 - cyl - hy) * k; h = 2 * hy * k;
+  } else { const kk = v.s * v.z, hw = s.W / 2 / kk, hh = s.H / 2 / kk; x = ox + (v.cx - hw - L.b[0]) * k; y = oy + (v.cy - hh - L.b[1]) * k; w = 2 * hw * k; h = 2 * hh * k }
+  { const e = 2, X0 = Math.max(e, x), Y0 = Math.max(e, y), X1 = Math.min(cv.width - e, x + w), Y1 = Math.min(cv.height - e, y + h); if (X1 > X0 && Y1 > Y0) { x = X0; y = Y0; w = X1 - X0; h = Y1 - Y0 } }   /* keep all four edges in view */
+  const m = 10; if (w < m) { x -= (m - w) / 2; w = m } if (h < m) { y -= (m - h) / 2; h = m }   /* never smaller than a fingertip dot */
+  c.fillStyle = 'rgba(8,10,20,.45)'; c.beginPath(); c.rect(0, 0, cv.width, cv.height); c.rect(x, y, w, h); c.fill('evenodd');
+  c.lineJoin = 'miter'; c.strokeStyle = 'rgba(10,10,18,.95)'; c.lineWidth = 6; c.strokeRect(x, y, w, h);
+  c.strokeStyle = '#ffd84a'; c.lineWidth = 3; c.strokeRect(x, y, w, h);
 }
 
 /* ---------- gestures ---------- */
 function gestures(cv, h) {
-  const pts = new Map(); let moved = 0, pd = 0;
+  /* touch-friendly: a tap is judged by how far the finger ends up from where it landed (not the total wiggle),
+     and the place tapped is where the finger came down; dragging starts only after a clear move */
+  const pts = new Map(); let pd = 0, start = null, dragging = false, lastUp = null;
+  const TAP = 16, DRAG = 13;
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }, mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
-  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId) } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; if (pts.size === 2) pd = dist(); active = true; wake(); h.down && h.down() });
+  cv.addEventListener('pointerdown', e => {
+    try { cv.setPointerCapture(e.pointerId) } catch (x) {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; dragging = false }
+    if (pts.size === 2) { pd = dist(); if (start) start.far = 99; lastUp = null }
+    active = true; wake(); h.down && h.down();
+  });
   cv.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) h.drag(dx, dy) } else if (pts.size === 2) { const d = dist(); if (pd) h.zoom(d / pd, mid()); pd = d; moved = 99 }
+    if (pts.size === 1 && start) {
+      start.far = Math.max(start.far, Math.hypot(e.clientX - start.x, e.clientY - start.y));
+      if (!dragging && start.far > DRAG) { dragging = true; h.drag(e.clientX - start.x, e.clientY - start.y) } else if (dragging) h.drag(dx, dy);
+    } else if (pts.size === 2) { const d = dist(); if (pd) h.zoom(d / pd, mid()); pd = d }
   });
-  const up = e => { if (!pts.has(e.pointerId)) return; const one = pts.size === 1; pts.delete(e.pointerId); if (one && moved < 10 && e.type === 'pointerup') h.tap(e.clientX, e.clientY); if (pts.size < 2) pd = 0; if (!pts.size) { active = false; h.up && h.up() } };
+  const up = e => {
+    if (!pts.has(e.pointerId)) return; const one = pts.size === 1; pts.delete(e.pointerId);
+    if (one && start && e.type === 'pointerup' && !dragging && start.far < TAP && performance.now() - start.t < 900) {
+      const now = performance.now();   /* a quick second tap near the first zooms in instead of tapping again */
+      if (lastUp && now - lastUp.t < 320 && Math.hypot(start.x - lastUp.x, start.y - lastUp.y) < 40 && h.dbl) { lastUp = null; h.dbl(start.x, start.y) }
+      else { lastUp = { x: start.x, y: start.y, t: now }; h.tap(start.x, start.y) }
+    } else if (one && dragging) lastUp = null;
+    if (pts.size < 2) pd = 0;
+    if (!pts.size) { active = false; start = null; dragging = false; h.up && h.up() }
+    else if (pts.size === 1) { const [q] = pts.values(); start = { x: q.x, y: q.y, t: 0, far: 99 }; dragging = true }  /* after a pinch, the finger left keeps panning smoothly */
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); wake(); h.zoom(Math.exp(-e.deltaY * .002), { x: e.clientX, y: e.clientY }) }, { passive: false });
 }
@@ -693,7 +758,7 @@ let mode = 'browse', P = null, busy = false, active = false, paused = false, raf
 const tweens = [];
 const H_ = null;
 const progOf = k => save.prog[k] || (save.prog[k] = { s: [], r: [], t: 0 });
-const tween = (o, to, ms) => new Promise(r => { const fr = {}; for (const k in to) fr[k] = o[k]; tweens.push({ o, fr, to, ms, t0: performance.now(), r }); wake() });
+const tween = (o, to, ms) => new Promise(r => { for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; if (w.o === o && Object.keys(to).some(k => k in w.to)) { tweens.splice(i, 1); w.r() } } const fr = {}; for (const k in to) fr[k] = o[k]; tweens.push({ o, fr, to, ms, t0: performance.now(), r }); wake() });
 const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -928,18 +993,21 @@ function pick(gx, gy) {
   const W = s.W, H2 = s.H, x0 = gx | 0, y0 = gy | 0, under = (x0 >= 0 && y0 >= 0 && x0 < W && y0 < H2) ? s.ids[y0 * W + x0] : -1;
   const uf = under >= 0 ? P.L.feats[under] : null;
   if (P.L.marks && P.L.marks.length) {
-    let best = -1, bd = uf && uf.req ? 3 : 6;
+    const fr = 16 / (s.px || 2); /* a fingertip, in game pixels */
+    let best = -1, bd = uf && uf.req ? fr * .55 : fr;
     for (const f of P.L.marks) {
       if (P.solved.has(f.id) || P.rev.has(f.id) || !tinyNow(f, P.L, s)) continue;
       const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < bd) { bd = d; best = f.i }
     }
     if (best >= 0) return best;
   }
-  if (under >= 0) return under;
+  if (under >= 0 && uf.req) return under;
+  /* on water or a neighbouring country: the nearest place to name within a fingertip wins (tapping just off a coast still counts) */
   let best = -1, bd = 1e9;
-  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= W || y >= H2) continue; const v = s.ids[y * W + x], d = dx * dx + dy * dy; if (v >= 0 && d < bd) { bd = d; best = v } }
-  if (best < 0 && P.L.marks) for (const f of P.L.marks) { const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < 6 && d < bd) { bd = d; best = f.i } }
-  return best;
+  const R = Math.ceil((under >= 0 ? 9 : 16) / (s.px || 2));
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= W || y >= H2) continue; const v = s.ids[y * W + x], d = dx * dx + dy * dy; if (v >= 0 && d < bd && d <= R * R && P.L.feats[v] && P.L.feats[v].req) { bd = d; best = v } }
+  if (best < 0 && P.L.marks) for (const f of P.L.marks) { const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < R && d * d < bd) { bd = d * d; best = f.i } }
+  return best >= 0 ? best : under;
 }
 /* spelling help. Typos allowed grow with length, like search engines (1 from 4 letters, 2 from 8, 3 from 12)
    and at least one per long word, as quiz judges allow; spelling-by-sound is forgiven too (ph/f, c/k/s, z/s,
@@ -978,7 +1046,7 @@ function nextNear(f) {
   if (!rest.length) { setSel(-1); return }
   const c = f.c || [0, 0], cl = Math.cos(c[1] * RAD);
   let best = rest[0], bd = 1e9; for (const o of rest) { const d = ((o.c[0] - c[0]) * cl) ** 2 + (o.c[1] - c[1]) ** 2; if (d < bd) { bd = d; best = o } }
-  setSel(best.i, true); focusOn(best);
+  setSel(best.i, true); frameOn(best);
 }
 /* ---------- expandable progress: totals by borough / continent / subway line / region ---------- */
 const GROUP_LABEL = { world: 'By continent', usa: 'By region', usc: 'By region', ny: 'By region', nyc: 'By borough', nyhd: 'By borough', nysub: 'By line', phi: 'By island group', php: 'By island group', mnl: 'By district' };
@@ -1033,6 +1101,38 @@ function win() {
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
   setTimeout(() => overlay('win', true), 900);
+}
+/* lon/lat under a game pixel on the globe (null off the globe) */
+function globeLL(gx, gy, s, v) {
+  const R = v.R, dx = (gx - s.W / 2) / R, dy = -(gy - (s.H / 2 + (v.oy || 0))) / R, r2 = dx * dx + dy * dy; if (r2 > 1) return null;
+  const z = Math.sqrt(1 - r2), sp = Math.sin(v.phi * RAD), cp = Math.cos(v.phi * RAD);
+  return [v.lam + Math.atan2(dx, z * cp - dy * sp) / RAD, Math.asin(z * sp + dy * cp) / RAD];
+}
+/* size of a place on the globe in degrees (east-west scaled by latitude), cached */
+function globeExt(f) {
+  if (f.gx) return f.gx; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, a0 = 1e9, a1 = -1e9;
+  for (const p of f.p || []) for (const c of p[0] || []) { const lo = c[0], la = c[1], lw = lo < 0 ? lo + 360 : lo; if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (lw < a0) a0 = lw; if (lw > a1) a1 = lw; if (la < y0) y0 = la; if (la > y1) y1 = la }
+  if (y0 > y1) return f.gx = [1, 1];
+  const w = Math.min(x1 - x0, a1 - a0), mid = f.c ? f.c[1] : (y0 + y1) / 2;
+  return f.gx = [Math.max(.2, w * Math.cos(mid * RAD)), Math.max(.2, y1 - y0)];
+}
+/* auto-next: frame the next place, zooming in if it would be tiny and out if it would not fit */
+function frameOn(f) {
+  if (!P) return; const v = P.view, s = $('#pc')._s; if (!s) { focusOn(f); return }
+  const vis = 1 - ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), done = () => { if (P) P.dirty = P.lblDirty = true }, ms = REDUCED ? 1 : 460;
+  const want = fr => fr < .06 ? .15 / Math.max(fr, 1e-6) : fr > .55 ? .4 / fr : 1;   /* zoom factor that brings the place to a comfortable size */
+  if (P.L.kind === 'globe') {
+    if (!f.c) return; const e = globeExt(f), fr = Math.max(e[0], e[1]) * RAD * v.R / Math.min(s.W, s.H * vis);
+    const max = P.L.key === 'world' ? 14 : 30, z = Math.max(1, Math.min(max, v.zoom * want(fr)));
+    let lt = f.c[0]; while (lt - v.lam > 180) lt -= 360; while (lt - v.lam < -180) lt += 360;
+    tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1])), zoom: z }, ms).then(done); return;
+  }
+  const w = (f.bb[2] - f.bb[0]) * v.s * v.z, h = (f.bb[3] - f.bb[1]) * v.s * v.z, fr = Math.max(w / s.W, h / (s.H * vis));
+  const cap = P.L.findZ ? P.L.findZ * 1.6 : 24, z = Math.max(1, Math.min(Math.max(cap, v.z), v.z * want(fr)));
+  const k = v.s * z, x = s.W / 2 + (f.pc[0] - v.cx) * v.s * v.z, y = s.H / 2 + (f.pc[1] - v.cy) * v.s * v.z;
+  const off = x < s.W * .15 || x > s.W * .85 || y < s.H * .1 || y > s.H * (vis - .08);
+  if (Math.abs(z / v.z - 1) < .02 && !off) return;   /* already well framed: leave the map still */
+  tween(v, { z, cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, ms).then(done);
 }
 /* keep the selected place visible above the keyboard */
 function focusOn(f) {
@@ -1179,7 +1279,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
-  $('#ssound').checked = save.sound; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
+  $('#ssound').checked = save.sound; $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
   $('#hapticrow').classList.toggle('hide', !HAS_NATIVE); $('#devbox').classList.toggle('hide', !save.dev && !devShown);
   $('#ver').textContent = 'Krisha Mapper ' + VERSION;
   const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
@@ -1190,6 +1290,15 @@ $('#gear').addEventListener('click', () => {
 });
 $('#sclose').addEventListener('click', () => { overlay('settings', false); renderCard() });
 $('#ssound').addEventListener('change', e => { save.sound = e.target.checked; persist() });
+$('#stimer').addEventListener('change', e => { save.timer = e.target.checked; persist(); tickTimer() });
+/* settings are reachable while playing too: Pause → Settings */
+$('#psettings').addEventListener('click', () => $('#gear').click());
+/* the optional live timer next to the progress counter (hidden unless "Show the timer" is on) */
+function tickTimer() {
+  const e = $('#ltime'), on = !!save.timer && mode === 'play' && P && !P.preview;
+  e.classList.toggle('hide', !on); if (on) e.textContent = fmt(elapsed());
+}
+setInterval(tickTimer, 500);
 $('#sspell').addEventListener('change', e => { save.spell = e.target.checked; persist() });
 $('#sauto').addEventListener('change', e => { save.auto = e.target.checked; persist() });
 $('#shaptic').addEventListener('change', e => { save.haptic = e.target.checked; persist(); buzz('tap') });
@@ -1204,6 +1313,7 @@ $('#sreset').addEventListener('click', e => {
   if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.lblDirty = P.miniDirty = true } renderCard(); toast('Progress erased');
 });
 
+if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
 let swipe = 0;
 gestures($('#pc'), {
   down() { swipe = 0; if (P) P.remX = P.remY = 0 },
@@ -1224,6 +1334,18 @@ gestures($('#pc'), {
     if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); return }
     const s = $('#pc')._s, [gx, gy] = toGame($('#pc'), m.x, m.y), k = v.s * v.z, ux = v.cx + (gx - s.W / 2) / k, uy = v.cy + (gy - s.H / 2) / k;
     v.z = Math.min(24, Math.max(1, v.z * f)); const k2 = v.s * v.z; v.cx = ux - (gx - s.W / 2) / k2; v.cy = uy - (gy - s.H / 2) / k2; P.dirty = true;
+  },
+  dbl(x, y) {   /* double tap: zoom in twice as close, keeping the tapped spot under the finger */
+    if (!P || !P.L.ready || paused || busy || mode !== 'play') return;
+    const v = P.view, s = $('#pc')._s, [gx, gy] = toGame($('#pc'), x, y), done = () => { if (P) P.dirty = P.lblDirty = true };
+    if (P.L.kind === 'globe') {
+      const max = P.L.key === 'world' ? 14 : 30, z2 = Math.min(max, v.zoom * 2); if (z2 <= v.zoom * 1.01) { buzz('tap'); return }
+      const ll = globeLL(gx, gy, s, v), f = v.zoom / z2;
+      const to = { zoom: z2 }; if (ll) { let lo = ll[0]; while (lo - v.lam > 180) lo -= 360; while (lo - v.lam < -180) lo += 360; to.lam = lo + (v.lam - lo) * f; to.phi = Math.max(-85, Math.min(85, ll[1] + (v.phi - ll[1]) * f)) }
+      tween(v, to, REDUCED ? 1 : 280).then(done); return;
+    }
+    const k = v.s * v.z, ux = v.cx + (gx - s.W / 2) / k, uy = v.cy + (gy - s.H / 2) / k, z2 = Math.min(24, v.z * 2); if (z2 <= v.z * 1.01) { buzz('tap'); return }
+    const k2 = v.s * z2; tween(v, { z: z2, cx: ux - (gx - s.W / 2) / k2, cy: uy - (gy - s.H / 2) / k2 }, REDUCED ? 1 : 280).then(done);
   },
   tap(x, y) {
     if (!P || !P.L.ready || paused || busy) return;
@@ -1273,7 +1395,7 @@ function frame(t) {
   else if (ms > 0) napT = setTimeout(wake, Math.max(0, ms - 12));   /* -12: the next vsync rounds it up */
 }
 function update(t) {
-  for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = w.fr[q] + (w.to[q] - w.fr[q]) * e; if (k >= 1) { tweens.splice(i, 1); w.r() } }
+  for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = (q === 'z' || q === 'zoom') && w.fr[q] > 0 && w.to[q] > 0 ? w.fr[q] * (w.to[q] / w.fr[q]) ** e : w.fr[q] + (w.to[q] - w.fr[q]) * e;   /* zoom eases evenly in scale, so big zooms don't lurch */ if (k >= 1) { tweens.splice(i, 1); w.r() } }
   const moving = active || tweens.length, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;

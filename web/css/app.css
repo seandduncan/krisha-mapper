@@ -282,3 +282,8 @@ button.brand{cursor:pointer;color:var(--ink);border-radius:0}
   .krow{gap:3px;margin:2px 0}
   #main.playing:has(#dock.kb-on) .zoom{display:none}
 }
+
+/* header in play: progress counter and the optional timer side by side */
+.hrow{display:flex;align-items:center;gap:12px}
+.ltime{font:14px "Jersey 10",sans-serif;color:var(--gold,#e8c070);white-space:nowrap}
+#main.browse .hrow{display:none}
