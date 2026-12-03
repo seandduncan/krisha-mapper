@@ -29,41 +29,45 @@ const persistWiki = () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() =
 /* ---------- levels ---------- */
 const LV = {
   world: { name: 'The World', sub: 'Every country', lvl: 0, kind: 'globe', unit: 'country', units: 'countries', kids: ['usa', 'phi'], center: [10, 20], zoom: 1.15, idres: 2048 },
-  usa: { name: 'United States', sub: 'All 50 states', lvl: 1, parent: 'world', kids: ['ny'], unit: 'state', units: 'states', center: [-98, 39], gid: 'US', kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096 },
+  usa: { name: 'United States', sub: 'All 50 states', lvl: 1, parent: 'world', kids: ['usc', 'ny'], unit: 'state', units: 'states', center: [-98, 39], gid: 'US', kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096 },
+  usc: { name: 'State capitals', sub: 'All 50 capitals', lvl: 2, parent: 'usa', unit: 'capital', units: 'capitals', center: [-98, 39], kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096, optional: true },
   ny: { name: 'New York', sub: 'All 62 counties', lvl: 2, parent: 'usa', kids: ['nyc', 'nyhd'], unit: 'county', units: 'counties', center: [-75.5, 42.9] },
   nyc: { name: 'New York City', sub: 'Neighborhoods', lvl: 3, parent: 'ny', unit: 'neighborhood', units: 'neighborhoods', center: [-73.95, 40.7] },
   nyhd: { name: 'New York City', sub: 'Historic districts', lvl: 3, parent: 'ny', unit: 'historic district', units: 'historic districts', center: [-73.97, 40.72], optional: true },
   phi: { name: 'Philippines', sub: 'The major islands', lvl: 1, parent: 'world', kids: ['php'], unit: 'island', units: 'islands', center: [122, 12], gid: 'PH' },
   php: { name: 'Philippines', sub: 'Every province', lvl: 2, parent: 'phi', kids: ['mnl'], unit: 'province', units: 'provinces', center: [122, 12] },
-  mnl: { name: 'Metro Manila', sub: 'Cities and towns', lvl: 3, parent: 'php', unit: 'city', units: 'cities and towns', center: [121.03, 14.6] }
+  mnl: { name: 'Metro Manila', sub: 'Cities and towns', lvl: 3, parent: 'php', unit: 'city or town', units: 'cities and towns', center: [121.03, 14.6] }
 };
-const ORDER = ['world', 'usa', 'ny', 'nyc', 'nyhd', 'phi', 'php', 'mnl'];
+const ORDER = ['world', 'usa', 'usc', 'ny', 'nyc', 'nyhd', 'phi', 'php', 'mnl'];
 for (const k of ORDER) LV[k].key = k;
 const unlocked = k => save.dev || save.unlocked.includes(k);
 const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
 
 /* ---------- art themes, one per level ---------- */
+/* Colour rules: unnamed = plain land, named = the level's palette, selected = blinking white with a
+   bright outline in a colour that no named region uses. Borders are always drawn darker. */
 const TH = {
-  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 107, 90], sel2: [255, 196, 160], bord: .55,
+  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [255, 40, 90], bord: .55,
     sol: [[47, 211, 224], [255, 196, 87], [255, 140, 170], [170, 150, 255], [120, 226, 190], [255, 150, 90]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
-  usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [246, 234, 204], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [226, 58, 46], sel2: [255, 170, 120], bord: .62,
+  usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [246, 234, 204], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
     sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [70, 142, 136], [150, 84, 60], [110, 150, 200]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
-  ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 90, 60], sel2: [255, 210, 140], bord: .55,
+  ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [150, 40, 40], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
-  nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 60, 170], sel2: [255, 200, 240], bord: .45,
-    sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [255, 130, 60]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[40, 52, 66], [32, 42, 56], [24, 32, 44]], land: [196, 120, 92], ctx: [92, 86, 84], rev: [150, 130, 120], sel: [255, 220, 120], sel2: [255, 250, 210], bord: .5,
+  nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
+    sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
+  nyhd: { oc: [[40, 52, 66], [32, 42, 56], [24, 32, 44]], land: [196, 120, 92], ctx: [92, 86, 84], rev: [150, 130, 120], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
     sol: [[140, 60, 46], [96, 120, 80], [200, 160, 90], [70, 90, 120], [170, 90, 70], [120, 80, 110]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
-  phi: { oc: [[60, 206, 212], [34, 172, 198], [18, 130, 172]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 90, 110], sel2: [255, 220, 200], bord: .55,
+  phi: { oc: [[60, 206, 212], [34, 172, 198], [18, 130, 172]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
     sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [90, 140, 230], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
-  php: { oc: [[96, 86, 162], [72, 62, 132], [50, 42, 102]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 80, 90], sel2: [255, 210, 170], bord: .55,
+  php: { oc: [[96, 86, 162], [72, 62, 132], [50, 42, 102]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
     sol: [[230, 50, 60], [255, 204, 40], [40, 90, 200], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#0e0a1c', '#1f1838', '#433873', '#ffb44a', '#ff5a6a'], lab: '#0e0a1c' },
-  mnl: { oc: [[26, 44, 78], [19, 33, 62], [13, 24, 48]], land: [222, 208, 178], ctx: [110, 104, 92], rev: [160, 150, 170], sel: [255, 70, 70], sel2: [255, 220, 120], bord: .5,
+  mnl: { oc: [[26, 44, 78], [19, 33, 62], [13, 24, 48]], land: [222, 208, 178], ctx: [110, 104, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
     sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#070a14', '#141c33', '#2c3a66', '#ffd21e', '#e62832'], lab: '#070a14' }
 };
-let th = TH.world;
+TH.usc = TH.usa;
+let th = TH.world, artKey = 'world';
 function theme(k) {
-  th = TH[k] || TH.world;
+  th = TH[k] || TH.world; artKey = k;
   const r = document.documentElement.style, [bg, dp, ln, a, h] = th.css;
   r.setProperty('--bg', bg); r.setProperty('--deep', dp); r.setProperty('--line', ln); r.setProperty('--acc', a); r.setProperty('--hot', h);
   document.querySelector('meta[name=theme-color]').content = bg;
@@ -88,7 +92,7 @@ const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new
 const buzz = k => { if (save.haptic) native('haptic', k) };
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 const show = id => { for (const s of ['home', 'play']) $('#' + s).classList.toggle('hide', s !== id); cur = id };
-const overlay = (id, on) => $('#' + id).classList.toggle('hide', !on);
+const overlay = (id, on) => { $('#' + id).classList.toggle('hide', !on); if (on) $('#toast').className = '' };
 
 /* ---------- data ---------- */
 async function getData(L) {
@@ -117,7 +121,7 @@ async function prepare(L) {
   if (L.ready) return;
   const d = await getData(L);
   let src = d.feats;
-  if (L.ctxFrom) { const w = await getData(LV[L.ctxFrom]); const mine = new Set(src.map(f => f.id)); src = src.filter(f => !String(f.id).startsWith('ctx-')).concat(w.feats.filter(f => f.id !== L.gid && !mine.has(f.id)).map(f => ({ ...f, req: false }))) }
+  if (L.ctxFrom) { const w = await getData(LV[L.ctxFrom]); const mine = new Set(src.map(f => f.id)); src = w.feats.filter(f => f.id !== L.gid && !mine.has(f.id)).map(f => ({ ...f, req: false, small: false })).concat(src.filter(f => !String(f.id).startsWith('ctx-') || !f.req)) }
   L.feats = src.map((f, i) => ({ ...f, i, keys: f.req ? keysFor(f, L) : [] }));
   L.req = L.feats.filter(f => f.req);
   L.water = d.water || [];
@@ -142,6 +146,7 @@ function buildGlobe(L) {
   }
   const dd = x.getImageData(0, 0, W, H).data, m = new Int16Array(W * H);
   for (let i = 0; i < W * H; i++) m[i] = dec(dd, i * 4, L.feats.length);
+  healSeams(m, dd, W, H);
   L.idm = m; L.mw = W; L.mh = H;
   L.bio = biomeMap(W, H);
   for (const f of L.feats) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of f.p) for (const [lo, la] of p[0]) { if (lo < a) a = lo; if (lo > b) b = lo; if (la < c) c = la; if (la > d) d = la } f.wdeg = Math.min(b - a, 60); f.hdeg = d - c; if (f.small === undefined) f.small = f.req && f.wdeg * f.hdeg < 1.2 }
@@ -170,6 +175,7 @@ function buildFlat(L, proj) {
     if (f.req) { if (bx0 < x0) x0 = bx0; if (bx1 > x1) x1 = bx1; if (by0 < y0) y0 = by0; if (by1 > y1) y1 = by1 }
   }
   L.wp = L.water.map(w => pr({ id: '' }, w.p));
+  L.marks = L.req.filter(f => f.small && f.c);
   const padx = (x1 - x0) * .04, pady = (y1 - y0) * .04;
   L.b = [x0 - padx, y0 - pady, x1 + padx, y1 + pady];
 }
@@ -205,11 +211,13 @@ function surf(cv, px) {
   let s = cv._s;
   if (!s || s.W !== W || s.H !== H) {
     cv.width = W; cv.height = H;
+    const prevFull = s && s.fullH;
     const ctx = cv.getContext('2d');
     s = cv._s = { W, H, ctx, img: ctx.createImageData(W, H), ids: new Int16Array(W * H), sh: new Float32Array(W * H), mi: new Int32Array(W * H), cl: new Uint8Array(W * H), px, fresh: true };
     s.bg = new Uint8Array(W * H * 3);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y / H, c = t * 1.15 > bay(x, y) ? [5, 10, 20] : [11, 26, 52]; s.bg.set(c, (y * W + x) * 3) }
     s.dots = Array.from({ length: Math.round(W * H / 140) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: .02 + Math.random() * .06, b: Math.random() }));
+    s.fullH = kbOpen && prevFull ? prevFull : H;
   }
   return s;
 }
@@ -217,7 +225,7 @@ const CTXDIM = [0, 0, 0];
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
   if (!f.req) { if (bio !== undefined) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
-  if (st.sel === i) return (t / 180 | 0) % 2 ? th.sel : th.sel2;
+  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : th.sel2;
   if (st.solved.has(f.id)) return th.sol[i % 6];
   if (st.rev.has(f.id)) return th.rev;
   return bio !== undefined ? BIOME[bio] : th.land;
@@ -231,13 +239,16 @@ function paint(s, st, L, t, globe) {
     if (id < 0) c = oc[band];
     else {
       c = colorOf(L, id, st, t, globe ? L.bio[s.mi[i]] : undefined); if (globe) f = band === 0 ? 1.04 : band === 1 ? .86 : .68;
-      const r = x < W - 1 ? ids[i + 1] : id, b = y < H - 1 ? ids[i + W] : id;
-      if ((r !== id && r !== -2) || (b !== id && b !== -2)) f *= bd;
+      const r = x < W - 1 ? ids[i + 1] : id, b = y < H - 1 ? ids[i + W] : id, l = x > 0 ? ids[i - 1] : id, u = y > 0 ? ids[i - W] : id;
+      const edge = (r !== id && r !== -2) || (b !== id && b !== -2);
+      if (id === st.sel && (edge || l !== id || u !== id)) { c = th.sel2; f = 1 } else if (edge) f *= bd;
     }
     let r0 = c[0] * f, g0 = c[1] * f, b0 = c[2] * f;
     if (globe && s.cl[i]) { const a = s.cl[i] === 2 ? .7 : .38; r0 += (250 - r0) * a; g0 += (252 - g0) * a; b0 += (255 - b0) * a }
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
+  const art = window.KM_ART && KM_ART[artKey];
+  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: st === hst ? H_ : P && P.view, theme: th }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
     if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
@@ -286,19 +297,32 @@ function flatIds(s, L, v) {
   }
   const d = x.getImageData(0, 0, W, H).data, n = L.feats.length;
   for (let i = 0; i < W * H; i++) { ids[i] = dec(d, i * 4, n); sh[i] = 0 }
+  healSeams(ids, d, W, H);
+}
+/* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
+   neighbouring region so borders render as dark lines instead of thin "water" seams. */
+function healSeams(m, d, W, H) {
+  for (let pass = 0; pass < 2; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (m[i] >= 0 || d[i * 4 + 3] < 128) continue;
+    let v = -1, n = 0;
+    if (x > 0 && m[i - 1] >= 0) { v = m[i - 1]; n++ } if (x < W - 1 && m[i + 1] >= 0) { v = v < 0 ? m[i + 1] : v; n++ }
+    if (y > 0 && m[i - W] >= 0) { v = v < 0 ? m[i - W] : v; n++ } if (y < H - 1 && m[i + W] >= 0) { v = v < 0 ? m[i + W] : v; n++ }
+    if (n >= 2) m[i] = v;
+  }
 }
 function gproj(g, lo, la, W, H) {
   const lam = g.lam * RAD, ph = g.phi * RAD, l = lo * RAD, a = la * RAD, cz = Math.sin(ph) * Math.sin(a) + Math.cos(ph) * Math.cos(a) * Math.cos(l - lam);
   return [W / 2 + g.R * Math.cos(a) * Math.sin(l - lam), H / 2 - g.R * (Math.cos(ph) * Math.sin(a) - Math.sin(ph) * Math.cos(a) * Math.cos(l - lam)), cz];
 }
 function drawMarks(s, L, g, st, t) {
-  const c = s.ctx;
-  for (const f of L.marks) {
-    const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H); if (z < .1) continue;
+  const c = s.ctx, left = L.req.length - st.solved.size - st.rev.size, few = left > 0 && left <= 5;
+  const list = few ? L.marks.concat(L.req.filter(f => !f.small && f.c && !st.solved.has(f.id) && !st.rev.has(f.id))) : L.marks;
+  for (const f of list) {
+    const [x, y, z] = markXY(f, s); if (z < .1) continue;
     const X = Math.round(x), Y = Math.round(y), done = st.solved.has(f.id) || st.rev.has(f.id), sel = st.sel === f.i;
     if (done) { const col = st.solved.has(f.id) ? th.sol[f.i % 6] : th.rev; c.fillStyle = `rgb(${col})`; c.fillRect(X - 1, Y - 1, 2, 2); continue }
     const r = sel ? 3 : 2 + ((t / 400 | 0) % 2);
-    c.fillStyle = sel ? '#ff6b5a' : 'rgba(255,240,200,.95)';
+    c.fillStyle = sel ? `rgb(${th.sel2})` : 'rgba(255,240,200,.95)';
     c.fillRect(X - r, Y - r, 2 * r + 1, 1); c.fillRect(X - r, Y + r, 2 * r + 1, 1); c.fillRect(X - r, Y - r, 1, 2 * r + 1); c.fillRect(X + r, Y - r, 1, 2 * r + 1);
   }
 }
@@ -317,27 +341,29 @@ function drawLabels() {
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
   const L = P.L, sx = r.width / s.W, sy = r.height / s.H, boxes = [];
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  const put = (txt, x, y, room, ctx) => {
-    c.font = (ctx ? '400 10px ' : '700 11px ') + 'Silkscreen, monospace';
-    const w = c.measureText(txt).width; if (w > room * 1.15 || x < 0 || y < 0 || x > r.width || y > r.height) return;
+  const flash = P.flash && P.flash.until > performance.now() ? P.flash.id : null;
+  const put = (txt, x, y, room, ctx, force) => {
+    c.font = (ctx ? '400 8px ' : '700 8px ') + 'Silkscreen, monospace';
+    const w = c.measureText(txt).width; if ((!force && w > room * 1.3) || x < 0 || y < 0 || x > r.width || y > r.height) return;
     const bb = [x - w / 2 - 2, y - 7, x + w / 2 + 2, y + 7]; if (boxes.some(o => !(bb[2] < o[0] || bb[0] > o[2] || bb[3] < o[1] || bb[1] > o[3]))) return;
     boxes.push(bb); c.lineWidth = 3; c.strokeStyle = th.lab; c.strokeText(txt, x, y); c.fillStyle = ctx ? 'rgba(255,255,255,.55)' : '#fff'; c.fillText(txt, x, y);
   };
   if (L.kind === 'globe') {
-    const g = P.view; if (g.zoom < 1.6) return;
+    const g = P.view; if (g.zoom < 1.6 && !flash) return;
     for (const f of L.feats) {
       const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id));
       if (!f.c || (f.req && !done) || (!f.req && L.key === 'world')) continue;
       const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H); if (z < .3) continue;
-      put(f.name, x * sx, y * sy, Math.max(f.small ? 30 : 0, f.wdeg * RAD * g.R * Math.cos(f.c[1] * RAD) * sx * z), !f.req);
+      put(f.name, x * sx, y * sy, Math.max(f.small ? 30 : 0, f.wdeg * RAD * g.R * Math.cos(f.c[1] * RAD) * sx * z), !f.req, f.id === flash);
     }
     return;
   }
   const v = P.view, k = v.s * v.z;
-  for (const f of L.feats) {
+  const order = flash ? [L.feats.find(f => f.id === flash), ...L.feats] : L.feats;
+  for (const f of order) {
     const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small') continue;
     const x = (W2(s) + (f.pc[0] - v.cx) * k) * sx, y = (H2(s) + (f.pc[1] - v.cy) * k) * sy, room = (f.bb[2] - f.bb[0]) * k * sx;
-    put(f.req ? f.name : f.name.replace(/ County.*$/, ''), x, y, room, !f.req);
+    put(f.req ? f.name : f.name.replace(/ County.*$/, ''), x, y, room, !f.req, f.id === flash);
   }
 }
 const W2 = s => s.W / 2, H2 = s => s.H / 2;
@@ -379,7 +405,7 @@ const toGame = (cv, cx, cy) => { const r = cv.getBoundingClientRect(), s = cv._s
 /* ---------- state ---------- */
 let cur = 'home', P = null, busy = false, active = false, paused = false;
 const tweens = [];
-const H = { lam: -40, phi: 18, zoom: 1, R: 0, v: .12, hold: false };
+const H = { lam: -40, phi: 18, zoom: 1, R: 0, v: .12, hold: false }, H_ = H;
 const progOf = k => save.prog[k] || (save.prog[k] = { s: [], r: [], t: 0 });
 let hst = null;
 const homeSt = () => { const p = progOf('world'); return { sel: -1, solved: new Set(p.s), rev: new Set(p.r) } };
@@ -389,7 +415,7 @@ const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
 function statusOf(k) {
   const L = LV[k], pr = save.prog[k], b = save.best[k], n = pr ? pr.s.length + pr.r.length : 0;
   if (!available(k)) return '<span class="st">Coming soon</span>';
-  if (!unlocked(k)) return '<span class="st">Locked</span>';
+  if (!unlocked(k)) return `<span class="st">Finish ${L.parent === 'world' ? 'The World' : LV[L.parent].name}</span>`;
   const tot = L.req ? L.req.length : 0;
   return `<span class="st">${b ? '<b>Best ' + fmt(b.t) + '</b>' : ''}${n && !(b && n >= tot && tot) ? n + (tot ? ' of ' + tot : '') + ' named' : b ? 'Complete' : 'Ready'}</span>`;
 }
@@ -400,8 +426,9 @@ function renderHome() {
   }).join('');
   const c = save.cur && LV[save.cur] && unlocked(save.cur) && available(save.cur) ? save.cur : null, pr = c && save.prog[c];
   const cb = $('#cont'); cb.classList.toggle('hide', !(c && pr && (pr.s.length + pr.r.length) > 0 && !pr.done));
-  if (c) cb.textContent = `Continue: ${LV[c].name} · ${LV[c].sub.toLowerCase()}`;
-  const t = nextUp(); $('#go').textContent = t === 'world' && !(save.prog.world && save.prog.world.s.length) ? 'Start' : 'Play: ' + LV[t].name + ' · ' + LV[t].sub.toLowerCase();
+  if (c) cb.textContent = `Continue · ${LV[c].name}`;
+  const t = nextUp(); $('#go').textContent = t === 'world' && !(save.prog.world && save.prog.world.s.length) ? 'Start playing' : 'Play · ' + LV[t].name;
+  $('#go').classList.toggle('hide', !cb.classList.contains('hide') && t === c);
 }
 const nextUp = () => { for (const k of ORDER) if (available(k) && unlocked(k) && !save.best[k]) return k; return 'world' };
 
@@ -432,7 +459,7 @@ function start(k) {
   const L = LV[k]; theme(k);
   let pr = progOf(k);
   if (pr.done || pr.s.length + pr.r.length >= L.req.length) pr = save.prog[k] = { s: [], r: [], t: 0 };
-  show('play'); $('#lname').textContent = L.key === 'world' ? 'The World' : L.name + ' · ' + L.units.replace(/^./, c => c.toUpperCase()).replace(' and towns', '');
+  show('play'); $('#lname').textContent = L.key === 'world' || L.key === 'usc' || L.key === 'mnl' ? L.name : L.name + ' · ' + L.units.replace(/^./, c => c.toUpperCase());
   P = { key: k, L, sel: -1, solved: new Set(pr.s), rev: new Set(pr.r), base: pr.t || 0, t0: performance.now(), done: false, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true,
     view: L.kind === 'globe' ? Object.assign({ lam: L.key === 'world' ? H.lam : L.center[0], phi: L.key === 'world' ? H.phi : L.center[1], zoom: L.zoom || 1.15, R: 0 }, pr.v || {}) : Object.assign({ z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2, s: 0 }, pr.v || {}) };
   save.cur = k; persist();
@@ -446,33 +473,47 @@ function snapshot(now) {
   persist(now);
 }
 function leave() { if (!P) return; snapshot(true); P = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide') }
-function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} of ${N} ${P.L.units} named` }
-function setSel(i) {
+function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length, left = N - n; $('#lprog').textContent = `${n} of ${N} named` + (left && n ? ` · ${left} to go · find one ›` : '') }
+function setSel(i, keep) {
   P.sel = i; const on = i >= 0;
-  $('#guess').disabled = $('#gb').disabled = $('#peek').disabled = !on;
+  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').disabled = !on && !keep;
+  if (on && keep) { $('#guess').value = ''; if (document.activeElement !== $('#guess')) $('#guess').focus({ preventScroll: true }) }
   const a = $('#ask'); a.classList.toggle('on', on);
   const an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a';
   a.textContent = on ? `Which ${P.L.unit} is this?` : `Tap ${an} ${P.L.unit} to name it`;
   if (!on) { $('#guess').value = ''; $('#guess').blur() }
+  if (P) P.lblDirty = true;
 }
 function pause(on) {
   if (!P || P.done) return;
-  if (on && !paused) { P.base = elapsed(); paused = true; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${P.L.name} · ${n} of ${P.L.req.length} ${P.L.units} named`; overlay('paused', true); $('#guess').blur() }
+  if (on && !paused) { P.base = elapsed(); paused = true; $('#prestart').classList.remove('armed'); $('#prestart').textContent = 'Start this map over'; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${P.L.name} · ${n} of ${P.L.req.length} ${P.L.units} named`; overlay('paused', true); $('#guess').blur() }
   else if (!on && paused) { paused = false; P.t0 = performance.now(); overlay('paused', false) }
 }
 window.KM = { pause: () => { if (P && !P.done) pause(true); else persist(true) }, resume: () => {} };
 
 /* picking: markers first (tiny countries), then pixels near the tap */
+function markXY(f, s) {
+  if (P.L.kind === 'globe') return gproj(P.view, f.c[0], f.c[1], s.W, s.H);
+  const v = P.view, k = v.s * v.z; return [s.W / 2 + (f.pc[0] - v.cx) * k, s.H / 2 + (f.pc[1] - v.cy) * k, 1];
+}
 function pick(gx, gy) {
   const s = $('#pc')._s; if (!s) return -1;
-  if (P.L.kind === 'globe' && P.L.marks) {
-    let best = -1, bd = 7;
-    for (const f of P.L.marks) { const [x, y, z] = gproj(P.view, f.c[0], f.c[1], s.W, s.H); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < bd) { bd = d; best = f.i } }
+  const W = s.W, H2 = s.H, x0 = gx | 0, y0 = gy | 0, under = (x0 >= 0 && y0 >= 0 && x0 < W && y0 < H2) ? s.ids[y0 * W + x0] : -1;
+  const uf = under >= 0 ? P.L.feats[under] : null;
+  if (uf && uf.req && !uf.small) return under;
+  if (P.L.marks && P.L.marks.length) {
+    let best = -1, bd = uf && uf.req ? 3 : 6;
+    for (const f of P.L.marks) {
+      if (P.solved.has(f.id) || P.rev.has(f.id)) continue;
+      const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < bd) { bd = d; best = f.i }
+    }
     if (best >= 0) return best;
   }
-  const W = s.W, H2 = s.H, x0 = gx | 0, y0 = gy | 0;
-  for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= W || y >= H2) continue; const v = s.ids[y * W + x]; if (v >= 0) return v }
-  return -1;
+  if (under >= 0) return under;
+  let best = -1, bd = 1e9;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= W || y >= H2) continue; const v = s.ids[y * W + x], d = dx * dx + dy * dy; if (v >= 0 && d < bd) { bd = d; best = v } }
+  if (best < 0 && P.L.marks) for (const f of P.L.marks) { const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < 6 && d < bd) { bd = d; best = f.i } }
+  return best;
 }
 function check(g, f) {
   const q = norm(g); if (!q) return false; if (f.keys.includes(q)) return true;
@@ -481,7 +522,31 @@ function check(g, f) {
   for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (k === q || lev(k, q) <= mine) return false }
   return true;
 }
-function burst(c) { if (!P.tap) return; for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.6; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c }) } }
+/* a helpful message for a wrong answer */
+function hint(v, f) {
+  const q = norm(v); if (!q) return 'Type a name first';
+  const other = P.L.req.find(o => o !== f && o.keys.includes(q));
+  if (other) return (P.solved.has(other.id) ? `You already named ${other.name} — this is another one` : `${other.name} is somewhere else on this map`);
+  if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.includes(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
+  if (Math.min(...f.keys.map(k => lev(k, q))) <= 3) return 'So close — check the spelling';
+  return 'Not quite — try again';
+}
+/* after a correct answer, keep typing: select the nearest place still unnamed */
+function nextNear(f) {
+  const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c);
+  if (!rest.length) { setSel(-1); return }
+  const c = f.c || [0, 0], cl = Math.cos(c[1] * RAD);
+  let best = rest[0], bd = 1e9; for (const o of rest) { const d = ((o.c[0] - c[0]) * cl) ** 2 + (o.c[1] - c[1]) ** 2; if (d < bd) { bd = d; best = o } }
+  setSel(best.i, true); focusOn(best);
+}
+function findLeft() {
+  if (!P || P.done) return;
+  const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c); if (!rest.length) return;
+  P.findIx = ((P.findIx || 0) + 1) % rest.length; const f = rest[P.findIx];
+  if (P.L.kind !== 'globe') { const v = P.view; tween(v, { z: Math.max(v.z, 3), cx: f.pc[0], cy: f.pc[1] }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
+  setSel(f.i, true); blip(440, .05);
+}
+function burst(c) { if (!P.tap) return; for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
 function after() {
   P.lblDirty = P.miniDirty = true; snapshot(); hud();
   if (P.solved.size + P.rev.size >= P.L.req.length && !P.done) win();
@@ -492,10 +557,11 @@ function win() {
   const kids = P.L.kids || []; for (const nx of kids) if (!save.unlocked.includes(nx)) save.unlocked.push(nx);
   save.cur = null; persist(true);
   $('#wname').textContent = `${P.L.name} — all ${P.L.req.length} ${P.L.units} named`; $('#wtime').textContent = fmt(t);
-  $('#wnote').textContent = (peeks ? `${peeks} reveal${peeks > 1 ? 's' : ''} (+30 s each)` : 'No reveals') + ' · ' + (isBest ? 'New best time!' : 'Best ' + fmt(b.t));
+  $('#wnote').textContent = (peeks ? `${peeks} reveal${peeks > 1 ? 's' : ''} (+30 s each)` : 'No reveals') + ' · ' + (!b ? 'First clear!' : isBest ? 'New best time!' : 'Best ' + fmt(b.t));
+  const note = window.KM_NOTES && KM_NOTES[P.key]; $('#wmsg').textContent = note || ''; $('#wmsg').classList.toggle('hide', !note);
   $('#wkids').innerHTML = kids.map(k => { const K = LV[k], ok = available(k); return `<button class="btn" data-k="${k}" ${ok ? '' : 'disabled'}>${ok ? 'Next: ' + K.name + ' · ' + K.sub.toLowerCase() : K.sub + ' — coming soon'}</button>` }).join('');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
-  for (let i = 0; i < 4; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .6]; burst(th.sol[i % 6]) }, i * 200);
+  for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
   setTimeout(() => overlay('win', true), 650);
 }
 /* keep the selected place visible above the keyboard */
@@ -511,7 +577,7 @@ function focusOn(f) {
    2) a summary fetched live, accepted only if it is not a disambiguation page and its coordinates
    fall inside (or right next to) the place that was tapped. Searched titles must prove location. */
 const WIKI = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
-const WTOL = { world: 1, usa: .5, ny: .05, nyc: .006, nyhd: .004, phi: .08, php: .08, mnl: .01 };
+const WTOL = { world: 1, usa: .5, ny: .05, nyc: .03, nyhd: .01, phi: .08, php: .08, mnl: .02 };
 const inRing = (x, y, r) => { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-15) + xi) ins = !ins } return ins };
 function geoDist(polys, x, y) {
   let best = 1e9;
@@ -528,22 +594,14 @@ async function fetchSummary(title) {
 }
 async function wikiGet(f, L) {
   const b = window.KM_WIKI && KM_WIKI[L.key] && KM_WIKI[L.key][f.id]; if (b) return b;
-  const c = wikiCache[wkey(L, f)]; if (c) return c;
-  let cands = f.wiki ? [f.wiki] : [];
-  if (!cands.length) {
-    const base = f.name.replace(/\s*\(.*?\)/g, ''), q = base.split('-')[0] + ' ' + (f.boro || '') + ' New York City';
-    const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=5&format=json&origin=*&srsearch=' + encodeURIComponent(q));
-    const j = await r.json(); cands = ((j.query && j.query.search) || []).map(h => h.title);
-  }
-  for (const t of cands.slice(0, 5)) {
-    const j = await fetchSummary(t);
-    if (!j || j.type === 'disambiguation' || !j.extract) continue;
-    if (j.coordinates) { if (geoDist(f.p, j.coordinates.lon, j.coordinates.lat) > (WTOL[L.key] || .1)) continue }
-    else if (!f.wiki) continue;
-    const e = { t: j.title, x: j.extract, u: (j.content_urls && j.content_urls.mobile && j.content_urls.mobile.page) || ('https://en.m.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g, '_'))), i: j.thumbnail && j.thumbnail.source };
-    wikiCache[wkey(L, f)] = e; persistWiki(); return e;
-  }
-  throw new Error('unverified');
+  // Only curated titles are ever used (no searching): a cached entry must match the current title.
+  if (!f.wiki) throw new Error('unverified');
+  const c = wikiCache[wkey(L, f)]; if (c && c.q === f.wiki) return c;
+  const j = await fetchSummary(f.wiki);
+  if (!j || j.type === 'disambiguation' || !j.extract) throw new Error('unverified');
+  if (j.coordinates && geoDist(f.p, j.coordinates.lon, j.coordinates.lat) > (WTOL[L.key] || .1)) throw new Error('unverified');
+  const e = { q: f.wiki, t: j.title, x: j.extract, u: (j.content_urls && j.content_urls.mobile && j.content_urls.mobile.page) || ('https://en.m.wikipedia.org/wiki/' + encodeURIComponent(j.title.replace(/ /g, '_'))), i: j.thumbnail && j.thumbnail.source };
+  wikiCache[wkey(L, f)] = e; persistWiki(); return e;
 }
 async function openWiki(f) {
   const L = P.L;
@@ -563,6 +621,7 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
+for (const id of ['wiki', 'settings']) $('#' + id).addEventListener('click', e => { if (e.target.id === id) { overlay(id, false); if (id === 'settings') renderHome() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
@@ -570,7 +629,7 @@ async function downloadWiki(quiet) {
   const jobs = [];
   for (const k of keys) { try { await prepare(LV[k]) } catch (e) { continue } for (const f of LV[k].req) jobs.push([f, LV[k]]) }
   let done = 0, fail = 0;
-  const todo = jobs.filter(([f, L]) => !(window.KM_WIKI && KM_WIKI[L.key] && KM_WIKI[L.key][f.id]) && !wikiCache[wkey(L, f)]);
+  const todo = jobs.filter(([f, L]) => f.wiki && !(window.KM_WIKI && KM_WIKI[L.key] && KM_WIKI[L.key][f.id]) && !(wikiCache[wkey(L, f)] && wikiCache[wkey(L, f)].q === f.wiki));
   done = jobs.length - todo.length; wikiStat(done, jobs.length);
   const worker = async () => { while (todo.length) { const [f, L] = todo.shift(); try { await wikiGet(f, L) } catch (e) { fail++ } done++; wikiStat(done, jobs.length) } };
   if (todo.length && navigator.onLine !== false) await Promise.all([worker(), worker(), worker(), worker()]);
@@ -582,14 +641,15 @@ function wikiStat(d, n) { const e = $('#wstat'); if (e) e.textContent = n ? `${M
 /* ---------- UI wiring ---------- */
 $('#sheet').addEventListener('submit', e => {
   e.preventDefault(); if (!P || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
-  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); toast('Yes — ' + f.name); setSel(-1); after() }
-  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); toast(g.value.trim() ? 'Not quite — try again' : 'Type a name first', true); g.select() }
+  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); toast('Yes — ' + f.name); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) nextNear(f); else setSel(-1) }
+  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); toast(hint(g.value, f), true); g.select() }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; toast('That is ' + f.name, true); setSel(-1); after() });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; toast(`It's ${f.name} (+30 s)`); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) nextNear(f); else setSel(-1) });
 $('#back').addEventListener('click', () => { leave(); theme('world'); show('home'); hst = homeSt(); renderHome() });
 $('#pause').addEventListener('click', () => pause(true));
+$('#lprog').addEventListener('click', findLeft);
 $('#presume').addEventListener('click', () => pause(false));
-$('#prestart').addEventListener('click', () => { const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P = null; start(k) });
+$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P = null; start(k) });
 $('#phome').addEventListener('click', () => { overlay('paused', false); paused = false; leave(); theme('world'); show('home'); hst = homeSt(); renderHome() });
 $('#whome').addEventListener('click', () => { overlay('win', false); leave(); theme('world'); show('home'); hst = homeSt(); renderHome() });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); enter(b.dataset.k) });
@@ -651,10 +711,15 @@ gestures($('#pc'), {
   },
   tap(x, y) {
     if (!P || !P.L.ready || paused) return; const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
-    if (id < 0) { setSel(-1); return }
+    if (id < 0) { if (!$('#guess').value) setSel(-1); return }
     const f = P.L.feats[id];
     if (!f.req) { toast(f.name + ' — not part of this map'); return }
-    if (P.solved.has(f.id) || P.rev.has(f.id)) { setSel(-1); openWiki(f); return }
+    if (P.solved.has(f.id) || P.rev.has(f.id)) {
+      const now = performance.now();
+      if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500) { P.lastTap = null; openWiki(f) }
+      else { P.lastTap = { id: f.id, t: now }; toast(f.name + (f.wiki ? ' · tap again to read more' : '')); P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true }
+      return;
+    }
     if (P.done) return;
     setSel(id); blip(440, .05); buzz('tap'); $('#guess').value = ''; $('#guess').focus({ preventScroll: true }); focusOn(f);
   }
@@ -662,7 +727,8 @@ gestures($('#pc'), {
 
 /* keyboard: shrink the layout to the visible area so the map stays above the keyboard */
 const vv = window.visualViewport;
-const fitVV = () => { const h = vv ? vv.height : innerHeight; document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } };
+let kbOpen = false;
+const fitVV = () => { const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
@@ -680,15 +746,15 @@ function frame(t) {
   if (!moving && t - lastT < 33) return; lastT = t;
   if (document.hidden) return;
   if (cur === 'home') {
-    th = TH.world; const cv = $('#hc'), s = surf(cv, 3), L = LV.world; if (!L.ready) return;
+    th = TH.world; artKey = 'home'; const cv = $('#hc'), s = surf(cv, 3), L = LV.world; if (!L.ready) return;
     if (!H.hold) { H.v += (.12 - H.v) * .02; H.lam -= H.v * (moving ? .5 : 1) }
     H.R = Math.min(s.W, s.H) * .44 * H.zoom; H.clouds = true; globeIds(s, L, H, t); paint(s, hst, L, t, true);
     for (const k of LV.world.kids) if (unlocked(k)) beacon(s, H, LV[k].center, t);
   } else if (cur === 'play' && P && P.L.ready) {
     const cv = $('#pc'), L = P.L, s = surf(cv, L.kind === 'globe' ? 3 : 2), v = P.view;
-    if (L.kind === 'globe') { v.R = Math.min(s.W, s.H) * .44 * v.zoom; globeIds(s, L, v, t) }
+    if (L.kind === 'globe') { v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; globeIds(s, L, v, t) }
     else {
-      const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.H / (L.b[3] - L.b[1]));
+      const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.fullH / (L.b[3] - L.b[1]));
       if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
       v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));
@@ -697,9 +763,9 @@ function frame(t) {
       if (P.dirty) { flatIds(s, L, v); P.dirty = false }
     }
     lastPaint = t; paint(s, P, L, t, L.kind === 'globe');
-    if (L.kind === 'globe') drawMarks(s, L, v, P, t);
+    if (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5) drawMarks(s, L, v, P, t);
     const c = s.ctx;
-    for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, 1, 1) }
+    for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
     if (P.lblDirty && (t - lastLbl > (moving ? 120 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
     else if (L.kind === 'globe' && moving) P.lblDirty = true;
   }
@@ -707,6 +773,8 @@ function frame(t) {
 
 /* ---------- boot ---------- */
 theme('world'); renderHome(); requestAnimationFrame(frame);
+if (!save.hello && window.KM_NOTES && KM_NOTES.hello) { $('#hellomsg').textContent = KM_NOTES.hello; overlay('hello', true) }
+$('#hellook').addEventListener('click', () => { save.hello = true; persist(); overlay('hello', false) });
 loadScript('maps/wiki.js').catch(() => {});
 prepare(LV.world).then(() => { $('#hmsg').textContent = ''; hst = homeSt(); renderHome() }).catch(() => { $('#hmsg').textContent = 'Could not load the map data.' });
 for (const k of ORDER) if (LV[k].optional) loadScript('maps/' + k + '.js').then(() => renderHome()).catch(() => {});

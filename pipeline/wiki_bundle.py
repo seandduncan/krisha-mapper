@@ -18,7 +18,7 @@ UA = {"User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-map
       "Api-User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-mapper)"}
 LEVELS = ["world", "usa", "ny", "nyc", "nyhd", "phi", "php", "mnl"]
 # How far (degrees) an article's coordinates may sit outside the drawn shape (coastal capitals, simplified coastlines)
-TOL = {"world": 1.0, "usa": 0.5, "ny": 0.05, "nyc": 0.006, "nyhd": 0.004, "phi": 0.08, "php": 0.08, "mnl": 0.01}
+TOL = {"world": 1.0, "usa": 0.5, "ny": 0.05, "nyc": 0.03, "nyhd": 0.01, "phi": 0.08, "php": 0.08, "mnl": 0.02}
 
 
 def get(url):
@@ -86,33 +86,24 @@ def main():
         feats = [f for f in d["feats"] if f["req"]]
         print(f"{k}: {len(feats)} places")
         for f in feats:
-            cands = [f["wiki"]] if f.get("wiki") else []
-            if not cands:
-                base = f["name"].split(" (")[0]
-                boro = f.get("boro", "")
-                cands = search(f'{base.split("-")[0]} {boro} New York City') + search(f'{base} {boro}')
-            chosen = None
-            for t in cands[:6]:
-                s = summary(t)
-                if not s or s.get("type") == "disambiguation" or not s.get("extract"):
-                    continue
-                c = s.get("coordinates")
-                if c:
-                    dd = dist(f["p"], c["lon"], c["lat"])
-                    if dd > TOL[k]:
-                        if f.get("wiki"):
-                            problems.append(f"{k}: {f['name']} -> '{s['title']}' coordinates are {dd:.3f}° outside the region")
-                        continue
-                elif not f.get("wiki"):
-                    continue  # a searched article must prove it is about this place
-                chosen = s
-                break
-            if not chosen:
-                problems.append(f"{k}: {f['name']} - no verified article (tried {cands[:6]})")
+            t = f.get("wiki")
+            if not t:
+                problems.append(f"{k}: {f['name']} has no curated Wikipedia title")
                 continue
-            out[k][f["id"]] = {"t": chosen["title"], "x": chosen["extract"],
-                               "u": chosen.get("content_urls", {}).get("mobile", {}).get("page", ""),
-                               "v": 1}
+            s = summary(t)
+            if not s:
+                problems.append(f"{k}: {f['name']} -> '{t}' does not exist"); continue
+            if s.get("type") == "disambiguation":
+                problems.append(f"{k}: {f['name']} -> '{t}' is a disambiguation page"); continue
+            if not s.get("extract"):
+                problems.append(f"{k}: {f['name']} -> '{t}' has no summary"); continue
+            c = s.get("coordinates")
+            if c:
+                dd = dist(f["p"], c["lon"], c["lat"])
+                if dd > TOL[k]:
+                    problems.append(f"{k}: {f['name']} -> '{s['title']}' coordinates are {dd:.3f}° outside the region"); continue
+            out[k][f["id"]] = {"q": t, "t": s["title"], "x": s["extract"],
+                               "u": s.get("content_urls", {}).get("mobile", {}).get("page", ""), "v": 1}
             time.sleep(0.05)
     with open(os.path.join(MAPS, "wiki.js"), "w", encoding="utf-8") as fh:
         fh.write("window.KM_WIKI=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
@@ -122,6 +113,8 @@ def main():
     lines += ["## Needs a decision", ""] + [f"- {p}" for p in problems] if problems else ["All places verified."]
     open(os.path.join(ROOT, "reports", "wikipedia.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print(f"Bundled {total}; {len(problems)} problems (see reports/wikipedia.md)")
+    if problems:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

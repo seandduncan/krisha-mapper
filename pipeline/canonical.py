@@ -183,20 +183,20 @@ METRO_MANILA_EXPECTED = 17
 # (island, interior reference point lon/lat, Wikipedia title)
 PH_ISLANDS = [
     ("Luzon", (121.0, 15.6), "Luzon"), ("Mindanao", (124.9, 7.9), "Mindanao"), ("Samar", (125.0, 11.8), "Samar"),
-    ("Negros", (123.0, 10.2), "Negros Island"), ("Palawan", (118.6, 9.6), "Palawan (island)"),
-    ("Panay", (122.5, 11.1), "Panay"), ("Mindoro", (121.0, 12.9), "Mindoro"), ("Leyte", (124.8, 10.9), "Leyte (island)"),
-    ("Cebu", (123.85, 10.4), "Cebu (island)"), ("Bohol", (124.2, 9.85), "Bohol (island)"),
-    ("Masbate", (123.5, 12.2), "Masbate Island"), ("Catanduanes", (124.25, 13.75), "Catanduanes (island)"),
-    ("Basilan", (122.0, 6.55), "Basilan (island)"), ("Marinduque", (121.95, 13.4), "Marinduque (island)"),
-    ("Busuanga", (120.1, 12.1), "Busuanga Island"), ("Jolo", (121.05, 5.98), "Jolo (island)"),
+    ("Negros", (123.0, 10.2), "Negros"), ("Palawan", (118.6, 9.6), "Palawan (island)"),
+    ("Panay", (122.5, 11.1), "Panay"), ("Mindoro", (121.0, 12.9), "Mindoro"), ("Leyte", (124.8, 10.9), "Leyte"),
+    ("Cebu", (123.85, 10.4), "Cebu"), ("Bohol", (124.2, 9.85), "Bohol"),
+    ("Masbate", (123.5, 12.2), "Masbate Island"), ("Catanduanes", (124.25, 13.75), "Catanduanes"),
+    ("Basilan", (122.0, 6.55), "Basilan"), ("Marinduque", (121.95, 13.4), "Marinduque"),
+    ("Busuanga", (120.1, 12.1), "Busuanga Island"), ("Jolo", (121.05, 5.98), "Jolo"),
     ("Dinagat", (125.6, 10.15), "Dinagat Island"), ("Polillo", (121.95, 14.78), "Polillo Island"),
     ("Tablas", (122.05, 12.4), "Tablas Island"), ("Siargao", (126.05, 9.85), "Siargao"),
-    ("Sibuyan", (122.56, 12.4), "Sibuyan Island"), ("Burias", (123.11, 12.98), "Burias Island"),
-    ("Tawi-Tawi", (120.0, 5.2), "Tawi-Tawi Island"), ("Siquijor", (123.55, 9.2), "Siquijor (island)"),
-    ("Guimaras", (122.6, 10.6), "Guimaras Island"), ("Camiguin", (124.72, 9.17), "Camiguin"),
-    ("Ticao", (123.7, 12.55), "Ticao Island"), ("Biliran", (124.48, 11.58), "Biliran Island"),
-    ("Culion", (120.02, 11.85), "Culion Island"), ("Bantayan", (123.75, 11.18), "Bantayan Island"),
-    ("Lubang", (120.12, 13.8), "Lubang Island"), ("Samal", (125.73, 7.1), "Samal Island"),
+    ("Sibuyan", (122.56, 12.4), "Sibuyan Island"), ("Burias", (123.11, 12.98), "Burias (island)"),
+    ("Tawi-Tawi", (120.0, 5.2), "Tawi-Tawi Island"), ("Siquijor", (123.55, 9.2), "Siquijor"),
+    ("Guimaras", (122.6, 10.6), "Guimaras"), ("Camiguin", (124.72, 9.17), "Camiguin"),
+    ("Ticao", (123.7, 12.55), "Ticao Island"), ("Biliran", (124.48, 11.58), "Biliran"),
+    ("Culion", (120.02, 11.85), "Culion"), ("Bantayan", (123.75, 11.18), "Bantayan Island"),
+    ("Lubang", (120.12, 13.8), "Lubang Island"), ("Samal", (125.73, 7.1), "Samal, Davao del Norte"),
 ]
 
 # Used only where two islands touch in the source data (Samar, Leyte and Biliran are bridged

@@ -429,6 +429,43 @@ def build_mnl(prov_by):
     write_level("mnl", {"feats": feats, "proj": "eq"})
 
 
+def build_nyhd():
+    """NYC historic districts (LPC). Built only when data/raw/nyc/historic_districts.geojson exists."""
+    path = os.path.join(RAW, "nyc", "historic_districts.geojson")
+    if not os.path.exists(path):
+        print("  nyhd: skipped (run pipeline/fetch_extra.py to download LPC historic districts)")
+        return
+    fs = load("nyc/historic_districts.geojson")["features"]
+    def prop(p, *names):
+        for n in names:
+            for k, v in p.items():
+                if k.lower() == n and v not in (None, ""):
+                    return v
+        return None
+    by = defaultdict(list)
+    for f in fs:
+        p = f["properties"]
+        status = str(prop(p, "current_status", "status", "status_of") or "designated").lower()
+        if "designat" not in status and "calendar" not in status:
+            continue
+        if "calendar" in status and "designat" not in status:
+            continue
+        name = prop(p, "area_name", "hist_dist", "name", "lpc_name")
+        if name:
+            by[name.strip()] += parts(f["geometry"])
+    feats = []
+    for name in sorted(by):
+        polys = by[name]
+        nm = name.title() if name.isupper() else name
+        feats.append(feat("HD-" + nm, nm, simplify_poly(polys, 0.00008, 5), True,
+                          [nm.replace(" Historic District", "")], None, extra={"c": [round(v, 5) for v in centroid(polys)]}))
+    for f in load("nyc/nta2020.geojson")["features"]:
+        feats.append(feat("ctx-" + f["properties"]["nta2020"], f["properties"]["ntaname"],
+                          simplify_poly(parts(f["geometry"]), 0.00025, 5), False))
+    REPORT["nyhd_count"] = len(by)
+    write_level("nyhd", {"feats": feats, "proj": "eq"})
+
+
 def main():
     print("Building levels")
     build_world()
@@ -438,6 +475,7 @@ def main():
     by = build_php()
     build_phi()
     build_mnl(by)
+    build_nyhd()
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
     with open(os.path.join(ROOT, "reports", "build.json"), "w") as f:
         json.dump(REPORT, f, indent=1)
