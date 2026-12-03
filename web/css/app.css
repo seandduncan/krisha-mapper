@@ -264,3 +264,21 @@ html.hotwhite .btn{color:#fff}
 #dock .sheet{touch-action:none}
 
 button.brand{cursor:pointer;color:var(--ink);border-radius:0}
+
+/* device review round 5 */
+#dock:not(.kb-on) .sheet{padding-bottom:calc(10px + env(safe-area-inset-bottom))}   /* clear of the iPhone home indicator */
+.prog{min-height:40px;padding:8px 0}
+.links .link,#findbtn,#peek{min-height:44px;padding:10px 0}
+.grow2{min-height:44px}
+.offarrow{width:44px;height:44px}
+.brand{white-space:nowrap;font-size:clamp(11px,3.6vw,13px)}
+@media (max-height:700px){#main.playing:has(#dock.kb-on) .zoom{display:none}}
+/* landscape website: keep a strip of map visible above a compact keyboard */
+@media (orientation:landscape) and (max-height:500px){
+  .key{height:30px;font-size:18px}
+  #main.playing:has(#dock.kb-on) #ask{display:none}
+  #main.playing:has(#dock.kb-on) .links{display:none}
+  #main.playing:has(#dock.kb-on) .sheet{padding-top:6px;padding-bottom:6px}
+  .krow{gap:3px;margin:2px 0}
+  #main.playing:has(#dock.kb-on) .zoom{display:none}
+}

@@ -135,7 +135,7 @@ function keysFor(f, L) {
 }
 /* everyday names people type (independent audit, round 5) */
 const EXTRA_ALTS = {
-  world: { SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'], NZ: ['NZ'], CZ: ['Czech'], AE: ['Emirates'], BA: ['Bosnia'], TT: ['Trinidad'], AG: ['Antigua'], KN: ['St Kitts'], VC: ['St Vincent'], ST: ['Sao Tome'] },
+  world: { CO: ['Columbia'], SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'], NZ: ['NZ'], CZ: ['Czech'], AE: ['Emirates'], BA: ['Bosnia'], TT: ['Trinidad'], AG: ['Antigua'], KN: ['St Kitts'], VC: ['St Vincent'], ST: ['Sao Tome'] },
   usc: { 'CAP-MO': ['Jeff City'] },
   php: { 'PH-NCR': ['Quezon City', 'Manila'], 'PH-405600000': ['Quezon Province'], 'PH-501700000': ['CamSur'], 'PH-1804500000': ['Negros Occ'], 'PH-1804600000': ['Negros Or'] },
   nysub: { cx461: ['Queensboro'] },
@@ -567,7 +567,7 @@ function offArrows(s, L, globe, sx, sy) {
     const w = lb.width, h = lb.height - dock, ca = Math.cos(it.a), sa = Math.sin(it.a), k = Math.min((w / 2 - 34) / Math.max(1e-6, Math.abs(ca)), (h / 2 - 34) / Math.max(1e-6, Math.abs(sa)));
     const x = w / 2 + ca * k, y = h / 2 + sa * k;
     b.style.left = (lb.left - st.left + x - 20) + 'px'; b.style.top = (lb.top - st.top + y - 20) + 'px';
-    b.style.transform = `rotate(${it.a * 180 / Math.PI + 90}deg)`;
+    b.style.transform = `rotate(${it.a * 180 / Math.PI + 90}deg)`; b.setAttribute('aria-label', 'A place to name lies ' + ['to the right', 'below', 'to the left', 'above'][((Math.round(it.a / (Math.PI / 2)) % 4) + 4) % 4]);
   });
 }
 function drawLabels() {
@@ -660,7 +660,7 @@ function drawMini() {
   cv.classList.remove('hide');
   const ar = (L.b[2] - L.b[0]) / (L.b[3] - L.b[1]), W = 96, H = Math.round(Math.max(48, Math.min(140, 96 / ar)));
   if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; cv.style.height = H + 'px'; P.miniBase = null }
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (!P.miniBase || P.miniDirty) {
     const k = Math.min(cv.width / (L.b[2] - L.b[0]), cv.height / (L.b[3] - L.b[1])), ox = (cv.width - (L.b[2] - L.b[0]) * k) / 2, oy = (cv.height - (L.b[3] - L.b[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
@@ -910,6 +910,7 @@ function setSel(i, keep) {
   if (P) P.lblDirty = true;
 }
 function pause(on) {
+  if (on) for (const b of window.__offPool || []) b.classList.add('hide');
   if (!P || P.preview || P.done) return;
   if (on && !paused) { P.base = elapsed(); paused = true; $('#prestart').classList.remove('armed'); $('#prestart').textContent = 'Start this map over'; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${n} / ${P.L.req.length} ${P.L.units}`; overlay('paused', true); $('#guess').blur() }
   else if (!on && paused) { paused = false; P.t0 = performance.now(); overlay('paused', false) }
@@ -1127,6 +1128,7 @@ $('#kbd').addEventListener('pointerdown', e => { const b = e.target.closest('.ke
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#kbd').addEventListener(ev, () => { clearTimeout(kRep); for (const b of document.querySelectorAll('.key.down')) b.classList.remove('down') });
 document.addEventListener('keydown', e => {
   if (mode !== 'play' || !P || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button:not(.key), a, summary')) return;
   if (e.key === 'Enter') { typeKey('⏎'); e.preventDefault() } else if (e.key === 'Backspace') { typeKey('⌫'); e.preventDefault() }
   else if (/^[a-zA-Z0-9 '.\-]$/.test(e.key)) { typeKey(e.key); e.preventDefault() }
 });
@@ -1142,6 +1144,7 @@ function showKbd(on) {
 /* ---------- UI wiring ---------- */
 for (const e of document.querySelectorAll('.zoom, #mini')) e.addEventListener('transitionend', () => { if (P) { P.lblDirty = true; wake() } });
 $('#sheet').addEventListener('submit', e => {
+  if (!$('#guess').value.trim()) { e.preventDefault(); return }
   e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
   if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
@@ -1172,7 +1175,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter') play() } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const id of ['wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -1224,7 +1227,7 @@ gestures($('#pc'), {
   },
   tap(x, y) {
     if (!P || !P.L.ready || paused || busy) return;
-    if (mode === 'browse') { play(); return }
+    if (mode === 'browse') { $('#cplay').click(); return }
     const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
     if (id === -2) return;
     if (id < 0) { setSel(-1); return }
