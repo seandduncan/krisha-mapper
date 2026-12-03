@@ -1,0 +1,33 @@
+name: data
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["pipeline/**", "canonical/**", ".github/workflows/data.yml"]
+permissions:
+  contents: write
+concurrency: { group: data, cancel-in-progress: false }
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install shapely==2.0.6
+      - name: Fetch raw sources
+        run: python pipeline/fetch_raw.py
+      - name: Build game data
+        run: if [ -f pipeline/build.py ]; then python pipeline/build.py; fi
+      - name: Fetch Wikipedia summaries
+        run: if [ -f pipeline/wiki.py ]; then python pipeline/wiki.py; fi
+      - name: Verify
+        run: if [ -f pipeline/verify.py ]; then python pipeline/verify.py; fi
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "krisha-mapper-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data web reports 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "data: refresh sources, build and verification [bot]"
+          git pull --rebase origin main && git push origin HEAD:main
