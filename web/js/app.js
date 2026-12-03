@@ -525,9 +525,9 @@ async function flyGlobe(to) {
   const v = P.view, lt = nearAngle(v.lam, to[0]), dist = Math.hypot((lt - v.lam) * Math.cos(((v.phi + to[1]) / 2) * RAD), to[1] - v.phi);
   if (REDUCED) { Object.assign(v, { lam: lt, phi: to[1], zoom: to[2] }); return }
   if (dist < 12) { await tween(v, { lam: lt, phi: to[1], zoom: to[2] }, 600); return }
-  if (v.zoom > 1.5) await tween(v, { zoom: 1.3 }, 300);
-  await tween(v, { lam: lt, phi: to[1] }, Math.min(650, 250 + dist * 3));
-  await tween(v, { zoom: to[2] }, 380);
+  if (v.zoom > 1.5) await tween(v, { zoom: 1.3 }, 220);
+  await tween(v, { lam: lt, phi: to[1] }, Math.min(520, 200 + dist * 2.5));
+  await tween(v, { zoom: to[2] }, 300);
 }
 /* pixel dissolve over the map: covers from a point outward (zoom in) or from the edges inward (zoom out) */
 let wipeCells = null, wipeKey = '';
@@ -565,13 +565,13 @@ async function goTo(k, thenPlay) {
     } else {
       if (A.kind !== 'globe') {
         const a = ANCH[A.key], sp = ['#050a14', '#0b1a33'];
-        await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 220), wipe(true, 200, sp)]);
-        await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }, true); await wipe(false, 220, sp);
+        await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 170), wipe(true, 160, sp)]);
+        await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }, true); await wipe(false, 170, sp);
       }
       P.transit = true; await flyGlobe(b);
       if (B.kind === 'globe' && B.key === P.key) { /* already there */ }
       else if (B.kind === 'globe') { await wipe(true, 160, col, [.5, .5]); await preview(k, { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }); await wipe(false, 200, col, [.5, .5]) }
-      else { await wipe(true, 200, col, [.5, .5]); await preview(k, { z: .65 }); await Promise.all([wipe(false, 240, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: 1 }, 380)]) }
+      else { await wipe(true, 160, col, [.5, .5]); await preview(k, { z: .65 }); await Promise.all([wipe(false, 200, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: 1 }, 320)]) }
     }
     if (P.key !== k) await preview(k);
     P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
