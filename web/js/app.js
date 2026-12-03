@@ -102,7 +102,7 @@ const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new
 const buzz = k => { if (save.haptic && HAS_NATIVE) native('haptic', k) };   /* in a browser there is no bridge: skip the throw/catch on every key */
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 /* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
-const overlay = (id, on) => { const el = $('#' + id); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
+const overlay = (id, on) => { const el = $('#' + id); if (id === 'settings' && !on && !el.classList.contains('hide') && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
 const fresh = id => performance.now() - ($('#' + id)._t || 0) < 450;
 
 /* ---------- data ---------- */
@@ -980,6 +980,12 @@ function pause(on) {
   if (on && !paused) { P.base = elapsed(); paused = true; $('#prestart').classList.remove('armed'); $('#prestart').textContent = 'Start this map over'; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${n} / ${P.L.req.length} ${P.L.units}`; overlay('paused', true); $('#guess').blur() }
   else if (!on && paused) { paused = false; P.t0 = performance.now(); overlay('paused', false) }
 }
+/* settings opened mid-game stop the clock (without the pause screen) until they are closed */
+function holdTimer(on) {
+  if (!P || P.preview || P.done) return;
+  if (on && !paused) { P.base = elapsed(); paused = true; P.held = true; $('#guess').blur(); snapshot(true); tickTimer() }
+  else if (!on && P.held) { P.held = false; if ($('#paused').classList.contains('hide')) { paused = false; P.t0 = performance.now() } tickTimer() }
+}
 window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true) }, resume: () => {} };
 
 /* picking: markers first (tiny countries), then pixels near the tap */
@@ -1286,13 +1292,13 @@ $('#gear').addEventListener('click', () => {
   const bundled = window.KM_WIKI ? Object.values(KM_WIKI).reduce((a, o) => a + Object.keys(o).length, 0) : 0;
   const have = bundled + Object.keys(wikiCache).length; wikiStat(Math.min(have, n), n);
   $('#sreset').classList.remove('armed'); $('#sreset').textContent = 'Erase';
+  if (mode === 'play') holdTimer(true);
   overlay('settings', true);
 });
 $('#sclose').addEventListener('click', () => { overlay('settings', false); renderCard() });
 $('#ssound').addEventListener('change', e => { save.sound = e.target.checked; persist() });
 $('#stimer').addEventListener('change', e => { save.timer = e.target.checked; persist(); tickTimer() });
-/* settings are reachable while playing too: Pause → Settings */
-$('#psettings').addEventListener('click', () => $('#gear').click());
+
 /* the optional live timer next to the progress counter (hidden unless "Show the timer" is on) */
 function tickTimer() {
   const e = $('#ltime'), on = !!save.timer && mode === 'play' && P && !P.preview;
