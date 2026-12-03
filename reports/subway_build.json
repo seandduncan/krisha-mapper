@@ -1410,6 +1410,356 @@
   "R": 45,
   "SIR": 20
  },
+ "ambiguous_alts_dropped": [
+  [
+   "138 St-Grand Concourse",
+   "138 St"
+  ],
+  [
+   "138 St-Grand Concourse",
+   "Grand Concourse"
+  ],
+  [
+   "149 St-Grand Concourse",
+   "149 St"
+  ],
+  [
+   "149 St-Grand Concourse",
+   "Grand Concourse"
+  ],
+  [
+   "3 Av-138 St",
+   "3 Av"
+  ],
+  [
+   "3 Av-138 St",
+   "138 St"
+  ],
+  [
+   "3 Av-149 St",
+   "3 Av"
+  ],
+  [
+   "3 Av-149 St",
+   "149 St"
+  ],
+  [
+   "Bedford Park Blvd-Lehman College",
+   "Bedford Park Blvd"
+  ],
+  [
+   "West Farms Sq-E Tremont Av",
+   "E Tremont Av"
+  ],
+  [
+   "Westchester Sq-E Tremont Av",
+   "E Tremont Av"
+  ],
+  [
+   "15 St-Prospect Park",
+   "Prospect Park"
+  ],
+  [
+   "Atlantic Av-Barclays Ctr",
+   "Atlantic Av"
+  ],
+  [
+   "Bedford-Nostrand Avs",
+   "Bedford Av"
+  ],
+  [
+   "Bedford-Nostrand Avs",
+   "Nostrand Av"
+  ],
+  [
+   "Clinton-Washington Avs",
+   "Clinton Av"
+  ],
+  [
+   "Clinton-Washington Avs",
+   "Washington Av"
+  ],
+  [
+   "Clinton-Washington Avs",
+   "Clinton-Washington"
+  ],
+  [
+   "Clinton-Washington Avs",
+   "Clinton Av"
+  ],
+  [
+   "Clinton-Washington Avs",
+   "Washington Av"
+  ],
+  [
+   "Clinton-Washington Avs",
+   "Clinton-Washington"
+  ],
+  [
+   "Crown Hts-Utica Av",
+   "Utica Av"
+  ],
+  [
+   "Franklin Av-Medgar Evers College/Botanic Garden",
+   "Franklin Av"
+  ],
+  [
+   "Franklin Av-Medgar Evers College/Botanic Garden",
+   "Medgar Evers College"
+  ],
+  [
+   "Hoyt-Schermerhorn Sts",
+   "Hoyt St"
+  ],
+  [
+   "Kingston-Throop Avs",
+   "Kingston Av"
+  ],
+  [
+   "Metropolitan Av/Lorimer St",
+   "Metropolitan Av"
+  ],
+  [
+   "Metropolitan Av/Lorimer St",
+   "Lorimer St"
+  ],
+  [
+   "Myrtle-Willoughby Avs",
+   "Myrtle Av"
+  ],
+  [
+   "Myrtle-Wyckoff Avs",
+   "Myrtle Av"
+  ],
+  [
+   "President St-Medgar Evers College",
+   "Medgar Evers College"
+  ],
+  [
+   "Sutter Av-Rutland Rd",
+   "Sutter Av"
+  ],
+  [
+   "110 St-Malcolm X Plaza",
+   "110 St"
+  ],
+  [
+   "116 St-Columbia University",
+   "116 St"
+  ],
+  [
+   "14 St-Union Sq",
+   "14 St"
+  ],
+  [
+   "14 St/6 Av",
+   "14 St"
+  ],
+  [
+   "14 St/8 Av",
+   "14 St"
+  ],
+  [
+   "14 St/8 Av",
+   "8 Av"
+  ],
+  [
+   "23 St-Baruch College",
+   "23 St"
+  ],
+  [
+   "34 St-Herald Sq",
+   "34 St"
+  ],
+  [
+   "34 St-Hudson Yards",
+   "34 St"
+  ],
+  [
+   "34 St-Penn Station",
+   "34 St"
+  ],
+  [
+   "34 St-Penn Station",
+   "Penn Station"
+  ],
+  [
+   "34 St-Penn Station",
+   "34 St"
+  ],
+  [
+   "34 St-Penn Station",
+   "Penn Station"
+  ],
+  [
+   "42 St-Bryant Pk/5 Av",
+   "42 St"
+  ],
+  [
+   "42 St-Bryant Pk/5 Av",
+   "5 Av"
+  ],
+  [
+   "5 Av/53 St",
+   "5 Av"
+  ],
+  [
+   "5 Av/53 St",
+   "53 St"
+  ],
+  [
+   "5 Av/59 St",
+   "5 Av"
+  ],
+  [
+   "5 Av/59 St",
+   "59 St"
+  ],
+  [
+   "57 St-7 Av",
+   "57 St"
+  ],
+  [
+   "57 St-7 Av",
+   "7 Av"
+  ],
+  [
+   "59 St-Columbus Circle",
+   "59 St"
+  ],
+  [
+   "Brooklyn Bridge-City Hall/Chambers St",
+   "City Hall"
+  ],
+  [
+   "Brooklyn Bridge-City Hall/Chambers St",
+   "Chambers St"
+  ],
+  [
+   "Cathedral Pkwy (110 St)",
+   "Cathedral Pkwy"
+  ],
+  [
+   "Cathedral Pkwy (110 St)",
+   "110 St"
+  ],
+  [
+   "Cathedral Pkwy (110 St)",
+   "Cathedral Pkwy"
+  ],
+  [
+   "Cathedral Pkwy (110 St)",
+   "110 St"
+  ],
+  [
+   "Chambers St/WTC/Park Place/Cortlandt St",
+   "Chambers St"
+  ],
+  [
+   "Chambers St/WTC/Park Place/Cortlandt St",
+   "Cortlandt St"
+  ],
+  [
+   "Chambers St/WTC/Park Place/Cortlandt St",
+   "World Trade Center"
+  ],
+  [
+   "Grand Central-42 St",
+   "42 St"
+  ],
+  [
+   "Inwood-207 St",
+   "207 St"
+  ],
+  [
+   "Lexington Av/51-53 Sts",
+   "Lexington Av"
+  ],
+  [
+   "Lexington Av/51-53 Sts",
+   "53 St"
+  ],
+  [
+   "Lexington Av/59 St",
+   "Lexington Av"
+  ],
+  [
+   "Lexington Av/59 St",
+   "59 St"
+  ],
+  [
+   "Lexington Av/63 St",
+   "Lexington Av"
+  ],
+  [
+   "Marble Hill-225 St",
+   "225 St"
+  ],
+  [
+   "Times Sq-42 St/Port Authority Bus Terminal",
+   "42 St"
+  ],
+  [
+   "WTC Cortlandt",
+   "World Trade Center"
+  ],
+  [
+   "WTC Cortlandt",
+   "Cortlandt St"
+  ],
+  [
+   "103 St-Corona Plaza",
+   "103 St"
+  ],
+  [
+   "21 St-Queensbridge",
+   "21 St"
+  ],
+  [
+   "33 St-Rawson St",
+   "33 St"
+  ],
+  [
+   "46 St-Bliss St",
+   "46 St"
+  ],
+  [
+   "82 St-Jackson Hts",
+   "Jackson Hts"
+  ],
+  [
+   "90 St-Elmhurst Av",
+   "Elmhurst Av"
+  ],
+  [
+   "Court Sq-23 St",
+   "23 St"
+  ],
+  [
+   "Howard Beach-JFK Airport",
+   "JFK Airport"
+  ],
+  [
+   "Jackson Hts-Roosevelt Av/74 St-Broadway",
+   "Jackson Hts"
+  ],
+  [
+   "Middle Village-Metropolitan Av",
+   "Metropolitan Av"
+  ],
+  [
+   "Sutphin Blvd-Archer Av-JFK Airport",
+   "Sutphin Blvd"
+  ],
+  [
+   "Sutphin Blvd-Archer Av-JFK Airport",
+   "JFK Airport"
+  ],
+  [
+   "Vernon Blvd-Jackson Av",
+   "Jackson Av"
+  ]
+ ],
  "targets": {
   "subway_complexes": 424,
   "by_borough": {
@@ -1423,5 +1773,5 @@
   "gtfs_stops": 496,
   "complexes_with_2plus": 35
  },
- "bytes": 579599
+ "bytes": 582084
 }

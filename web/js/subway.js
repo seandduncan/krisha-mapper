@@ -19,7 +19,7 @@ const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pars
 /* ---------- answers: "86th Street" = "86 St" = "86", "W 4 St-Wash Sq" = "West Fourth Street" ---------- */
 const AB = { st: 'street', sts: 'streets', av: 'avenue', ave: 'avenue', avs: 'avenues', aves: 'avenues', sq: 'square', pkwy: 'parkway', pky: 'parkway',
   blvd: 'boulevard', hts: 'heights', pl: 'place', rd: 'road', ctr: 'center', centre: 'center', jct: 'junction', tpke: 'turnpike', hwy: 'highway',
-  ft: 'fort', mt: 'mount', wash: 'washington', n: 'north', s: 'south', e: 'east', w: 'west', gdns: 'gardens', univ: 'university', coll: 'college', hosp: 'hospital' };
+  ft: 'fort', lex: 'lexington', mt: 'mount', wash: 'washington', n: 'north', s: 'south', e: 'east', w: 'west', gdns: 'gardens', univ: 'university', coll: 'college', hosp: 'hospital' };
 const NUMW = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12 };
 const DROP = new Set(['the', 'and', 'of', 'station', 'stop', 'train', 'subway']);
 function norm(x) {
@@ -33,7 +33,7 @@ function norm(x) {
     else if (AB[w]) w = AB[w];
     if (!DROP.has(w)) t.push(w);
   });
-  if (t.length > 1 && /^streets?$/.test(t[t.length - 1]) && /^\d+$/.test(t[t.length - 2])) t.pop();
+  if (t.length > 1 && /^streets?$/.test(t[t.length - 1])) t.pop();  /* "86 St" = "86", "Canal St" = "Canal" */
   return t.join('');
 }
 
@@ -140,7 +140,7 @@ LAYERS.nysub = {
       // Staten Island Railway (context, not part of the game): white with an SIR-blue ring
       const fill = !f.req ? WHITE : done ? INK : rev ? REV : WHITE, ring = !f.req ? L$.gcol.SIR : INK;
       if (f.sp.length > 1 && r) { // transfer bar between the parts of a complex
-        for (let j = 1; j < f.sp.length; j++) { const A = f.sp[0], Bq = f.sp[j]; line(d, W, H, ox + A.x * k - r, oy + A.y * k - r, ox + Bq.x * k - r, oy + Bq.y * k - r, INK, 2 * r + 1) }
+        for (let j = 1; j < f.sp.length; j++) { const A = f.sp[0], Bq = f.sp[j]; line(d, W, H, ox + A.x * k - r, oy + A.y * k - r, ox + Bq.x * k - r, oy + Bq.y * k - r, INK, r + 1) }
       }
       for (const sp of f.sp) {
         const X = Math.round(ox + sp.x * k), Y = Math.round(oy + sp.y * k); if (X < -3 || Y < -3 || X > W + 3 || Y > H + 3) continue;
@@ -202,12 +202,14 @@ LAYERS.nysub = {
     // reserve the markers themselves so labels don't cover stations
     // don't write under the minimap or the zoom buttons
     const cr = c.canvas.getBoundingClientRect();
-    for (const id of ['mini', 'zin', 'zout', 'zfit']) { const e = document.getElementById(id); if (!e || e.classList.contains('hide') || !e.offsetParent) continue; const q = e.getBoundingClientRect(); boxes.push([q.left - cr.left - 2, q.top - cr.top - 2, q.right - cr.left + 2, q.bottom - cr.top + 2]) }
+    for (const id of ['mini', 'zin', 'zout', 'zfit', 'prev', 'next', 'prevcap', 'nextcap']) { const e = document.getElementById(id); if (!e || e.classList.contains('hide') || !e.offsetParent) continue; const q = e.getBoundingClientRect(); boxes.push([q.left - cr.left - 2, q.top - cr.top - 2, q.right - cr.left + 2, q.bottom - cr.top + 2]) }
     // keep the blank (still to name) stations uncovered: they are the tap targets
     if (m < 60) for (const sp of L$.stops) { if (!sp.f.req || P.solved.has(sp.f.id) || P.rev.has(sp.f.id)) continue; const X = (ox + sp.x * k) * sx, Y = (oy + sp.y * k) * sy; boxes.push([X - 3, Y - 3, X + 3, Y + 3]) }
     const station = (f, faded) => {
       const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy, g = 5 + (m < 14 ? 4 : 0);
-      text(f.name, X + g, Y, 'left', faded) || text(f.name, X - g, Y, 'right', faded) || text(f.name, X, Y - 9, 'center', faded) || text(f.name, X, Y + 9, 'center', faded);
+      /* right, then above/below; left only for short names, so a long name never ends up lying over another neighbourhood */
+      c.font = '400 8px Silkscreen, monospace'; const short = c.measureText(f.name).width < 90;
+      text(f.name, X + g, Y, 'left', faded) || text(f.name, X, Y - 9, 'center', faded) || text(f.name, X, Y + 9, 'center', faded) || (short && text(f.name, X - g, Y, 'right', faded));
     };
     // the selected station gets its route bullets (like the MTA map), never its name
     const sel = !P.preview && P.sel >= 0 && L.feats[P.sel];

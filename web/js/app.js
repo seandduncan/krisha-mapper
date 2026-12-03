@@ -497,7 +497,8 @@ function makeState(k, v, playing) {
 }
 function homeView(L) {
   if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: L.zoom || a[2], R: 0 } }
-  return { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2, s: 0 };
+  /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
+  return { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2 + (L.key === 'nysub' ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 };
 }
 function setMode(m) {
   if (m !== 'play') showKbd(false); togglePanel(false);
@@ -665,8 +666,10 @@ function check(g, f) {
   const q = nz(P.L)(g); if (!q) return false; if (f.keys.includes(q)) return true;
   /* spelling help: small typos in longer names only, never when the guess is as close to another place */
   const tol = !save.spell ? 0 : q.length >= 10 ? 2 : q.length >= 6 ? 1 : 0; if (!tol) return false;
-  const mine = Math.min(...f.keys.map(k => lev(k, q))); if (mine > tol) return false;
-  for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || lev(k, q) <= mine)) return false }
+  /* numbers are never 'typos': 145 St is not 148 St */
+  const dg = x => (x.match(/\d+/g) || []).join(' '), qd = dg(q), same = f.keys.filter(k => dg(k) === qd); if (!same.length) return false;
+  const mine = Math.min(...same.map(k => lev(k, q))); if (mine > tol) return false;
+  for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && lev(k, q) <= mine))) return false }
   return true;
 }
 /* a helpful message for a wrong answer */
@@ -838,9 +841,12 @@ function showKbd(on) {
   if (on && P) numRow(P.L);
   const d = $('#dock'), kb = $('#kbd'); d.style.setProperty('--kbh', kb.offsetHeight + 'px'); d.classList.toggle('kb-on', on);
   document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px');
+  /* labels avoid the zoom buttons, which slide with the dock: relabel once they settle */
+  setTimeout(() => { if (P) { P.lblDirty = true; wake() } }, 260);
 }
 
 /* ---------- UI wiring ---------- */
+for (const e of document.querySelectorAll('.zoom, #mini')) e.addEventListener('transitionend', () => { if (P) { P.lblDirty = true; wake() } });
 $('#sheet').addEventListener('submit', e => {
   e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
   if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) }
@@ -921,7 +927,7 @@ gestures($('#pc'), {
     if (id < 0) { if (!$('#guess').value) setSel(-1); return }
     const f = P.L.feats[id];
     if (!f.req && P.L.key === 'usc') { const cap = P.L.req.find(c => c.st === f.name); if (cap) { if (P.solved.has(cap.id) || P.rev.has(cap.id)) { toast(`${cap.name}, ${f.name}`) } else { setSel(cap.i); blip(440, .05); buzz('tap'); focusOn(cap) } return } }
-    if (!f.req) { toast(f.name + ' — not part of this map'); return }
+    if (!f.req) { toast(f.sir ? 'Staten Island Railway — not in the subway count' : f.name + ' — not part of this map'); return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
       if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500) { P.lastTap = null; openWiki(f) }

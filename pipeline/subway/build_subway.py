@@ -119,6 +119,15 @@ def strip_routes(name):
     return re.sub(r"\s*\((?:[0-9A-Z]{1,3},)*[0-9A-Z]{1,3}\)\s*$", "", name).strip()
 
 
+RIDER_NAMES = {  # names riders actually say (subway critic round 2, P1-3)
+    "Times Sq-42 St/Port Authority Bus Terminal": ["Port Authority"], "Grand Central-42 St": ["Grand Central Terminal"],
+    "WTC Cortlandt": ["World Trade Center", "Cortlandt St"], "110 St-Malcolm X Plaza": ["Central Park North"],
+    "Christopher St-Stonewall": ["Sheridan Sq"], "Jay St-MetroTech": ["MetroTech"],
+    "Atlantic Av-Barclays Ctr": ["Barclays", "Atlantic Terminal"], "47-50 Sts-Rockefeller Ctr": ["Rock Center"],
+    "Smith-9 Sts": ["Smith St"], "Lexington Av/59 St": ["Lex 59"],
+}
+
+
 def name_parts(name):
     """Official name plus the sub-names a rider would use for it."""
     out = [name]
@@ -128,11 +137,17 @@ def name_parts(name):
     for piece in re.split(r"/", base):
         piece = piece.strip()
         out.append(piece)
-        hy = [h.strip() for h in piece.split("-")]
+        hy = [h.strip() for h in re.split(r"(?<!\d)-|-(?!\d)", piece)]  # never split "174-175"
         if len(hy) > 1:
-            for h in hy:
-                if len(h.split()) >= 2 or re.search(r"\d", h):
-                    out.append(h)
+            pl = re.match(r"^(.*\S)\s+(Avs|Sts)$", hy[-1])
+            if pl:  # "Clinton-Washington Avs" -> "Clinton Av", "Washington Av"; numeric halves are skipped
+                for h in hy[:-1] + [pl.group(1)]:
+                    if not re.search(r"\d", h):
+                        out.append(h + " " + pl.group(2)[:-1])
+            else:
+                for h in hy:
+                    if len(h.split()) >= 2 or re.search(r"\d", h):
+                        out.append(h)
     # "Myrtle-Wyckoff Avs" -> "Myrtle-Wyckoff", "Ozone Park-Lefferts Blvd" -> "Ozone Park-Lefferts"
     m = re.match(r"^(.*\S)\s+(Av|Avs|St|Sts|Blvd|Pkwy|Rd|Pl)$", base)
     if m and "-" in m.group(1) and not re.search(r"\d", m.group(1)):
@@ -407,6 +422,7 @@ def main():
         for i in sorted(ids):
             sidx[i] = len(stops_out); si.append(len(stops_out))
             stops_out.append([round(pos[i][0], 6), round(pos[i][1], 6), len(stations), i])
+        alts += [a for a in RIDER_NAMES.get(name, []) if a not in alts]
         f = B.feat(fid, name, [[ring]], True, alts=alts, kind="station", wiki=wiki.get(cid),
                    extra={"c": [round(lon, 6), round(lat, 6)], "pt": True, "small": True, "lines": routes,
                           "boro": BORO[c["Borough"]], "s": si, "sir": c["Borough"] == "SI" and routes == ["SIR"],
@@ -438,6 +454,18 @@ def main():
             trains[r] = path
     rep["train_paths"] = {r: len(p) for r, p in trains.items()}
 
+    # an alternate name that also names another station is ambiguous: drop it (official names stay)
+    ak = lambda a: re.sub(r"[^a-z0-9]", "", re.sub(r"\bstreets?\b", "st", a.lower()))
+    owners = defaultdict(set)
+    for f in stations:
+        for a in [f["name"]] + f.get("alts", []):
+            owners[ak(a)].add(f["id"])
+    dropped = []
+    for f in stations:
+        keep = [a for a in f.get("alts", []) if len(owners[ak(a)]) == 1 or ak(a) == ak(f["name"])]
+        dropped += [(f["name"], a) for a in f.get("alts", []) if a not in keep]
+        f["alts"] = keep
+    rep["ambiguous_alts_dropped"] = dropped
     for f in stations:
         f["req"] = not f["sir"]
         if f["sir"] and f["name"] == "St George":
