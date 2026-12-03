@@ -383,7 +383,8 @@ def build_ny():
         if f["properties"]["NAME"] != n:
             raise SystemExit(f"NY: name mismatch {fips}: {f['properties']['NAME']} != {n}")
     bb0 = G.bbox([p for _, fips in ny for p in G.parts(cty[fips]["geometry"])])
-    bb = [bb0[0] - 0.35, bb0[1] - 0.35, bb0[2] + 0.35, bb0[3] + 0.35]
+    # context reaches well past the state so a tall phone screen never shows where the surrounding land stops
+    bb = [bb0[0] - 0.7, bb0[1] - 2.6, bb0[2] + 0.7, bb0[3] + 2.6]
     g = Grid(bb, 0.001, np.int16)
     labels, groups, meta = {}, {}, {}
     nxt = 1
@@ -391,6 +392,11 @@ def build_ny():
     for f in admin1("CAN"):
         if f["properties"].get("postal") in ("ON", "QC"):
             labels[nxt] = ("ctx-CA-" + f["properties"]["postal"], f["properties"]["name"]); groups[nxt] = 1
+            g.paint(nxt, G.parts(f["geometry"])); nxt += 1
+    for f in admin1("USA"):  # farther neighbours from Natural Earth (Census below overrides where they overlap)
+        pc = f["properties"].get("postal")
+        if pc in ("OH", "MD", "DE", "WV", "VA", "NH", "RI", "ME"):
+            labels[nxt] = ("ctx-US-" + pc, f["properties"]["name"]); groups[nxt] = 1
             g.paint(nxt, G.parts(f["geometry"])); nxt += 1
     states = {"42": "Pennsylvania", "34": "New Jersey", "09": "Connecticut", "25": "Massachusetts", "50": "Vermont"}
     abbr = {"42": "PA", "34": "NJ", "09": "CT", "25": "MA", "50": "VT"}
@@ -415,6 +421,8 @@ def build_ny():
     regs = g.trace()
     L = Level("ny", 4)
     for lab, (fid, name) in labels.items():
+        if lab not in regs and str(fid).startswith("ctx-US-") and groups[lab] == 1:
+            continue  # a far neighbour that lies outside the window
         if lab not in regs:
             raise SystemExit(f"NY: {name} vanished in the partition")
         if lab in meta:
@@ -423,7 +431,7 @@ def build_ny():
         else:
             L.add(fid, name, regs[lab], False, 0.003, min_area=1e-5)
     REPORT["ny_notes"] = [f"raster partition 0.001 deg; {seam} seam pixels between Census and Natural Earth filled; {specks} speck pixels merged"]
-    L.write(water=lakes([-80.5, 40.3, -71.5, 45.3], 0.01))
+    L.write(water=lakes(bb, 0.01))
 
 
 # ---------------------------------------------------------------- NYC neighbourhoods
@@ -441,14 +449,14 @@ def build_nyc():
     wiki = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nyc_wiki_titles.json"), encoding="utf-8"))["titles"]
     cty = census()
     bb0 = G.bbox([p for f in nta for p in G.parts(f["geometry"])])
-    bb = [bb0[0] - 0.06, bb0[1] - 0.05, bb0[2] + 0.06, bb0[3] + 0.05]
+    bb = [bb0[0] - 0.14, bb0[1] - 0.16, bb0[2] + 0.14, bb0[3] + 0.16]  # room for a tall phone screen
     g = Grid(bb, 0.0001, np.int16)
     labels, groups = {}, {}
     nxt = 1
-    ctx_fips = ["34017", "34003", "34013", "34039", "34023", "34031", "34025", "36059", "36119"]
+    ctx_fips = ["34017", "34003", "34013", "34039", "34023", "34031", "34025", "34027", "36059", "36119", "36087", "09190", "09120"]
     for fips in ctx_fips:
         f = cty[fips]
-        nm = f["properties"]["NAMELSAD"] + (", NJ" if fips.startswith("34") else "")
+        nm = "Connecticut" if fips.startswith("09") else f["properties"]["NAMELSAD"] + (", NJ" if fips.startswith("34") else "")
         labels[nxt] = ("ctx-" + fips, nm, None); groups[nxt] = 1
         g.paint(nxt, G.parts(f["geometry"])); nxt += 1
     g.L[(g.L > 0) & census_water(g)] = 0  # rivers and bays inside the Census context counties
@@ -587,7 +595,7 @@ def build_mnl():
     regs = psgc_regions()
     provs = psgc_provinces()
     ncr_bb = G.bbox(regs[NCR][1])
-    bb = [ncr_bb[0] - 0.2, ncr_bb[1] - 0.2, ncr_bb[2] + 0.2, ncr_bb[3] + 0.2]
+    bb = [ncr_bb[0] - 0.4, ncr_bb[1] - 0.3, ncr_bb[2] + 0.4, ncr_bb[3] + 0.3]  # wide enough that a phone never sees the cut
     g = Grid(bb, 0.0001, np.int16)
     M = np.zeros_like(g.L)
     rid = {}
@@ -664,7 +672,7 @@ def build_mnl():
         else:
             L.add(fid, name, out[lab], False, 0.001, min_area=1e-6)
     REPORT["mnl_notes"] = [f"NCR outline from the PSGC national file, cities from the district files and Makati/Taguig from the 3Q 2026 barangay files, conflated on a 0.0001 deg raster; {specks} speck pixels merged",
-                           "context provinces are cut at the edge of a window 0.2 deg around NCR"]
+                           "context provinces are cut at the edge of a window 0.3-0.4 deg around NCR"]
     L.write()
 
 
@@ -690,6 +698,8 @@ def main():
     for k in want:
         LEVELS[k]()
     build_nyhd()
+    import colorize  # neighbours never share a colour (colour index `ci` per region)
+    colorize.run(want + ['nyhd'])
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
     with open(rp, "w") as f:
         json.dump(REPORT, f, indent=1, ensure_ascii=False)

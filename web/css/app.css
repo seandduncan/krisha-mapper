@@ -46,7 +46,8 @@ h3{font:700 15px Silkscreen,monospace;color:var(--gold);margin:18px 0 6px}
 #win .card{margin-bottom:env(safe-area-inset-bottom)}
 .wmsg{font-style:italic;color:var(--ink)!important;margin-top:10px!important}
 #wkids .btn,#go,#cont,#tree .nm{font-family:"Jersey 10",sans-serif;letter-spacing:0;text-transform:none}
-#wkids .btn,#go,#cont{font-weight:700;font-size:17px}
+#go,#cont{font-weight:700;font-size:17px}
+#wkids .btn{font-weight:700}
 html.kb .sheet{padding-bottom:10px}
 .link{padding:12px 0 4px}
 .bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:2px solid var(--line)}
@@ -152,7 +153,7 @@ html.kb #toast{bottom:150px}
 .mini{left:auto;right:10px}
 .brand{padding:4px 10px;background:color-mix(in srgb,var(--bg) 72%,transparent);border:2px solid var(--line);font-size:13px}
 .arrow{width:44px;height:56px;top:50%;transform:translateY(-50%);border-radius:0;background:rgba(5,10,20,.42);border:2px solid rgba(255,255,255,.6);overflow:visible;box-shadow:0 2px 0 rgba(0,0,0,.4)}
-.arrow .cap{position:absolute;top:60px;left:50%;transform:translateX(-50%);font:11px Silkscreen,monospace;color:#fff;white-space:nowrap;text-shadow:0 1px 0 #000,0 0 4px #000}
+.arrow .cap{position:absolute;top:60px;left:50%;transform:translateX(-50%);font:11px Silkscreen,monospace;color:#fff;white-space:nowrap;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000;padding:1px 3px;background:rgba(0,0,0,.45)}
 .arrow:not(.right) .cap{left:0;transform:none}.arrow.right .cap{left:auto;right:0;transform:none}
 .gamecard{padding:14px 18px calc(10px + env(safe-area-inset-bottom))}
 .gamecard .kicker{font:13px Silkscreen,monospace;color:var(--gold);letter-spacing:.5px;margin:0 0 2px}
@@ -163,7 +164,7 @@ html.kb #toast{bottom:150px}
 .gamecard.busy{pointer-events:none}.gamecard.swap{opacity:1}
 .statrow{display:flex;align-items:center;gap:10px;margin:10px 0 0}
 .pbar{position:relative;flex:1;height:18px;margin:0}
-#cnum{position:absolute;inset:0;display:grid;place-items:center;font:11px Silkscreen,monospace;color:#fff;text-shadow:0 1px 0 #000}
+#cnum{position:absolute;inset:0;display:grid;place-items:center;font:11px Silkscreen,monospace;color:#fff;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 1px 0 #000}
 .cbest{font:12px Silkscreen,monospace;color:var(--gold);white-space:nowrap}
 .dots{gap:8px}.dots i.on{width:12px}
 #games{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 50px)}
@@ -227,3 +228,19 @@ html.kb #toast{bottom:150px}
   body{width:430px;margin:0 auto;transform:translateZ(0);box-shadow:0 0 0 1px #2a2a2a,0 0 60px rgba(0,0,0,.6)}
   #toast{max-width:360px}
 }
+
+/* text on the red/hot buttons: white where the accent is a deep red (flag red, US red) */
+html.hotwhite .btn{color:#fff}
+
+/* a wrong answer stays visible, dimmed: the next letter typed replaces it */
+#guess.stale{color:var(--dim);text-decoration:line-through;text-decoration-thickness:1px}
+/* nested places in the games list read as headings */
+.gsub h4{font-size:13px;color:var(--acc)}
+.gsub{border-left-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+/* in play, messages sit just above the answer panel, never over the back/pause buttons */
+#main.playing ~ #toast{top:auto;bottom:calc(var(--dockh, 140px) + 10px)}
+/* short phones (iPhone SE/8): smaller keys, and no minimap while typing */
+@media (max-height:700px){.key{height:40px}}
+#main.playing:has(#dock.kb-on) #mini{display:none}
+
+.key.khide svg{width:18px;height:18px;fill:currentColor;shape-rendering:crispEdges}

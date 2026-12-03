@@ -125,6 +125,9 @@ RIDER_NAMES = {  # names riders actually say (subway critic round 2, P1-3)
     "Christopher St-Stonewall": ["Sheridan Sq"], "Jay St-MetroTech": ["MetroTech"],
     "Atlantic Av-Barclays Ctr": ["Barclays", "Atlantic Terminal"], "47-50 Sts-Rockefeller Ctr": ["Rock Center"],
     "Smith-9 Sts": ["Smith St"], "Lexington Av/59 St": ["Lex 59"],
+    "34 St-Penn Station": ["Penn Station", "Penn"],  # both Penn Station complexes (1 2 3 and A C E)
+    "Chambers St/WTC/Park Place/Cortlandt St": ["World Trade Center", "Cortlandt"], "WTC Cortlandt": ["World Trade Center", "Cortlandt"],
+    "Fulton St": ["Fulton Center"],
 }
 
 
@@ -422,7 +425,7 @@ def main():
         for i in sorted(ids):
             sidx[i] = len(stops_out); si.append(len(stops_out))
             stops_out.append([round(pos[i][0], 6), round(pos[i][1], 6), len(stations), i])
-        alts += [a for a in RIDER_NAMES.get(name, []) if a not in alts]
+        alts += [a for a in RIDER_NAMES.get(name, []) if a not in alts and (a != "Fulton Center" or "A" in routes)]  # not the G's Fulton St
         f = B.feat(fid, name, [[ring]], True, alts=alts, kind="station", wiki=wiki.get(cid),
                    extra={"c": [round(lon, 6), round(lat, 6)], "pt": True, "small": True, "lines": routes,
                           "boro": BORO[c["Borough"]], "s": si, "sir": c["Borough"] == "SI" and routes == ["SIR"],
@@ -457,12 +460,16 @@ def main():
     # an alternate name that also names another station is ambiguous: drop it (official names stay)
     ak = lambda a: re.sub(r"[^a-z0-9]", "", re.sub(r"\bstreets?\b", "st", a.lower()))
     owners = defaultdict(set)
+    names = {f["id"]: f["name"] for f in stations}
     for f in stations:
         for a in [f["name"]] + f.get("alts", []):
             owners[ak(a)].add(f["id"])
     dropped = []
     for f in stations:
-        keep = [a for a in f.get("alts", []) if len(owners[ak(a)]) == 1 or ak(a) == ak(f["name"])]
+        # kept: unique names, the station's own name, names riders use for several stops at one hub (World Trade
+        # Center), and names shared only by same-named stations (both "34 St-Penn Station" complexes)
+        same = lambda a: len({names[i] for i in owners[ak(a)]}) == 1
+        keep = [a for a in f.get("alts", []) if len(owners[ak(a)]) == 1 or ak(a) == ak(f["name"]) or a in RIDER_NAMES.get(f["name"], []) or same(a)]
         dropped += [(f["name"], a) for a in f.get("alts", []) if a not in keep]
         f["alts"] = keep
     rep["ambiguous_alts_dropped"] = dropped

@@ -115,7 +115,7 @@ function geo(key, lo, la) {
     const lam = v.lam * RAD, ph = v.phi * RAD, l = lo * RAD, a = la * RAD;
     const cz = Math.sin(ph) * Math.sin(a) + Math.cos(ph) * Math.cos(a) * Math.cos(l - lam);
     GP[0] = C.W / 2 + v.R * Math.cos(a) * Math.sin(l - lam);
-    GP[1] = C.H / 2 - v.R * (Math.cos(ph) * Math.sin(a) - Math.sin(ph) * Math.cos(a) * Math.cos(l - lam));
+    GP[1] = C.H / 2 + (v.oy || 0) - v.R * (Math.cos(ph) * Math.sin(a) - Math.sin(ph) * Math.cos(a) * Math.cos(l - lam));
     GP[2] = cz; return cz > .15;
   }
   if (!v.s) return false;
@@ -614,79 +614,79 @@ A.phi = { deco(c) {
 } };
 
 /* ================= PHILIPPINE flag sun + flag-colour sky ================= */
-const PF_Y = [252, 209, 22], PF_YD = [222, 168, 12], PF_YL = [255, 236, 140];
-/* sky graded like the flag around the sun: gold near it, flag red, then flag blue out to the deep sea */
-const PF_GRAD = [[0, [255, 222, 110]], [.1, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
+const PF_Y = [252, 209, 22], PF_INK = [176, 120, 0];
+/* sky graded like the flag: a pale cream field round the sun (the flag's white triangle), gold, flag red, then flag blue */
+const PF_GRAD = [[0, [255, 246, 214]], [.06, [255, 236, 170]], [.12, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
 function radialSky(s, key, cx, cy) {
   if (s[key]) return s[key];
-  const { W, H } = C, g = s[key] = new Uint8Array(W * H * 3), last = PF_GRAD.length - 1, R = Math.max(W, H);
+  const { W, H } = C, n = W * H, g = new Uint8Array(n * 3), fl = new Uint8Array(n * 3), last = PF_GRAD.length - 1, R = Math.max(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const t = Math.hypot(x - cx, (y - cy) * 1.15) / R; let k = 0; while (k < last && PF_GRAD[k + 1][0] <= t) k++;
-    let c = PF_GRAD[k][1]; if (k < last) { const f = (t - PF_GRAD[k][0]) / (PF_GRAD[k + 1][0] - PF_GRAD[k][0]); if (f > bay(x, y)) c = PF_GRAD[k + 1][1] }
-    const i = (y * W + x) * 3; g[i] = c[0]; g[i + 1] = c[1]; g[i + 2] = c[2];
+    let c = PF_GRAD[k][1], c2 = c; if (k < last) { const f = (t - PF_GRAD[k][0]) / (PF_GRAD[k + 1][0] - PF_GRAD[k][0]); if (f > bay(x, y)) c = PF_GRAD[k + 1][1]; if (f > .5) c2 = PF_GRAD[k + 1][1] }
+    const i = (y * W + x) * 3; g[i] = c[0]; g[i + 1] = c[1]; g[i + 2] = c[2]; fl[i] = c2[0]; fl[i + 1] = c2[1]; fl[i + 2] = c2[2];
   }
-  return g;
+  return (s[key] = { g, fl });
 }
-/* the sun of the Philippine flag: a disc with eight ray groups (a long ray between two shorter ones), slowly breathing */
-function flagSun(cx, cy, r, T, west) {
-  const pulse = 1 + Math.sin(T / 1400) * .06;
+/* paint the sky on the water; right next to land it is flat (no dither) so tiny islets never hide in the checker */
+function skyFill(sky, D) {
+  const { d, ids, W, H } = C, n = W * H, { g, fl } = sky;
+  for (let i = 0; i < n; i++) { if (ids[i] !== -1) continue; const o = i * 4, b = i * 3, a = D[i] < 6 ? fl : g; d[o] = a[b]; d[o + 1] = a[b + 1]; d[o + 2] = a[b + 2] }
+}
+/* the sun of the Philippine flag: a flat disc with eight ray groups on the axes and diagonals,
+   each a thick ray between two thin ones, with a dark-gold outline so it stands out on its pale field */
+function flagSun(cx, cy, r) {
+  const { W, H } = C, mask = new Uint8Array(W * H), put = (X, Y) => { X = Math.round(X); Y = Math.round(Y); if (X >= 0 && Y >= 0 && X < W && Y < H) mask[Y * W + X] = 1 };
+  const L = r * 2.2, Lm = r * 1.75;
   for (let q = 0; q < 8; q++) {
-    const a0 = q * Math.PI / 4 + Math.PI / 8;
-    for (const [da, len, w] of [[0, 2.15, 1.6], [-.2, 1.65, .9], [.2, 1.65, .9]]) {
-      const a = a0 + da, ca = Math.cos(a), sa = Math.sin(a), L = r * len * pulse;
-      for (let j = r + 1; j <= L; j += .5) { const ww = Math.max(0, w * (1 - (j - r) / (L - r)) * r * .22); for (let o = -ww; o <= ww; o += .5) { const X = cx + ca * j - sa * o, Y = cy + sa * j + ca * o; if (west && X < 0) continue; px(X, Y, j > L - 2 ? PF_YD : PF_Y) } }
-    }
+    const a0 = q * Math.PI / 4;
+    { const ca = Math.cos(a0), sa = Math.sin(a0); for (let j = r - 1; j <= L; j += .5) { const ww = Math.max(.6, (1 - (j - r) / (L - r)) * r * .16); for (let o = -ww; o <= ww; o += .5) put(cx + ca * j - sa * o, cy + sa * j + ca * o) } }
+    for (const da of [-.19, .19]) { const ca = Math.cos(a0 + da), sa = Math.sin(a0 + da); for (let j = r + 2; j <= Lm; j += .5) put(cx + ca * j, cy + sa * j) }
   }
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const r2 = dx * dx + dy * dy; if (r2 > r * r) continue; px(cx + dx, cy + dy, r2 > (r - 1.5) * (r - 1.5) ? PF_YD : (dx + dy < -r * .5 && r2 < r * r * .5 ? PF_YL : PF_Y)) }
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) put(cx + dx, cy + dy);
+  const x0 = Math.max(1, Math.floor(cx - L - 2)), x1 = Math.min(W - 2, Math.ceil(cx + L + 2)), y0 = Math.max(1, Math.floor(cy - L - 2)), y1 = Math.min(H - 2, Math.ceil(cy + L + 2));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * W + x;
+    if (mask[i]) px(x, y, PF_Y);
+    else if (mask[i - 1] || mask[i + 1] || mask[i - W] || mask[i + W]) px(x, y, PF_INK);
+  }
 }
-/* three small five-pointed stars, like the flag's, twinkling in the sky */
-const STAR5 = SP(['..x..', 'xxxxx', '.xxx.', '.x.x.'], { x: [252, 209, 22] });
+/* the flag's three five-pointed stars */
+const STAR5 = SP(['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', 'xx...xx'], { x: [252, 209, 22] });
+const nearSun = (x, y, sun, k) => Math.hypot(x - sun[0], y - sun[1]) < sun[2] * k;
 
 /* ================= PHILIPPINE provinces: sunset sea ================= */
-const PHP_GRAD = [[0, [252, 168, 112]], [.1, [236, 112, 120]], [.24, [164, 82, 142]], [.45, [96, 70, 150]], [.7, [64, 52, 124]], [1, [42, 34, 92]]];
-function vgrad(s, stops, sun) {
-  if (s.vg) return s.vg;
-  const { W, H } = C, g = s.vg = new Uint8Array(W * H * 3), last = stops.length - 1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const t = y / H; let k = 0; while (k < last && stops[k + 1][0] <= t) k++;
-    let c = stops[k][1];
-    if (k < last) { const f = (t - stops[k][0]) / (stops[k + 1][0] - stops[k][0]); if (f > bay(x, y)) c = stops[k + 1][1] }
-    const i = (y * W + x) * 3; g[i] = c[0]; g[i + 1] = c[1]; g[i + 2] = c[2];
-    if (sun) { const dx = x - sun[0], dy = y - sun[1], r = Math.sqrt(dx * dx + dy * dy); if (r < sun[2] * 3.2) { const a = Math.max(0, 1 - r / (sun[2] * 3.2)) ** 2 * .55; g[i] += (255 - g[i]) * a; g[i + 1] += (190 - g[i + 1]) * a; g[i + 2] += (120 - g[i + 2]) * a } }
-  }
-  return g;
-}
 const BIRD = [SP(['.x.x.', 'x...x'], { x: [60, 40, 70] }), SP(['.....', 'xx.xx'], { x: [60, 40, 70] })];
-const SUN_E = [255, 196, 96], SUN_B = [255, 170, 90], SUN_C = [255, 228, 150], GLIT = [255, 214, 120];
 A.php = { deco(c) {
-  C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sx = Math.round(W * .3), sr = Math.round(Math.min(W, H) * .06), sy = Math.max(sr + 4, Math.round(H * .1));
-  const g = radialSky(s, 'pf', sx, sy), D = dist(s);
-  for (let i = 0; i < n; i++) { if (ids[i] !== -1) continue; const o = i * 4, b = i * 3; d[o] = g[b]; d[o + 1] = g[b + 1]; d[o + 2] = g[b + 2]; if (D[i] < 4) { d[o] += 22; d[o + 1] += 20; d[o + 2] += 26 } }
-  flagSun(sx, sy, sr, T);
-  for (let k = 0; k < 3; k++) { const x = Math.round(W * [.72, .86, .62][k]), y = Math.round(H * [.05, .13, .16][k]); if (ids[y * W + x] === -1 && ((T / 900 + k * 1.7) | 0) % 5) blit(STAR5, x, y, 1) }
-  const tk = T / 220 | 0, Y0 = sy + sr + 5, Y1 = Math.round(H * .62); // glitter path widening towards the viewer
-  for (let y = Y0; y < Y1; y += 2) {
-    const f = (y - Y0) / (Y1 - Y0), hw = sr * .5 + f * sr * 1.3;
-    for (let j = 0; j < 3; j++) { const h = hash(y * 3 + j, tk); if (h > .7 - f * .25) continue; const x = sx + (hash(y + j * 999, tk) * 2 - 1) * hw, len = 1 + (h * 4 | 0); for (let q = 0; q < len; q++) px(x + q, y, GLIT, .85 - f * .55) }
+  C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sr = Math.round(Math.min(W, H) * .055), sx = Math.round(W * .26), sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .1)), sun = [sx, sy, sr];
+  const D = dist(s); skyFill(radialSky(s, 'pf' + sy, sx, sy), D);
+  for (let i = 0; i < n; i++) { if (ids[i] !== -1 || D[i] >= 4) continue; const o = i * 4; d[o] = Math.min(255, d[o] + 22); d[o + 1] = Math.min(255, d[o + 1] + 20); d[o + 2] = Math.min(255, d[o + 2] + 26) }
+  flagSun(sx, sy, sr);
+  for (let k = 0; k < 3; k++) { // the three stars, in a triangle round the sun like the flag's corners
+    const a = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(sx + Math.cos(a) * sr * 3.4) - 3, y = Math.round(sy + Math.sin(a) * sr * 3.4) - 3;
+    if (y > (c.top || 0) && ((T / 1100 + k * 1.7) | 0) % 6) blit(STAR5, x, y, 1);
   }
-  for (let b = 0; b < 3; b++) { const r = rng(b + 9), sp = .004 + r() * .003, x = W - ((T * sp + r() * W * 2) % (W + 20)), y = H * (.1 + r() * .14) + Math.sin(T / 900 + b) * 2; blit(BIRD[((T / (300 + b * 40)) | 0) & 1], x, y, 1) }
+  const tk = T / 220 | 0, Y0 = sy + Math.round(sr * 2.4), Y1 = Math.round(H * .62); // glitter only in open water, never like an islet
+  for (let y = Y0; y < Y1; y += 2) {
+    const f = (y - Y0) / Math.max(1, Y1 - Y0), hw = sr * .5 + f * sr * 1.3;
+    for (let j = 0; j < 3; j++) { const h = hash(y * 3 + j, tk); if (h > .7 - f * .25) continue; const x = Math.round(sx + (hash(y + j * 999, tk) * 2 - 1) * hw), len = 1 + (h * 3 | 0); let ok = true; for (let q = 0; q < len; q++) { const X = x + q; if (X < 0 || X >= W || D[y * W + X] < 8) { ok = false; break } } if (ok) for (let q = 0; q < len; q++) px(x + q, y, [255, 250, 225], .5 - f * .3) }
+  }
+  for (let b = 0; b < 3; b++) { const r = rng(b + 9), sp = .004 + r() * .003, x = W - ((T * sp + r() * W * 2) % (W + 20)), y = H * (.1 + r() * .14) + Math.sin(T / 900 + b) * 2; if (!nearSun(x, y, sun, 2.6)) blit(BIRD[((T / (300 + b * 40)) | 0) & 1], x, y, 1) }
 } };
 
 /* ================= METRO MANILA: Manila Bay sunset + banderitas ================= */
-const MNL_GRAD = [[0, [255, 170, 96]], [.07, [246, 122, 108]], [.17, [178, 80, 124]], [.3, [92, 60, 120]], [.45, [40, 44, 92]], [1, [22, 32, 66]]];
 const SHIP = SP(['......s..', '.....wwh.', 'hhhhhhhhh', '.hhhhhhh.'], { h: [40, 40, 60], w: [200, 200, 210], s: [230, 40, 50] });
 const PEN = [70, 80, 120];
 const FLAGS = [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [250, 250, 245], [240, 120, 200]];
 const STRING = [236, 226, 206], SHIPL1 = [255, 230, 140], SHIPL2 = [255, 120, 80], SHIPL3 = [255, 220, 130], GLIT2 = [255, 216, 130];
 A.mnl = { deco(c) {
   C = c; const s = state('mnl'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, D = dist(s);
-  const sy = Math.round(H * .44), sr = Math.round(Math.min(W, H) * .075);
-  const g = radialSky(s, 'pf', 0, sy);
-  for (let i = 0; i < n; i++) { if (ids[i] !== -1) continue; const o = i * 4, b = i * 3; d[o] = g[b]; d[o + 1] = g[b + 1]; d[o + 2] = g[b + 2]; if (D[i] < 4) { d[o] += 18; d[o + 1] += 16; d[o + 2] += 22 } }
-  flagSun(0, sy, sr, T, true);
+  const sr = Math.round(Math.min(W, H) * .06), sx = Math.round(sr * 2.3) + 2, sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .27)), sun = [sx, sy, sr];
+  skyFill(radialSky(s, 'pf' + sy, sx, sy), D);
+  for (let i = 0; i < n; i++) { if (ids[i] !== -1 || D[i] >= 4) continue; const o = i * 4; d[o] = Math.min(255, d[o] + 18); d[o + 1] = Math.min(255, d[o + 1] + 16); d[o + 2] = Math.min(255, d[o + 2] + 22) }
+  flagSun(sx, sy, sr);
   const tk = T / 240 | 0, X1 = Math.round(W * .55); // glitter path running east from the sun
-  for (let x = sr + 2; x < X1; x += 2) {
-    const f = (x - sr) / (X1 - sr), hh = sr * .4 + f * sr * .9;
+  for (let x = Math.round(sx + sr * 2.4); x < X1; x += 2) {
+    const f = (x - sx) / (X1 - sx), hh = sr * .4 + f * sr * .9;
     for (let j = 0; j < 2; j++) { const h = hash(x * 3 + j, tk); if (h > .75 - f * .35) continue; const y = sy + (hash(x + j * 777, tk) * 2 - 1) * hh; px(x, y, GLIT2, .9 - f * .6); px(x + 1, y, GLIT2, .6 - f * .5) }
   }
   const ships = [[120.935, 14.62], [120.92, 14.555], [120.95, 14.505], [120.9, 14.66]]; // ships at anchor, lights on
@@ -714,10 +714,10 @@ A.mnl = { deco(c) {
   if (s.bun) {
     const [xa, xb, y0] = s.bun, segs = Math.max(1, Math.round((xb - xa) / 46)), span = (xb - xa) / segs, sag = 5, wav = T / 500;
     const yAt = x => { const u = ((x - xa) % span) / span; return y0 + sag * 4 * u * (1 - u) };
-    for (let x = xa; x <= xb; x++) px(x, yAt(x), STRING, .9);
+    for (let x = xa; x <= xb; x++) if (!nearSun(x, yAt(x), sun, 2.4)) px(x, yAt(x), STRING, .9);
     for (let k = 0; k <= segs; k++) { const x = Math.round(xa + k * span); px(x, y0 - 1, STRING); px(x, y0 - 2, [120, 90, 60]) }
     for (let x = xa + 2, k = 0; x < xb - 2; x += 4, k++) { // 2x3 pennants, fluttering
-      const y = Math.round(yAt(x)) + 1, c0 = FLAGS[k % FLAGS.length], fx = Math.round(Math.sin(wav + k * .9) * .7);
+      const y = Math.round(yAt(x)) + 1, c0 = FLAGS[k % FLAGS.length], fx = Math.round(Math.sin(wav + k * .9) * .7); if (nearSun(x, y, sun, 2.4)) continue;
       px(x, y, c0); px(x + 1, y, c0); px(x + fx, y + 1, c0); px(x + 1 + fx, y + 1, c0); px(x + (fx > 0 ? 1 : 0), y + 2, c0);
     }
   }

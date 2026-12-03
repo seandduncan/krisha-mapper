@@ -52,7 +52,7 @@ const TH = {
   usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [240, 226, 190], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
     sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [200, 96, 150], [150, 84, 60], [128, 78, 140]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
   ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
-    sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [150, 40, 40], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
+    sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
   nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
   nyhd: { oc: [[70, 56, 43], [58, 46, 36], [50, 40, 32]], land: [196, 120, 92], ctx: [104, 92, 80], rev: [150, 130, 120], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
@@ -74,7 +74,7 @@ const normCity = s => norm(s, true);
 const nz = L => (LY(L) && LY(L).norm) || (L.key === 'usc' ? normCity : norm);
 let th = TH.world, artKey = 'world';
 function theme(k) {
-  th = TH[k] || TH.world; artKey = k;
+  th = TH[k] || TH.world; artKey = k; document.documentElement.classList.toggle('hotwhite', /^(usa|usc|ny|php|mnl)$/.test(k));
   const r = document.documentElement.style, [bg, dp, ln, a, h] = th.css;
   r.setProperty('--bg', bg); r.setProperty('--deep', dp); r.setProperty('--line', ln); r.setProperty('--acc', a); r.setProperty('--hot', h);
   document.querySelector('meta[name=theme-color]').content = bg;
@@ -98,7 +98,9 @@ let ac;
 const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, ac.currentTime); if (f2) o.frequency.linearRampToValueAtTime(f2, ac.currentTime + d); g.gain.setValueAtTime(.045, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) {} };
 const buzz = k => { if (save.haptic) native('haptic', k) };
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
-const overlay = (id, on) => { $('#' + id).classList.toggle('hide', !on); if (on) $('#toast').className = ''; wake() };
+/* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
+const overlay = (id, on) => { const el = $('#' + id); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
+const fresh = id => performance.now() - ($('#' + id)._t || 0) < 450;
 
 /* ---------- data ---------- */
 async function getData(L) {
@@ -121,8 +123,10 @@ function keysFor(f, L) {
     for (const [a, b] of [['Throgs', 'Throggs']]) if (base.includes(a)) ks.push(base.replace(a, b), b + ' Neck');
     ks.push(base, ...base.split(/\s*-\s*/).filter(x => x.length > 2), ...base.split(/\s*&\s*/).filter(x => x.length > 2));
   }
-  return [...new Set(ks.map(nz(L)).filter(Boolean))];
+  return [...new Set([...ks.map(nz(L)), ...ks.map(raw)].filter(Boolean))];
 }
+/* the name exactly as typed, letters and digits only: "City Island" must not shrink to nothing */
+const raw = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 
 /* prepare(L, bg): one build per level even if asked twice; bg = time-slice the build so the UI keeps animating */
 function prepare(L, bg) {
@@ -258,7 +262,7 @@ function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
   if (!f.req) { if (f.col) return f.col; if (bio !== undefined) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
   if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : th.sel2;
-  if (st.solved.has(f.id)) return th.sol[i % 6];
+  if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
   return bio !== undefined && L.key === 'world' ? BIOME[bio] : th.land;
 }
@@ -272,7 +276,7 @@ function paint(s, st, L, t, globe) {
     else {
       c = colorOf(L, id, st, t, globe ? L.bio[s.mi[i]] : undefined); if (globe) f = band === 0 ? 1.04 : band === 1 ? .86 : .68;
       const r = x < W - 1 ? ids[i + 1] : id, b = y < H - 1 ? ids[i + W] : id, l = x > 0 ? ids[i - 1] : id, u = y > 0 ? ids[i - W] : id;
-      const edge = (r !== id && r !== -2) || (b !== id && b !== -2);
+      const edge = (r !== id && r !== -2) || (b !== id && b !== -2) || l === -1 || u === -1;
       if (id === st.sel && (edge || l !== id || u !== id)) { c = th.sel2; f = 1 } else if (edge) f *= bd;
     }
     let r0 = c[0] * f, g0 = c[1] * f, b0 = c[2] * f;
@@ -280,7 +284,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const art = window.KM_ART && KM_ART[artKey];
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0 }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
     if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
@@ -298,10 +302,11 @@ function paint(s, st, L, t, globe) {
 function globeIds(s, L, g, t) {
   const { W, H, ids, sh, mi, cl } = s, clouds = g.clouds && t !== undefined, R = g.R, mw = L.mw, mh = L.mh, m = L.idm;
   let c = s.gc;
-  if (!c || c.R !== R || c.phi !== g.phi || c.mh !== mh) {
+  const oy = g.oy || 0;
+  if (!c || c.R !== R || c.phi !== g.phi || c.mh !== mh || c.oy !== oy) {
     /* the inverse projection depends only on R and phi, so cache it: spinning (lam) then costs one lookup per pixel */
-    c = s.gc = { R, phi: g.phi, mh, lam: NaN, L: null, cl: true, v: c ? c.v : new Int32Array(W * H), dl: c ? c.dl : new Float32Array(W * H), la: c ? c.la : new Float32Array(W * H) };
-    const cx = W / 2, cy = H / 2, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD), Lx = -.45, Ly = .5, Lz = .74, rim = (1 + 2.2 / R) ** 2, rim2 = (1 + 1 / R) ** 2;
+    c = s.gc = { R, phi: g.phi, mh, oy, lam: NaN, L: null, cl: true, v: c ? c.v : new Int32Array(W * H), dl: c ? c.dl : new Float32Array(W * H), la: c ? c.la : new Float32Array(W * H) };
+    const cx = W / 2, cy = H / 2 + oy, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD), Lx = -.45, Ly = .5, Lz = .74, rim = (1 + 2.2 / R) ** 2, rim2 = (1 + 1 / R) ** 2;
     for (let y = 0; y < H; y++) {
       const dy = -(y + .5 - cy) / R;
       for (let x = 0; x < W; x++) {
@@ -359,7 +364,7 @@ function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st by
 }
 function gproj(g, lo, la, W, H) {
   const lam = g.lam * RAD, ph = g.phi * RAD, l = lo * RAD, a = la * RAD, cz = Math.sin(ph) * Math.sin(a) + Math.cos(ph) * Math.cos(a) * Math.cos(l - lam);
-  return [W / 2 + g.R * Math.cos(a) * Math.sin(l - lam), H / 2 - g.R * (Math.cos(ph) * Math.sin(a) - Math.sin(ph) * Math.cos(a) * Math.cos(l - lam)), cz];
+  return [W / 2 + g.R * Math.cos(a) * Math.sin(l - lam), H / 2 + (g.oy || 0) - g.R * (Math.cos(ph) * Math.sin(a) - Math.sin(ph) * Math.cos(a) * Math.cos(l - lam)), cz];
 }
 function tinyNow(f, L, s) {
   if (f.pt) return true;
@@ -373,8 +378,8 @@ function drawMarks(s, L, g, st, t) {
   for (const f of list) {
     const [x, y, z] = markXY(f, s); if (z < .1) continue;
     const X = Math.round(x), Y = Math.round(y), done = st.solved.has(f.id) || st.rev.has(f.id), sel = st.sel === f.i;
-    if (done) { const col = st.solved.has(f.id) ? th.sol[f.i % 6] : th.rev; c.fillStyle = `rgb(${col})`; c.fillRect(X - 1, Y - 1, 2, 2); continue }
-    const r = sel ? 3 : 2 + ((t / 400 | 0) % 2);
+    if (done) { /* a named tiny place stays a visible coloured square (the payoff), with a dark outline */ const col = st.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : th.rev; c.fillStyle = 'rgb(30,20,15)'; c.fillRect(X - 2, Y - 2, 5, 5); c.fillStyle = `rgb(${col})`; c.fillRect(X - 1, Y - 1, 3, 3); continue }
+    const r = sel ? 3 + ((t / 260 | 0) % 2) : 2;
     c.fillStyle = sel ? `rgb(${th.sel2})` : 'rgba(255,240,200,.95)';
     c.fillRect(X - r, Y - r, 2 * r + 1, 1); c.fillRect(X - r, Y + r, 2 * r + 1, 1); c.fillRect(X - r, Y - r, 1, 2 * r + 1); c.fillRect(X + r, Y - r, 1, 2 * r + 1);
   }
@@ -433,7 +438,7 @@ function drawMini() {
     const k = Math.min(cv.width / (L.b[2] - L.b[0]), cv.height / (L.b[3] - L.b[1])), ox = (cv.width - (L.b[2] - L.b[0]) * k) / 2, oy = (cv.height - (L.b[3] - L.b[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
     c.setTransform(k, 0, 0, k, ox - L.b[0] * k, oy - L.b[1] * k);
-    for (const f of L.feats) { c.fillStyle = `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`; c.beginPath(); for (const p of f.pp) for (const r of p) { c.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) c.lineTo(r[j], r[j + 1]); c.closePath() } c.fill('evenodd') }
+    for (const f of L.feats) { c.fillStyle = `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`; c.beginPath(); for (const p of f.pp) for (const r of p) { c.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) c.lineTo(r[j], r[j + 1]); c.closePath() } c.fill('evenodd') }
     P.miniBase = c.getImageData(0, 0, cv.width, cv.height); P.miniK = [k, ox, oy]; P.miniDirty = false;
   }
   c.setTransform(1, 0, 0, 1, 0, 0); c.putImageData(P.miniBase, 0, 0);
@@ -495,10 +500,17 @@ function makeState(k, v, playing) {
   const L = LV[k], pr = progOf(k);
   return { key: k, L, preview: !playing, sel: -1, solved: new Set(pr.s), rev: new Set(pr.r), base: pr.t || 0, t0: performance.now(), done: !!pr.done, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true, view: v };
 }
+/* in play the answer panel covers the bottom of the stage: fit and centre maps in the part above it */
+/* height of the answer panel as it is now (with the keyboard when it is up), in game pixels */
+const visDockG = s => mode === 'play' && s ? (($('#sheet').offsetHeight || 0) + ($('#dock').classList.contains('kb-on') ? ($('#kbd').offsetHeight || 0) : 0)) / s.px : 0;
+const dockG = s => mode === 'play' && s ? ($('#sheet').offsetHeight || 0) / s.px : 0;
+const zoomG = s => mode === 'play' && s ? (($('.zoom').offsetWidth || 0) + 10) / s.px : 0;
+const flatFit = (L, s) => Math.min((s.W - 4 - zoomG(s)) / (L.b[2] - L.b[0]), (s.fullH - dockG(s)) / (L.b[3] - L.b[1])) * .97;
 function homeView(L) {
   if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: L.zoom || a[2], R: 0 } }
   /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
-  return { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2 + (L.key === 'nysub' ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 };
+  const s = $('#pc')._s, sh = s && L.kind !== 'globe' ? dockG(s) / 2 / flatFit(L, s) : 0;
+  return { z: 1, cx: (L.b[0] + L.b[2]) / 2 + (s && L.kind !== 'globe' ? zoomG(s) / 2 / flatFit(L, s) : 0), cy: (L.b[1] + L.b[3]) / 2 + sh + (L.key === 'nysub' && !sh ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 };
 }
 function setMode(m) {
   if (m !== 'play') showKbd(false); togglePanel(false);
@@ -604,6 +616,8 @@ function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.sel = 
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
   ['Philippines', ['phi', 'php', ['Metro Manila', ['mnl']]]]];
 const LIST_NAME = { world: 'Countries', usa: 'States', usc: 'State capitals', ny: 'Counties', nyc: 'Neighborhoods', nysub: 'Subway stations', nyhd: 'Historic districts', phi: 'Major islands', php: 'Provinces', mnl: 'Cities and towns' };
+/* which top-level place (World, United States, New York, Philippines) a game belongs to */
+const placeOf = k => { const has = n => n.some(c => typeof c === 'string' ? c === k : has(c[1])); const t = TREE.find(([, kids]) => has(kids)); return t ? t[0] : '' };
 function renderList(q) {
   q = norm2(q);
   const match = (k, path) => {
@@ -625,6 +639,7 @@ function renderList(q) {
   let html = ''; for (const [name, kids] of TREE) html += group(name, kids, '', 0);
   $('#glist').innerHTML = html || `<p class="empty">Nothing called “${q.replace(/[<>&"]/g, '')}” yet.</p><button class="link" id="gall">Show all games</button>`;
   const ga = $('#gall'); if (ga) ga.onclick = () => { $('#gsearch').value = ''; renderList('') };
+  if (!q) { const c = $('#glist .cur'); if (c) requestAnimationFrame(() => c.scrollIntoView({ block: 'center' })) }
 }
 const norm2 = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const elapsed = () => P && !P.preview ? P.base + (P.done || paused ? 0 : performance.now() - P.t0) : (P ? P.base : 0);
@@ -642,7 +657,7 @@ function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >
 function setSel(i, keep) {
   if (!keep) { askNote = ''; clearTimeout(askT) }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
-  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('typing'); showKbd(on);
+  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); showKbd(on);
   setAsk(); $('#findbtn').classList.toggle('hide', on);
   if (P) P.lblDirty = true;
 }
@@ -678,7 +693,8 @@ function pick(gx, gy) {
   return best;
 }
 function check(g, f) {
-  const q = nz(P.L)(g); if (!q) return false; if (f.keys.includes(q)) return true;
+  const r = raw(g); if (r && f.keys.includes(r)) return true;
+  const q = nz(P.L)(g) || r; if (!q) return false; if (f.keys.includes(q)) return true;
   /* spelling help: small typos in longer names only, never when the guess is as close to another place */
   const tol = !save.spell ? 0 : q.length >= 10 ? 2 : q.length >= 6 ? 1 : 0; if (!tol) return false;
   /* numbers are never 'typos': 145 St is not 148 St */
@@ -689,10 +705,11 @@ function check(g, f) {
 }
 /* a helpful message for a wrong answer */
 function hint(v, f) {
-  const q = nz(P.L)(v); if (!q) return 'Type a name first';
-  const other = P.L.req.find(o => o !== f && o.keys.includes(q));
+  const r = raw(v), q = nz(P.L)(v) || r; if (!q) return 'Type a name first';
+  const other = P.L.req.find(o => o !== f && (o.keys.includes(q) || o.keys.includes(r)));
   if (other) return (P.solved.has(other.id) ? `You already named ${other.name} — this is another one` : `${other.name} is somewhere else on this map`);
-  if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.includes(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
+  if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
+  if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
   if (save.spell && Math.min(...f.keys.map(k => lev(k, q))) <= 3) return 'So close — check the spelling';
   return 'Not quite — try again';
 }
@@ -734,8 +751,8 @@ function findLeft(group) {
   if (!P || P.done) return;
   const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c && (!group || groupsOf(o, P.L).includes(group))); if (!rest.length) { toast('All named here!'); return }
   P.findIx = ((P.findIx || 0) + 1) % rest.length; const f = rest[P.findIx];
-  if (P.L.kind !== 'globe') { const v = P.view, big = (f.bb[2] - f.bb[0]) * v.s > 30; tween(v, { z: big ? v.z : Math.max(v.z, P.L.findZ || 2), cx: f.pc[0], cy: f.pc[1] }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
-  setSel(f.i, true); blip(440, .05);
+  if (P.L.kind !== 'globe') { const v = P.view, big = (f.bb[2] - f.bb[0]) * v.s > 30, z = big ? v.z : Math.max(v.z, P.L.findZ || 2), s = $('#pc')._s, kbG = s ? (($('#sheet').offsetHeight || 0) + ($('#kbd').offsetHeight || 0)) / s.px : 0; tween(v, { z, cx: f.pc[0], cy: f.pc[1] + kbG / 2 / (v.s * z) }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
+  askNote = ''; setSel(f.i, true); blip(440, .05);
 }
 function burst(c) { if (!P.tap) return; wake(); for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
 function after() {
@@ -746,12 +763,12 @@ function win() {
   setSel(-1); tween(P.view, homeView(P.L), 600).then(() => { if (P) P.dirty = P.lblDirty = true });
   P.base = elapsed(); P.done = true; const t = P.base, pr = progOf(P.key); pr.t = t; pr.done = true; const peeks = P.rev.size;
   const b = save.best[P.key]; const isBest = !b || t < b.t; if (isBest) save.best[P.key] = { t, peeks };
-  const list = games(), i0 = list.indexOf(P.key), order = list.slice(i0 + 1).concat(list.slice(0, i0)), nk = order.find(g => !(save.prog[g] && save.prog[g].done)) || order[0], kids = nk && nk !== P.key ? [nk] : [];
+  const list = games(), i0 = list.indexOf(P.key), order = list.slice(i0 + 1).concat(list.slice(0, i0)), fam = placeOf(P.key), undone = g => !(save.prog[g] && save.prog[g].done), nk = order.find(g => placeOf(g) === fam && undone(g)) || order.find(undone) || order[0], kids = nk && nk !== P.key ? [nk] : [];
   persist(true);
   $('#wname').textContent = `All ${P.L.req.length} ${P.L.units} named`; $('#wtime').textContent = fmt(t);
   $('#wnote').textContent = (peeks ? `You used “Show me” ${peeks} time${peeks > 1 ? 's' : ''}` : 'No help needed!') + (b && isBest ? ' · New best time!' : b ? ' · Best ' + fmt(b.t) : '');
   const note = window.KM_NOTES && KM_NOTES[P.key]; $('#wmsg').textContent = note || ''; $('#wmsg').classList.toggle('hide', !note);
-  $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next: ${CARD[k] ? CARD[k][0] + ' · ' + CARD[k][1](LV[k].req ? LV[k].req.length : 0).replace(/^\d+ /, '') : LV[k].name} ›</button>`).join('');
+  $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next: ${LIST_NAME[k] || LV[k].name} · ${CARD[k] ? CARD[k][0] : ''} ›</button>`).join('');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
   setTimeout(() => overlay('win', true), 900);
@@ -761,7 +778,7 @@ function focusOn(f) {
   if (!P) return; const v = P.view;
   if (P.L.kind === 'globe') {
     if (!f.c) return; let lt = f.c[0]; while (lt - v.lam > 180) lt -= 360; while (lt - v.lam < -180) lt += 360;
-    const s = $('#pc')._s, dockFrac = ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), want = s ? (.5 - (1 - dockFrac) * .42) * s.H : 0, dlat = s && v.R ? Math.asin(Math.min(.85, want / v.R)) / RAD : 0;
+    const dlat = 0;  /* the globe is lifted above the answer panel while playing, so the place goes in the middle */
     tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1] - dlat)) }, 380).then(() => P && (P.lblDirty = true)); return;
   }
   const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
@@ -816,7 +833,7 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
-for (const id of ['wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id) { overlay(id, false); if (id === 'settings') renderCard() } });
+for (const id of ['wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
@@ -837,8 +854,10 @@ function wikiStat(d, n) { const e = $('#wstat'); if (e) e.textContent = n ? `${M
 for (const r of document.querySelectorAll('.krow:not(.kbot)')) { r.innerHTML = [...r.textContent.trim()].map(ch => `<button type="button" class="key${ch === '⌫' ? ' wide' : ''}" data-k="${ch}" aria-label="${ch === '⌫' ? 'Delete' : ch}">${ch}</button>`).join('') }
 function typeKey(k) {
   if (!P || P.preview || paused) return; const g = $('#guess');
+  if (k === 'hide') { setSel(-1); return }
   if (k === '⏎') { $('#sheet').requestSubmit ? $('#sheet').requestSubmit() : $('#sheet').dispatchEvent(new Event('submit', { cancelable: true })); return }
   if (P.sel < 0) return;
+  if (g.classList.contains('stale')) { g.classList.remove('stale'); if (k !== '⌫') g.value = '' }
   if (k === '⌫') g.value = g.value.slice(0, -1);
   else if (g.value.length < 40) { const v = g.value, start = !v || /[\s\-.]$/.test(v); g.value = v + (start ? k.toUpperCase() : k.toLowerCase()) }
   g.classList.toggle('typing', !!g.value); blip(k === '⌫' ? 300 : 820, .02); buzz('tap');
@@ -864,8 +883,8 @@ function showKbd(on) {
 for (const e of document.querySelectorAll('.zoom, #mini')) e.addEventListener('transitionend', () => { if (P) { P.lblDirty = true; wake() } });
 $('#sheet').addEventListener('submit', e => {
   e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
-  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) }
-  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); say(hint(g.value, f), 'bad') }
+  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
+  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
 });
 $('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
@@ -874,7 +893,7 @@ $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEve
 $('#gpanel').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; togglePanel(false); findLeft(b.dataset.g || undefined) });
 $('#pc').addEventListener('pointerdown', () => togglePanel(false));
 $('#presume').addEventListener('click', () => pause(false));
-$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); P.lblDirty = P.miniDirty = true; hud(); persist(true) });
+$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); Object.assign(P.view, homeView(P.L)); P.dirty = P.lblDirty = P.miniDirty = true; hud(); persist(true) });
 $('#phome').addEventListener('click', toBrowse);
 $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
@@ -883,16 +902,16 @@ $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListe
 $('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
 $('#cplay').addEventListener('click', play);
-$('#tipok').addEventListener('click', () => { save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
+$('#tipok').addEventListener('click', () => { if (fresh('tip')) return; save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
 $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; renderList(''); overlay('games', true) });
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter') play() } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter') play() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
-  $('#ssound').checked = save.sound; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell;
+  $('#ssound').checked = save.sound; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
   $('#hapticrow').classList.toggle('hide', !HAS_NATIVE); $('#devbox').classList.toggle('hide', !save.dev && !devShown);
   $('#ver').textContent = 'Krisha Mapper ' + VERSION;
   const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
@@ -904,6 +923,7 @@ $('#gear').addEventListener('click', () => {
 $('#sclose').addEventListener('click', () => { overlay('settings', false); renderCard() });
 $('#ssound').addEventListener('change', e => { save.sound = e.target.checked; persist() });
 $('#sspell').addEventListener('change', e => { save.spell = e.target.checked; persist() });
+$('#sauto').addEventListener('change', e => { save.auto = e.target.checked; persist() });
 $('#shaptic').addEventListener('change', e => { save.haptic = e.target.checked; persist(); buzz('tap') });
 $('#sdev').addEventListener('change', e => { save.dev = e.target.checked; persist(true) });
 $('#dsolve').addEventListener('click', () => { if (!P) return; const k = P.key, pr = progOf(k); pr.s = P.L.req.slice(0, -1).map(f => f.id); pr.r = []; pr.done = false; persist(true); P.solved = new Set(pr.s); P.rev = new Set(); P.lblDirty = P.miniDirty = true; overlay('settings', false); renderCard(); toast('All but one named — tap Keep going') });
@@ -939,10 +959,10 @@ gestures($('#pc'), {
     if (mode === 'browse') { play(); return }
     const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
     if (id === -2) return;
-    if (id < 0) { if (!$('#guess').value) setSel(-1); return }
+    if (id < 0) { setSel(-1); return }
     const f = P.L.feats[id];
     if (!f.req && P.L.key === 'usc') { const cap = P.L.req.find(c => c.st === f.name); if (cap) { if (P.solved.has(cap.id) || P.rev.has(cap.id)) { toast(`${cap.name}, ${f.name}`) } else { setSel(cap.i); blip(440, .05); buzz('tap'); focusOn(cap) } return } }
-    if (!f.req) { toast(f.sir ? 'Staten Island Railway — not in the subway count' : f.name + ' — not part of this map'); return }
+    if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : f.name + ' — not part of this map'); return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
       if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500) { P.lastTap = null; openWiki(f) }
@@ -988,12 +1008,14 @@ function update(t) {
   if (!P || !P.L.ready) return 100;
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
   const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', s = surf(cv, globe ? 3 : 2), v = P.view;
+  { const hb = $('header.bar').getBoundingClientRect().bottom, st = $('#stage').getBoundingClientRect().top; s.top = Math.max(0, Math.round((hb - st) / s.px)) }
   const spin = globe && P.preview && L.key === 'world' && !busy;
   if (globe) {
     if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
+    { const want = mode === 'play' && !P.preview ? -Math.round(visDockG(s) / 2) : 0, cur = v.oy || 0; if (cur !== want) { const nx = cur + (want - cur) * Math.min(1, .3 * dtf); v.oy = Math.abs(want - nx) < 1 ? want : Math.round(nx); P.redraw = true } }
     v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
   } else {
-    const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.fullH / (L.b[3] - L.b[1]));
+    const fit = flatFit(L, s);
     if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
     if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
@@ -1037,4 +1059,12 @@ loadScript('maps/wiki.js').catch(() => {});
 })();
 setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);
 window.addEventListener('online', () => downloadWiki(true));
+if (!matchMedia('(pointer: coarse)').matches) { const h = document.querySelector('.how li:last-child'); if (h) h.innerHTML = 'Name them all to win! Scroll to zoom; little squares are tiny places.' }
+
+{ /* drag the answer panel down to hide the keyboard */
+  let y0 = null; const d = $('#dock');
+  d.addEventListener('pointerdown', e => { if (!e.target.closest('.key')) y0 = e.clientY }, { passive: true });
+  d.addEventListener('pointermove', e => { if (y0 !== null && e.clientY - y0 > 40 && P && P.sel >= 0) { y0 = null; setSel(-1) } }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel']) d.addEventListener(ev, () => { y0 = null }, { passive: true });
+}
 })();
