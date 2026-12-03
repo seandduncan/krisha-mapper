@@ -220,3 +220,10 @@ html.kb #toast{bottom:150px}
 .gsec h3{margin:10px 0 4px}
 .gsub{margin:8px 0 4px 10px;padding-left:10px;border-left:2px dashed var(--line)}
 .gsub h4{margin:6px 0 2px;font:400 12px Silkscreen,monospace;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+
+/* in a wide browser window (the web version on a computer), show the app as a phone-sized column */
+@media (min-width:700px) and (hover:hover){
+  html{background:#000}
+  body{width:430px;margin:0 auto;transform:translateZ(0);box-shadow:0 0 0 1px #2a2a2a,0 0 60px rgba(0,0,0,.6)}
+  #toast{max-width:360px}
+}
