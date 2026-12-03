@@ -195,7 +195,7 @@ def main():
     containment(R, "world", w, caps, "National capitals (Natural Earth populated places)", tol=0.15)
     small = [f["name"] for f in w if f["req"] and f.get("small")]
     R.soft("world", f"{len(small)} small countries get a tap marker on the globe: " + ", ".join(small))
-    R.soft("world", "Israel is drawn but not required (owner's decision D1).")
+    R.soft("world", "No Israel: its area is drawn as Palestine (owner decision D1).")
     pol_ok, by = 0, {f["id"]: f for f in w}
     for x, y, fid, desc in C.WORLD_POLICY_POINTS:
         hit = [f["id"] for f in w if contains(f["p"], x, y)]

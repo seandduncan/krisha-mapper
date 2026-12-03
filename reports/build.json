@@ -1,5 +1,6 @@
 {
  "world_notes": [
+  "Israel drawn as part of PS (policy)",
   "Palestine drawn as part of PS (policy)",
   "Somaliland drawn as part of SO (policy)",
   "US Naval Base Guantanamo Bay drawn as part of CU (policy)",
@@ -16,10 +17,10 @@
  ],
  "world": {
   "required": 196,
-  "context": 54,
+  "context": 53,
   "small": 115,
   "water": 16,
-  "bytes": 729999,
+  "bytes": 727668,
   "view": {
    "globe_R": 65.78
   },

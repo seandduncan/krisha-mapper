@@ -301,17 +301,18 @@ NTA_ALIASES = {
 #   * Golan Heights, Shebaa Farms          -> Syria       (UNSC 497; UN 2000 finding that Shebaa Farms is Syrian)
 #   * Guantanamo Bay naval base            -> Cuba        (leased territory)
 #   * Baikonur Cosmodrome                  -> Kazakhstan  (leased territory)
-#   * Israel                               -> NON-required context region (owner decision D1)
+#   * Israel                               -> drawn as part of Palestine; no Israel on the map (owner decision D1)
 #   * Akrotiri, Dhekelia (UK sovereign base areas), Bir Tawil (claimed by nobody), Siachen Glacier,
 #     Southern Patagonian Ice Field, Brazilian Island, Spratly Islands, Scarborough Reef, Serranilla
 #     Bank, Bajo Nuevo Bank, and dependencies (Greenland, Puerto Rico, ...) -> labelled NON-required context.
 # Left as Natural Earth draws them (de facto lines; no UN determination to follow): Kashmir (India /
 # Pakistan / China lines), Aksai Chin, Arunachal Pradesh, Hala'ib Triangle (Egypt), Abyei (Sudan),
 # Ilemi Triangle (Kenya), Kuril Islands (Russia), Transnistria (Moldova), Abkhazia and South Ossetia
-# (Georgia), Donetsk/Luhansk (Ukraine), East Jerusalem (drawn with Israel; see data_fixes.md).
+# (Georgia), Donetsk/Luhansk (Ukraine), East Jerusalem (part of Palestine with the rest of Israel's area).
 WORLD_MERGE = {  # Natural Earth ADM0_A3 -> required ISO code the shape belongs to
     "SOL": "SO", "CYN": "CY", "CNM": "CY", "ALD": "FI", "HKG": "CN", "MAC": "CN", "USG": "CU", "KAB": "KZ",
     "PSX": "PS",  # Natural Earth types Palestine "Indeterminate"; it is a required region
+    "ISR": "PS",  # owner decision D1: no Israel; its whole area counts as Palestine
 }
 WORLD_TRANSFER = [  # (Natural Earth disputed-area BRK_NAME, taken from ADM0_A3, given to ISO)
     ("Crimea", "RUS", "UA"), ("Golan Heights", "ISR", "SY"), ("Shebaa Farms", "ISR", "SY"),
@@ -330,7 +331,7 @@ WORLD_POLICY_POINTS = [
     (114.17, 22.32, "CN", "Kowloon (Hong Kong)"), (114.20, 22.25, "CN", "Hong Kong Island"),
     (113.55, 22.17, "CN", "Macau"), (121.56, 25.04, "TW", "Taipei"),
     (35.69, 32.99, "SY", "Katzrin (Golan Heights)"), (35.77, 33.27, "SY", "Majdal Shams (Golan Heights)"),
-    (35.68, 33.29, "SY", "Shebaa Farms"), (34.78, 32.08, "ctx-IL", "Tel Aviv (Israel, context)"),
+    (35.68, 33.29, "SY", "Shebaa Farms"), (34.78, 32.08, "PS", "Tel Aviv"), (35.22, 31.78, "PS", "Jerusalem"), (34.95, 29.56, "PS", "Eilat"), (35.00, 32.80, "PS", "Haifa"),
     (-75.15, 19.92, "CU", "Guantanamo Bay naval base"), (63.32, 45.62, "KZ", "Baikonur"),
     (33.75, 21.87, "ctx-BRT", "Bir Tawil"), (77.10, 35.40, "ctx-KAS", "Siachen Glacier"),
     (37.80, 48.00, "UA", "Donetsk"), (39.31, 48.57, "UA", "Luhansk"), (29.63, 46.84, "MD", "Tiraspol"),
