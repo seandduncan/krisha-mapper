@@ -7,52 +7,59 @@
 <link rel="stylesheet" href="css/app.css">
 </head><body>
 
-<section id="home" class="screen">
-  <header class="top">
-    <button id="gear" class="ic ghost" aria-label="Settings">⚙</button>
-    <h1>Krisha<br>Mapper</h1>
-    <p class="tag">Fill in the map. Unlock the next one.</p>
-  </header>
-  <div class="globewrap"><canvas id="hc" class="px" aria-label="Spinning pixel globe"></canvas><div id="hmsg" class="msg">loading the world…</div></div>
-  <button id="cont" class="btn big alt hide"></button>
-  <ol id="tree"></ol>
-  <button id="go" class="btn big">Start</button>
-</section>
-
-<section id="play" class="screen hide">
+<section id="main" class="screen browse">
   <header class="bar">
-    <button id="back" class="ic" aria-label="Back to the globe">‹</button>
-    <div class="ttl"><b id="lname"></b><button id="lprog" class="prog" aria-label="Find a place still unnamed"></button></div>
-    <button id="pause" class="ic" aria-label="Pause">II</button>
+    <button id="listbtn" class="ic only-browse" aria-label="All games"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v2H2zM6 3h8v2H6zM2 7h2v2H2zM6 7h8v2H6zM2 11h2v2H2zM6 11h8v2H6z"/></svg></button>
+    <button id="back" class="ic only-play" aria-label="Back to all games"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h2v2H9zM7 5h2v2H7zM5 7h2v2H5zM7 9h2v2H7zM9 11h2v2H9z"/></svg></button>
+    <div class="ttl"><b id="lname">Krisha Mapper</b><span class="only-browse brand">Krisha Mapper</span><button id="lprog" class="prog only-play" aria-label="Find a place still unnamed"></button></div>
+    <button id="gear" class="ic only-browse" aria-label="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2zm0 5v4h2V6z"/></svg></button>
+    <button id="pause" class="ic only-play" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
   </header>
   <div class="stage" id="stage">
     <canvas id="pc" class="px" aria-label="Map"></canvas>
     <canvas id="lbl" class="lbl"></canvas>
     <canvas id="mini" class="mini hide" aria-hidden="true"></canvas>
-    <div id="pmsg" class="msg"></div>
-    <div class="zoom"><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="zout" class="ic" aria-label="Zoom out">−</button><button id="zfit" class="ic" aria-label="Show the whole map">⤢</button></div>
+    <div id="wipe" class="hide"><canvas id="dc" class="px"></canvas></div>
+    <div id="pmsg" class="msg">loading the world…</div>
+    <button id="prev" class="arrow only-browse" aria-label="Previous game"><svg viewBox="0 0 16 16"><path d="M9 3h2v2H9zM7 5h2v2H7zM5 7h2v2H5zM7 9h2v2H7zM9 11h2v2H9z"/></svg></button>
+    <button id="next" class="arrow right only-browse" aria-label="Next game"><svg viewBox="0 0 16 16"><path d="M5 3h2v2H5zM7 5h2v2H7zM9 7h2v2H9zM7 9h2v2H7zM5 11h2v2H5z"/></svg></button>
+    <div class="zoom only-play"><button id="zin" class="ic" aria-label="Zoom in">+</button><button id="zout" class="ic" aria-label="Zoom out">−</button><button id="zfit" class="ic" aria-label="Show the whole map"><svg viewBox="0 0 16 16"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg></button></div>
   </div>
-  <form id="sheet" class="sheet" autocomplete="off">
+  <div id="card" class="gamecard only-browse">
+    <p class="kicker" id="cgroup"></p>
+    <h2 id="ctitle"></h2>
+    <p id="csub" class="csub"></p>
+    <div class="pbar"><i id="cbar"></i></div>
+    <p id="cstat" class="cstat"></p>
+    <button id="cplay" class="btn playbtn">Play</button>
+    <div id="dots" class="dots" aria-hidden="true"></div>
+  </div>
+  <form id="sheet" class="sheet only-play" autocomplete="off">
     <label id="ask" for="guess"></label>
     <div class="row"><input id="guess" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="go" placeholder="Type its name" disabled><button class="btn" id="gb" disabled>Guess</button></div>
-    <button type="button" id="peek" class="link" disabled>Stuck? Show me</button>
+    <button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button>
   </form>
 </section>
 
-<div id="wipe" class="over hide"><canvas id="dc" class="px"></canvas></div>
+<div id="games" class="over dim hide"><div class="card listcard">
+  <button id="gclose" class="ic ghost close" aria-label="Close">✕</button>
+  <h2>All games</h2>
+  <input id="gsearch" type="search" placeholder="Search: subway, manila, capitals…" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div id="glist"></div>
+</div></div>
 
 <div id="paused" class="over dim hide"><div class="card">
   <h2>Paused</h2><p id="pstat"></p>
   <button id="presume" class="btn">Resume</button>
-  <button id="prestart" class="btn alt">Start this map over</button>
-  <button id="phome" class="btn ghostbtn">Back to the globe</button>
+  <button id="prestart" class="btn ghostbtn">Start this map over</button>
+  <button id="phome" class="btn ghostbtn">Back to all games</button>
 </div></div>
 
-<div id="win" class="over dim hide"><div class="card">
+<div id="win" class="over hide"><div class="card">
   <h2>Map complete!</h2><p id="wname"></p>
   <div class="time" id="wtime">0:00</div><p id="wnote"></p><p id="wmsg" class="wmsg hide"></p>
   <div id="wkids"></div>
-  <button id="whome" class="btn alt">Back to the globe</button>
+  <button id="whome" class="btn ghostbtn">Back to all games</button>
 </div></div>
 
 <div id="wiki" class="over dim hide"><div class="card wikicard">
@@ -72,19 +79,20 @@
   <div class="srow"><div><b>Wikipedia for offline</b><span id="wstat"></span></div><button id="wdl" class="btn small">Download</button></div>
   <div class="srow"><div><b>Start over</b><span>Erase all progress and best times</span></div><button id="sreset" class="btn small danger">Erase</button></div>
   <details class="about"><summary>Map data and credits</summary>
-    <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC 3Q 2026 boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
+    <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
   </details>
   <div id="devbox" class="hide">
     <h3>Developer</h3>
-    <label class="tog"><span>Unlock every game</span><input type="checkbox" id="sdev"></label>
+    <div class="srow"><div><b>Almost finish this map</b><span>Names all but one place on the game shown, to test the ending</span></div><button id="dsolve" class="btn small">Do it</button></div>
+    <label class="tog"><span>Developer mode</span><input type="checkbox" id="sdev"></label>
   </div>
   <p id="ver" class="ver">Krisha Mapper 1.0</p>
 </div></div>
 
 <div id="tip" class="over dim hide"><div class="card">
   <h2>How to play</h2>
-  <ol class="how"><li>Tap a place on the map.</li><li>Type its name and press Guess.</li><li>Pinch or use + to zoom. Name every place to finish the map and unlock the next one.</li><li>Tap a place you have named to read about it.</li></ol>
-  <button id="tipok" class="btn">Let's go</button>
+  <ol class="how"><li><b>Tap</b> a place on the map.</li><li><b>Type</b> its name and press Guess.</li><li>Name every place to finish. Pinch to zoom in.</li></ol>
+  <button id="tipok" class="btn">Got it</button>
 </div></div>
 
 <div id="hello" class="over dim hide"><div class="card">

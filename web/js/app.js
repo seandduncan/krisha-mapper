@@ -40,7 +40,6 @@ const LV = {
 };
 const ORDER = ['world', 'usa', 'usc', 'ny', 'nyc', 'nyhd', 'phi', 'php', 'mnl'];
 for (const k of ORDER) LV[k].key = k;
-const unlocked = k => save.dev || save.unlocked.includes(k);
 const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
 
 /* ---------- art themes, one per level ---------- */
@@ -55,13 +54,13 @@ const TH = {
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [150, 40, 40], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
   nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[40, 52, 66], [32, 42, 56], [24, 32, 44]], land: [196, 120, 92], ctx: [92, 86, 84], rev: [150, 130, 120], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
+  nyhd: { oc: [[70, 56, 43], [58, 46, 36], [50, 40, 32]], land: [196, 120, 92], ctx: [104, 92, 80], rev: [150, 130, 120], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
     sol: [[140, 60, 46], [96, 120, 80], [200, 160, 90], [70, 90, 120], [170, 90, 70], [120, 80, 110]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
-  phi: { oc: [[60, 206, 212], [34, 172, 198], [18, 130, 172]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
+  phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
     sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [90, 140, 230], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
-  php: { oc: [[96, 86, 162], [72, 62, 132], [50, 42, 102]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
+  php: { oc: [[96, 70, 150], [64, 52, 124], [42, 34, 92]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
     sol: [[230, 50, 60], [255, 204, 40], [40, 90, 200], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#0e0a1c', '#1f1838', '#433873', '#ffb44a', '#ff5a6a'], lab: '#0e0a1c' },
-  mnl: { oc: [[26, 44, 78], [19, 33, 62], [13, 24, 48]], land: [222, 208, 178], ctx: [110, 104, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
+  mnl: { oc: [[40, 44, 92], [30, 38, 78], [22, 32, 66]], land: [222, 208, 178], ctx: [110, 104, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
     sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#070a14', '#141c33', '#2c3a66', '#ffd21e', '#e62832'], lab: '#070a14' }
 };
 TH.usc = TH.usa;
@@ -91,7 +90,6 @@ let ac;
 const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, ac.currentTime); if (f2) o.frequency.linearRampToValueAtTime(f2, ac.currentTime + d); g.gain.setValueAtTime(.045, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) {} };
 const buzz = k => { if (save.haptic) native('haptic', k) };
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
-const show = id => { for (const s of ['home', 'play']) $('#' + s).classList.toggle('hide', s !== id); cur = id };
 const overlay = (id, on) => { $('#' + id).classList.toggle('hide', !on); if (on) $('#toast').className = '' };
 
 /* ---------- data ---------- */
@@ -248,7 +246,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const art = window.KM_ART && KM_ART[artKey];
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: st === hst ? H_ : P && P.view, theme: th }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
     if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
@@ -403,76 +401,151 @@ function gestures(cv, h) {
 const toGame = (cv, cx, cy) => { const r = cv.getBoundingClientRect(), s = cv._s; return [(cx - r.left) / r.width * s.W, (cy - r.top) / r.height * s.H] };
 
 /* ---------- state ---------- */
-let cur = 'home', P = null, busy = false, active = false, paused = false;
+let mode = 'browse', P = null, busy = false, active = false, paused = false;
 const tweens = [];
-const H = { lam: -40, phi: 18, zoom: 1, R: 0, v: .12, hold: false }, H_ = H;
+const H_ = null;
 const progOf = k => save.prog[k] || (save.prog[k] = { s: [], r: [], t: 0 });
-let hst = null;
-const homeSt = () => { const p = progOf('world'); return { sel: -1, solved: new Set(p.s), rev: new Set(p.r) } };
 const tween = (o, to, ms) => new Promise(r => { const fr = {}; for (const k in to) fr[k] = o[k]; tweens.push({ o, fr, to, ms, t0: performance.now(), r }) });
 const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function statusOf(k) {
-  const L = LV[k], pr = save.prog[k], b = save.best[k], n = pr ? pr.s.length + pr.r.length : 0;
-  if (!available(k)) return '<span class="st">Coming soon</span>';
-  if (!unlocked(k)) return `<span class="st">Finish ${L.parent === 'world' ? 'The World' : LV[L.parent].name}</span>`;
-  const tot = L.req ? L.req.length : 0;
-  return `<span class="st">${b ? '<b>Best ' + fmt(b.t) + '</b>' : ''}${n && !(b && n >= tot && tot) ? n + (tot ? ' of ' + tot : '') + ' named' : b ? 'Complete' : 'Ready'}</span>`;
-}
-function renderHome() {
-  $('#tree').innerHTML = ORDER.map(k => {
-    const L = LV[k], ok = unlocked(k) && available(k);
-    return `<li data-l="${L.lvl}" style="--i:${L.lvl}"><button data-k="${k}" ${ok ? '' : 'disabled'}><span class="nm">${L.name}<small>${L.sub}</small></span>${statusOf(k)}</button></li>`;
-  }).join('');
-  const c = save.cur && LV[save.cur] && unlocked(save.cur) && available(save.cur) ? save.cur : null, pr = c && save.prog[c];
-  const cb = $('#cont'); cb.classList.toggle('hide', !(c && pr && (pr.s.length + pr.r.length) > 0 && !pr.done));
-  if (c) cb.textContent = `Continue · ${LV[c].name}`;
-  const t = nextUp(); $('#go').textContent = t === 'world' && !(save.prog.world && save.prog.world.s.length) ? 'Start playing' : 'Play · ' + LV[t].name;
-  $('#go').classList.toggle('hide', !cb.classList.contains('hide') && t === c);
-}
-const nextUp = () => { for (const k of ORDER) if (available(k) && unlocked(k) && !save.best[k]) return k; return 'world' };
+/* ---------- the game carousel ----------
+   Every game is one stop along a camera path. Moving between neighbours zooms the camera in or out
+   (World -> United States -> New York -> NYC), or pulls back to the globe and flies (NYC -> Philippines). */
+const CAROUSEL = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
+const CARD = {
+  world: ['Earth', 'Countries of the World', n => `Name all ${n} countries`],
+  usa: ['United States', 'The 50 States', n => `Name all ${n} states`],
+  usc: ['United States', 'State Capitals', n => `Find and name all ${n} state capitals`],
+  ny: ['New York State', 'Counties', n => `Name all ${n} counties`],
+  nyc: ['New York City', 'Neighborhoods', n => `Name all ${n} neighborhoods`],
+  nysub: ['New York City', 'Subway Stations', n => `Name all ${n} subway stations`],
+  nyhd: ['New York City', 'Historic Districts', n => `Name all ${n} historic districts`],
+  phi: ['Philippines', 'Islands', n => `Name the ${n} biggest islands`],
+  php: ['Philippines', 'Provinces', n => `Name all ${n - 1} provinces and Metro Manila`],
+  mnl: ['Metro Manila', 'Cities', n => `Name all ${n - 1} cities and Pateros`]
+};
+const SEARCH = { world: 'earth globe countries nations world', usa: 'usa america united states states', usc: 'capitals capital cities usa america states',
+  ny: 'new york state counties upstate', nyc: 'nyc new york city neighborhoods neighbourhoods manhattan brooklyn queens bronx staten', nysub: 'subway train metro mta stations stops nyc',
+  nyhd: 'historic districts landmarks old nyc', phi: 'philippines islands pilipinas', php: 'philippines provinces', mnl: 'manila metro manila ncr cities' };
+/* camera anchor on the globe: [lon, lat, zoom] */
+const ANCH = { world: [10, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 9], nyc: [-73.95, 40.7, 13], nysub: [-73.95, 40.72, 13], nyhd: [-73.97, 40.72, 13], phi: [122, 12, 5], php: [122, 12, 5], mnl: [121.03, 14.6, 13] };
+const games = () => CAROUSEL.filter(k => LV[k] && available(k));
+const cardTitle = k => (CARD[k] || [LV[k].name, LV[k].sub])[1];
 
-async function enter(to, opts = {}) {
-  if (busy) return; busy = true;
-  const L = LV[to];
-  const g = cur === 'home' ? H : P && P.L.kind === 'globe' ? P.view : null;
-  if (g && !opts.instant && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    g.hold = true; let lt = L.center[0]; while (lt - g.lam > 180) lt -= 360; while (lt - g.lam < -180) lt += 360;
-    await tween(g, { lam: lt, phi: L.center[1], zoom: to === 'world' ? 1.15 : L.lvl === 1 ? (L.zoom || 5) : 9 }, 850);
-  }
-  if (P) leave();
-  const prep = prepare(L).catch(e => e);
-  blip(330, .25, 660);
-  const ov = $('#wipe'), cv = $('#dc'); ov.classList.remove('hide');
-  const sw = surf(cv, 10), cells = [...Array(sw.W * sw.H).keys()].sort(() => Math.random() - .5), c = sw.ctx; c.clearRect(0, 0, sw.W, sw.H);
-  const [b1, b2] = [TH[to].css[1], TH[to].css[0]];
-  const wipe = (on, ms) => new Promise(done => { const t0 = performance.now(); let n = 0; const st = t => { const k = Math.min(1, (t - t0) / ms), m = Math.floor(k * cells.length); for (; n < m; n++) { const q = cells[n], x = q % sw.W, y = q / sw.W | 0; if (on) { c.fillStyle = (x + y) % 2 ? b1 : b2; c.fillRect(x, y, 1, 1) } else c.clearRect(x, y, 1, 1) } k < 1 ? requestAnimationFrame(st) : done() }; requestAnimationFrame(st) });
-  await wipe(true, opts.instant ? 120 : 360);
-  const err = await prep; H.hold = false; H.zoom = 1;
-  if (err instanceof Error) { theme('world'); show('home'); hst = homeSt(); renderHome(); toast('That map could not be loaded.', true) }
-  else start(to);
-  await new Promise(r => requestAnimationFrame(r)); await wipe(false, 360); ov.classList.add('hide'); busy = false;
-  if (!save.tip && P) overlay('tip', true);
+function makeState(k, v, playing) {
+  const L = LV[k], pr = progOf(k);
+  return { key: k, L, preview: !playing, sel: -1, solved: new Set(pr.s), rev: new Set(pr.r), base: pr.t || 0, t0: performance.now(), done: !!pr.done, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true, view: v };
 }
+function homeView(L) {
+  if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: a[2], R: 0 } }
+  return { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2, s: 0 };
+}
+function setMode(m) {
+  mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
+  $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); if (P) P.lblDirty = true;
+}
+function renderCard() {
+  if (!P) return; const k = P.key, L = P.L, [grp, title, desc] = CARD[k] || [L.name, L.sub, () => ''];
+  const pr = progOf(k), n = L.req.length, got = pr.s.length + pr.r.length, b = save.best[k];
+  $('#cgroup').textContent = grp; $('#ctitle').textContent = title; $('#csub').textContent = desc(n);
+  const done = pr.done || (n && got >= n);
+  $('#cbar').style.width = (done ? 100 : Math.round(100 * got / Math.max(1, n))) + '%';
+  $('#cstat').textContent = (done ? 'Complete' : got ? `${got} of ${n} named` : 'Not started yet') + (b ? ` · Best ${fmt(b.t)}` : '');
+  $('#cplay').textContent = done ? 'Play again' : got ? 'Keep going' : 'Play';
+  const list = games(), i = list.indexOf(k);
+  $('#dots').innerHTML = list.map((g, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('');
+  $('#lname').textContent = grp;
+}
+async function preview(k, v) {
+  const L = LV[k]; await prepare(L); theme(k);
+  P = makeState(k, Object.assign(homeView(L), v || {}), false); renderCard(); setMode('browse');
+}
+const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };
+async function flyGlobe(to, ms) {
+  const v = P.view, lt = nearAngle(v.lam, to[0]), dist = Math.hypot((lt - v.lam) * Math.cos(((v.phi + to[1]) / 2) * RAD), to[1] - v.phi);
+  if (REDUCED) { Object.assign(v, { lam: lt, phi: to[1], zoom: to[2] }); return }
+  if (dist > 35 && v.zoom > 1.6) await tween(v, { zoom: 1.4, lam: v.lam + (lt - v.lam) * .3, phi: v.phi + (to[1] - v.phi) * .3 }, ms * .45);
+  else if (dist > 35) await tween(v, { lam: v.lam + (lt - v.lam) * .3, phi: v.phi + (to[1] - v.phi) * .3 }, ms * .3);
+  await tween(v, { lam: lt, phi: to[1], zoom: to[2] }, ms * .7);
+}
+/* pixel dissolve over the map area (covers, swaps, uncovers) */
+let wipeCells = null;
+function wipe(on, ms, col) {
+  const cv = $('#dc'), sw = surf(cv, 8), c = sw.ctx;
+  if (!wipeCells || wipeCells.n !== sw.W * sw.H) { wipeCells = [...Array(sw.W * sw.H).keys()].sort(() => Math.random() - .5); wipeCells.n = sw.W * sw.H }
+  $('#wipe').classList.remove('hide');
+  if (on) c.clearRect(0, 0, sw.W, sw.H);
+  return new Promise(done => { const t0 = performance.now(); let n = 0; const st = t => { const k = Math.min(1, (t - t0) / ms), m = Math.floor(k * wipeCells.length); for (; n < m; n++) { const q = wipeCells[n], x = q % sw.W, y = q / sw.W | 0; if (on) { c.fillStyle = (x + y) % 2 ? col[0] : col[1]; c.fillRect(x, y, 1, 1) } else c.clearRect(x, y, 1, 1) } if (k < 1) requestAnimationFrame(st); else { if (!on) $('#wipe').classList.add('hide'); done() } }; requestAnimationFrame(st) });
+}
+const inFlat = (A, lon, lat) => { if (A.kind === 'globe') return false; const [x, y] = A.P('', lon, lat); return x >= A.b[0] && x <= A.b[2] && y >= A.b[1] && y <= A.b[3] };
+async function goTo(k) {
+  if (busy || !P || k === P.key) return; busy = true;
+  try {
+    const A = P.L, B = LV[k]; await prepare(B);
+    const a = ANCH[A.key], b = ANCH[k], col = [TH[k].css[1], TH[k].css[0]], deeper = (B.lvl || 0) > (A.lvl || 0);
+    $('#card').classList.add('swap'); blip(deeper ? 520 : 380, .12, deeper ? 700 : 300);
+    if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
+      // same map family: zoom straight in (or cross-fade if it's the same area)
+      if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 650).then(() => P.dirty = true), sleep(REDUCED ? 0 : 380).then(() => wipe(true, 260, col))]) }
+      else await wipe(true, 260, col);
+      await preview(k, deeper ? { z: .7 } : {});
+      wipe(false, 300, col); if (deeper && !REDUCED) await tween(P.view, { z: 1 }, 450);
+    } else if (B.kind !== 'globe' && A.kind !== 'globe' && inFlat(B, A.center[0], A.center[1])) {
+      // zooming back out to a bigger map
+      await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 300), wipe(true, 260, col)]);
+      const [x, y] = B.P('', A.center[0], A.center[1]);
+      await preview(k, { cx: x, cy: y, z: 5 }); wipe(false, 300, col);
+      if (!REDUCED) await tween(P.view, homeView(B), 650);
+    } else {
+      // through the globe
+      if (A.kind !== 'globe') {
+        await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .55) }, REDUCED ? 1 : 300), wipe(true, 260, ['#050a14', '#0b1a33'])]);
+        await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }); P.transit = true; wipe(false, 260, col);
+      }
+      if (P.L.kind === 'globe') { P.transit = true; await flyGlobe(b, REDUCED ? 1 : 1500) }
+      if (B.kind === 'globe') { await preview(k, { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }) }
+      else { await wipe(true, 240, col); await preview(k, { z: .6 }); wipe(false, 300, col); if (!REDUCED) await tween(P.view, { z: 1 }, 500) }
+    }
+    P.dirty = P.lblDirty = true; save.cur = k; persist();
+  } catch (e) { toast('That map could not be loaded.', true) }
+  $('#card').classList.remove('swap'); busy = false; renderCard();
+}
+const step = d => { const list = games(); if (!P) return; const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]) };
 
-function start(k) {
-  const L = LV[k]; theme(k);
+function play() {
+  if (!P || busy) return; const k = P.key, L = P.L;
   let pr = progOf(k);
-  if (pr.done || pr.s.length + pr.r.length >= L.req.length) pr = save.prog[k] = { s: [], r: [], t: 0 };
-  show('play'); $('#lname').textContent = L.key === 'world' || L.key === 'usc' || L.key === 'mnl' ? L.name : L.name + ' · ' + L.units.replace(/^./, c => c.toUpperCase());
-  P = { key: k, L, sel: -1, solved: new Set(pr.s), rev: new Set(pr.r), base: pr.t || 0, t0: performance.now(), done: false, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true,
-    view: L.kind === 'globe' ? Object.assign({ lam: L.key === 'world' ? H.lam : L.center[0], phi: L.key === 'world' ? H.phi : L.center[1], zoom: L.zoom || 1.15, R: 0 }, pr.v || {}) : Object.assign({ z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2, s: 0 }, pr.v || {}) };
-  save.cur = k; persist();
-  setSel(-1); hud(); paused = false;
+  if (pr.done || pr.s.length + pr.r.length >= L.req.length) { pr = save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false }
+  P.preview = false; P.base = pr.t || 0; P.t0 = performance.now(); paused = false;
+  if (pr.v) Object.assign(P.view, pr.v);
+  $('#lname').textContent = CARD[k] ? (k === 'world' ? 'Countries' : CARD[k][1]) + ' · ' + CARD[k][0].replace(' State', '').replace('New York City', 'NYC').replace('United States', 'USA') : L.name;
+  setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08);
+  if (!save.tip) overlay('tip', true);
 }
-const elapsed = () => P ? P.base + (P.done || paused ? 0 : performance.now() - P.t0) : 0;
+function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
+
+function renderList(q) {
+  q = (q || '').trim().toLowerCase(); let html = '', last = '';
+  for (const k of CAROUSEL) {
+    if (!LV[k]) continue; const ok = available(k), [grp, title, desc] = CARD[k] || [LV[k].name, LV[k].sub, () => ''];
+    const hay = (grp + ' ' + title + ' ' + (SEARCH[k] || '')).toLowerCase(); if (q && !q.split(/\s+/).every(w => hay.includes(w))) continue;
+    const pr = save.prog[k], n = LV[k].req ? LV[k].req.length : 0, got = pr ? pr.s.length + pr.r.length : 0, b = save.best[k];
+    if (grp !== last) { html += `<h3>${grp}</h3>`; last = grp }
+    const pct = n ? Math.round(100 * (pr && pr.done ? 1 : got / n)) : 0;
+    html += `<button class="grow" data-k="${k}" ${ok ? '' : 'disabled'}><span><b>${title}</b><small>${ok ? desc(n) : 'Coming soon'}</small></span><span class="gst">${b ? 'Best ' + fmt(b.t) : ok && got ? pct + '%' : ''}</span><i style="width:${pct}%"></i></button>`;
+  }
+  $('#glist').innerHTML = html || '<p class="empty">No games match that. Try “subway”, “manila” or “capitals”.</p>';
+}
+const elapsed = () => P && !P.preview ? P.base + (P.done || paused ? 0 : performance.now() - P.t0) : (P ? P.base : 0);
 function snapshot(now) {
-  if (!P) return;
+  if (!P || P.preview || P.transit) return;
   const pr = progOf(P.key); pr.s = [...P.solved]; pr.r = [...P.rev]; if (!P.done) pr.t = elapsed();
   const v = P.view; pr.v = P.L.kind === 'globe' ? { lam: v.lam, phi: v.phi, zoom: v.zoom } : { z: v.z, cx: v.cx, cy: v.cy };
   persist(now);
 }
-function leave() { if (!P) return; snapshot(true); P = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide') }
+function leave() { snapshot(true) }
 function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length, left = N - n; $('#lprog').textContent = `${n} of ${N} named` + (left && n ? ` · ${left} to go · find one ›` : '') }
 function setSel(i, keep) {
   P.sel = i; const on = i >= 0;
@@ -485,11 +558,11 @@ function setSel(i, keep) {
   if (P) P.lblDirty = true;
 }
 function pause(on) {
-  if (!P || P.done) return;
+  if (!P || P.preview || P.done) return;
   if (on && !paused) { P.base = elapsed(); paused = true; $('#prestart').classList.remove('armed'); $('#prestart').textContent = 'Start this map over'; snapshot(true); const n = P.solved.size + P.rev.size; $('#pstat').textContent = `${P.L.name} · ${n} of ${P.L.req.length} ${P.L.units} named`; overlay('paused', true); $('#guess').blur() }
   else if (!on && paused) { paused = false; P.t0 = performance.now(); overlay('paused', false) }
 }
-window.KM = { pause: () => { if (P && !P.done) pause(true); else persist(true) }, resume: () => {} };
+window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true) }, resume: () => {} };
 
 /* picking: markers first (tiny countries), then pixels near the tap */
 function markXY(f, s) {
@@ -554,12 +627,12 @@ function after() {
 function win() {
   P.base = elapsed(); P.done = true; const t = P.base, pr = progOf(P.key); pr.t = t; pr.done = true; const peeks = P.rev.size;
   const b = save.best[P.key]; const isBest = !b || t < b.t; if (isBest) save.best[P.key] = { t, peeks };
-  const kids = P.L.kids || []; for (const nx of kids) if (!save.unlocked.includes(nx)) save.unlocked.push(nx);
-  save.cur = null; persist(true);
+  const list = games(), nk = list[(list.indexOf(P.key) + 1) % list.length], kids = nk && nk !== P.key ? [nk] : [];
+  persist(true);
   $('#wname').textContent = `${P.L.name} — all ${P.L.req.length} ${P.L.units} named`; $('#wtime').textContent = fmt(t);
   $('#wnote').textContent = (peeks ? `${peeks} reveal${peeks > 1 ? 's' : ''} (+30 s each)` : 'No reveals') + ' · ' + (!b ? 'First clear!' : isBest ? 'New best time!' : 'Best ' + fmt(b.t));
   const note = window.KM_NOTES && KM_NOTES[P.key]; $('#wmsg').textContent = note || ''; $('#wmsg').classList.toggle('hide', !note);
-  $('#wkids').innerHTML = kids.map(k => { const K = LV[k], ok = available(k); return `<button class="btn" data-k="${k}" ${ok ? '' : 'disabled'}>${ok ? 'Next: ' + K.name + ' · ' + K.sub.toLowerCase() : K.sub + ' — coming soon'}</button>` }).join('');
+  $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next game: ${CARD[k] ? CARD[k][0] + ' · ' + CARD[k][1] : LV[k].name}</button>`).join('');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
   setTimeout(() => overlay('win', true), 650);
@@ -621,11 +694,11 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
-for (const id of ['wiki', 'settings']) $('#' + id).addEventListener('click', e => { if (e.target.id === id) { overlay(id, false); if (id === 'settings') renderHome() } });
+for (const id of ['wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
-  const keys = ORDER.filter(k => unlocked(k) && available(k));
+  const keys = games();
   const jobs = [];
   for (const k of keys) { try { await prepare(LV[k]) } catch (e) { continue } for (const f of LV[k].req) jobs.push([f, LV[k]]) }
   let done = 0, fail = 0;
@@ -640,77 +713,78 @@ function wikiStat(d, n) { const e = $('#wstat'); if (e) e.textContent = n ? `${M
 
 /* ---------- UI wiring ---------- */
 $('#sheet').addEventListener('submit', e => {
-  e.preventDefault(); if (!P || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
+  e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
   if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); toast('Yes — ' + f.name); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) nextNear(f); else setSel(-1) }
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); toast(hint(g.value, f), true); g.select() }
 });
 $('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; toast(`It's ${f.name} (+30 s)`); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) nextNear(f); else setSel(-1) });
-$('#back').addEventListener('click', () => { leave(); theme('world'); show('home'); hst = homeSt(); renderHome() });
+$('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
 $('#lprog').addEventListener('click', findLeft);
 $('#presume').addEventListener('click', () => pause(false));
-$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P = null; start(k) });
-$('#phome').addEventListener('click', () => { overlay('paused', false); paused = false; leave(); theme('world'); show('home'); hst = homeSt(); renderHome() });
-$('#whome').addEventListener('click', () => { overlay('win', false); leave(); theme('world'); show('home'); hst = homeSt(); renderHome() });
-$('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); enter(b.dataset.k) });
+$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); P.lblDirty = P.miniDirty = true; hud(); persist(true) });
+$('#phome').addEventListener('click', toBrowse);
+$('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
+$('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k) });
 const zoomBy = f => { if (!P) return; const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
-$('#zfit').addEventListener('click', () => { if (!P) return; const v = P.view, L = P.L; if (L.kind === 'globe') tween(v, { zoom: L.zoom || 1.15, ...(L.key === 'world' ? {} : { lam: L.center[0], phi: L.center[1] }) }, 300).then(() => P && (P.lblDirty = true)); else tween(v, { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2 }, 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
-$('#tree').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && !b.disabled) enter(b.dataset.k) });
-$('#go').addEventListener('click', () => enter(nextUp()));
-$('#cont').addEventListener('click', () => save.cur && enter(save.cur));
-$('#tipok').addEventListener('click', () => { save.tip = true; persist(); overlay('tip', false) });
+$('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
+$('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
+$('#cplay').addEventListener('click', play);
+$('#tipok').addEventListener('click', () => { save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
+$('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; renderList(''); overlay('games', true) });
+$('#gclose').addEventListener('click', () => overlay('games', false));
+$('#gsearch').addEventListener('input', e => renderList(e.target.value));
+$('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
+document.addEventListener('keydown', e => { if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter') play() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
-  $('#ssound').checked = save.sound; $('#shaptic').checked = save.haptic; $('#sdev').checked = save.dev;
+  $('#ssound').checked = save.sound; $('#shaptic').checked = save.haptic;
   $('#hapticrow').classList.toggle('hide', !HAS_NATIVE); $('#devbox').classList.toggle('hide', !save.dev && !devShown);
   $('#ver').textContent = 'Krisha Mapper ' + VERSION;
-  const n = ORDER.filter(k => unlocked(k) && available(k)).reduce((a, k) => a + (LV[k].req ? LV[k].req.length : 0), 0);
+  const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
   const bundled = window.KM_WIKI ? Object.values(KM_WIKI).reduce((a, o) => a + Object.keys(o).length, 0) : 0;
-  const have = bundled + Object.keys(wikiCache).length; wikiStat(have, Math.max(have, n));
+  const have = bundled + Object.keys(wikiCache).length; wikiStat(Math.min(have, n), n);
   $('#sreset').classList.remove('armed'); $('#sreset').textContent = 'Erase';
   overlay('settings', true);
 });
-$('#sclose').addEventListener('click', () => { overlay('settings', false); renderHome() });
+$('#sclose').addEventListener('click', () => { overlay('settings', false); renderCard() });
 $('#ssound').addEventListener('change', e => { save.sound = e.target.checked; persist() });
 $('#shaptic').addEventListener('change', e => { save.haptic = e.target.checked; persist(); buzz('tap') });
-$('#sdev').addEventListener('change', e => { save.dev = e.target.checked; persist(true); renderHome(); toast(save.dev ? 'Every game unlocked' : 'Developer unlock off') });
+$('#sdev').addEventListener('change', e => { save.dev = e.target.checked; persist(true) });
+$('#dsolve').addEventListener('click', () => { if (!P) return; const k = P.key, pr = progOf(k); pr.s = P.L.req.slice(0, -1).map(f => f.id); pr.r = []; pr.done = false; persist(true); P.solved = new Set(pr.s); P.rev = new Set(); P.lblDirty = P.miniDirty = true; overlay('settings', false); renderCard(); toast('All but one named — tap Keep going') });
 $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { toast('Connect to the internet to download', true); return } toast('Downloading summaries…'); downloadWiki(false) });
 let devTaps = 0, devShown = false, devT = 0;
-$('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
+$('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 $('#sreset').addEventListener('click', e => {
   const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again'; return }
-  Object.assign(save, { unlocked: ['world'], best: {}, prog: {}, cur: null }); persist(true); b.classList.remove('armed'); b.textContent = 'Erase'; hst = homeSt(); renderHome(); toast('Progress erased');
+  Object.assign(save, { best: {}, prog: {}, cur: null }); persist(true); b.classList.remove('armed'); b.textContent = 'Erase';
+  if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.lblDirty = P.miniDirty = true } renderCard(); toast('Progress erased');
 });
 
-gestures($('#hc'), {
-  down() { H.hold = true; H.v = 0 }, up() { H.hold = false },
-  drag(dx, dy) { const s = $('#hc')._s; if (!s || !H.R) return; H.lam -= dx / s.px / H.R / RAD; H.phi = Math.max(-80, Math.min(80, H.phi + dy / s.px / H.R / RAD)); H.v = dx / s.px / H.R / RAD * .5 },
-  zoom() {},
-  tap(x, y) {
-    const L = LV.world; if (!L.ready || busy) return; const [gx, gy] = toGame($('#hc'), x, y), s = $('#hc')._s; let id = -1;
-    for (let r = 0; r <= 2 && id < 0; r++) for (let a = -r; a <= r && id < 0; a++) for (let b = -r; b <= r; b++) { const yy = (gy | 0) + b, xx = (gx | 0) + a; if (yy < 0 || xx < 0 || yy >= s.H || xx >= s.W) continue; const v = s.ids[yy * s.W + xx]; if (v >= 0) { id = v; break } }
-    if (id < 0) return; const k = LV.world.kids.find(k => LV[k].gid === L.feats[id].id);
-    if (k && unlocked(k)) enter(k); else if (k) toast('Finish The World to unlock ' + LV[k].name);
-  }
-});
+let swipe = 0;
 gestures($('#pc'), {
-  down() {},
+  down() { swipe = 0 },
+  up() { if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
   drag(dx, dy) {
-    if (!P) return; const s = $('#pc')._s, v = P.view;
+    if (!P || busy) return;
+    if (mode === 'browse') { swipe += dx; return }
+    const s = $('#pc')._s, v = P.view;
     if (P.L.kind === 'globe') { v.lam -= dx / s.px / v.R / RAD; v.phi = Math.max(-85, Math.min(85, v.phi + dy / s.px / v.R / RAD)) }
     else { const k = v.s * v.z; v.cx -= dx / s.px / k; v.cy -= dy / s.px / k; P.dirty = true }
     P.lblDirty = true;
   },
   zoom(f, m) {
-    if (!P) return; const v = P.view; P.lblDirty = true;
+    if (!P || mode !== 'play') return; const v = P.view; P.lblDirty = true;
     if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); return }
     const s = $('#pc')._s, [gx, gy] = toGame($('#pc'), m.x, m.y), k = v.s * v.z, ux = v.cx + (gx - s.W / 2) / k, uy = v.cy + (gy - s.H / 2) / k;
     v.z = Math.min(24, Math.max(1, v.z * f)); const k2 = v.s * v.z; v.cx = ux - (gx - s.W / 2) / k2; v.cy = uy - (gy - s.H / 2) / k2; P.dirty = true;
   },
   tap(x, y) {
-    if (!P || !P.L.ready || paused) return; const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
+    if (!P || !P.L.ready || paused || busy) return;
+    if (mode === 'browse') { play(); return }
+    const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
     if (id < 0) { if (!$('#guess').value) setSel(-1); return }
     const f = P.L.feats[id];
     if (!f.req) { toast(f.name + ' — not part of this map'); return }
@@ -721,7 +795,8 @@ gestures($('#pc'), {
       return;
     }
     if (P.done) return;
-    setSel(id); blip(440, .05); buzz('tap'); $('#guess').value = ''; $('#guess').focus({ preventScroll: true }); focusOn(f);
+    $('#ask').classList.remove('pulse');
+    setSel(id); blip(440, .05); buzz('tap'); $('#guess').value = ''; $('#guess').disabled = false; $('#guess').focus({ preventScroll: true }); focusOn(f);
   }
 });
 
@@ -733,9 +808,9 @@ if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', ()
 window.addEventListener('resize', fitVV); fitVV();
 
 /* pause and save when the app is backgrounded or closed */
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.done) pause(true); else persist(true); persistWiki() } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); persistWiki() } });
 window.addEventListener('pagehide', () => { snapshot(true); store.set('wiki', wikiCache) });
-setInterval(() => { if (P && !paused && !P.done) snapshot() }, 5000);
+setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 5000);
 
 /* ---------- main loop ---------- */
 let lastT = 0, lastPaint = 0, lastLbl = 0;
@@ -744,41 +819,42 @@ function frame(t) {
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = w.fr[q] + (w.to[q] - w.fr[q]) * e; if (k >= 1) { tweens.splice(i, 1); w.r() } }
   const moving = active || tweens.length;
   if (!moving && t - lastT < 33) return; lastT = t;
-  if (document.hidden) return;
-  if (cur === 'home') {
-    th = TH.world; artKey = 'home'; const cv = $('#hc'), s = surf(cv, 3), L = LV.world; if (!L.ready) return;
-    if (!H.hold) { H.v += (.12 - H.v) * .02; H.lam -= H.v * (moving ? .5 : 1) }
-    H.R = Math.min(s.W, s.H) * .44 * H.zoom; H.clouds = true; globeIds(s, L, H, t); paint(s, hst, L, t, true);
-    for (const k of LV.world.kids) if (unlocked(k)) beacon(s, H, LV[k].center, t);
-  } else if (cur === 'play' && P && P.L.ready) {
-    const cv = $('#pc'), L = P.L, s = surf(cv, L.kind === 'globe' ? 3 : 2), v = P.view;
-    if (L.kind === 'globe') { v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; globeIds(s, L, v, t) }
-    else {
-      const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.fullH / (L.b[3] - L.b[1]));
-      if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
+  if (document.hidden || !P || !P.L.ready || document.querySelector('.over.dim:not(.hide):not(#win)')) return;
+  const cv = $('#pc'), L = P.L, s = surf(cv, L.kind === 'globe' ? 3 : 2), v = P.view;
+  if (L.kind === 'globe') {
+    if (P.preview && L.key === 'world' && !busy) v.lam -= .08;
+    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview; artKey = P.preview && L.key === 'world' ? 'home' : P.key; globeIds(s, L, v, t);
+  } else {
+    const fit = Math.min(s.W / (L.b[2] - L.b[0]), s.fullH / (L.b[3] - L.b[1]));
+    if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
+    if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
       v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));
       v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5, v.cy));
-      const need = P.dirty || P.sel >= 0 || P.parts.length || t - lastPaint > 110 || moving; if (!need) return;
-      if (P.dirty) { flatIds(s, L, v); P.dirty = false }
     }
-    lastPaint = t; paint(s, P, L, t, L.kind === 'globe');
-    if (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5) drawMarks(s, L, v, P, t);
-    const c = s.ctx;
-    for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
-    if (P.lblDirty && (t - lastLbl > (moving ? 120 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
-    else if (L.kind === 'globe' && moving) P.lblDirty = true;
+    if (moving) P.dirty = true;
+    const need = P.dirty || P.sel >= 0 || P.parts.length || t - lastPaint > 110 || moving; if (!need) return;
+    if (P.dirty) { flatIds(s, L, v); P.dirty = false }
   }
+  lastPaint = t; paint(s, P, L, t, L.kind === 'globe');
+  if (!P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5)) drawMarks(s, L, v, P, t);
+  const c = s.ctx;
+  for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
+  if (P.lblDirty && (t - lastLbl > (moving ? 120 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }
+  else if (moving) P.lblDirty = true;
 }
 
 /* ---------- boot ---------- */
-theme('world'); renderHome(); requestAnimationFrame(frame);
+theme('world'); requestAnimationFrame(frame);
 if (!save.hello && window.KM_NOTES && KM_NOTES.hello) { $('#hellomsg').textContent = KM_NOTES.hello; overlay('hello', true) }
 $('#hellook').addEventListener('click', () => { save.hello = true; persist(); overlay('hello', false) });
 loadScript('maps/wiki.js').catch(() => {});
-prepare(LV.world).then(() => { $('#hmsg').textContent = ''; hst = homeSt(); renderHome() }).catch(() => { $('#hmsg').textContent = 'Could not load the map data.' });
-for (const k of ORDER) if (LV[k].optional) loadScript('maps/' + k + '.js').then(() => renderHome()).catch(() => {});
-Promise.all(['usa', 'ny', 'nyc', 'phi', 'php', 'mnl'].map(k => prepare(LV[k]).catch(() => {}))).then(renderHome);
+(async () => {
+  await Promise.all(CAROUSEL.filter(k => LV[k] && LV[k].optional).map(k => loadScript('maps/' + k + '.js').catch(() => {})));
+  const start = save.cur && LV[save.cur] && available(save.cur) ? save.cur : 'world';
+  try { await prepare(LV.world); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').textContent = 'Could not load the map data.' }
+  for (const k of games()) prepare(LV[k]).catch(() => {});
+})();
 setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);
 window.addEventListener('online', () => downloadWiki(true));
 })();
