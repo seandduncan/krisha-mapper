@@ -47,16 +47,16 @@ const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
 /* Colour rules: unnamed = plain land, named = the level's palette, selected = blinking white with a
    bright outline in a colour that no named region uses. Borders are always drawn darker. */
 const TH = {
-  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [255, 40, 90], bord: .55,
-    sol: [[47, 211, 224], [255, 226, 70], [255, 140, 170], [170, 150, 255], [120, 226, 190], [255, 150, 90]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
+  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [12, 10, 24], bord: .4,
+    sol: [[47, 211, 224], [255, 226, 70], [255, 105, 180], [165, 135, 255], [255, 140, 50], [235, 55, 70]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
   usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [240, 226, 190], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
     sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [200, 96, 150], [150, 84, 60], [128, 78, 140]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
   ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
   nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [78, 82, 106], ctx: [44, 46, 62], rev: [110, 100, 140], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[70, 56, 43], [58, 46, 36], [50, 40, 32]], land: [196, 120, 92], ctx: [104, 92, 80], rev: [150, 130, 120], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
-    sol: [[140, 60, 46], [96, 120, 80], [200, 160, 90], [70, 90, 120], [170, 90, 70], [120, 80, 110]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
+  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [150, 140, 150], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
+    sol: [[34, 112, 140], [96, 132, 56], [212, 158, 36], [116, 70, 146], [32, 62, 112], [196, 64, 120]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
   phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
     sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [120, 60, 140], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
   php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
@@ -87,7 +87,7 @@ const norm = (s, keepCity) => {
   return t.replace(/ /g, '');
 };
 const lev = (a, b) => {
-  const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9;
+  const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 9;
   let pp = null, r = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) { q[j] = Math.min(r[j] + 1, q[j - 1] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], pp[j - 2] + 1) } pp = r; r = q }
   return r[n];
@@ -118,7 +118,8 @@ const A48 = albers(-96.6, 38.7, 29.5, 45.5), AAK = albers(-156, 58.5, 55, 65), A
 
 function keysFor(f, L) {
   const ks = [f.name, ...(f.alts || [])];
-  if (L.key === 'nyc' || L.key === 'nyhd') {
+  if (L.key === 'nyhd') ks.push(f.name.replace(/\s*\/\s*/g, ' '));
+  if (L.key === 'nyc') {
     const base = f.name.replace(/\s*\(.*?\)/g, '');
     for (const [a, b] of [['Throgs', 'Throggs']]) if (base.includes(a)) ks.push(base.replace(a, b), b + ' Neck');
     ks.push(base, ...base.split(/\s*-\s*/).filter(x => x.length > 2), ...base.split(/\s*&\s*/).filter(x => x.length > 2));
@@ -294,9 +295,9 @@ function paint(s, st, L, t, globe) {
     let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .3); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
     if (id < 0) c = oc[band];
     else {
-      const kd = FK[id]; c = kd === 0 ? FC[id] : kd === 1 ? BIODIM[bio[mi[i]]] : BIOME[bio[mi[i]]]; if (globe) f = band === 0 ? 1.04 : band === 1 ? .86 : .68;
+      const kd = FK[id]; c = kd === 0 ? FC[id] : kd === 1 ? BIODIM[bio[mi[i]]] : BIOME[bio[mi[i]]]; if (globe) f = kd === 0 ? (band === 0 ? 1.04 : band === 1 ? .96 : .88) : band === 0 ? 1.04 : band === 1 ? .86 : .68;
       const r = x < W - 1 ? ids[i + 1] : id, b = y < H - 1 ? ids[i + W] : id, l = x > 0 ? ids[i - 1] : id, u = y > 0 ? ids[i - W] : id;
-      let edge = (r !== id && r !== -2) || (b !== id && b !== -2) || l === -1 || u === -1;
+      let edge = (r !== id && r !== -2) || (b !== id && b !== -2) || l === -1 || u === -1 || (bigR && ((l !== id && l >= 0) || (u !== id && u >= 0)));
       if (edge && nb && nb[id]) { const a = nb[id]; edge = (r !== id && r !== -2 && !(r >= 0 && nb[r] && (a | nb[r]) === 3)) || (b !== id && b !== -2 && !(b >= 0 && nb[b] && (a | nb[b]) === 3)) || l === -1 || u === -1 }
       if (id === st.sel && (edge || l !== id || u !== id)) { c = th.sel2; f = 1 } else if (edge) f *= bd;
     }
@@ -482,6 +483,15 @@ function textCtx(c) {
     }
   };
 }
+/* names that are answers in any game: a neighbouring place with such a name is drawn but not labelled,
+   so one game never gives away another (state names on the capitals map, Canada on the US map ...) */
+const ANS = new Set();
+for (const n of window.KM_ANSWERS || []) { ANS.add(norm(n)); ANS.add(raw(n)) }
+function spoils(f, L) {
+  if (f.req) return false;
+  const n = f.name.replace(/,\s*[A-Z]{2}$/, ''); return ANS.has(norm(n)) || ANS.has(raw(n));
+}
+window.KM_SPOILS = spoils;
 function drawLabels() {
   const cv = $('#lbl'), s = $('#pc')._s; if (!s || !P) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1), r = lay().lbl;
@@ -507,7 +517,7 @@ function drawLabels() {
     const g = P.view; if (g.zoom < 1.6 && !flash) return;
     for (const f of L.feats) {
       const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id));
-      if (!f.c || (f.req && !done) || (!f.req && L.key === 'world') || f.farDup) continue;
+      if (!f.c || (f.req && !done) || (!f.req && L.key === 'world') || f.farDup || spoils(f, L)) continue;
       const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H); if (z < .3) continue;
       lo = f.c[0]; la = f.c[1];
       put(f.name, x * sx, y * sy, Math.max(f.small ? 30 : 0, f.wdeg * RAD * g.R * Math.cos(f.c[1] * RAD) * sx * z), !f.req, f.id === flash);
@@ -517,7 +527,7 @@ function drawLabels() {
   const v = P.view, k = v.s * v.z;
   const order = flash ? [L.feats.find(f => f.id === flash), ...L.feats] : L.feats;
   for (const f of order) {
-    const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small' || f.farDup) continue;
+    const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small' || f.farDup || spoils(f, L)) continue;
     const x = (W2(s) + (f.pc[0] - v.cx) * k) * sx, y = (H2(s) + (f.pc[1] - v.cy) * k) * sy, room = (f.bb[2] - f.bb[0]) * k * sx;
     put(f.req ? f.name : f.name.replace(/ County.*$/, ''), x, y, room, !f.req, f.id === flash);
   }
@@ -833,15 +843,22 @@ function pick(gx, gy) {
   if (best < 0 && P.L.marks) for (const f of P.L.marks) { const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < 6 && d < bd) { bd = d; best = f.i } }
   return best;
 }
+/* spelling help. Typos allowed grow with length, like search engines (1 from 4 letters, 2 from 8, 3 from 12)
+   and at least one per long word, as quiz judges allow; spelling-by-sound is forgiven too (ph/f, c/k/s, z/s,
+   y/i, doubled letters). Numbers must match exactly, and a guess is never accepted when it is as close to
+   another place on the map. */
+const ph = x => x.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/y/g, 'i').replace(/x/g, 'ks').replace(/([^aeiou])h/g, '$1').replace(/(.)\1+/g, '$1');
+const typoTol = (g, q) => { const lenT = q.length >= 12 ? 3 : q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0, words = String(g).trim().split(/[\s\-]+/).filter(w => w.replace(/[^a-z0-9]/gi, '').length >= 4).length; return Math.min(4, Math.max(lenT, words)) };
+const near = (k, q) => Math.min(lev(k, q), lev(ph(k), ph(q)));
 function check(g, f) {
   const r = raw(g); if (r && f.keys.includes(r)) return true;
   const q = nz(P.L)(g) || r; if (!q) return false; if (f.keys.includes(q)) return true;
-  /* spelling help: small typos in longer names only, never when the guess is as close to another place */
-  const tol = !save.spell ? 0 : q.length >= 10 ? 2 : q.length >= 6 ? 1 : 0; if (!tol) return false;
+  if (!save.spell) return false;
   /* numbers are never 'typos': 145 St is not 148 St */
   const dg = x => (x.match(/\d+/g) || []).join(' '), qd = dg(q), same = f.keys.filter(k => dg(k) === qd); if (!same.length) return false;
-  const mine = Math.min(...same.map(k => lev(k, q))); if (mine > tol) return false;
-  for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && lev(k, q) <= mine))) return false }
+  const tol = typoTol(g, q); if (!tol) return same.some(k => ph(k) === ph(q));
+  const mine = Math.min(...same.map(k => near(k, q))); if (mine > tol) return false;
+  for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && near(k, q) <= mine))) return false }
   return true;
 }
 /* a helpful message for a wrong answer */
@@ -851,7 +868,7 @@ function hint(v, f) {
   if (other) return (P.solved.has(other.id) ? `You already named ${other.name} — this is another one` : `${other.name} is somewhere else on this map`);
   if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
   if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
-  if (save.spell && Math.min(...f.keys.map(k => lev(k, q))) <= 3) return 'So close — check the spelling';
+  if (save.spell && Math.min(...f.keys.map(k => near(k, q))) <= typoTol(v, q) + 2) return 'So close — check the spelling';
   return 'Not quite — try again';
 }
 /* after a correct answer, keep typing: select the nearest place still unnamed */
@@ -1164,7 +1181,7 @@ function update(t) {
     if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
       v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));
-      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5, v.cy));
+      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard */
     }
     if (moving) P.dirty = true;
   }

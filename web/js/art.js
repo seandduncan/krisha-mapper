@@ -519,10 +519,10 @@ A.nyhd = { deco(c) {
   C = c; const s = state('nyhd'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, D = dist(s), om = openMask(s);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // engraved water: hatch lines + water-lining in sepia ink
     const i = y * W + x; if (ids[i] !== -1) continue;
-    const p = PXD[D[i]], o = i * 4; let r0 = 58, g0 = 46, b0 = 36;
-    if (!om[i]) { r0 = 50; g0 = 40; b0 = 32 }
-    else if (p === 1) { r0 = 132; g0 = 106; b0 = 78 } else if (p === 3 || p === 6) { r0 = 92; g0 = 74; b0 = 56 }
-    else if (y % 3 === 0 && ((x + (y >> 1)) % 9) > 1) { r0 = 70; g0 = 56; b0 = 43 }
+    const p = PXD[D[i]], o = i * 4; let r0 = 64, g0 = 86, b0 = 100;  /* old-atlas slate-blue water, clearly not land */
+    if (!om[i]) { r0 = 56; g0 = 76; b0 = 90 }
+    else if (p === 1) { r0 = 40; g0 = 48; b0 = 56 } else if (p === 3 || p === 6) { r0 = 96; g0 = 120; b0 = 132 }
+    else if (y % 3 === 0 && ((x + (y >> 1)) % 9) > 1) { r0 = 78; g0 = 100; b0 = 114 }
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0;
   }
   // paddle steamer puffing smoke, crossing the lower harbour

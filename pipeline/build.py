@@ -759,13 +759,96 @@ def build_mnl():
     L.write()
 
 
+def read_shapefile(base):
+    """Minimal ESRI shapefile reader (polygons, type 5) + its .dbf attribute table. No external libraries."""
+    import struct
+    b = open(base + ".dbf", "rb").read()
+    n, hl, rl = struct.unpack("<xxxxIHH", b[:12])
+    fields, i = [], 32
+    while b[i] != 0x0D:
+        fields.append((b[i:i + 11].split(b"\0")[0].decode(), b[i + 16])); i += 32
+    recs, o = [], hl
+    for _ in range(n):
+        r, p, d = b[o:o + rl], 1, {}
+        o += rl
+        for name, ln in fields:
+            d[name] = r[p:p + ln].decode("utf-8", "replace").strip(); p += ln
+        recs.append(d)
+    s = open(base + ".shp", "rb").read()
+    o, geoms = 100, []
+    while o < len(s):
+        _, clen = struct.unpack(">ii", s[o:o + 8]); c = s[o + 8:o + 8 + clen * 2]; o += 8 + clen * 2
+        st = struct.unpack("<i", c[:4])[0]
+        if st == 0:
+            geoms.append([]); continue
+        if st != 5:
+            raise SystemExit(f"shapefile: unsupported shape type {st}")
+        npart, npt = struct.unpack("<ii", c[36:44])
+        parts = list(struct.unpack(f"<{npart}i", c[44:44 + 4 * npart])) + [npt]
+        pts = struct.unpack(f"<{2 * npt}d", c[44 + 4 * npart:44 + 4 * npart + 16 * npt])
+        rings = [[[pts[2 * k], pts[2 * k + 1]] for k in range(parts[q], parts[q + 1])] for q in range(npart)]
+        # shapefile: outer rings clockwise, holes counter-clockwise
+        outers = [[r] for r in rings if G.ring_area(r) < 0]
+        for r in rings:
+            if G.ring_area(r) >= 0:
+                host = next((po for po in outers if G.in_ring(r[0][0], r[0][1], po[0])), None)
+                (host.append(r) if host else outers.append([r[::-1]]))
+        geoms.append([[po[0][::-1]] + po[1:] for po in outers])  # outer counter-clockwise like the rest of the pipeline
+    if len(geoms) != len(recs):
+        raise SystemExit("shapefile: geometry and attribute counts differ")
+    return list(zip(recs, geoms))
+
+
+HD_BORO = {"MN": "Manhattan", "BK": "Brooklyn", "QN": "Queens", "BX": "Bronx", "SI": "Staten Island"}
+
+
+def hd_base(name):
+    """'Greenwich Village Historic District Extension II' -> 'Greenwich Village' (a district and its extensions are one place)."""
+    n = re.sub(r"\s+Historic District.*$", "", name.strip())
+    n = re.sub(r"\s+Extension(\s+[IVX\d]+)?$", "", n)
+    n = re.sub(r"\s*-\s*", "-", n)                      # "West End - Collegiate" = "West End-Collegiate"
+    n = re.sub(r"^Expanded\s+", "", n)                    # "Expanded Carnegie Hill" extends Carnegie Hill
+    n = re.sub(r"\s+(II|III|IV)$", "", n)                 # "Crown Heights North II" extends Crown Heights North
+    return n.strip()
+
+
 def build_nyhd():
-    """NYC historic districts (LPC). Built only when data/raw/nyc/historic_districts.geojson exists."""
-    path = os.path.join(RAW, "nyc", "historic_districts.geojson")
-    if not os.path.exists(path):
-        print("  nyhd: skipped (run pipeline/fetch_extra.py to download LPC historic districts)")
+    """NYC historic districts designated by the Landmarks Preservation Commission (NYC Open Data skyk-mpzq,
+    as mirrored in data/raw/lpc). Each district and its extensions is one place to name; they sit on the
+    five boroughs (dissolved from the verified NYC neighbourhood map) with the same surrounding land."""
+    src = os.path.join(RAW, "lpc", "Historic_Districts")
+    if not os.path.exists(src + ".shp"):
+        print("  nyhd: skipped (no data/raw/lpc/Historic_Districts.shp)")
         return
-    raise SystemExit("nyhd: historic districts need the partition treatment before they can be built")
+    rows = read_shapefile(src)
+    groups = {}
+    for rec, geom in rows:
+        if rec.get("current_") != "Yes" or rec.get("status_of_") != "DESIGNATED" or not geom:
+            continue
+        b = hd_base(rec["area_name"])
+        g = groups.setdefault(b, {"polys": [], "boro": set(), "names": [], "lp": []})
+        g["polys"] += geom; g["boro"].add(HD_BORO[rec["borough"]]); g["names"].append(rec["area_name"]); g["lp"].append(rec["lp_number"])
+    nyc_src = open(os.path.join(OUT, "nyc.js"), encoding="utf-8").read()
+    nyc = json.loads(nyc_src[nyc_src.index("]=") + 2:].rstrip().rstrip(";"))
+    L = Level("nyhd", 5)
+    for f in nyc["feats"]:  # surrounding land (NJ, Westchester, Long Island ...) exactly as on the NYC map
+        if not f["req"] and not f.get("boro") and not f.get("kind"):
+            L.add(f["id"], f["name"], f["p"], False, 0.0005, raw=True, extra={k: v for k, v in f.items() if k in ("far",)})
+    boros = defaultdict(list)
+    for f in nyc["feats"]:
+        if f.get("boro") and (f["req"] or f.get("kind")):
+            boros[f["boro"]].append(f["p"])
+    for b, regs in sorted(boros.items()):
+        L.add("ctx-boro-" + b.replace(" ", ""), b, G.dissolve(regs), False, 0.0003, kind="boro")
+    for name, g in sorted(groups.items()):
+        region = G.dissolve([[p] for p in g["polys"]]) if len(g["polys"]) > 1 else [g["polys"][0]]
+        alts = [name + " Historic District"]
+        L.add("hd-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), name, region, True, 0.00003, alts,
+              extra={"grp": sorted(g["boro"])[0], "lp": g["lp"]}, nd=6)
+    REPORT["nyhd"] = {"districts_in_source": len(rows), "places_to_name": len(groups),
+                      "merged_extensions": {k: v["names"] for k, v in groups.items() if len(v["names"]) > 1}}
+    L.write()
+    print(f"  nyhd: {len(groups)} places to name from {len(rows)} LPC districts")
 
 
 LEVELS = {"world": build_world, "usa": build_usa, "usc": build_usc, "ny": build_ny, "nyc": build_nyc,
@@ -783,6 +866,8 @@ def main():
     build_nyhd()
     import colorize  # neighbours never share a colour (colour index `ci` per region)
     colorize.run(want + ['nyhd'])
+    import answers  # names no game may label as a neighbour (they are answers somewhere)
+    answers.run()
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
     with open(rp, "w") as f:
         json.dump(REPORT, f, indent=1, ensure_ascii=False)

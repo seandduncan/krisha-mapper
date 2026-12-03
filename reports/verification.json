@@ -201,5 +201,14 @@
    "phi.js is 279 KB.",
    "7 background (far) land areas beyond the detailed window, none touching a playable region"
   ]
+ },
+ "nyhd": {
+  "pass": [
+   "District names match an independent copy of the LPC data: 127 shared; also here, not in that copy (it has 140 of the 159 official records): ['Bedford Stuyvesant/Expanded Stuyvesant Heights', 'Central Park West-West 73rd-74th Street', 'Dorrance Brooks Square', 'East Village / Lower East Side', 'Murray Hill', 'Vinegar Hill']",
+   "Independent district shapes land in the same-named district here: 140/140 points",
+   "Every district has a distinct answer (133 districts)"
+  ],
+  "hard": [],
+  "soft": []
  }
 }
