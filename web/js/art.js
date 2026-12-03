@@ -27,6 +27,15 @@ function px(x, y, c, a) {
   if (a === undefined || a >= 1) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] }
   else if (a > 0) { d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a }
 }
+/* context land: a region drawn for orientation but not part of the game (feats[id].req false). Needs ctx.feats */
+const isCtx = i => { const id = C.ids[i]; if (id < 0 || !C.feats) return false; const f = C.feats[id]; return !!f && !f.req };
+function pxA(x, y, c, a) { // water, plain space or context land
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= C.W || y >= C.H) return;
+  const i = y * C.W + x; if (!ok(i) && !isCtx(i)) return;
+  const d = C.d, o = i * 4;
+  if (a === undefined || a >= 1) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] }
+  else if (a > 0) { d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a }
+}
 function pxS(x, y, c, a) { // plain space only (stars etc.)
   x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= C.W || y >= C.H || a <= 0) return;
   const i = y * C.W + x; if (!okSpace(i)) return;
@@ -294,13 +303,16 @@ A.usc = { deco(c) { usaAtlas(c, 'usc', true) } };
 /* ================= NEW YORK STATE: autumn in the Hudson Valley ================= */
 const STEM = [90, 50, 30];
 const LEAVES = [
-  SP(['...x...', '.x.x.x.', '.xxhxx.', 'xxxhxxx', '.xxxxx.', '...s...', '..s....'], {}), // maple
-  SP(['...x...', '.x.x.x.', '.xxhxx.', 'xxxhxxx', '.xxxxx.', '...s...', '....s..'], {}),
-  SP(['..x..', '.xhx.', 'xxhxx', '.xxx.', '..s..'], {}), // small leaf, two tumbling frames
-  SP(['.....', 'xxx..', 'xhhxs', '.xxx.', '.....'], {})];
-const LEAFLUT = [[206, 58, 38], [234, 124, 36], [244, 192, 58], [176, 36, 44]].map(col => { const l = []; l[120] = col; l[115] = STEM; l[104] = col.map(v => Math.round(v * .72)); return l });
+  SP(['...x...', '.x.x.x.', '.xxhxx.', 'xxxhxxx', '.xxxxx.', '...s...', '..s....'], {}), // 7-px maple, two frames
+  SP(['...x...', '.x.x.x.', '.xxhxx.', 'xxxhxxx', '.xxxxx.', '...s...', '....s..'], {})];
+const LEAFLUT = [[214, 62, 38], [236, 128, 36], [246, 196, 60]].map(col => { const l = []; l[120] = col; l[115] = STEM; l[104] = col.map(v => Math.round(v * .72)); return l });
 const GOOSE = [SP(['x...x', '.x.x.', '..x..'], { x: [236, 228, 210] }), SP(['.....', 'xx.xx', '..x..'], { x: [236, 228, 210] })];
 const RIP = [170, 200, 220];
+// floating maples, anchored on the Lakes, Lake Champlain and Long Island Sound (max 6)
+const LEAF_AT = [[-79.75, 42.4], [-78.1, 43.55], [-76.75, 43.62], [-73.33, 44.55], [-73.3, 41.03], [-72.7, 41.17]];
+const FALLS = [[230, 246, 252], [200, 230, 240], [150, 196, 220]], MIST = [236, 244, 248];
+const LAKER = SP(['w......kk', 'ww.....kk', 'rrrrrrrrr'], { w: [232, 230, 222], k: [64, 52, 50], r: [150, 60, 40] });
+const CANOPY = [[150, 96, 60], [176, 120, 50]];
 const SLOOP = SP(['...w...', '..ww...', '..www..', '.wwww..', '.wwwww.', '...k...', 'rkkkkkr', '.kkkkk.'], { w: [246, 240, 226], k: [70, 46, 34], r: [150, 40, 30] });
 A.ny = { deco(c) {
   C = c; const s = state('ny'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, D = dist(s);
@@ -308,24 +320,38 @@ A.ny = { deco(c) {
     if (ids[i] !== -1) continue; const p = PXD[D[i]];
     if (p === 1 || p === 4) { const o = i * 4, a = p === 1 ? .28 : .1; d[o] += (150 - d[o]) * a; d[o + 1] += (186 - d[o + 1]) * a; d[o + 2] += (206 - d[o + 2]) * a }
   }
-  if (!s.lv) {
-    const r = rng(42); s.lv = []; s.rp = [];
-    for (let k = 0; k < 26; k++) s.lv.push({ x: r() * W, y: r() * H, v: .006 + r() * .01, ph: r() * 6.28, c: (r() * 4) | 0, sp: (r() * 4) | 0, fall: k < 14 });
-    for (let k = 0; k < W * H / 150; k++) s.rp.push(r() * W | 0, r() * H | 0, r() * 6.28);
+  if (!s.rp) { const r = rng(42); s.rp = []; for (let k = 0; k < W * H / 150; k++) s.rp.push(r() * W | 0, r() * H | 0, r() * 6.28) }
+  // autumn canopy specks on context land (never on counties), anchored to the map so they pan with it
+  if (c.feats && c.view && c.view.s) {
+    const v = c.view, k = v.s * v.z, ox = Math.round(v.cx * k - W / 2), oy = Math.round(v.cy * k - H / 2), sig = ox + ',' + oy + ',' + k;
+    if (s.cvs !== sig || s.cvv !== s.dv) {
+      s.cvs = sig; s.cvv = s.dv; const out = [];
+      // little 3-px tree clumps (about 1 px in 24 overall), only where the whole clump is on context land
+      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) { const i = y * W + x; if (ids[i] >= 0 && hash(x + ox, y + oy) < 1 / 80 && isCtx(i) && isCtx(i + 1) && isCtx(i + W)) out.push(i, i + 1, i + W) }
+      s.cv = Int32Array.from(out);
+    }
+    for (let q = 0; q < s.cv.length; q++) { const i = s.cv[q], o = i * 4, cc = CANOPY[(q % 3 === 2) ? 0 : hash(s.cv[q - q % 3], 9) < .5 ? 0 : 1], a = q % 3 === 2 ? .5 : .75; d[o] += (cc[0] - d[o]) * a; d[o + 1] += (cc[1] - d[o + 1]) * a; d[o + 2] += (cc[2] - d[o + 2]) * a }
   }
   for (let k = 0; k < s.rp.length; k += 3) {
     const x = s.rp[k], y = s.rp[k + 1], q = Math.sin(T / 1100 + s.rp[k + 2]); if (q < .55) continue;
     if (D[y * W + x] < 6) continue; const a = (q - .55) * .65;
     px(x, y, RIP, a); px(x + 1, y, RIP, a); if (q > .85) { px(x - 1, y, RIP, .25); px(x + 2, y, RIP, .25) }
   }
-  for (const L of s.lv) {
-    let x, y, sp = L.sp;
-    if (L.fall) { y = ((L.y + T * L.v * 1.6) % (H + 12)) - 6; x = (L.x + T * .002) % W + Math.sin(T / 650 + L.ph) * 3.5; sp = (sp & 2) | ((T / 380 + L.ph) & 1) }
-    else { x = (L.x + T * L.v * .25) % (W + 6) - 3; y = L.y + Math.sin(T / 1300 + L.ph) * .8 }
-    const cx = Math.round(x) + 3, cy = Math.round(y) + 3; if (cx < 0 || cy < 0 || cx >= W || cy >= H) continue;
-    if (!L.fall && D[cy * W + cx] < 4) continue; // floating leaves stay on open water
-    blit(LEAVES[sp], x, y, L.fall ? 1 : .85, L.fall && ((T / 520 + L.ph * 3) & 1), LEAFLUT[L.c]);
+  for (let k = 0; k < LEAF_AT.length; k++) { // maples drifting in small loops on the lakes and the Sound
+    if (!geo('ny', LEAF_AT[k][0], LEAF_AT[k][1])) continue;
+    const a = T / (5200 + k * 700) + k * 2, x = Math.round(GP[0] + Math.cos(a) * 3), y = Math.round(GP[1] + Math.sin(a) * 1.5);
+    if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3 || D[y * W + x] < 9) continue; // only where the leaf fits on open water
+    blit(LEAVES[((T / 1500 + k) | 0) & 1], x - 3, y - 3, 1, ((T / 2300 + k) | 0) & 1, LEAFLUT[k % 3]);
   }
+  if (geo('ny', -79.07, 43.08)) { // Niagara Falls: tumbling white water + mist (on the river or the Canadian side)
+    const X = Math.round(GP[0]) - 2, Y = Math.round(GP[1]) - 3, fr = (T / 160 | 0) & 3;
+    for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 5; xx++) pxA(X + xx, Y + yy, FALLS[yy === 0 ? 0 : ((xx + yy * 3 + 4 - fr) & 3) === 0 ? 2 : (xx + yy + fr) & 1])
+    const m = (T / 450 | 0) & 1;
+    for (let xx = -1; xx < 6; xx++) pxA(X + xx, Y + 5, MIST, .7);
+    pxA(X - 1 + m, Y + 6, MIST, .55); pxA(X + 2, Y + 6 + m, MIST, .5); pxA(X + 5 - m, Y + 6, MIST, .55); pxA(X + 1 - m, Y + 4 - m * 5, MIST, .35); pxA(X + 4 + m, Y + 4 - m * 5, MIST, .35);
+  }
+  const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2; // a lake freighter crossing Lake Ontario
+  if (geo('ny', -79.1 + lu * 2.7, 43.47 + lu * .12)) { const X = GP[0] - 4, Y = GP[1] - 1; blit(LAKER, X, Y, 1, lf > .5); px(lf > .5 ? X + 9 : X - 1, Y + 2, RIP, .5) }
   const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2; // a Hudson River sloop tacking off the coast
   if (geo('ny', -73.75 + su * 1.5, 40.38 - su * .25)) { const X = GP[0] - 3, Y = GP[1] - 7 + Math.round(Math.sin(T / 800) * .6); blit(SLOOP, X, Y, 1, sf > .5); for (let j = 1; j < 4; j++) px(X + (sf > .5 ? 7 + j * 2 : -j * 2), Y + 7, RIP, .5 - j * .12) }
   const per = 26000, ph = (T % per) / 9000; // a skein of geese migrating south-west every ~26 s
@@ -378,7 +404,8 @@ function buildSkyline(W, H, hist) {
   const cable = (xa, ha, xb, hb, sag) => { for (let x = xa; x <= xb; x++) { const f = (x - xa) / (xb - xa), h = Math.round(ha + (hb - ha) * f - sag * 4 * f * (1 - f)); put(x, h, (x & 1) ? 6 : 0) } };
   cable(b1 + 1, tw - 1, b2 - 1, tw - 1, tw - deck - 2); cable(b0, deck + 1, b1 - 1, tw - 1, 2); cable(b2 + 1, tw - 1, b3, deck + 1, 2);
   // downtown + midtown clusters with the landmark trio
-  const wtc = Math.round(W * .45), esb = Math.round(W * .62), chr = Math.round(W * .72);
+  // keep the landmarks clear of the zoom buttons: everything iconic ends by W-24
+  const chr = Math.min(Math.round(W * .72), W - 29), esb = Math.min(Math.round(W * .62), chr - 15), wtc = Math.min(Math.round(W * .45), esb - 26);
   const prof = xx => { const dt = Math.exp(-(((xx - wtc) / (W * .08)) ** 2)), mt = Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2)); return 6 + 16 * Math.max(dt, mt) };
   let x = b3 + 3;
   while (x < W) {
@@ -406,11 +433,11 @@ function skyVis(s) {
   for (let g = 0; g < sk.ng; g++) vis[g] = tot[g] && wet[g] >= tot[g] * .92 ? 1 : 0;
   return vis;
 }
-const FERRY = SP(['.wyw.', 'ooooo', '.ooo.'], { w: [240, 240, 230], y: [255, 220, 120], o: [240, 120, 30] });
+const FERRY = SP(['.ccwcc.', 'hhhhhhh', '.hhhhh.'], { c: [255, 200, 150], w: [255, 240, 180], h: [255, 120, 40] });
 const ESB_CYCLE = [[255, 60, 170], [60, 230, 255], [255, 230, 60], [240, 240, 255]];
 const SHORE_COLS = [[255, 206, 120], [255, 220, 150], [255, 236, 190], [255, 196, 110], [255, 150, 200], [140, 220, 255]];
 const WIN_W = [255, 214, 120], WIN_C = [170, 220, 255], BEACON_ON = [255, 50, 40], BEACON_OFF = [90, 20, 30], FL1 = [255, 140, 40], FL2 = [255, 210, 90], STAT1 = [92, 168, 148], STAT2 = [70, 140, 126], CABLE = [255, 240, 200], CROWN = [236, 236, 222];
-function shoreLights(s, D, T, frac, cols, amp) {
+function shoreLights(s, D, T, frac, cols, amp, streak) {
   if (s.slv !== s.dv) {
     s.slv = s.dv; const out = [], om = openMask(s);
     for (let i = 0; i < D.length; i++) { const p = PXD[D[i]]; if (p >= 1 && p <= 2 && om[i] && C.ids[i] === -1 && hash(i, 7) < (p === 1 ? frac : frac * .45)) out.push(i) }
@@ -419,7 +446,7 @@ function shoreLights(s, D, T, frac, cols, amp) {
   const d = C.d, sl = s.sl, nc = cols.length, W = C.W, n = C.W * C.H, ids = C.ids;
   for (let k = 0; k < sl.length; k++) {
     const i = sl[k], h = hash(i, 3), q = Math.sin(T / (380 + h * 600) + h * 40), a = amp * (.6 + .4 * q), c = cols[(h * 97 | 0) % nc];
-    for (let j = 0, ii = i; j < 3 && ii < n; j++, ii += W) { // light + its rippling reflection below
+    for (let j = 0, ii = i; j < (streak ? 3 : 1) && ii < n; j++, ii += W) { // light + its rippling reflection below
       if (ids[ii] !== -1) break; const aa = a * (j === 0 ? 1 : j === 1 ? .55 : .25) * (j && ((T / 200 + h * 9 + j) & 1) ? .5 : 1), o = ii * 4;
       d[o] += (c[0] - d[o]) * aa; d[o + 1] += (c[1] - d[o + 1]) * aa; d[o + 2] += (c[2] - d[o + 2]) * aa;
     }
@@ -427,15 +454,15 @@ function shoreLights(s, D, T, frac, cols, amp) {
 }
 A.nyc = { deco(c) {
   C = c; const s = state('nyc'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, D = dist(s);
-  shoreLights(s, D, T, .16, SHORE_COLS, .75);
+  shoreLights(s, D, T, .08, SHORE_COLS, .75, !(c.view && c.view.z > 2));
   const sw = T / 1400; // faint harbour swell
   for (let y = 0; y < H; y += 3) { const off = (Math.sin(y * .7 + sw) * 3 + y * 5) | 0; for (let x = ((off % 11) + 11) % 11; x < W; x += 11) { const i = y * W + x; if (ids[i] === -1 && D[i] > 6) { const o = i * 4; d[o] += 10; d[o + 1] += 12; d[o + 2] += 22 } } }
   // Staten Island Ferry (orange, as in life) shuttling Whitehall <-> St. George
   const f = (T % 36000) / 36000; let u = f < .08 ? 0 : f < .45 ? (f - .08) / .37 : f < .58 ? 1 : f < .95 ? 1 - (f - .58) / .37 : 0;
   u = u * u * (3 - 2 * u);
   if (geo('nyc', -74.0128 + (-74.0726 + 74.0128) * u, 40.7010 + (40.6437 - 40.7010) * u)) {
-    blit(FERRY, GP[0] - 2, GP[1] - 1, 1, f > .5);
-    if ((f > .08 && f < .45) || (f > .58 && f < .95)) px(GP[0] + (f > .5 ? -3 : 3), GP[1] + 1, [200, 210, 240], .5);
+    blit(FERRY, GP[0] - 3, GP[1] - 1, 1, f > .5);
+    if ((f > .08 && f < .45) || (f > .58 && f < .95)) { const wx = GP[0] + (f > .5 ? -5 : 5); px(wx, GP[1] + 1, [200, 210, 240], .5); px(wx + (f > .5 ? -2 : 2), GP[1] + 1, [200, 210, 240], .3) }
   }
   // the postcard skyline along the bottom edge
   if (!s.sky) s.sky = buildSkyline(W, H, false);
@@ -522,7 +549,20 @@ const PALM = (() => { // leaning coconut palm, growing in from the top-left corn
   put(cx, cy + 2, 4); put(cx + 1, cy + 3, 4); put(cx - 1, cy + 3, 4); put(cx, cy + 3, 4);
   return Int16Array.from(p);
 })();
-const PALM_C = [null, [20, 70, 74], [48, 96, 90], [10, 84, 82], [120, 74, 30], [10, 84, 82]];
+const PALM_C = [null, [96, 66, 40], [150, 110, 60], [20, 90, 70], [120, 74, 30], [20, 90, 70], [60, 170, 90]], PALM_Y = 30; // below the header
+// highlight the top edge of every frond
+(() => { const top = new Map(); for (let k = 0; k < PALM.length; k += 3) if (PALM[k + 2] === 3) { const x = PALM[k], y = PALM[k + 1]; if (!top.has(x) || top.get(x) > y) top.set(x, y) }
+  for (let k = 0; k < PALM.length; k += 3) if (PALM[k + 2] === 3 && top.get(PALM[k]) === PALM[k + 1]) PALM[k + 2] = 6 })();
+const VINTA = SP([
+  '..ry.......',
+  '..rygb.....',
+  '..rygbry...',
+  '..rygbrygb.',
+  '..rygbrygb.',
+  '..rygbryg..',
+  '....m......',
+  'khhhhhhhhhk',
+  '.hhhhhhhhh.'], { r: [230, 40, 50], y: [255, 210, 30], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], k: [60, 36, 24] });
 function shadeWater(s, D, ramp) { // per-pixel colour by coast distance, dithered between ramp stops
   if (s.wbv === s.dv) return s.wb;
   s.wbv = s.dv; const { W, H, ids } = C, n = W * H, wb = s.wb || (s.wb = new Uint8Array(n * 3)), last = ramp.length - 1;
@@ -538,7 +578,7 @@ function shadeWater(s, D, ramp) { // per-pixel colour by coast distance, dithere
   }
   return wb;
 }
-const PHI_RAMP = [[0, [104, 226, 220]], [2, [124, 234, 224]], [3, [92, 218, 216]], [6, [52, 196, 210]], [12, [30, 160, 196]], [22, [20, 124, 176]], [40, [16, 100, 158]]];
+const PHI_RAMP = [[0, [72, 200, 208]], [2, [72, 200, 208]], [3, [48, 178, 204]], [4.4, [48, 178, 204]], [5.2, [30, 150, 192]], [7, [30, 150, 192]], [10, [20, 124, 176]], [26, [16, 100, 158]]];
 const FISH = [14, 84, 120], WAKE = [240, 252, 250];
 A.phi = { deco(c) {
   C = c; const s = state('phi'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, D = dist(s), wb = shadeWater(s, D, PHI_RAMP), gk = T / 300 | 0;
@@ -547,14 +587,14 @@ A.phi = { deco(c) {
     for (let i = 0; i < n; i++) {
       if (ids[i] !== -1) continue; const p = PXD[D[i]], b = i * 3;
       if (p === 2) surf.push(i);
-      else if (p >= 3 && p <= 4 && hash(i, 1) < .035) { const h = hash(i, 2), cc = h < .4 ? [255, 130, 150] : h < .7 ? [255, 176, 96] : [190, 120, 220]; wb[b] = cc[0]; wb[b + 1] = cc[1]; wb[b + 2] = cc[2] }
-      else if (p > 8 && hash(i, 5) < .05) deep.push(i);
+      else if (p >= 3 && p <= 4 && hash(i, 1) < .012) { const h = hash(i, 2), cc = h < .4 ? [255, 130, 150] : h < .7 ? [255, 176, 96] : [190, 120, 220]; wb[b] = cc[0]; wb[b + 1] = cc[1]; wb[b + 2] = cc[2] }
+      else if (p > 8 && hash(i, 5) < .0125) deep.push(i);
     }
     s.surf = Int32Array.from(surf); s.deep = Int32Array.from(deep);
   }
   for (let i = 0, o = 0, b = 0; i < n; i++, o += 4, b += 3) if (ids[i] === -1) { d[o] = wb[b]; d[o + 1] = wb[b + 1]; d[o + 2] = wb[b + 2] }
   const sf = s.surf, dp = s.deep;
-  for (let k = 0; k < sf.length; k++) if (hash(sf[k], gk >> 1) < .1) { const o = sf[k] * 4; d[o] = 214; d[o + 1] = 248; d[o + 2] = 242 } // breaking surf
+  for (let k = 0; k < sf.length; k++) if (hash(sf[k], gk >> 1) < .06) { const o = sf[k] * 4; d[o] = 150; d[o + 1] = 224; d[o + 2] = 226 } // soft surf
   for (let k = 0; k < dp.length; k++) if (hash(dp[k], gk) < .036) { const o = dp[k] * 4; d[o] = 255; d[o + 1] = 255; d[o + 2] = 255 } // sun glints
   for (let f = 0; f < 4; f++) { // fish schools in deeper water
     const r = rng(f + 1), cx = r() * W, cy = r() * H, R = 10 + r() * 14, a = T / (2600 + f * 500) + f * 2, dx = Math.cos(a + 1.6) > 0 ? 1 : -1;
@@ -565,8 +605,12 @@ A.phi = { deco(c) {
   const bf = (T % 70000) / 70000, bx = -16 + bf * (W + 32), by = H * .64 + Math.round(Math.sin(T / 650) * .8); // the bangka
   blit(BANGKA, bx, by, 1);
   for (let j = 1; j < 7; j++) px(bx - j * 1.6, by + 9 + (j & 1), WAKE, .55 - j * .07);
-  const sway = Math.round(Math.sin(T / 1500) * .8); // palm leaning in from the corner
-  for (let k = 0; k < PALM.length; k += 3) { const kd = PALM[k + 2]; px(PALM[k] + (kd === 3 || kd === 5 ? sway : 0), PALM[k + 1], PALM_C[kd], kd === 5 ? .7 : 1) }
+  if (geo('phi', 121.5, 6.5)) { // a vinta with its striped sail in the Sulu Sea (Zamboanga / Sulu)
+    const X = GP[0] - 5 + Math.sin(T / 6000) * 3, Y = GP[1] - 8 + Math.round(Math.sin(T / 700) * .6);
+    blit(VINTA, X, Y, 1, Math.cos(T / 6000) < 0);
+  }
+  const sway = Math.round(Math.sin(T / 1500) * .8); // palm leaning in from the left edge, below the header
+  for (let k = 0; k < PALM.length; k += 3) { const kd = PALM[k + 2], fr = kd === 3 || kd === 5 || kd === 6; px(PALM[k] + (fr ? sway : 0), PALM[k + 1] + PALM_Y, PALM_C[kd], kd === 5 ? .7 : 1) }
 } };
 
 /* ================= PHILIPPINE provinces: sunset sea ================= */
@@ -583,24 +627,27 @@ function vgrad(s, stops, sun) {
   }
   return g;
 }
-const BIRD = [SP(['x.x', '.x.'], { x: [44, 22, 56] }), SP(['...', 'xxx'], { x: [44, 22, 56] })];
+const BIRD = [SP(['.x.x.', 'x...x'], { x: [60, 40, 70] }), SP(['.....', 'xx.xx'], { x: [60, 40, 70] })];
 const SUN_E = [255, 196, 96], SUN_B = [255, 170, 90], SUN_C = [255, 228, 150], GLIT = [255, 214, 120];
 A.php = { deco(c) {
-  C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sx = Math.round(W * .76), sr = Math.round(Math.min(W, H) * .07);
-  const g = vgrad(s, PHP_GRAD, [sx, 0, sr]), D = dist(s);
+  C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sx = Math.round(W * .3), sr = Math.round(Math.min(W, H) * .06), sy = Math.max(sr + 4, Math.round(H * .1));
+  const g = vgrad(s, PHP_GRAD, [sx, sy, sr]), D = dist(s);
   for (let i = 0; i < n; i++) { if (ids[i] !== -1) continue; const o = i * 4, b = i * 3; d[o] = g[b]; d[o + 1] = g[b + 1]; d[o + 2] = g[b + 2]; if (D[i] < 4) { d[o] += 18; d[o + 1] += 14; d[o + 2] += 10 } }
-  for (let dy = 0; dy <= sr; dy++) for (let dx = -sr; dx <= sr; dx++) { const r2 = dx * dx + dy * dy; if (r2 > sr * sr) continue; px(sx + dx, dy, r2 > (sr - 2) * (sr - 2) ? SUN_E : (dy % 4 === 3 && dy > sr * .4 ? SUN_B : SUN_C)) }
-  const tk = T / 220 | 0, Y1 = Math.round(H * .62); // glitter path widening towards the viewer
-  for (let y = sr + 2; y < Y1; y += 2) {
-    const f = (y - sr) / (Y1 - sr), hw = sr * .5 + f * sr * 1.3;
+  // the sun, with 8 short rays: a quiet nod to the sun on the Philippine flag
+  for (let dy = -sr; dy <= sr; dy++) for (let dx = -sr; dx <= sr; dx++) { const r2 = dx * dx + dy * dy; if (r2 > sr * sr) continue; px(sx + dx, sy + dy, r2 > (sr - 2) * (sr - 2) ? SUN_E : (dy % 4 === 3 && dy > sr * .4 ? SUN_B : SUN_C)) }
+  for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a); for (let j = 2; j <= 3; j++) px(sx + ca * (sr + j), sy + sa * (sr + j), SUN_E) }
+  const tk = T / 220 | 0, Y0 = sy + sr + 5, Y1 = Math.round(H * .62); // glitter path widening towards the viewer
+  for (let y = Y0; y < Y1; y += 2) {
+    const f = (y - Y0) / (Y1 - Y0), hw = sr * .5 + f * sr * 1.3;
     for (let j = 0; j < 3; j++) { const h = hash(y * 3 + j, tk); if (h > .7 - f * .25) continue; const x = sx + (hash(y + j * 999, tk) * 2 - 1) * hw, len = 1 + (h * 4 | 0); for (let q = 0; q < len; q++) px(x + q, y, GLIT, .85 - f * .55) }
   }
-  for (let b = 0; b < 5; b++) { const r = rng(b + 9), sp = .004 + r() * .003, x = W - ((T * sp + r() * W * 2) % (W + 20)), y = H * (.04 + r() * .14) + Math.sin(T / 900 + b) * 2; blit(BIRD[((T / (240 + b * 30)) | 0) & 1], x, y, .9) }
+  for (let b = 0; b < 3; b++) { const r = rng(b + 9), sp = .004 + r() * .003, x = W - ((T * sp + r() * W * 2) % (W + 20)), y = H * (.1 + r() * .14) + Math.sin(T / 900 + b) * 2; blit(BIRD[((T / (300 + b * 40)) | 0) & 1], x, y, 1) }
 } };
 
 /* ================= METRO MANILA: Manila Bay sunset + banderitas ================= */
 const MNL_GRAD = [[0, [255, 170, 96]], [.07, [246, 122, 108]], [.17, [178, 80, 124]], [.3, [92, 60, 120]], [.45, [40, 44, 92]], [1, [22, 32, 66]]];
-const SHIP = SP(['.....k.k...', '....kkkkk..', 'kkkkkkkkkkk', '.kkkkkkkkk.'], { k: [36, 24, 44] });
+const SHIP = SP(['......s..', '.....wwh.', 'hhhhhhhhh', '.hhhhhhh.'], { h: [40, 40, 60], w: [200, 200, 210], s: [230, 40, 50] });
+const PEN = [70, 80, 120];
 const FLAGS = [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [250, 250, 245], [240, 120, 200]];
 const STRING = [236, 226, 206], SHIPL1 = [255, 230, 140], SHIPL2 = [255, 120, 80], SHIPL3 = [255, 220, 130], GLIT2 = [255, 216, 130];
 A.mnl = { deco(c) {
@@ -623,15 +670,25 @@ A.mnl = { deco(c) {
     for (let j = 0; j < 2; j++) { const h = hash(x * 3 + j, tk); if (h > .75 - f * .35) continue; const y = sy + (hash(x + j * 777, tk) * 2 - 1) * hh; px(x, y, GLIT2, .9 - f * .6); px(x + 1, y, GLIT2, .6 - f * .5) }
   }
   const ships = [[120.935, 14.62], [120.92, 14.555], [120.95, 14.505], [120.9, 14.66]]; // ships at anchor, lights on
-  for (let k = 0; k < ships.length; k++) { if (!geo('mnl', ships[k][0], ships[k][1])) continue; const X = GP[0] - 5, Y = GP[1] - 2 + Math.round(Math.sin(T / 900 + k) * .6); blit(SHIP, X, Y, .95, k & 1); px(X + 5, Y - 1, ((T / 700 + k) | 0) & 1 ? SHIPL1 : SHIPL2); px(X + 1, Y + 2, SHIPL3, .8) }
+  for (let k = 0; k < ships.length; k++) { if (!geo('mnl', ships[k][0], ships[k][1])) continue; const fl = k & 1, X = GP[0] - 4, Y = GP[1] - 2 + Math.round(Math.sin(T / 900 + k) * .6); blit(SHIP, X, Y, 1, fl); px(fl ? X + 1 : X + 7, Y - 1, ((T / 700 + k) | 0) & 1 ? SHIPL1 : SHIPL2); px(fl ? X + 7 : X + 1, Y + 2, SHIPL3, .8) }
+  // Laguna de Bay: the bamboo fish pens (static), on a grid in the western part of the lake
+  for (let a = 0; a < 9; a++) for (let b = 0; b < 8; b++) { // staked outlines, jittered and of varied size so they read as pens, not a grid
+    const h1 = hash(a, b + 40); if (h1 < .5) continue;
+    const lo = 121.06 + a * .022 + (hash(a + 7, b) - .5) * .012, la = 14.52 - b * .02 + (hash(a, b + 7) - .5) * .009;
+    if (!geo('mnl', lo, la)) continue; const pw = 5 + (h1 * 10 | 0) % 3, ph = 3 + ((h1 * 100 | 0) & 1), X = Math.round(GP[0]), Y = Math.round(GP[1]);
+    if (X < 1 || Y < 1 || X + pw >= W || Y + ph >= H) continue;
+    let wet = true; for (const [qx, qy] of [[0, 0], [pw, 0], [0, ph], [pw, ph]]) if (D[(Y + qy) * W + X + qx] < 4) { wet = false; break } if (!wet) continue;
+    for (let q = 0; q <= pw; q += 1) { if ((q & 1) === 0 || q === pw) { px(X + q, Y, PEN); px(X + q, Y + ph, PEN) } else { px(X + q, Y, PEN, .5); px(X + q, Y + ph, PEN, .5) } }
+    for (let q = 1; q < ph; q++) { px(X, Y + q, PEN, q & 1 ? .5 : 1); px(X + pw, Y + q, PEN, q & 1 ? .5 : 1) }
+  }
   // banderitas: fiesta bunting strung over the bay between two points on the shore, near the top of the view
   if (s.bv !== s.dv) {
-    s.bv = s.dv; s.bun = null; const need = Math.max(24, W * .22) | 0;
+    s.bv = s.dv; s.bun = null; const need = Math.max(24, W * .22) | 0; // lowered 2 px below the first fitting row
     for (let y = 4; y < H * .5 && !s.bun; y += 2) {
       let run = 0, best = 0, end = 0;
       const row = Math.min(H - 1, y + 4) * W; // open water >= 6 px from land covers the flags' height
       for (let x = 0; x < W; x++) { if (D[row + x] >= 18) { if (++run > best) { best = run; end = x } } else run = 0 }
-      if (best >= need) s.bun = [end - best + 1, end, y];
+      if (best >= need) s.bun = [end - best + 1, end, y + 2];
     }
   }
   if (s.bun) {
@@ -639,9 +696,9 @@ A.mnl = { deco(c) {
     const yAt = x => { const u = ((x - xa) % span) / span; return y0 + sag * 4 * u * (1 - u) };
     for (let x = xa; x <= xb; x++) px(x, yAt(x), STRING, .9);
     for (let k = 0; k <= segs; k++) { const x = Math.round(xa + k * span); px(x, y0 - 1, STRING); px(x, y0 - 2, [120, 90, 60]) }
-    for (let x = xa + 3, k = 0; x < xb - 2; x += 6, k++) {
+    for (let x = xa + 2, k = 0; x < xb - 2; x += 4, k++) { // 2x3 pennants, fluttering
       const y = Math.round(yAt(x)) + 1, c0 = FLAGS[k % FLAGS.length], fx = Math.round(Math.sin(wav + k * .9) * .7);
-      for (let r = 0; r < 4; r++) { const hw = r < 2 ? 2 : r === 2 ? 1 : 0; for (let q = -hw; q <= hw; q++) px(x + q + (r > 1 ? fx : 0), y + r, c0) }
+      px(x, y, c0); px(x + 1, y, c0); px(x + fx, y + 1, c0); px(x + 1 + fx, y + 1, c0); px(x + (fx > 0 ? 1 : 0), y + 2, c0);
     }
   }
 } };

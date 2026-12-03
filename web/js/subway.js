@@ -137,7 +137,8 @@ LAYERS.nysub = {
     const r = m > 90 ? 0 : m > 14 ? 1 : 2, few = L.req.length - P.solved.size - P.rev.size <= 5;
     for (const f of L$.st) {
       const done = P.solved.has(f.id), rev = P.rev.has(f.id), sel = P.sel === f.i && !P.preview;
-      const fill = !f.req ? INK : done ? INK : rev ? REV : WHITE, ring = !f.req ? INK : INK;
+      // Staten Island Railway (context, not part of the game): white with an SIR-blue ring
+      const fill = !f.req ? WHITE : done ? INK : rev ? REV : WHITE, ring = !f.req ? L$.gcol.SIR : INK;
       if (f.sp.length > 1 && r) { // transfer bar between the parts of a complex
         for (let j = 1; j < f.sp.length; j++) { const A = f.sp[0], Bq = f.sp[j]; line(d, W, H, ox + A.x * k - r, oy + A.y * k - r, ox + Bq.x * k - r, oy + Bq.y * k - r, INK, 2 * r + 1) }
       }
@@ -153,7 +154,7 @@ LAYERS.nysub = {
     for (const f of L$.st) {
       const sel = P.sel === f.i && !P.preview, last = few && f.req && !P.preview && !P.solved.has(f.id) && !P.rev.has(f.id);
       if (!sel && !last) continue;
-      const X = Math.round(ox + f.sp[0].x * k), Y = Math.round(oy + f.sp[0].y * k), R = sel ? r + 2 + blink : r + 3 + ((t / 400 | 0) % 2);
+      const X = Math.round(ox + f.sp[0].x * k), Y = Math.round(oy + f.sp[0].y * k), R = sel ? r + 3 + blink : r + 3 + ((t / 400 | 0) % 2);
       const c = sel ? (blink ? HOT : WHITE) : [255, 200, 40];
       for (let i = -R; i <= R; i++) { plot(d, W, H, X + i, Y - R, c, 1); plot(d, W, H, X + i, Y + R, c, 1); plot(d, W, H, X - R, Y + i, c, 1); plot(d, W, H, X + R, Y + i, c, 1) }
       if (sel) box(d, W, H, X, Y, Math.max(1, r), INK, blink ? WHITE : HOT);
@@ -199,14 +200,15 @@ LAYERS.nysub = {
       c.fillStyle = faded ? 'rgba(40,40,44,.55)' : '#151517'; c.fillText(txt, x, y); return true;
     };
     // reserve the markers themselves so labels don't cover stations
+    // don't write under the minimap or the zoom buttons
+    const cr = c.canvas.getBoundingClientRect();
+    for (const id of ['mini', 'zin', 'zout', 'zfit']) { const e = document.getElementById(id); if (!e || e.classList.contains('hide') || !e.offsetParent) continue; const q = e.getBoundingClientRect(); boxes.push([q.left - cr.left - 2, q.top - cr.top - 2, q.right - cr.left + 2, q.bottom - cr.top + 2]) }
     // keep the blank (still to name) stations uncovered: they are the tap targets
     if (m < 60) for (const sp of L$.stops) { if (!sp.f.req || P.solved.has(sp.f.id) || P.rev.has(sp.f.id)) continue; const X = (ox + sp.x * k) * sx, Y = (oy + sp.y * k) * sy; boxes.push([X - 3, Y - 3, X + 3, Y + 3]) }
     const station = (f, faded) => {
       const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy, g = 5 + (m < 14 ? 4 : 0);
       text(f.name, X + g, Y, 'left', faded) || text(f.name, X - g, Y, 'right', faded) || text(f.name, X, Y - 9, 'center', faded) || text(f.name, X, Y + 9, 'center', faded);
     };
-    const fl = flash && L.feats.find(f => f.id === flash);
-    if (fl) station(fl, false);
     // the selected station gets its route bullets (like the MTA map), never its name
     const sel = !P.preview && P.sel >= 0 && L.feats[P.sel];
     if (sel && sel.lines) {
@@ -219,10 +221,12 @@ LAYERS.nysub = {
         c.fillStyle = 'NQRW'.includes(ln) ? '#111' : '#fff'; c.fillText(ln === 'SIR' ? 'SI' : ln, x, y + .5); x += 2 * R + 1;
       }
     }
+    const fl = flash && L.feats.find(f => f.id === flash);
+    if (fl) station(fl, false);
     if (m > 45) for (const f of L.feats) if (f.kind === 'boro') { const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy; text(f.name.toUpperCase(), X, Y, 'center', true, true) }
     const named = L$.st.filter(f => f.req && (P.solved.has(f.id) || P.rev.has(f.id)) && f !== fl).sort((a, b) => b.lines.length - a.lines.length);
     for (const f of named) station(f, P.rev.has(f.id));
-    if (m < 40) for (const f of L$.st) if (!f.req) station(f, true);
+    if (m < 75) for (const f of L$.st) if (!f.req) station(f, true);
   }
 };
 })();

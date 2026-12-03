@@ -1,0 +1,1427 @@
+{
+ "sources": {},
+ "warnings": [],
+ "wiki_titled": 317,
+ "wiki_missing": [
+  [
+   "6",
+   [
+    "39 Av-Dutch Kills (Astoria)"
+   ],
+   []
+  ],
+  [
+   "613",
+   [
+    "Lexington Av/59 St (Astoria)",
+    "59 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "8",
+   [
+    "5 Av/59 St (Astoria)"
+   ],
+   []
+  ],
+  [
+   "611",
+   [
+    "Times Sq-42 St (Broadway - Brighton)",
+    "42 St-Port Authority Bus Terminal (8th Av - Fulton St)",
+    "Times Sq-42 St (Broadway - 7Av)",
+    "Times Sq-42 St (Flushing)",
+    "Times Sq-42 St (Lexington - Shuttle)"
+   ],
+   [
+    "42nd Street\u2013Port Authority Bus Terminal station",
+    "Times Square\u201342nd Street station"
+   ]
+  ],
+  [
+   "14",
+   [
+    "23 St (Broadway - Brighton)"
+   ],
+   []
+  ],
+  [
+   "16",
+   [
+    "8 St-NYU (Broadway - Brighton)"
+   ],
+   []
+  ],
+  [
+   "623",
+   [
+    "Canal St (Broadway)",
+    "Canal St (Manhattan Bridge)",
+    "Canal St (Jamaica)",
+    "Canal St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "624",
+   [
+    "Cortlandt St (Broadway)",
+    "Chambers St (8th Av - Fulton St)",
+    "World Trade Center (8th Av - Fulton St)",
+    "Park Place (Clark St)"
+   ],
+   []
+  ],
+  [
+   "635",
+   [
+    "Whitehall St-South Ferry (Broadway)",
+    "South Ferry (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "620",
+   [
+    "Court St (Broadway)",
+    "Borough Hall (Clark St)",
+    "Borough Hall (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "636",
+   [
+    "Jay St-MetroTech (Broadway)",
+    "Jay St-MetroTech (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "38",
+   [
+    "86 St (4th Av)"
+   ],
+   []
+  ],
+  [
+   "41",
+   [
+    "7 Av (Broadway - Brighton)"
+   ],
+   []
+  ],
+  [
+   "57",
+   [
+    "W 8 St-NY Aquarium (Broadway - Brighton)"
+   ],
+   []
+  ],
+  [
+   "60",
+   [
+    "Fort Hamilton Pkwy (West End)"
+   ],
+   []
+  ],
+  [
+   "61",
+   [
+    "50 St (West End)"
+   ],
+   []
+  ],
+  [
+   "615",
+   [
+    "62 St (West End)",
+    "New Utrecht Av (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "65",
+   [
+    "79 St (West End)"
+   ],
+   []
+  ],
+  [
+   "66",
+   [
+    "18 Av (West End)"
+   ],
+   []
+  ],
+  [
+   "67",
+   [
+    "20 Av (West End)"
+   ],
+   []
+  ],
+  [
+   "68",
+   [
+    "Bay Pkwy (West End)"
+   ],
+   []
+  ],
+  [
+   "72",
+   [
+    "Fort Hamilton Pkwy (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "74",
+   [
+    "18 Av (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "76",
+   [
+    "Bay Pkwy (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "77",
+   [
+    "Kings Hwy (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "78",
+   [
+    "Avenue U (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "79",
+   [
+    "86 St (Sea Beach)"
+   ],
+   []
+  ],
+  [
+   "81",
+   [
+    "111 St (Jamaica)"
+   ],
+   []
+  ],
+  [
+   "82",
+   [
+    "104 St (Jamaica)"
+   ],
+   []
+  ],
+  [
+   "85",
+   [
+    "75 St-Elderts Ln (Jamaica)"
+   ],
+   []
+  ],
+  [
+   "90",
+   [
+    "Van Siclen Av (Jamaica)"
+   ],
+   []
+  ],
+  [
+   "94",
+   [
+    "Halsey St (Jamaica)"
+   ],
+   []
+  ],
+  [
+   "98",
+   [
+    "Flushing Av (Jamaica)"
+   ],
+   []
+  ],
+  [
+   "622",
+   [
+    "Chambers St (Jamaica)",
+    "Brooklyn Bridge-City Hall (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "618",
+   [
+    "8 Av (Canarsie)",
+    "14 St (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "601",
+   [
+    "6 Av (Canarsie)",
+    "14 St (6th Av - Culver)",
+    "14 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "629",
+   [
+    "Lorimer St (Canarsie)",
+    "Metropolitan Av (Crosstown)"
+   ],
+   []
+  ],
+  [
+   "123",
+   [
+    "Grand St (Canarsie)"
+   ],
+   []
+  ],
+  [
+   "127",
+   [
+    "DeKalb Av (Canarsie)"
+   ],
+   []
+  ],
+  [
+   "626",
+   [
+    "Botanic Garden (Franklin Shuttle)",
+    "Franklin Av-Medgar Evers College (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "157",
+   [
+    "96 St (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "158",
+   [
+    "86 St (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "160",
+   [
+    "72 St (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "165",
+   [
+    "23 St (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "177",
+   [
+    "Clinton-Washington Avs (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "179",
+   [
+    "Nostrand Av (8th Av - Fulton St)"
+   ],
+   []
+  ],
+  [
+   "194",
+   [
+    "111 St (Liberty Av)"
+   ],
+   []
+  ],
+  [
+   "220",
+   [
+    "155 St (Concourse)"
+   ],
+   []
+  ],
+  [
+   "609",
+   [
+    "42 St-Bryant Pk (6th Av - Culver)",
+    "5 Av (Flushing)"
+   ],
+   []
+  ],
+  [
+   "619",
+   [
+    "Broadway-Lafayette St (6th Av - Culver)",
+    "Bleecker St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "243",
+   [
+    "Church Av (6th Av - Culver)"
+   ],
+   []
+  ],
+  [
+   "250",
+   [
+    "Kings Hwy (6th Av - Culver)"
+   ],
+   []
+  ],
+  [
+   "251",
+   [
+    "Avenue U (6th Av - Culver)"
+   ],
+   []
+  ],
+  [
+   "263",
+   [
+    "63 Dr-Rego Park (Queens Blvd)"
+   ],
+   []
+  ],
+  [
+   "264",
+   [
+    "Woodhaven Blvd (Queens Blvd)"
+   ],
+   []
+  ],
+  [
+   "616",
+   [
+    "Jackson Hts-Roosevelt Av (Queens Blvd)",
+    "74 St-Broadway (Flushing)"
+   ],
+   []
+  ],
+  [
+   "272",
+   [
+    "36 St (Queens Blvd)"
+   ],
+   []
+  ],
+  [
+   "606",
+   [
+    "Court Sq-23 St (Queens Blvd)",
+    "Court Sq (Crosstown)",
+    "Court Sq (Flushing)"
+   ],
+   []
+  ],
+  [
+   "612",
+   [
+    "Lexington Av/53 St (Queens Blvd)",
+    "51 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "286",
+   [
+    "Broadway (Crosstown)"
+   ],
+   []
+  ],
+  [
+   "292",
+   [
+    "Fulton St (Crosstown)"
+   ],
+   []
+  ],
+  [
+   "299",
+   [
+    "Dyckman St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "301",
+   [
+    "181 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "304",
+   [
+    "145 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "306",
+   [
+    "125 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "308",
+   [
+    "Cathedral Pkwy (110 St) (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "309",
+   [
+    "103 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "310",
+   [
+    "96 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "311",
+   [
+    "86 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "313",
+   [
+    "72 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "316",
+   [
+    "50 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "318",
+   [
+    "34 St-Penn Station (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "319",
+   [
+    "28 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "320",
+   [
+    "23 St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "325",
+   [
+    "Canal St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "329",
+   [
+    "Rector St (Broadway - 7Av)"
+   ],
+   []
+  ],
+  [
+   "339",
+   [
+    "Bergen St (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "346",
+   [
+    "Sutter Av-Rutland Rd (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "347",
+   [
+    "Saratoga Av (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "348",
+   [
+    "Rockaway Av (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "349",
+   [
+    "Junius St (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "350",
+   [
+    "Pennsylvania Av (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "351",
+   [
+    "Van Siclen Av (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "352",
+   [
+    "New Lots Av (Eastern Pky)"
+   ],
+   []
+  ],
+  [
+   "356",
+   [
+    "Church Av (Nostrand)"
+   ],
+   []
+  ],
+  [
+   "381",
+   [
+    "Kingsbridge Rd (Jerome Av)"
+   ],
+   []
+  ],
+  [
+   "382",
+   [
+    "Fordham Rd (Jerome Av)"
+   ],
+   []
+  ],
+  [
+   "387",
+   [
+    "170 St (Jerome Av)"
+   ],
+   []
+  ],
+  [
+   "388",
+   [
+    "167 St (Jerome Av)"
+   ],
+   []
+  ],
+  [
+   "392",
+   [
+    "125 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "393",
+   [
+    "116 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "395",
+   [
+    "103 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "396",
+   [
+    "96 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "397",
+   [
+    "86 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "398",
+   [
+    "77 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "404",
+   [
+    "28 St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "409",
+   [
+    "Spring St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "413",
+   [
+    "Wall St (Lexington Av)"
+   ],
+   []
+  ],
+  [
+   "421",
+   [
+    "Gun Hill Rd (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "424",
+   [
+    "Pelham Pkwy (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "432",
+   [
+    "Prospect Av (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "437",
+   [
+    "145 St (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "438",
+   [
+    "135 St (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "439",
+   [
+    "125 St (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "440",
+   [
+    "116 St (Lenox - White Plains Rd)"
+   ],
+   []
+  ],
+  [
+   "501",
+   [
+    "St George (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "502",
+   [
+    "Tompkinsville (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "503",
+   [
+    "Stapleton (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "504",
+   [
+    "Clifton (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "505",
+   [
+    "Grasmere (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "506",
+   [
+    "Old Town (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "507",
+   [
+    "Dongan Hills (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "508",
+   [
+    "Jefferson Av (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "509",
+   [
+    "Grant City (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "510",
+   [
+    "New Dorp (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "511",
+   [
+    "Oakwood Heights (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "512",
+   [
+    "Bay Terrace (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "513",
+   [
+    "Great Kills (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "514",
+   [
+    "Eltingville (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "515",
+   [
+    "Annadale (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "516",
+   [
+    "Huguenot (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "517",
+   [
+    "Prince's Bay (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "518",
+   [
+    "Pleasant Plains (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "519",
+   [
+    "Richmond Valley (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "522",
+   [
+    "Tottenville (Staten Island)"
+   ],
+   []
+  ],
+  [
+   "523",
+   [
+    "Arthur Kill (Staten Island)"
+   ],
+   []
+  ]
+ ],
+ "wiki_ambiguous_rows": [],
+ "wiki_dropped_shared_title": [
+  [
+   "240",
+   "Seventh Avenue station (IND lines)"
+  ],
+  [
+   "277",
+   "Seventh Avenue station (IND lines)"
+  ]
+ ],
+ "patterns": {
+  "weekday_daytime_patterns": 105,
+  "kept(>=2 trips)": 92,
+  "routes": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "6X",
+   "7",
+   "7X",
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "FS",
+   "FX",
+   "G",
+   "GS",
+   "H",
+   "J",
+   "L",
+   "M",
+   "N",
+   "Q",
+   "R",
+   "SI",
+   "W",
+   "Z"
+  ]
+ },
+ "express_edges_folded_onto_local": [
+  [
+   "G20",
+   "G16",
+   [
+    "E",
+    "F"
+   ],
+   3
+  ],
+  [
+   "F26",
+   "F24",
+   [
+    "F"
+   ],
+   2
+  ]
+ ],
+ "edges": 506,
+ "edge_geometry_fallback_straight": [],
+ "pattern_pairs_skipped_not_daytime_route": [
+  [
+   "2",
+   "257",
+   "256"
+  ],
+  [
+   "2",
+   "256",
+   "255"
+  ],
+  [
+   "2",
+   "255",
+   "254"
+  ],
+  [
+   "2",
+   "254",
+   "253"
+  ],
+  [
+   "2",
+   "253",
+   "252"
+  ],
+  [
+   "2",
+   "252",
+   "251"
+  ],
+  [
+   "2",
+   "251",
+   "250"
+  ],
+  [
+   "2",
+   "250",
+   "249"
+  ],
+  [
+   "2",
+   "249",
+   "248"
+  ],
+  [
+   "2",
+   "248",
+   "239"
+  ],
+  [
+   "4",
+   "257",
+   "256"
+  ],
+  [
+   "4",
+   "256",
+   "255"
+  ],
+  [
+   "4",
+   "255",
+   "254"
+  ],
+  [
+   "4",
+   "254",
+   "253"
+  ],
+  [
+   "4",
+   "253",
+   "252"
+  ],
+  [
+   "4",
+   "252",
+   "251"
+  ],
+  [
+   "4",
+   "251",
+   "250"
+  ],
+  [
+   "5",
+   "250",
+   "239"
+  ],
+  [
+   "5",
+   "250",
+   "239"
+  ],
+  [
+   "5",
+   "250",
+   "239"
+  ],
+  [
+   "5",
+   "250",
+   "239"
+  ],
+  [
+   "5",
+   "250",
+   "239"
+  ],
+  [
+   "A",
+   "A15",
+   "A14"
+  ],
+  [
+   "A",
+   "A14",
+   "A12"
+  ],
+  [
+   "E",
+   "F06",
+   "F03"
+  ],
+  [
+   "E",
+   "F03",
+   "F01"
+  ],
+  [
+   "N",
+   "R14",
+   "B08"
+  ],
+  [
+   "N",
+   "B08",
+   "Q03"
+  ],
+  [
+   "N",
+   "Q03",
+   "Q04"
+  ],
+  [
+   "N",
+   "Q04",
+   "Q05"
+  ],
+  [
+   "N",
+   "R41",
+   "R40"
+  ],
+  [
+   "N",
+   "R40",
+   "R39"
+  ],
+  [
+   "N",
+   "R39",
+   "R36"
+  ],
+  [
+   "N",
+   "R36",
+   "R35"
+  ],
+  [
+   "N",
+   "R35",
+   "R34"
+  ],
+  [
+   "N",
+   "R34",
+   "R33"
+  ],
+  [
+   "N",
+   "R33",
+   "R32"
+  ],
+  [
+   "N",
+   "R32",
+   "R31"
+  ],
+  [
+   "N",
+   "R31",
+   "R30"
+  ],
+  [
+   "N",
+   "R30",
+   "Q01"
+  ],
+  [
+   "W",
+   "B21",
+   "B16"
+  ],
+  [
+   "W",
+   "B16",
+   "B12"
+  ],
+  [
+   "W",
+   "B12",
+   "R36"
+  ],
+  [
+   "W",
+   "R36",
+   "R35"
+  ],
+  [
+   "W",
+   "R35",
+   "R34"
+  ],
+  [
+   "W",
+   "R34",
+   "R33"
+  ],
+  [
+   "W",
+   "R33",
+   "R32"
+  ],
+  [
+   "W",
+   "R32",
+   "R31"
+  ],
+  [
+   "W",
+   "R31",
+   "R30"
+  ],
+  [
+   "W",
+   "R30",
+   "R29"
+  ],
+  [
+   "W",
+   "R29",
+   "R28"
+  ],
+  [
+   "W",
+   "R28",
+   "R27"
+  ],
+  [
+   "W",
+   "N10",
+   "N09"
+  ],
+  [
+   "W",
+   "N09",
+   "N08"
+  ],
+  [
+   "W",
+   "N08",
+   "N07"
+  ],
+  [
+   "W",
+   "N07",
+   "N06"
+  ],
+  [
+   "W",
+   "N06",
+   "N05"
+  ],
+  [
+   "W",
+   "N05",
+   "N04"
+  ],
+  [
+   "W",
+   "N04",
+   "N03"
+  ],
+  [
+   "W",
+   "N03",
+   "N02"
+  ],
+  [
+   "W",
+   "N02",
+   "R41"
+  ],
+  [
+   "W",
+   "R41",
+   "R40"
+  ],
+  [
+   "W",
+   "R40",
+   "R39"
+  ],
+  [
+   "W",
+   "R39",
+   "R36"
+  ],
+  [
+   "W",
+   "R36",
+   "R35"
+  ],
+  [
+   "W",
+   "R35",
+   "R34"
+  ],
+  [
+   "W",
+   "R34",
+   "R33"
+  ],
+  [
+   "W",
+   "R33",
+   "R32"
+  ],
+  [
+   "W",
+   "R32",
+   "R31"
+  ],
+  [
+   "W",
+   "R31",
+   "R30"
+  ],
+  [
+   "W",
+   "R30",
+   "R29"
+  ],
+  [
+   "W",
+   "R29",
+   "R28"
+  ],
+  [
+   "W",
+   "R28",
+   "R27"
+  ]
+ ],
+ "stations_missing_a_daytime_route_on_map": {},
+ "context": {
+  "Manhattan": {
+   "ntas": 38,
+   "boundary_edges": 5864,
+   "rings": 36,
+   "rings_kept": 32
+  },
+  "Bronx": {
+   "ntas": 50,
+   "boundary_edges": 9202,
+   "rings": 26,
+   "rings_kept": 26
+  },
+  "Brooklyn": {
+   "ntas": 69,
+   "boundary_edges": 20908,
+   "rings": 28,
+   "rings_kept": 27
+  },
+  "Queens": {
+   "ntas": 82,
+   "boundary_edges": 36315,
+   "rings": 24,
+   "rings_kept": 21
+  },
+  "Staten Island": {
+   "ntas": 23,
+   "boundary_edges": 8981,
+   "rings": 4,
+   "rings_kept": 4
+  }
+ },
+ "train_paths": {
+  "1": 37,
+  "2": 64,
+  "4": 47,
+  "5": 56,
+  "6": 31,
+  "7": 21,
+  "S": 1,
+  "A": 52,
+  "B": 48,
+  "C": 40,
+  "E": 32,
+  "G": 20,
+  "L": 23,
+  "W": 22,
+  "N": 37,
+  "Q": 33,
+  "3": 47,
+  "D": 51,
+  "F": 54,
+  "J": 29,
+  "Z": 29,
+  "M": 37,
+  "R": 45,
+  "SIR": 20
+ },
+ "targets": {
+  "subway_complexes": 424,
+  "by_borough": {
+   "Bronx": 68,
+   "Brooklyn": 156,
+   "Manhattan": 121,
+   "Queens": 79
+  },
+  "sir": 21,
+  "subway_stations(Station ID)": 472,
+  "gtfs_stops": 496,
+  "complexes_with_2plus": 35
+ },
+ "bytes": 579599
+}

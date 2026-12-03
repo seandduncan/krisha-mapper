@@ -31,11 +31,17 @@
     <button id="cplay" class="btn playbtn">Play</button>
     <div id="dots" class="dots" aria-hidden="true"></div>
   </div>
-  <form id="sheet" class="sheet only-play" autocomplete="off">
+  <div id="dock" class="dock only-play">
+  <form id="sheet" class="sheet" autocomplete="off">
     <label id="ask" for="guess"></label>
-    <div class="row"><input id="guess" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="go" placeholder="Type its name" disabled><button class="btn" id="gb" disabled>Guess</button></div>
+    <div class="row"><input id="guess" readonly inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type its name" aria-label="Your answer"><button class="btn" id="gb" disabled>Guess</button></div>
     <div class="row links"><button type="button" id="findbtn" class="link">Find one I missed</button><button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button></div>
   </form>
+  <div id="kbd" class="kbd" aria-label="Keyboard">
+    <div class="krow">QWERTYUIOP</div><div class="krow">ASDFGHJKL</div><div class="krow">ZXCVBNM⌫</div>
+    <div class="krow kbot"><button data-k="'" class="key">'</button><button data-k="-" class="key">-</button><button data-k="." class="key">.</button><button data-k=" " class="key space">space</button><button data-k="⏎" class="key go">Guess</button></div>
+  </div>
+  </div>
 </section>
 
 <div id="games" class="over dim hide"><div class="card listcard">
@@ -71,6 +77,7 @@
 <div id="settings" class="over dim hide"><div class="card setcard">
   <button id="sclose" class="ic ghost close" aria-label="Close">✕</button>
   <h2>Settings</h2>
+  <label class="tog"><span>Spelling help<small>Small typos still count, and you'll hear when you're close</small></span><input type="checkbox" id="sspell"></label>
   <label class="tog"><span>Sound effects</span><input type="checkbox" id="ssound"></label>
   <label class="tog" id="hapticrow"><span>Vibration</span><input type="checkbox" id="shaptic"></label>
   <div class="srow"><div><b>Start over</b><span>Erase all progress and best times</span></div><button id="sreset" class="btn small danger">Erase</button></div>
@@ -103,5 +110,6 @@
 <div id="toast" role="status"></div>
 <script src="js/notes.js"></script>
 <script src="js/art.js"></script>
+<script src="js/subway.js"></script>
 <script src="js/app.js"></script>
 </body></html>
