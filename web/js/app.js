@@ -454,7 +454,7 @@ function homeView(L) {
   return { z: 1, cx: (L.b[0] + L.b[2]) / 2, cy: (L.b[1] + L.b[3]) / 2, s: 0 };
 }
 function setMode(m) {
-  if (m !== 'play') showKbd(false);
+  if (m !== 'play') showKbd(false); togglePanel(false);
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
   $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true;
 }
@@ -572,7 +572,7 @@ function snapshot(now) {
   persist(now);
 }
 function leave() { snapshot(true) }
-function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named` }
+function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named ▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
 let askNote = '', askT = 0;
 function say(msg, kind) { askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, 2400) }
 function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = on ? (LY(P.L) && LY(P.L).ask ? LY(P.L).ask(P.L.feats[P.sel]) : `Which ${P.L.unit} is this?`) : `Tap ${an} ${P.L.unit} on the map`; }
@@ -638,9 +638,35 @@ function nextNear(f) {
   let best = rest[0], bd = 1e9; for (const o of rest) { const d = ((o.c[0] - c[0]) * cl) ** 2 + (o.c[1] - c[1]) ** 2; if (d < bd) { bd = d; best = o } }
   setSel(best.i, true); focusOn(best);
 }
-function findLeft() {
+/* ---------- expandable progress: totals by borough / continent / subway line / region ---------- */
+const GROUP_LABEL = { world: 'By continent', usa: 'By region', usc: 'By region', ny: 'By region', nyc: 'By borough', nyhd: 'By borough', nysub: 'By line', phi: 'By island group', php: 'By island group', mnl: 'By district' };
+const groupsOf = (f, L) => L.key === 'nysub' ? (f.lines || []) : f.grp ? [f.grp] : f.boro ? [f.boro] : [];
+function groupTable(L) {
+  const m = new Map(); for (const f of L.req) for (const g of groupsOf(f, L)) { if (!m.has(g)) m.set(g, []); m.get(g).push(f) }
+  const sub = L.key === 'nysub' && window.KM_DATA && KM_DATA.nysub && KM_DATA.nysub.subway;
+  const keys = sub ? sub.order.filter(k => m.has(k)).concat([...m.keys()].filter(k => !sub.order.includes(k))) : [...m.keys()].sort();
+  return keys.map(k => [k, m.get(k)]);
+}
+function lineBullet(r) {
+  const sub = KM_DATA.nysub.subway, g = sub.groups.find(x => x === r) || sub.groups.find(x => x !== 'SIR' && x.length > 1 && x.includes(r)) || '';
+  const col = sub.gcol[g] || '#777', dark = g === 'NQRW';
+  return `<b class="bul" style="background:${col};color:${dark ? '#000' : '#fff'}">${r === 'SIR' ? 'SIR' : r}</b>`;
+}
+function renderGroups() {
+  if (!P) return; const L = P.L, done = f => P.solved.has(f.id) || P.rev.has(f.id), n = L.req.filter(done).length, N = L.req.length, rows = groupTable(L);
+  const row = (key, label, list) => { const d = list.filter(done).length, pct = Math.round(100 * d / list.length); return `<button class="grow2${d === list.length ? ' full' : ''}" data-g="${key}"><span class="gname">${label}</span><span class="gbar"><i style="width:${pct}%"></i></span><span class="gnum">${d}/${list.length}</span></button>` };
+  $('#gpanel').innerHTML = `<div class="gtop"><b>${n} of ${N} named</b><span>${Math.round(100 * n / Math.max(1, N))}%</span></div>` +
+    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : k, list)).join('') : '') +
+    `<button class="link gfind" data-g="">Find one I missed</button>`;
+}
+function togglePanel(on) {
+  const g = $('#gpanel'); on = on === undefined ? g.classList.contains('hide') : on;
+  if (on) { renderGroups(); g.classList.remove('hide') } else g.classList.add('hide');
+  $('#lprog').classList.toggle('open', on);
+}
+function findLeft(group) {
   if (!P || P.done) return;
-  const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c); if (!rest.length) return;
+  const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c && (!group || groupsOf(o, P.L).includes(group))); if (!rest.length) { toast('All named here!'); return }
   P.findIx = ((P.findIx || 0) + 1) % rest.length; const f = rest[P.findIx];
   if (P.L.kind !== 'globe') { const v = P.view, big = (f.bb[2] - f.bb[0]) * v.s > 30; tween(v, { z: big ? v.z : Math.max(v.z, P.L.findZ || 2), cx: f.pc[0], cy: f.pc[1] }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
   setSel(f.i, true); blip(440, .05);
@@ -769,7 +795,9 @@ $('#sheet').addEventListener('submit', e => {
 $('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
-$('#lprog').addEventListener('click', findLeft); $('#findbtn').addEventListener('click', findLeft);
+$('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEventListener('click', () => findLeft());
+$('#gpanel').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; togglePanel(false); findLeft(b.dataset.g || undefined) });
+$('#pc').addEventListener('pointerdown', () => togglePanel(false));
 $('#presume').addEventListener('click', () => pause(false));
 $('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); P.lblDirty = P.miniDirty = true; hud(); persist(true) });
 $('#phome').addEventListener('click', toBrowse);
