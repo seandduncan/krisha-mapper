@@ -140,7 +140,7 @@ class Level:
                 d["small"] = bool(d.get("small")) or px < SMALL_PX
                 it["px"] = px
             feats.append(d)
-        order = lambda d: (0 if not d["req"] else (2 if d.get("small") else 1))
+        order = lambda d: (-1 if d.get("far") else 0 if not d["req"] else (2 if d.get("small") else 1))
         feats.sort(key=order)  # stable: context, required, small required
         if not R:
             # flat levels: also count the pixels each region really gets when the level is drawn in
@@ -298,6 +298,83 @@ def admin1(country):
     return [f for f in a if f["properties"].get("adm0_a3") == country]
 
 
+# ---------------------------------------------------------------- far context
+def _clip_ring(ring, x0, y0, x1, y1):
+    """Sutherland-Hodgman clip of one ring to an axis-aligned box."""
+    def clip(pts, inside, cut):
+        out = []
+        for i in range(len(pts)):
+            a, b = pts[i - 1], pts[i]
+            if inside(b):
+                if not inside(a):
+                    out.append(cut(a, b))
+                out.append(b)
+            elif inside(a):
+                out.append(cut(a, b))
+        return out
+    pts = [tuple(p) for p in ring[:-1]] if ring and tuple(ring[0]) == tuple(ring[-1]) else [tuple(p) for p in ring]
+    lerp = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    pts = clip(pts, lambda p: p[0] >= x0, lambda a, b: lerp(a, b, (x0 - a[0]) / (b[0] - a[0])))
+    pts = clip(pts, lambda p: p[0] <= x1, lambda a, b: lerp(a, b, (x1 - a[0]) / (b[0] - a[0]))) if pts else pts
+    pts = clip(pts, lambda p: p[1] >= y0, lambda a, b: lerp(a, b, (y0 - a[1]) / (b[1] - a[1]))) if pts else pts
+    pts = clip(pts, lambda p: p[1] <= y1, lambda a, b: lerp(a, b, (y1 - a[1]) / (b[1] - a[1]))) if pts else pts
+    return [list(p) for p in pts] + ([list(pts[0])] if pts else [])
+
+
+def far_context(L, items, outer, inner=None, tol=0.01):
+    """Real neighbouring land beyond the detailed window, so a phone screen never sees where the map stops.
+
+    items: (id, name, region). Each is clipped to `outer`; if `inner` (the detailed window) is given, only
+    the parts outside it are kept (the detailed partition covers the inside, water included). They are
+    marked far: drawn first, underneath, with no border line where they meet the detailed land."""
+    boxes = [outer] if inner is None else [
+        [outer[0], inner[3], outer[2], outer[3]], [outer[0], outer[1], outer[2], inner[1]],
+        [outer[0], inner[1], inner[0], inner[3]], [inner[2], inner[1], outer[2], inner[3]]]
+    n = 0
+    for fid, name, region in items:
+        b = G.bbox(region)
+        polys = []
+        for bx in boxes:
+            if b[2] < bx[0] or b[0] > bx[2] or b[3] < bx[1] or b[1] > bx[3]:
+                continue
+            for poly in region:
+                pb = G.bbox([poly])
+                if pb[2] < bx[0] or pb[0] > bx[2] or pb[3] < bx[1] or pb[1] > bx[3]:
+                    continue
+                outer_r = G.dp(_clip_ring(poly[0], *bx), tol)
+                if len(outer_r) < 4 or abs(G.ring_area(outer_r)) < tol * tol:
+                    continue
+                holes = [G.dp(_clip_ring(h, *bx), tol) for h in poly[1:]]
+                polys.append([outer_r] + [h for h in holes if len(h) >= 4])
+        if polys:
+            L.add("far-" + fid, name, polys, False, tol, raw=True, extra={"far": True})
+            n += 1
+    return n
+
+
+def admin1_items(countries, keep=None):
+    out = []
+    for c in countries:
+        for f in admin1(c):
+            pr = f["properties"]
+            code = pr.get("iso_3166_2") or pr.get("adm1_code") or pr.get("name")
+            if keep and code not in keep and pr.get("postal") not in keep:
+                continue
+            out.append((code, pr.get("name") or code, G.parts(f["geometry"])))
+    return out
+
+
+
+def neighbour_countries():
+    """The Philippines' neighbours (Taiwan, Borneo, Sulawesi ...) from Natural Earth, for the PH maps."""
+    out = []
+    for f in load("naturalearth/ne_10m_admin_0_countries.geojson")["features"]:
+        p = f["properties"]
+        if p["ADM0_A3"] in ("MYS", "IDN", "BRN", "TWN", "CHN", "VNM", "PLW", "JPN"):
+            out.append((p["ADM0_A3"], p["NAME"], G.parts(f["geometry"])))
+    return out
+
+
 def us_states():
     st = {f["properties"]["postal"]: f for f in admin1("USA")}
     for code, name in C.US_STATES:
@@ -420,6 +497,8 @@ def build_ny():
     specks = g.drop_specks(4)
     regs = g.trace()
     L = Level("ny", 4)
+    far_bb = [bb0[0] - 4.5, bb0[1] - 6.5, bb0[2] + 4.5, bb0[3] + 6.5]
+    far_context(L, admin1_items(["USA", "CAN"]), far_bb, bb, 0.01)
     for lab, (fid, name) in labels.items():
         if lab not in regs and str(fid).startswith("ctx-US-") and groups[lab] == 1:
             continue  # a far neighbour that lies outside the window
@@ -431,7 +510,7 @@ def build_ny():
         else:
             L.add(fid, name, regs[lab], False, 0.003, min_area=1e-5)
     REPORT["ny_notes"] = [f"raster partition 0.001 deg; {seam} seam pixels between Census and Natural Earth filled; {specks} speck pixels merged"]
-    L.write(water=lakes(bb, 0.01))
+    L.write(water=lakes(far_bb, 0.01))
 
 
 # ---------------------------------------------------------------- NYC neighbourhoods
@@ -468,6 +547,7 @@ def build_nyc():
     regs = g.trace()
     kinds = {"5": "rural", "6": "park", "7": "cemetery", "8": "airport", "9": "park"}
     L = Level("nyc", 5)
+    far_context(L, admin1_items(["USA"], {"US-NY", "US-NJ", "US-CT", "US-PA", "NY", "NJ", "CT", "PA"}), [bb0[0] - 0.7, bb0[1] - 0.9, bb0[2] + 0.7, bb0[3] + 0.9], bb, 0.002)
     missing_wiki = []
     for lab, (fid, name, f) in labels.items():
         if lab not in regs:
@@ -544,6 +624,7 @@ def build_php():
     specks = g.drop_specks(3)
     out = g.trace()
     L = Level("php", 4)
+    far_context(L, neighbour_countries(), [110.5, 1.0, 131.5, 26.5], None, 0.02)
     for lab, (name, psgc, rcode) in labels.items():
         if lab not in out:
             raise SystemExit(f"PH: {name} vanished in the partition")
@@ -574,6 +655,7 @@ def build_phi():
             raise SystemExit(f"Islands: {name} and {other} are one landmass in the source")
         named[name] = hit[0]
     L = Level("phi", 4)
+    far_context(L, neighbour_countries(), [110.5, 1.0, 131.5, 26.5], None, 0.02)
     rest = []
     taken = set(named.values())
     for k, gr in enumerate(groups):
@@ -661,6 +743,7 @@ def build_mnl():
     specks = g.drop_specks(20)
     out = g.trace()
     L = Level("mnl", 5)
+    far_context(L, admin1_items(["PHL"]), [ncr_bb[0] - 1.3, ncr_bb[1] - 1.3, ncr_bb[2] + 1.3, ncr_bb[3] + 1.3], bb, 0.003)
     for lab, (fid, name, wiki, src, dist) in labels.items():
         if lab not in out:
             if wiki:

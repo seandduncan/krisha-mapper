@@ -328,15 +328,15 @@
   ]
  },
  "mnl_notes": [
-  "NCR outline from the PSGC national file, cities from the district files and Makati/Taguig from the 3Q 2026 barangay files, conflated on a 0.0001 deg raster; 26 speck pixels merged",
-  "context provinces are cut at the edge of a window 0.2 deg around NCR"
+  "NCR outline from the PSGC national file, cities from the district files and Makati/Taguig from the 3Q 2026 barangay files, conflated on a 0.0001 deg raster; 15 speck pixels merged",
+  "context provinces are cut at the edge of a window 0.3-0.4 deg around NCR"
  ],
  "mnl": {
   "required": 17,
-  "context": 7,
+  "context": 9,
   "small": 0,
   "water": 0,
-  "bytes": 85664,
+  "bytes": 114531,
   "view": {
    "bbox": [
     120.90639,

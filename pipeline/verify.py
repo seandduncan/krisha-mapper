@@ -27,9 +27,17 @@ FIPS_POSTAL = {"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08":
                "50": "VT", "51": "VA", "53": "WA", "54": "WV", "55": "WI", "56": "WY", "72": "PR"}
 
 
+FAR = {}
+
+
 def level(key):
     s = open(os.path.join(MAPS, key + ".js"), encoding="utf-8").read()
-    return json.loads(s[s.index("]=") + 2:].rstrip().rstrip(";"))
+    d = json.loads(s[s.index("]=") + 2:].rstrip().rstrip(";"))
+    # "far" context is coarse background land beyond the detailed window, drawn underneath everything;
+    # it is checked on its own (FAR_CHECKS) and kept out of the strict topology checks below
+    FAR[key] = [f for f in d["feats"] if f.get("far")]
+    d["feats"] = [f for f in d["feats"] if not f.get("far")]
+    return d
 
 
 def raw(rel):
@@ -401,6 +409,25 @@ def main():
     badreg = [f["name"] for f in phpd if f["req"] and not f.get("reg")]
     if badreg:
         R.hard("php", "No PSGC region (reg): " + ", ".join(badreg))
+
+    # ---------------- far context: background land never covers a place you play ----------------
+    for k in ["ny", "nyc", "phi", "php", "mnl"]:
+        d = level(k); far = FAR.get(k, [])
+        if not far:
+            continue
+        hits = []
+        for f in d["feats"]:
+            if not f["req"]:
+                continue
+            pts = [f["c"]] + [r[j] for poly in f["p"] for r in poly[:1] for j in range(0, len(r), max(1, len(r) // 12))]
+            for g in far:
+                if any(GG.contains(g["p"], x, y) for x, y in pts):
+                    hits.append(f"{f['name']} / {g['name']}")
+                    break
+        if hits:
+            R.hard(k, "Background (far) land covers a playable region: " + ", ".join(hits[:10]))
+        else:
+            R.ok(k, f"{len(far)} background (far) land areas beyond the detailed window, none touching a playable region")
 
     # ---------------- write ----------------
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)

@@ -1472,30 +1472,6 @@
    "Nostrand Av"
   ],
   [
-   "Clinton-Washington Avs",
-   "Clinton Av"
-  ],
-  [
-   "Clinton-Washington Avs",
-   "Washington Av"
-  ],
-  [
-   "Clinton-Washington Avs",
-   "Clinton-Washington"
-  ],
-  [
-   "Clinton-Washington Avs",
-   "Clinton Av"
-  ],
-  [
-   "Clinton-Washington Avs",
-   "Washington Av"
-  ],
-  [
-   "Clinton-Washington Avs",
-   "Clinton-Washington"
-  ],
-  [
    "Crown Hts-Utica Av",
    "Utica Av"
   ],
@@ -1581,15 +1557,7 @@
   ],
   [
    "34 St-Penn Station",
-   "Penn Station"
-  ],
-  [
-   "34 St-Penn Station",
    "34 St"
-  ],
-  [
-   "34 St-Penn Station",
-   "Penn Station"
   ],
   [
    "42 St-Bryant Pk/5 Av",
@@ -1637,15 +1605,7 @@
   ],
   [
    "Cathedral Pkwy (110 St)",
-   "Cathedral Pkwy"
-  ],
-  [
-   "Cathedral Pkwy (110 St)",
    "110 St"
-  ],
-  [
-   "Cathedral Pkwy (110 St)",
-   "Cathedral Pkwy"
   ],
   [
    "Cathedral Pkwy (110 St)",
@@ -1654,14 +1614,6 @@
   [
    "Chambers St/WTC/Park Place/Cortlandt St",
    "Chambers St"
-  ],
-  [
-   "Chambers St/WTC/Park Place/Cortlandt St",
-   "Cortlandt St"
-  ],
-  [
-   "Chambers St/WTC/Park Place/Cortlandt St",
-   "World Trade Center"
   ],
   [
    "Grand Central-42 St",
@@ -1698,14 +1650,6 @@
   [
    "Times Sq-42 St/Port Authority Bus Terminal",
    "42 St"
-  ],
-  [
-   "WTC Cortlandt",
-   "World Trade Center"
-  ],
-  [
-   "WTC Cortlandt",
-   "Cortlandt St"
   ],
   [
    "103 St-Corona Plaza",
@@ -1773,5 +1717,5 @@
   "gtfs_stops": 496,
   "complexes_with_2plus": 35
  },
- "bytes": 582084
+ "bytes": 582351
 }
