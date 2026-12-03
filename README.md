@@ -1,0 +1,60 @@
+# Krisha Mapper
+
+A pixel-art geography game for iPhone. Spin the globe, name every country, and unlock deeper maps:
+
+```
+The World (196 countries)
+├── United States (50 states)
+│   └── New York (62 counties)
+│       ├── New York City (197 neighborhoods)
+│       └── NYC historic districts  (switches on when its data is added)
+└── Philippines (32 major islands)
+    └── Philippine provinces (82 + Metro Manila)
+        └── Metro Manila (16 cities + Pateros)
+```
+
+Everything (maps, fonts, art) is inside the app, so it works on the subway. Wikipedia summaries are saved on the phone the first time it's online.
+
+## Put it on your iPhone (Mac + Xcode, free Apple ID)
+
+1. `git clone https://github.com/seandduncan/krisha-mapper` (or `git pull` in your copy).
+2. Open `ios/KrishaMapper.xcodeproj` in Xcode.
+3. Click **KrishaMapper** (blue icon, top left) → target **KrishaMapper** → **Signing & Capabilities**:
+   - **Team**: pick your Apple ID (add it in Xcode → Settings → Accounts if it's not listed).
+   - If Xcode says the bundle identifier is taken, change `com.seandduncan.krishamapper` to anything unique.
+4. Plug in the iPhone, unlock it, tap **Trust**. Pick it in the device menu at the top of Xcode and press **▶︎ Run**.
+5. First time only, on the phone:
+   - Settings → Privacy & Security → **Developer Mode** → on (the phone restarts).
+   - Settings → General → VPN & Device Management → your Apple ID → **Trust**.
+6. With a free Apple ID the app stops opening after 7 days; plug in and press ▶︎ again to renew.
+
+If the project won't open: `brew install xcodegen && cd ios && xcodegen`, then open the regenerated project.
+
+## Developer mode
+
+In the app: ⚙ Settings → tap **Krisha Mapper 1.0 (1)** at the bottom 7 times → **Unlock every game**.
+
+## Optional before installing: bundle verified Wikipedia summaries
+
+```
+python3 pipeline/wiki_bundle.py
+```
+This checks every place's Wikipedia article (no disambiguation pages; the article's coordinates must fall inside the place) and saves the summaries into the app so the cards work offline from day one. Results: `reports/wikipedia.md`.
+
+## Map data and how it's checked
+
+| Level | Source |
+|---|---|
+| Countries | Natural Earth 1:50m (1:10m for small and island countries), public domain |
+| US states | Natural Earth 1:10m admin-1 |
+| NY counties | U.S. Census Bureau county boundaries; NYC's five counties from NYC Planning NTAs |
+| NYC neighborhoods | NYC Department of City Planning 2020 NTAs (197 residential; parks, airports and cemeteries shown but not required) |
+| Philippines | PSA PSGC 3Q 2026 boundaries via faeldon/philippines-json-maps (MIT) |
+
+`pipeline/build.py` builds `web/maps/*.js` from `data/raw/`. `pipeline/verify.py` checks every level against the official lists in `pipeline/canonical.py` and against independent sources (Census counties inside their states, NYC Planning neighborhoods inside their Census borough, national and state capitals inside their country/state, Natural Earth provinces inside the PSGC province, island size order). Latest report: [`reports/verification.md`](reports/verification.md).
+
+To rebuild: `pip install numpy scipy pillow && python3 pipeline/build.py && python3 pipeline/verify.py`.
+
+## GitHub Actions
+
+`.github/workflows/data.yml` re-runs the checks, bundles Wikipedia and compiles the iOS app on every push. It needs Actions enabled on your account (it was blocked on 2026-12-03 with "account is locked due to a billing issue"; fix under GitHub → Settings → Billing and plans).

@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Verify the built game data (web/maps/*.js) against the canonical lists and independent sources.
+
+Hard checks (any failure exits non-zero):
+  * every required region of every level exactly matches the canonical list (count, IDs, names)
+  * every required region has real geometry
+  * cross-source containment: points from an independent dataset must land in the right region
+Soft checks are reported for human review. Output: reports/verification.md and .json.
+"""
+import json, math, os, re, sys
+from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import canonical as C
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = os.path.join(ROOT, "data", "raw")
+MAPS = os.path.join(ROOT, "web", "maps")
+
+FIPS_POSTAL = {"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT", "10": "DE", "11": "DC",
+               "12": "FL", "13": "GA", "15": "HI", "16": "ID", "17": "IL", "18": "IN", "19": "IA", "20": "KS", "21": "KY",
+               "22": "LA", "23": "ME", "24": "MD", "25": "MA", "26": "MI", "27": "MN", "28": "MS", "29": "MO", "30": "MT",
+               "31": "NE", "32": "NV", "33": "NH", "34": "NJ", "35": "NM", "36": "NY", "37": "NC", "38": "ND", "39": "OH",
+               "40": "OK", "41": "OR", "42": "PA", "44": "RI", "45": "SC", "46": "SD", "47": "TN", "48": "TX", "49": "UT",
+               "50": "VT", "51": "VA", "53": "WA", "54": "WV", "55": "WI", "56": "WY", "72": "PR"}
+
+
+def level(key):
+    s = open(os.path.join(MAPS, key + ".js"), encoding="utf-8").read()
+    return json.loads(s[s.index("]=") + 2:].rstrip().rstrip(";"))
+
+
+def raw(rel):
+    return json.load(open(os.path.join(RAW, rel), encoding="utf-8"))
+
+
+def parts(g):
+    if not g:
+        return []
+    return [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+
+
+def in_ring(x, y, r):
+    ins = False
+    j = len(r) - 1
+    for i in range(len(r)):
+        xi, yi = r[i]; xj, yj = r[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-15) + xi:
+            ins = not ins
+        j = i
+    return ins
+
+
+def contains(polys, x, y):
+    for p in polys:
+        if in_ring(x, y, p[0]) and not any(in_ring(x, y, h) for h in p[1:]):
+            return True
+    return False
+
+
+def seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    t = 0 if dx == dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+
+def dist_to(polys, x, y):
+    best = 1e9
+    for p in polys:
+        for r in p:
+            for i in range(len(r) - 1):
+                best = min(best, seg_dist(x, y, *r[i], *r[i + 1]))
+    return best
+
+
+def locate(feats, x, y):
+    return [f for f in feats if contains(f["p"], x, y)]
+
+
+def centroid(polys):
+    big = max((p[0] for p in polys), key=lambda r: abs(sum(r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1] for i in range(len(r) - 1))))
+    xs = [x for x, _ in big]; ys = [y for _, y in big]
+    return sum(xs) / len(xs), sum(ys) / len(ys)
+
+
+def interior_point(polys):
+    """A point guaranteed inside the largest part (scan the middle row)."""
+    big = max(polys, key=lambda p: abs(sum(p[0][i][0] * p[0][i + 1][1] - p[0][i + 1][0] * p[0][i][1] for i in range(len(p[0]) - 1))))
+    cx, cy = centroid([big])
+    if contains([big], cx, cy):
+        return cx, cy
+    ys = sorted(y for _, y in big[0])
+    for frac in (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8):
+        y = ys[0] + (ys[-1] - ys[0]) * frac
+        xs = []
+        r = big[0]
+        for i in range(len(r) - 1):
+            (x1, y1), (x2, y2) = r[i], r[i + 1]
+            if (y1 > y) != (y2 > y):
+                xs.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+        xs.sort()
+        for k in range(0, len(xs) - 1, 2):
+            mx = (xs[k] + xs[k + 1]) / 2
+            if contains([big], mx, y):
+                return mx, y
+    return cx, cy
+
+
+class Report:
+    def __init__(self):
+        self.lv = defaultdict(lambda: {"hard": [], "soft": [], "pass": []})
+
+    def ok(self, k, m): self.lv[k]["pass"].append(m)
+    def hard(self, k, m): self.lv[k]["hard"].append(m)
+    def soft(self, k, m): self.lv[k]["soft"].append(m)
+
+
+def check_list(R, key, feats, expected):
+    """expected: list of (id, name)"""
+    req = [f for f in feats if f["req"]]
+    got = {(f["id"], f["name"]) for f in req}
+    exp = set(expected)
+    if got == exp and len(req) == len(expected):
+        R.ok(key, f"Region list matches the canonical list exactly ({len(expected)} regions).")
+    else:
+        for x in sorted(exp - got):
+            R.hard(key, f"Missing from map data: {x[1]} ({x[0]})")
+        for x in sorted(got - exp):
+            R.hard(key, f"Not in canonical list: {x[1]} ({x[0]})")
+        if len(req) != len(set(f["id"] for f in req)):
+            R.hard(key, "Duplicate region IDs")
+    empty = [f["name"] for f in req if not f["p"]]
+    if empty:
+        R.hard(key, "No geometry: " + ", ".join(empty))
+    else:
+        R.ok(key, "Every required region has geometry.")
+
+
+def containment(R, key, feats, points, label, tol=0.0, hard=True):
+    """points: list of (expected_feature_id, x, y, description)"""
+    by = {f["id"]: f for f in feats}
+    good, near, bad = 0, [], []
+    for fid, x, y, desc in points:
+        f = by.get(fid)
+        if not f:
+            continue
+        if contains(f["p"], x, y):
+            good += 1
+            continue
+        d = dist_to(f["p"], x, y)
+        if d <= tol:
+            near.append(f"{desc} lies {d:.3f}° outside {f['name']} (coastline simplification)")
+            good += 1
+            continue
+        where = [g["name"] for g in locate(feats, x, y)]
+        bad.append(f"{desc} expected in {f['name']}, found in {where or 'water/outside'} ({d:.3f}° away)")
+    R.ok(key, f"{label}: {good}/{len(points)} points land in the expected region.")
+    for m in near:
+        R.soft(key, m)
+    for m in bad:
+        (R.hard if hard else R.soft)(key, m)
+
+
+def norm(s):
+    s = s.lower().replace("st.", "saint").replace("city of ", "")
+    return re.sub(r"[^a-z]", "", s)
+
+
+def main():
+    R = Report()
+    places = raw("naturalearth/ne_10m_populated_places_simple.geojson")["features"]
+
+    # ---------------- World ----------------
+    w = level("world")["feats"]
+    check_list(R, "world", w, [(iso, name) for iso, name, _, _ in C.COUNTRIES])
+    if len(C.COUNTRIES) != C.COUNTRIES_EXPECTED:
+        R.hard("world", f"Canonical list has {len(C.COUNTRIES)} entries, expected {C.COUNTRIES_EXPECTED}")
+    caps = []
+    iso_set = {c[0] for c in C.COUNTRIES}
+    a3 = {}
+    for f in raw("naturalearth/ne_50m_admin_0_countries.geojson")["features"]:
+        p = f["properties"]
+        iso = p.get("ISO_A2_EH") if p.get("ISO_A2_EH") not in (None, "-99") else p.get("ISO_A2")
+        a3[p.get("ADM0_A3")] = iso
+        a3[p.get("SOV_A3")] = a3.get(p.get("SOV_A3")) or iso
+    for f in places:
+        p = f["properties"]
+        if p.get("adm0cap") in (1, 1.0) and p.get("featurecla", "").startswith("Admin-0 capital"):
+            iso = p.get("iso_a2") if p.get("iso_a2") not in (None, "-99") else a3.get(p.get("adm0_a3"))
+            if iso in iso_set:
+                x, y = f["geometry"]["coordinates"]
+                caps.append((iso, x, y, f"Capital {p['name']}"))
+    containment(R, "world", w, caps, "National capitals (Natural Earth populated places)", tol=0.15)
+    small = [f["name"] for f in w if f["req"] and f.get("small")]
+    R.soft("world", f"{len(small)} small countries get a tap marker on the globe: " + ", ".join(small))
+    R.soft("world", "Israel is drawn but not required (owner's decision D1).")
+
+    # ---------------- USA ----------------
+    u = level("usa")["feats"]
+    check_list(R, "usa", u, [("US-" + c, n) for c, n in C.US_STATES])
+    pts = []
+    for f in raw("plotly/geojson-counties-fips.json")["features"]:
+        st = FIPS_POSTAL.get(f["id"][:2])
+        if st and st not in ("DC", "PR"):
+            x, y = interior_point(parts(f["geometry"]))
+            pts.append(("US-" + st, x, y, f"County {f['properties']['NAME']} ({f['id']})"))
+    containment(R, "usa", u, pts, "Census counties (independent source) inside their state", tol=0.06)
+    capitals = [(f["properties"]["adm1name"], *f["geometry"]["coordinates"], f["properties"]["name"]) for f in places
+                if f["properties"].get("adm0name") == "United States of America" and "Admin-1 capital" in f["properties"].get("featurecla", "")]
+    sid = {n: "US-" + c for c, n in C.US_STATES}
+    containment(R, "usa", u, [(sid[a], x, y, f"State capital {n}") for a, x, y, n in capitals if a in sid], "State capitals", tol=0.1)
+
+    # ---------------- New York counties ----------------
+    ny = level("ny")["feats"]
+    check_list(R, "ny", ny, [(fips, n) for n, fips, _ in C.NY_COUNTIES])
+    nta = raw("nyc/nta2020.geojson")["features"]
+    exc = set(raw("nyc/nta2020-validation.json").get("geographic_exceptions", {}))
+    pts = []
+    for f in nta:
+        p = f["properties"]
+        if p["nta2020"] in exc or str(p["ntatype"]) != "0":
+            continue
+        x, y = interior_point(parts(f["geometry"]))
+        pts.append(("36" + p["countyfips"], x, y, f"NYC Planning NTA {p['ntaname']}"))
+    containment(R, "ny", ny, pts, "NYC Planning neighborhoods (independent source) inside their county", tol=0.01)
+    seat_pts = []
+    nyplaces = defaultdict(list)
+    for f in places:
+        p = f["properties"]
+        if p.get("adm1name") == "New York" and p.get("adm0name") == "United States of America":
+            nyplaces[norm(p["name"])].append(f["geometry"]["coordinates"])
+    for n, fips, seat in C.NY_COUNTIES:
+        for x, y in nyplaces.get(norm(seat), [])[:1]:
+            seat_pts.append((fips, x, y, f"County seat {seat}"))
+    containment(R, "ny", ny, seat_pts, f"County seats found in Natural Earth ({len(seat_pts)} of 62)", tol=0.02, hard=False)
+
+    # ---------------- NYC neighborhoods ----------------
+    nyc = level("nyc")["feats"]
+    res = [(f["properties"]["nta2020"], f["properties"]["ntaname"]) for f in nta if str(f["properties"]["ntatype"]) == "0"]
+    check_list(R, "nyc", nyc, res)
+    counts = defaultdict(int)
+    for f in nta:
+        counts[f["properties"]["boroname"]] += 1
+    val = raw("nyc/nta2020-validation.json")
+    if dict(counts) == val["by_borough"] and len(nta) == val["features"]:
+        R.ok("nyc", f"NTA file matches the published validation counts ({val['features']} areas: {dict(counts)}).")
+    else:
+        R.hard("nyc", f"NTA borough counts {dict(counts)} differ from validation {val['by_borough']}")
+    cty = {f["id"]: f for f in raw("plotly/geojson-counties-fips.json")["features"]}
+    boro_fips = {"Manhattan": "36061", "Bronx": "36005", "Brooklyn": "36047", "Queens": "36081", "Staten Island": "36085"}
+    bad = 0
+    for f in nyc:
+        if not f["req"] or f["id"] in exc:
+            continue
+        x, y = interior_point(f["p"])
+        poly = parts(cty[boro_fips[f["boro"]]]["geometry"])
+        if not contains(poly, x, y) and dist_to(poly, x, y) > 0.02:
+            bad += 1
+            R.hard("nyc", f"{f['name']} not inside Census county for {f['boro']}")
+    R.ok("nyc", f"Every neighborhood lies inside (or within 2 km of, the Census file is coarse) its borough's Census county boundary ({len(res) - bad}/{len(res)}).")
+
+    # ---------------- Philippine provinces ----------------
+    php = level("php")["feats"]
+    exp = [(f["id"], f["name"]) for f in php if f["req"]]
+    names = sorted(n for _, n in exp)
+    want = sorted(C.PH_PROVINCES + ["Metro Manila"])
+    if names == want and len(C.PH_PROVINCES) == C.PH_PROVINCES_EXPECTED:
+        R.ok("php", f"Province list matches PSGC exactly ({C.PH_PROVINCES_EXPECTED} provinces + Metro Manila).")
+    else:
+        R.hard("php", f"Province mismatch: missing {sorted(set(want) - set(names))}, extra {sorted(set(names) - set(want))}")
+    pts = []
+    for f in raw("naturalearth/ne_10m_admin_1_states_provinces.geojson")["features"]:
+        p = f["properties"]
+        if p.get("adm0_a3") != "PHL":
+            continue
+        nm = p.get("name")
+        tgt = next((g for g in php if g["req"] and norm(g["name"]) == norm(nm or "")), None)
+        if tgt:
+            x, y = interior_point(parts(f["geometry"]))
+            pts.append((tgt["id"], x, y, f"Natural Earth province {nm}"))
+    containment(R, "php", php, pts, f"Natural Earth province shapes (independent source) inside the same PSGC province ({len(pts)} matched by name)", tol=0.03, hard=False)
+
+    # ---------------- Metro Manila ----------------
+    mnl = level("mnl")["feats"]
+    got = sorted(f["name"] for f in mnl if f["req"])
+    want = sorted(g for g, _, _ in C.METRO_MANILA)
+    if got == want and len(want) == C.METRO_MANILA_EXPECTED:
+        R.ok("mnl", "All 16 cities and 1 municipality of Metro Manila present, matching PSGC.")
+    else:
+        R.hard("mnl", f"Metro Manila mismatch: {got}")
+    pts = []
+    for f in places:
+        p = f["properties"]
+        if p.get("adm0name") == "Philippines":
+            tgt = next((g for g in mnl if g["req"] and norm(g["name"]) == norm(p["name"])), None)
+            if tgt:
+                pts.append((tgt["id"], *f["geometry"]["coordinates"], f"Town point {p['name']}"))
+    containment(R, "mnl", mnl, pts, f"Natural Earth town points ({len(pts)} matched)", tol=0.01, hard=False)
+
+    # ---------------- Philippine islands ----------------
+    phi = level("phi")["feats"]
+    got = [f["name"] for f in phi if f["req"]]
+    missing = [n for n, _, _ in C.PH_ISLANDS if n not in got]
+    if missing:
+        R.soft("phi", "Islands too small to appear at this map resolution (not required): " + ", ".join(missing))
+    R.ok("phi", f"{len(got)} named islands built from PSGC province land, split by real coastline connectivity.")
+    containment(R, "phi", phi, [("ISL-" + n, x, y, f"Reference point for {n}") for n, (x, y), _ in C.PH_ISLANDS if n in got],
+                "Island reference points", tol=0.02)
+
+    def area(polys):
+        return sum(abs(sum(r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1] for i in range(len(r) - 1))) / 2 * math.cos(math.radians(r[0][1]))
+                   for p in polys for r in p[:1])
+    order = sorted(((area(f["p"]), f["name"]) for f in phi if f["req"]), reverse=True)
+    top = [n for _, n in order[:10]]
+    known = ["Luzon", "Mindanao", "Samar", "Negros", "Palawan", "Panay", "Mindoro", "Leyte", "Cebu", "Bohol"]
+    if top == known:
+        R.ok("phi", "The ten largest islands come out in the officially published size order: " + ", ".join(top))
+    else:
+        R.soft("phi", "Size order of the ten largest differs from the published order: got " + ", ".join(top))
+
+    # ---------------- write ----------------
+    os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
+    titles = {"world": "The World", "usa": "United States", "ny": "New York counties", "nyc": "NYC neighborhoods",
+              "phi": "Philippine islands", "php": "Philippine provinces", "mnl": "Metro Manila"}
+    lines = ["# Map data verification report", "",
+             "Generated by `pipeline/verify.py`. Hard failures block a release; review items need a human look.", ""]
+    total_hard = 0
+    for k in ["world", "usa", "ny", "nyc", "phi", "php", "mnl"]:
+        d = R.lv[k]
+        total_hard += len(d["hard"])
+        status = "PASS" if not d["hard"] else f"FAIL ({len(d['hard'])})"
+        lines += [f"## {titles[k]}: {status}", ""] + [f"- ✅ {m}" for m in d["pass"]] + [f"- ❌ {m}" for m in d["hard"]]
+        if d["soft"]:
+            lines += ["", "<details><summary>Review items (%d)</summary>" % len(d["soft"]), ""] + [f"- {m}" for m in d["soft"]] + ["", "</details>"]
+        lines.append("")
+    open(os.path.join(ROOT, "reports", "verification.md"), "w", encoding="utf-8").write("\n".join(lines))
+    json.dump(R.lv, open(os.path.join(ROOT, "reports", "verification.json"), "w"), indent=1, ensure_ascii=False)
+    print("\n".join(l for l in lines if l.startswith("##") or l.startswith("- ❌")))
+    sys.exit(1 if total_hard else 0)
+
+
+if __name__ == "__main__":
+    main()

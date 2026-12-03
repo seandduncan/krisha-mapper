@@ -1,0 +1,84 @@
+{
+ "world_notes": [
+  "Andorra: detailed Natural Earth 10m shapes (small country)",
+  "Antigua and Barbuda: detailed Natural Earth 10m shapes (small country)",
+  "Bahrain: detailed Natural Earth 10m shapes (small country)",
+  "Barbados: detailed Natural Earth 10m shapes (small country)",
+  "Brunei: detailed Natural Earth 10m shapes (small country)",
+  "Cabo Verde: detailed Natural Earth 10m shapes (small country)",
+  "Comoros: detailed Natural Earth 10m shapes (small country)",
+  "Cyprus: detailed Natural Earth 10m shapes (small country)",
+  "Dominica: detailed Natural Earth 10m shapes (small country)",
+  "Grenada: detailed Natural Earth 10m shapes (small country)",
+  "Kiribati: detailed Natural Earth 10m shapes (small country)",
+  "Liechtenstein: detailed Natural Earth 10m shapes (small country)",
+  "Luxembourg: detailed Natural Earth 10m shapes (small country)",
+  "Maldives: detailed Natural Earth 10m shapes (small country)",
+  "Malta: detailed Natural Earth 10m shapes (small country)",
+  "Marshall Islands: detailed Natural Earth 10m shapes (small country)",
+  "Mauritius: detailed Natural Earth 10m shapes (small country)",
+  "Micronesia: detailed Natural Earth 10m shapes (small country)",
+  "Monaco: detailed Natural Earth 10m shapes (small country)",
+  "Nauru: detailed Natural Earth 10m shapes (small country)",
+  "Palau: detailed Natural Earth 10m shapes (small country)",
+  "Saint Kitts and Nevis: detailed Natural Earth 10m shapes (small country)",
+  "Saint Lucia: detailed Natural Earth 10m shapes (small country)",
+  "Saint Vincent and the Grenadines: detailed Natural Earth 10m shapes (small country)",
+  "Samoa: detailed Natural Earth 10m shapes (small country)",
+  "San Marino: detailed Natural Earth 10m shapes (small country)",
+  "S\u00e3o Tom\u00e9 and Pr\u00edncipe: detailed Natural Earth 10m shapes (small country)",
+  "Seychelles: detailed Natural Earth 10m shapes (small country)",
+  "Singapore: detailed Natural Earth 10m shapes (small country)",
+  "Tonga: detailed Natural Earth 10m shapes (small country)",
+  "Trinidad and Tobago: detailed Natural Earth 10m shapes (small country)",
+  "Tuvalu: detailed Natural Earth 10m shapes (small country)",
+  "Vatican City: detailed Natural Earth 10m shapes (small country)"
+ ],
+ "world": {
+  "required": 196,
+  "context": 44,
+  "water": 16,
+  "bytes": 753885
+ },
+ "usa": {
+  "required": 50,
+  "context": 1,
+  "water": 8,
+  "bytes": 289822
+ },
+ "ny": {
+  "required": 62,
+  "context": 7,
+  "water": 10,
+  "bytes": 259537
+ },
+ "nyc": {
+  "required": 197,
+  "context": 73,
+  "water": 0,
+  "bytes": 240826
+ },
+ "php": {
+  "required": 83,
+  "context": 2,
+  "water": 0,
+  "bytes": 382089
+ },
+ "phi_notes": [
+  "Leyte: shares a landmass with Samar in the source data",
+  "Biliran: shares a landmass with Samar in the source data"
+ ],
+ "phi_landmasses": 933,
+ "phi": {
+  "required": 32,
+  "context": 1,
+  "water": 0,
+  "bytes": 374796
+ },
+ "mnl": {
+  "required": 17,
+  "context": 4,
+  "water": 0,
+  "bytes": 29299
+ }
+}

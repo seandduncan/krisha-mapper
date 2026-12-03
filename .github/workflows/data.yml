@@ -1,12 +1,13 @@
-name: data
+name: verify-and-build
+# Runs the data checks, bundles verified Wikipedia summaries, and makes sure the iOS app compiles.
+# (Your GitHub account must have Actions enabled; see README.)
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["pipeline/**", "canonical/**", ".github/workflows/data.yml"]
 permissions:
   contents: write
-concurrency: { group: data, cancel-in-progress: false }
+concurrency: { group: ci, cancel-in-progress: true }
 jobs:
   data:
     runs-on: ubuntu-latest
@@ -14,20 +15,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install shapely==2.0.6
-      - name: Fetch raw sources
-        run: python pipeline/fetch_raw.py
-      - name: Build game data
-        run: if [ -f pipeline/build.py ]; then python pipeline/build.py; fi
-      - name: Fetch Wikipedia summaries
-        run: if [ -f pipeline/wiki.py ]; then python pipeline/wiki.py; fi
-      - name: Verify
-        run: if [ -f pipeline/verify.py ]; then python pipeline/verify.py; fi
-      - name: Commit results
-        if: always()
+      - run: pip install numpy scipy pillow
+      - name: Build map data from data/raw
+        run: python pipeline/build.py
+      - name: Verify map data (fails the run on any error)
+        run: python pipeline/verify.py
+      - name: Verify and bundle Wikipedia summaries
+        run: python pipeline/wiki_bundle.py
+      - name: Commit generated files
         run: |
           git config user.name "krisha-mapper-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data web reports 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "data: refresh sources, build and verification [bot]"
-          git pull --rebase origin main && git push origin HEAD:main
+          git add web/maps reports
+          git diff --cached --quiet || git commit -m "Rebuild verified map data and Wikipedia bundle [bot]"
+          git push origin HEAD:main
+  ios:
+    needs: data
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Build for the iOS simulator (no signing)
+        run: |
+          xcodebuild -project ios/KrishaMapper.xcodeproj -scheme KrishaMapper -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -20
