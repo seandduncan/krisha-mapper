@@ -28,3 +28,11 @@ Settings (gear) → tap the version number 7 times → "Almost finish this map" 
 - 127 subway stations have no Wikipedia article, so no fact card.
 - Owner decisions: no Israel — its whole area is drawn and counted as Palestine; de facto lines for Kashmir, Kurils, etc.
 - GitHub Actions is blocked by an account billing lock; the workflow is ready once that's cleared.
+
+## Free public web version (Cloudflare Pages)
+GitHub Pages would need GitHub Actions, which are blocked on this account by the billing lock. Cloudflare Pages is free
+(unlimited bandwidth) and reads straight from the GitHub repo:
+1. Sign up at dash.cloudflare.com (free) → Workers & Pages → Create → Pages → Connect to Git → pick `krisha-mapper`.
+2. Framework preset: None. Build command: `exit 0`. Build output directory: `web`. Save and Deploy.
+3. You get `https://krisha-mapper.pages.dev` (or similar). Every push to `main` redeploys automatically.
+On its own site the web version can also reach Wikipedia, so fact cards work online (they can't inside the Claude page).
