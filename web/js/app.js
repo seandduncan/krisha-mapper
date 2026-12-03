@@ -59,10 +59,10 @@ const TH = {
     sol: [[140, 60, 46], [96, 120, 80], [200, 160, 90], [70, 90, 120], [170, 90, 70], [120, 80, 110]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
   phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [200, 186, 140], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
     sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [120, 60, 140], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
-  php: { oc: [[96, 70, 150], [64, 52, 124], [42, 34, 92]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
-    sol: [[230, 50, 60], [255, 204, 40], [90, 170, 255], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#0e0a1c', '#1f1838', '#433873', '#ffb44a', '#ff5a6a'], lab: '#0e0a1c' },
-  mnl: { oc: [[40, 44, 92], [30, 38, 78], [22, 32, 66]], land: [222, 208, 178], ctx: [120, 108, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
-    sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#070a14', '#141c33', '#2c3a66', '#ffd21e', '#e62832'], lab: '#070a14' }
+  php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
+    sol: [[230, 50, 60], [255, 204, 40], [90, 170, 255], [200, 200, 210], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
+  mnl: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [222, 208, 178], ctx: [120, 108, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
+    sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' }
 };
 /* NYC subway: the MTA map's palette (cream land, pale-blue water, black-and-white signage UI) */
 TH.nysub = { oc: [[188, 221, 238], [176, 212, 232], [162, 201, 225]], land: [243, 238, 224], ctx: [243, 238, 224], rev: [150, 150, 150], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8,
@@ -477,8 +477,8 @@ const CARD = {
   usc: ['United States', n => `${n} state capitals`, 'Capitals'],
   ny: ['New York State', n => `${n} counties`, 'Counties'],
   nyc: ['New York City', n => `${n} neighborhoods`, 'Neighborhoods'],
-  nysub: ['NYC Subway', n => `${n} stations`, 'Subway'],
-  nyhd: ['Historic NYC', n => `${n} historic districts`, 'Historic'],
+  nysub: ['New York City', n => `${n} subway stations`, 'Subway'],
+  nyhd: ['New York City', n => `${n} historic districts`, 'Historic'],
   phi: ['Philippines', n => `${n} major islands`, 'Islands'],
   php: ['Philippines', n => `${n} provinces`, 'Provinces'],
   mnl: ['Metro Manila', n => `${n} cities and towns`, 'Manila']
@@ -590,24 +590,39 @@ function play() {
   P.preview = false; P.base = pr.t || 0; P.t0 = performance.now(); paused = false;
   if (pr.v) Object.assign(P.view, pr.v);
   const tt = CARD[k] ? CARD[k][0] : L.name, shared = CAROUSEL.some(o => o !== k && CARD[o] && CARD[o][0] === tt);
-  $('#lname').textContent = shared ? ({ usa: 'US States', usc: 'State Capitals', phi: 'PH Islands', php: 'PH Provinces' }[k] || CARD[k][2]) : tt;
+  $('#lname').textContent = shared ? ({ usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
+  fitTitle();
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08);
   if (!save.tip) overlay('tip', true);
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
 }
+/* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
+function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
 function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
+/* the game list is grouped by place, with cities nested inside their state or country */
+const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
+  ['Philippines', ['phi', 'php', ['Metro Manila', ['mnl']]]]];
+const LIST_NAME = { world: 'Countries', usa: 'States', usc: 'State capitals', ny: 'Counties', nyc: 'Neighborhoods', nysub: 'Subway stations', nyhd: 'Historic districts', phi: 'Major islands', php: 'Provinces', mnl: 'Cities and towns' };
 function renderList(q) {
-  q = norm2(q); let html = '', last = '';
-  for (const k of CAROUSEL) {
-    if (!LV[k]) continue; const ok = available(k), [title, what] = CARD[k] || [LV[k].name, () => LV[k].sub];
-    const n = LV[k].req ? LV[k].req.length : 0, words = norm2(title + ' ' + what(n) + ' ' + (SEARCH[k] || '')).split(' ');
-    if (q && !q.split(' ').every(w => words.some(x => x.startsWith(w) || (w.length >= 5 && lev(x.slice(0, w.length + 1), w) <= 1) || (w.length >= 5 && lev(x, w) <= 2)))) continue;
-    const pr = save.prog[k], got = pr ? pr.s.length + pr.r.length : 0, b = save.best[k], grp = title;
-    if (grp !== last) { html += `<h3>${grp}</h3>`; last = grp }
-    const pct = n ? Math.round(100 * (pr && pr.done ? 1 : got / n)) : 0;
-    html += `<button class="grow${P && P.key === k ? ' cur' : ''}" data-k="${k}" ${ok ? '' : 'disabled'}><span><b>${ok ? what(n).replace(/^\d+ /, s => s) : (CARD[k] ? CARD[k][2] : '')}</b><small>${ok ? (pr && pr.done ? 'Complete' : got ? got + ' / ' + n + ' named' : 'Not started') : 'Coming soon'}</small></span><span class="gst">${b ? 'Best ' + fmt(b.t) : ''}</span><i style="width:${pct}%"></i></button>`;
-  }
+  q = norm2(q);
+  const match = (k, path) => {
+    if (!q) return true; const n = LV[k].req ? LV[k].req.length : 0, [title, what] = CARD[k] || [LV[k].name, () => LV[k].sub];
+    const words = norm2(path + ' ' + title + ' ' + what(n) + ' ' + LIST_NAME[k] + ' ' + (SEARCH[k] || '')).split(' ');
+    return q.split(' ').every(w => words.some(x => x.startsWith(w) || (w.length >= 5 && lev(x.slice(0, w.length + 1), w) <= 1) || (w.length >= 5 && lev(x, w) <= 2)));
+  };
+  const item = k => {
+    const ok = available(k), n = LV[k].req ? LV[k].req.length : 0, pr = save.prog[k], got = pr ? pr.s.length + pr.r.length : 0, b = save.best[k];
+    const pct = n ? Math.round(100 * (pr && pr.done ? 1 : got / n)) : 0, cnt = ok && n ? n + ' ' : '';
+    return `<button class="grow${P && P.key === k ? ' cur' : ''}" data-k="${k}" ${ok ? '' : 'disabled'}><span><b>${cnt}${cnt ? LIST_NAME[k].toLowerCase() : LIST_NAME[k]}</b><small>${ok ? (pr && pr.done ? 'Complete' : got ? got + ' / ' + n + ' named' : 'Not started') : 'Coming soon'}</small></span><span class="gst">${b ? 'Best ' + fmt(b.t) : ''}</span><i style="width:${pct}%"></i></button>`;
+  };
+  const group = (name, kids, path, depth) => {
+    let inner = '';
+    for (const c of kids) inner += typeof c === 'string' ? (LV[c] && match(c, path + ' ' + name) ? item(c) : '') : group(c[0], c[1], path + ' ' + name, depth + 1);
+    if (!inner) return '';
+    return depth ? `<div class="gsub"><h4>${name}</h4>${inner}</div>` : `<section class="gsec"><h3>${name}</h3>${inner}</section>`;
+  };
+  let html = ''; for (const [name, kids] of TREE) html += group(name, kids, '', 0);
   $('#glist').innerHTML = html || `<p class="empty">Nothing called “${q.replace(/[<>&"]/g, '')}” yet.</p><button class="link" id="gall">Show all games</button>`;
   const ga = $('#gall'); if (ga) ga.onclick = () => { $('#gsearch').value = ''; renderList('') };
 }

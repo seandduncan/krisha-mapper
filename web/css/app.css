@@ -214,3 +214,9 @@ html.kb #toast{bottom:150px}
 
 #main.playing ~ #toast,#toast{z-index:20}
 #main.playing + #games ~ #toast{top:auto}
+
+/* games list: places as sections, cities nested inside */
+.gsec{margin:4px 0 14px}
+.gsec h3{margin:10px 0 4px}
+.gsub{margin:8px 0 4px 10px;padding-left:10px;border-left:2px dashed var(--line)}
+.gsub h4{margin:6px 0 2px;font:400 12px Silkscreen,monospace;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}

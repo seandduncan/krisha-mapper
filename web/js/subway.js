@@ -225,7 +225,8 @@ LAYERS.nysub = {
     }
     const fl = flash && L.feats.find(f => f.id === flash);
     if (fl) station(fl, false);
-    if (m > 45) for (const f of L.feats) if (f.kind === 'boro') { const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy; text(f.name.toUpperCase(), X, Y, 'center', true, true) }
+    if (m > 45 || P.preview) for (const f of L.feats) if (f.kind === 'boro') { const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy; text(f.name.toUpperCase(), X, Y, 'center', true, true) }
+    if (P.preview) return;  /* the carousel card stays clean: borough names only, station names appear in play */
     const named = L$.st.filter(f => f.req && (P.solved.has(f.id) || P.rev.has(f.id)) && f !== fl).sort((a, b) => b.lines.length - a.lines.length);
     for (const f of named) station(f, P.rev.has(f.id));
     if (m < 75) for (const f of L$.st) if (!f.req) station(f, true);
