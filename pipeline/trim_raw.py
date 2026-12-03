@@ -19,6 +19,6 @@ rw("ne_10m_admin_1_states_provinces.geojson", lambda f: f["properties"].get("adm
    ["name", "postal", "adm0_a3", "iso_3166_2", "wikidataid"])
 rw("ne_50m_admin_1_states_provinces.geojson", lambda f: f["properties"].get("adm0_a3") in ("USA", "CAN", "PHL"),
    ["name", "postal", "adm0_a3", "iso_3166_2"])
-rw("ne_10m_admin_0_countries.geojson", lambda f: area(f) < 3, ["ADMIN", "NAME", "NAME_EN", "ISO_A2", "ISO_A2_EH", "ADM0_A3", "SOV_A3", "WIKIDATAID"])
+# ne_10m_admin_0_countries.geojson is now used whole by the world level; stage_raw.py writes it.
 rw("ne_10m_populated_places_simple.geojson", lambda f: True, ["name", "adm0name", "adm1name", "adm0cap", "featurecla", "iso_a2", "adm0_a3", "wikidataid"])
 rw("ne_10m_lakes.geojson", lambda f: True, ["name", "scalerank"])

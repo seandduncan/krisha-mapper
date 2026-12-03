@@ -2,23 +2,63 @@
 """Build the game's map files (web/maps/<level>.js) from the raw sources in data/raw/.
 
 Every required region comes from the canonical lists in canonical.py; a region that cannot be
-matched to a shape fails the build. Context shapes (neighbours, water) are drawn faded and are
-never required.
+matched to a shape fails the build. Context shapes (neighbours) are drawn faded and are never
+required.
+
+Geometry rules (see data_fixes.md):
+  * One planar partition per level: neighbours share exactly the same border vertices.
+    - Sources that already share borders (Natural Earth countries / states, Census counties,
+      the PSGC national file) are used as vectors.
+    - Sources published as separately simplified files (PSGC provinces per region, cities per
+      district, NYC NTAs vs Census counties, Census vs Natural Earth Canada) are conflated on a fine
+      raster first (partition.py) and traced back to polygons.
+  * Every multi-part region is dissolved to clean outlines (no internal seams).
+  * Topology-preserving simplification: each shared arc is simplified once (geom.Topology).
+  * Feature order: context first, then required, then small required regions.
+  * `c` is the pole of inaccessibility of the largest part; `small` marks required regions under
+    25 game pixels at the level's default view (engine contract).
 """
-import json, math, os, sys
+import glob, json, math, os, re, sys, time
 from collections import defaultdict
 
 import numpy as np
-from PIL import Image, ImageDraw
-from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canonical as C
+import geom as G
+from partition import Grid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
 OUT = os.path.join(ROOT, "web", "maps")
 REPORT = {}
+PSGC = "faeldon/psgc2026q3_hires"
+
+# ---------------------------------------------------------------- engine contract: default views
+GLOBE_W, GLOBE_H = 130, 220
+FLAT_W, FLAT_H = 195, 330
+SMALL_PX = 25
+VIEWS = {"world": {"proj": "globe", "zoom": 1.15}, "usa": {"proj": "globe", "zoom": 2.7, "center": [-98, 39]},
+         "usc": {"proj": "globe", "zoom": 2.7, "center": [-98, 39]}}
+
+
+def globe_R(zoom):
+    return 0.44 * min(GLOBE_W, GLOBE_H) * zoom
+
+
+def flat_view(regions):
+    bb = [min(G.bbox(r)[0] for r in regions), min(G.bbox(r)[1] for r in regions),
+          max(G.bbox(r)[2] for r in regions), max(G.bbox(r)[3] for r in regions)]
+    k = math.cos(math.radians((bb[1] + bb[3]) / 2))
+    w, h = (bb[2] - bb[0]) * k, bb[3] - bb[1]
+    s = min(FLAT_W / (w * 1.08), FLAT_H / (h * 1.08))  # 4% padding on each side
+    return {"bbox": bb, "k": k, "scale": s}
+
+
+def px_area(region, view, R=None):
+    if R is not None:  # globe: area on the sphere (steradians) x R^2 (orthographic, facing the region)
+        return G.region_area(region, geo=True) * (math.pi / 180) ** 2 * R * R
+    return G.region_area(region, geo=False) * view["k"] * view["scale"] ** 2
 
 
 def load(rel):
@@ -26,407 +66,606 @@ def load(rel):
         return json.load(f)
 
 
-def parts(geom):
-    if not geom:
-        return []
-    if geom["type"] == "Polygon":
-        return [geom["coordinates"]]
-    if geom["type"] == "MultiPolygon":
-        return geom["coordinates"]
-    if geom["type"] == "GeometryCollection":
-        out = []
-        for g in geom["geometries"]:
-            out += parts(g)
-        return out
-    return []
+def load_topo(rel):
+    return G.topo_features(load(rel))
 
 
-# ---------- geometry helpers ----------
-def dp(pts, tol):
-    """Douglas-Peucker on an open polyline (list of [x,y])."""
-    if len(pts) < 3:
-        return pts
-    keep = [False] * len(pts)
-    keep[0] = keep[-1] = True
-    stack = [(0, len(pts) - 1)]
-    while stack:
-        a, b = stack.pop()
-        ax, ay = pts[a]; bx, by = pts[b]
-        dx, dy = bx - ax, by - ay
-        L = math.hypot(dx, dy) or 1e-12
-        best, bi = -1, -1
-        for i in range(a + 1, b):
-            px, py = pts[i]
-            d = abs(dy * px - dx * py + bx * ay - by * ax) / L if (dx or dy) else math.hypot(px - ax, py - ay)
-            if d > best:
-                best, bi = d, i
-        if best > tol:
-            keep[bi] = True
-            stack += [(a, bi), (bi, b)]
-    return [p for p, k in zip(pts, keep) if k]
+def norm(s):
+    s = s.lower().replace("st.", "saint")
+    return re.sub(r"[^a-z]", "", s)
 
 
-def ring_area(r):
-    a = 0.0
-    for i in range(len(r) - 1):
-        a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]
-    return a / 2
+# ---------------------------------------------------------------- level writer
+class Level:
+    def __init__(self, key, nd):
+        self.key, self.nd = key, nd
+        self.items = []
+
+    def add(self, fid, name, region, req, tol, alts=(), wiki=None, kind=None, extra=None, min_area=0.0, raw=False, nd=None):
+        if not region:
+            raise SystemExit(f"{self.key}: {name} ({fid}) has no geometry")
+        self.items.append(dict(fid=fid, name=name, region=region, req=req, tol=tol, alts=list(alts or []), wiki=wiki,
+                               kind=kind, extra=extra or {}, min_area=min_area, raw=raw, nd=nd))
+
+    def write(self, water=None, globe_zoom=None, extra_data=None, snap=0.0):
+        t0 = time.time()
+        if snap:
+            # features only a few snap distances across are left alone (snapping could fold them)
+            vec = [it for it in self.items if not it["raw"] and
+                   max(G.bbox(it["region"])[2] - G.bbox(it["region"])[0], G.bbox(it["region"])[3] - G.bbox(it["region"])[1]) > 20 * snap]
+            res = G.snap_regions([(it["fid"], it["region"], G.region_area(it["region"])) for it in vec], snap)
+            for it in vec:
+                it["region"] = res[it["fid"]]
+        topo = G.Topology(self.nd)
+        for it in self.items:
+            if not it["raw"]:
+                topo.add(it["fid"], it["region"], it["tol"], it["nd"])
+        topo.build()
+        topo.simplify()
+        for it in self.items:
+            it["p"] = it["region"] if it["raw"] else topo.result(it["fid"], it["min_area"])
+            if not it["raw"] and G.internal_edges(it["p"]):
+                # zero-width spikes or a hole touching its outer ring along an edge after simplification:
+                # cancel the doubled edges (the neighbour's copy of the arc is cancelled the same way)
+                cleaned = G.clean_region(it["p"])
+                a0, a1 = G.region_area(it["p"]), G.region_area(cleaned)
+                if abs(a1 - a0) <= 0.01 * a0:
+                    it["p"] = cleaned
+                else:
+                    print(f"    cleanup of {it['name']} would change its area {a0:.5f} -> {a1:.5f}; kept as is")
+        R = globe_R(globe_zoom) if globe_zoom else None
+        view = None if R else flat_view([it["p"] for it in self.items if it["req"]])
+        feats = []
+        nd = self.nd
+        flat_px = None
+        if not R:
+            import verify_geom
+            flat_px, _ = verify_geom.flat_pixel_counts([{"p": it["p"], "req": it["req"]} for it in self.items])
+        for idx, it in enumerate(self.items):
+            p = it["p"] if not it["raw"] else [[[[round(x, nd), round(y, nd)] for x, y in r] for r in poly] for poly in it["p"]]
+            d = {"id": it["fid"], "name": it["name"], "req": it["req"], "p": p}
+            if it["alts"]:
+                d["alts"] = sorted(set(a for a in it["alts"] if a and a != it["name"]), key=it["alts"].index)
+            if it["wiki"]:
+                d["wiki"] = it["wiki"]
+            if it["kind"]:
+                d["kind"] = it["kind"]
+            d.update(it["extra"])
+            if "c" not in d:
+                d["c"] = [round(v, nd + 1) for v in G.interior_point(p)]
+            if it["req"]:
+                px = px_area(p, view, R)
+                if flat_px is not None:
+                    px = min(px, float(flat_px[idx]))  # also the pixels it actually gets when drawn
+                d["small"] = bool(d.get("small")) or px < SMALL_PX
+                it["px"] = px
+            feats.append(d)
+        order = lambda d: (0 if not d["req"] else (2 if d.get("small") else 1))
+        feats.sort(key=order)  # stable: context, required, small required
+        if not R:
+            # flat levels: also count the pixels each region really gets when the level is drawn in
+            # this order at the default fit; marking a region small moves it to the end, so repeat
+            import verify_geom
+            for _ in range(5):
+                cnt, _s = verify_geom.flat_pixel_counts(feats)
+                changed = False
+                for d, n in zip(feats, cnt):
+                    if d["req"] and not d.get("small") and n < SMALL_PX:
+                        d["small"] = changed = True
+                if not changed:
+                    break
+                feats.sort(key=order)
+        data = {"feats": feats, "proj": "globe" if R else "eq"}
+        if water is not None:
+            data["water"] = water
+        if extra_data:
+            data.update(extra_data)
+        s = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        os.makedirs(OUT, exist_ok=True)
+        with open(os.path.join(OUT, self.key + ".js"), "w", encoding="utf-8") as f:
+            f.write("window.KM_DATA=window.KM_DATA||{};KM_DATA[%s]=%s;\n" % (json.dumps(self.key), s))
+        req = [x for x in feats if x["req"]]
+        REPORT[self.key] = {"required": len(req), "context": len(feats) - len(req), "small": sum(1 for x in req if x.get("small")),
+                            "water": len(data.get("water", [])), "bytes": len(s),
+                            "view": {"globe_R": R} if R else {k: view[k] for k in ("bbox", "scale")},
+                            "min_px": sorted(((round(it["px"], 1), it["name"]) for it in self.items if it["req"]))[:5]}
+        print(f"  {self.key}: {len(req)} required ({REPORT[self.key]['small']} small), {len(feats) - len(req)} context, "
+              f"{len(s) / 1024:.0f} KB, {time.time() - t0:.0f}s")
 
 
-def simplify_ring(r, tol, nd):
-    r = [[round(x, nd), round(y, nd)] for x, y in r]
-    if len(r) < 4:
-        return None
-    s = dp(r[:-1], tol) if tol > 0 else r[:-1]
-    if len(s) < 3:
-        return None
-    s.append(s[0])
-    out = [s[0]]
-    for p in s[1:]:
-        if p != out[-1]:
-            out.append(p)
-    return out if len(out) >= 4 else None
-
-
-def simplify_poly(poly_parts, tol, nd, keep_one=True):
-    """Simplify a list of polygons (each [outer, *holes]). Never lets a feature vanish."""
-    res = []
-    for p in poly_parts:
-        outer = simplify_ring(p[0], tol, nd)
-        if not outer:
+def lakes(bb, min_area, res="10m", tol=0.005):
+    lk = load(f"naturalearth/ne_{res}_lakes.geojson")["features"]
+    out = []
+    for f in lk:
+        ps = G.parts(f["geometry"])
+        b = G.bbox(ps)
+        if b[2] < bb[0] or b[0] > bb[2] or b[3] < bb[1] or b[1] > bb[3]:
             continue
-        holes = [h for h in (simplify_ring(h, tol, nd) for h in p[1:]) if h]
-        res.append([outer] + holes)
-    if not res and keep_one and poly_parts:
-        big = max(poly_parts, key=lambda p: abs(ring_area(p[0])))
-        res = [[[[round(x, nd + 1), round(y, nd + 1)] for x, y in big[0]]]]
-    return res
+        if sum(abs(G.ring_area(p[0])) for p in ps) < min_area:
+            continue
+        sp = []
+        for p in ps:
+            rs = []
+            for k, r in enumerate(p):
+                s = G.dp([[round(x, 4), round(y, 4)] for x, y in r], tol)
+                if len(s) >= 4:
+                    rs.append(s)
+                elif k == 0:
+                    break
+            if rs:
+                sp.append(rs)
+        if sp:
+            out.append({"name": f["properties"].get("name"), "p": sp})
+    return out
 
 
-def bbox(poly_parts):
-    xs = [x for p in poly_parts for r in p for x, _ in r]
-    ys = [y for p in poly_parts for r in p for _, y in r]
-    return [min(xs), min(ys), max(xs), max(ys)]
-
-
-def centroid(poly_parts):
-    """Area-weighted centroid of the largest outer ring (good enough for markers/labels)."""
-    big = max((p[0] for p in poly_parts), key=lambda r: abs(ring_area(r)))
-    A = ring_area(big)
-    if abs(A) < 1e-12:
-        xs = [x for x, _ in big]; ys = [y for _, y in big]
-        return [sum(xs) / len(xs), sum(ys) / len(ys)]
-    cx = cy = 0.0
-    for i in range(len(big) - 1):
-        f = big[i][0] * big[i + 1][1] - big[i + 1][0] * big[i][1]
-        cx += (big[i][0] + big[i + 1][0]) * f
-        cy += (big[i][1] + big[i + 1][1]) * f
-    return [cx / (6 * A), cy / (6 * A)]
-
-
-def feat(fid, name, polys, req=True, alts=(), wiki=None, kind=None, extra=None):
-    d = {"id": fid, "name": name, "req": req, "p": polys}
-    if alts:
-        d["alts"] = list(alts)
-    if wiki:
-        d["wiki"] = wiki
-    if kind:
-        d["kind"] = kind
-    if extra:
-        d.update(extra)
-    return d
-
-
-def write_level(key, data):
-    os.makedirs(OUT, exist_ok=True)
-    s = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(OUT, key + ".js"), "w", encoding="utf-8") as f:
-        f.write("window.KM_DATA=window.KM_DATA||{};KM_DATA[%s]=%s;\n" % (json.dumps(key), s))
-    req = [x for x in data["feats"] if x["req"]]
-    REPORT[key] = {"required": len(req), "context": len(data["feats"]) - len(req),
-                   "water": len(data.get("water", [])), "bytes": len(s)}
-    print(f"  {key}: {len(req)} required, {len(data['feats']) - len(req)} context, {len(s)/1024:.0f} KB")
-
-
-# ---------- levels ----------
+# ---------------------------------------------------------------- World
 def ne_iso(p):
-    for k in ("ISO_A2_EH", "ISO_A2", "iso_a2"):
-        v = p.get(k)
-        if v and v != "-99":
-            return v
-    if p.get("ADM0_A3") == "KOS" or p.get("ADMIN") == "Kosovo":
+    v = p.get("ISO_A2_EH")
+    if v and v != "-99":
+        return v
+    if p.get("ADM0_A3") == "KOS":
         return "XK"
     return None
 
 
+def continent(p):
+    c = p.get("CONTINENT")
+    if c in C.CONTINENTS:
+        return c
+    # 'Seven seas (open ocean)' island states: use the UN region
+    r, sub = p.get("REGION_UN"), p.get("SUBREGION") or ""
+    if r == "Americas":
+        return "South America" if sub == "South America" else "North America"
+    return r if r in C.CONTINENTS else None
+
+
 def build_world():
-    ne50 = load("naturalearth/ne_50m_admin_0_countries.geojson")["features"]
-    ne10 = load("naturalearth/ne_10m_admin_0_countries.geojson")["features"]
-    by50 = defaultdict(list)
-    for f in ne50:
-        by50[ne_iso(f["properties"])].append(f)
-    by10 = defaultdict(list)
-    for f in ne10:
-        by10[ne_iso(f["properties"])].append(f)
-    feats, used, notes = [], set(), []
-    for iso, name, wiki, alts in C.COUNTRIES:
-        src = by50.get(iso) or by10.get(iso)
-        if not src:
-            raise SystemExit(f"World: no shape for {iso} {name}")
-        if not by50.get(iso):
-            notes.append(f"{name}: taken from Natural Earth 10m (absent at 50m)")
-        polys = [p for f in src for p in parts(f["geometry"])]
-        sp = simplify_poly(polys, 0.04, 3)
-        area = sum(abs(ring_area(p[0])) for p in sp)
-        if area < 0.6 and by10.get(iso):
-            # small and island countries: use the detailed 10m shapes so every atoll is present
-            polys = [p for f in by10[iso] for p in parts(f["geometry"])]
-            sp = simplify_poly(polys, 0.005, 4)
-            notes.append(f"{name}: detailed Natural Earth 10m shapes (small country)")
-        feats.append(feat(iso, name, sp, True, alts, wiki or name,
-                          extra={"c": [round(v, 3) for v in centroid(polys)], "small": area < 0.6}))
-        used.add(iso)
-    for f in ne50:
+    ne = load("naturalearth/ne_10m_admin_0_countries.geojson")["features"]
+    dis = {f["properties"]["BRK_NAME"]: G.parts(f["geometry"]) for f in load("naturalearth/ne_10m_admin_0_disputed_areas.geojson")["features"]}
+    req_iso = {c[0] for c in C.COUNTRIES}
+    req_parts = defaultdict(list)
+    cont = {}
+    ctx = {}  # ctx id -> [name, region]
+    notes = []
+    for f in ne:
         p = f["properties"]
-        iso = ne_iso(p)
-        if iso in used:
-            continue
-        nm = p.get("NAME_EN") or p.get("ADMIN") or p.get("NAME")
-        sp = simplify_poly(parts(f["geometry"]), 0.04, 3)
-        if sp:
-            feats.append(feat("ctx-" + (iso or p.get("ADM0_A3", nm)), nm, sp, False, wiki=nm))
+        a3, iso = p["ADM0_A3"], ne_iso(p)
+        reg = G.parts(f["geometry"])
+        if a3 in C.WORLD_MERGE:
+            req_parts[C.WORLD_MERGE[a3]].append(reg)
+            cont.setdefault(C.WORLD_MERGE[a3], continent(p))
+            notes.append(f"{p['ADMIN']} drawn as part of {C.WORLD_MERGE[a3]} (policy)")
+        elif iso in req_iso and p["TYPE"] not in ("Dependency", "Lease", "Indeterminate"):
+            req_parts[iso].append(reg)
+            cont[iso] = continent(p)
+        else:
+            cid = "ctx-" + (iso if iso and iso not in req_iso else a3)
+            ctx[cid] = [p["ADMIN"], reg]
+    regions = {}
+    for iso, regs in req_parts.items():
+        regions[iso] = G.dissolve(regs) if len(regs) > 1 else regs[0]
+    # transfers of disputed areas (policy)
+    for brk, frm, to in C.WORLD_TRANSFER:
+        poly = dis[brk]
+        src = C.WORLD_MERGE.get(frm) or next((ne_iso(f["properties"]) for f in ne if f["properties"]["ADM0_A3"] == frm), None)
+        if src in regions:
+            before = G.region_area(regions[src])
+            regions[src] = G.subtract(regions[src], poly)
+        else:
+            cid = "ctx-" + src
+            before = G.region_area(ctx[cid][1])
+            ctx[cid][1] = G.subtract(ctx[cid][1], poly)
+            after = G.region_area(ctx[cid][1])
+        after = G.region_area(regions[src] if src in regions else ctx["ctx-" + src][1])
+        moved = G.region_area(poly)
+        if abs((before - after) - moved) > 0.01 * moved + 1e-6:
+            raise SystemExit(f"World: transfer of {brk} did not cut cleanly ({before - after:.4f} vs {moved:.4f})")
+        regions[to] = G.dissolve([regions[to], poly])
+        notes.append(f"{brk}: moved from {frm} to {to} (policy)")
+    # Morocco / Western Sahara at 27 deg 40 min N
+    ma = regions["MA"]
+    north = G.clip_halfplane(ma, C.MOROCCO_SOUTH_LIMIT, keep_above=True)
+    south = G.clip_halfplane(ma, C.MOROCCO_SOUTH_LIMIT, keep_above=False)
+    regions["MA"] = north
+    ctx["ctx-EH"][1] = G.dissolve([ctx["ctx-EH"][1], south])
+    notes.append(f"Morocco clipped at {C.MOROCCO_SOUTH_LIMIT} N; the part south of it ({G.region_area(south):.2f} sq deg) joins Western Sahara")
+    if len(G.dissolve([north, south])) != len(ma):
+        notes.append("WARNING: Morocco clip changed the part count")
+
+    L = Level("world", 3)
+    for cid, (name, reg) in ctx.items():
+        a = G.region_area(reg)
+        L.add(cid, name, reg, False, 0.1 if a > 1 else 0.015, min_area=0.03 if a > 1 else 0, nd=2 if a > 1 else 3)
+    for iso, name, wiki, alts in C.COUNTRIES:
+        reg = regions.get(iso)
+        if not reg:
+            raise SystemExit(f"World: no shape for {iso} {name}")
+        a = G.region_area(reg)
+        tol = 0.08 if a > 20 else 0.04 if a > 1 else 0.008
+        grp = C.CONTINENT_OVERRIDE.get(iso) or cont.get(iso)
+        if grp not in C.CONTINENTS:
+            raise SystemExit(f"World: no continent for {iso} ({grp})")
+        L.add(iso, name, reg, True, tol, alts, wiki or name, min_area=0.01 if a > 20 else 0.004 if a > 1 else 2e-5,
+              extra={"grp": grp}, nd=2 if a > 1 else 3)
     REPORT["world_notes"] = notes
-    write_level("world", {"feats": feats, "proj": "globe", "water": lakes([-180, -90, 180, 90], 1.5, "50m")})
+    L.write(water=lakes([-180, -90, 180, 90], 1.5, "50m"), globe_zoom=VIEWS["world"]["zoom"], snap=0.002)
 
 
+# ---------------------------------------------------------------- USA and state capitals
 def admin1(country):
     a = load("naturalearth/ne_10m_admin_1_states_provinces.geojson")["features"]
     return [f for f in a if f["properties"].get("adm0_a3") == country]
 
 
-def admin0(isos, tol=0.02):
-    ne = load("naturalearth/ne_50m_admin_0_countries.geojson")["features"]
-    out = []
-    for f in ne:
-        iso = ne_iso(f["properties"])
-        if iso in isos:
-            out.append(feat("ctx-" + iso, f["properties"]["NAME_EN"], simplify_poly(parts(f["geometry"]), tol, 3), False))
-    return out
-
-
-def lakes(bb, min_area, res="10m"):
-    lk = load(f"naturalearth/ne_{res}_lakes.geojson")["features"]
-    out = []
-    for f in lk:
-        ps = parts(f["geometry"])
-        b = bbox(ps)
-        if b[2] < bb[0] or b[0] > bb[2] or b[3] < bb[1] or b[1] > bb[3]:
-            continue
-        if sum(abs(ring_area(p[0])) for p in ps) < min_area:
-            continue
-        out.append({"name": f["properties"].get("name"), "p": simplify_poly(ps, 0.005, 4)})
-    return out
+def us_states():
+    st = {f["properties"]["postal"]: f for f in admin1("USA")}
+    for code, name in C.US_STATES:
+        if code not in st:
+            raise SystemExit(f"USA: no shape for {code}")
+    return st
 
 
 def build_usa():
-    st = {f["properties"]["postal"]: f for f in admin1("USA")}
-    feats = []
+    st = us_states()
+    L = Level("usa", 3)
     for code, name in C.US_STATES:
-        f = st.get(code)
-        if not f:
-            raise SystemExit(f"USA: no shape for {code}")
-        polys = parts(f["geometry"])
-        feats.append(feat("US-" + code, name, simplify_poly(polys, 0.012, 3), True,
-                          wiki=C.US_WIKI.get(code, name), extra={"c": [round(v, 3) for v in centroid(polys)]}))
-    if "DC" in st:
-        feats.append(feat("US-DC", "District of Columbia", simplify_poly(parts(st["DC"]["geometry"]), 0.005, 3), False,
-                          wiki="Washington, D.C."))
+        L.add("US-" + code, name, G.parts(st[code]["geometry"]), True, 0.012, C.US_ALTS.get(code, []), C.US_WIKI.get(code, name),
+              extra={"grp": C.US_CENSUS_REGION[code]})
+    L.add("US-DC", "District of Columbia", G.parts(st["DC"]["geometry"]), False, 0.005)
     # Neighbouring countries come from the World level at runtime (the US game is played on the globe).
-    write_level("usa", {"feats": feats, "proj": "globe", "water": lakes([-125, 24, -66, 50], 0.3, "50m")})
+    L.write(water=lakes([-125, 24, -66, 50], 0.3, "50m"), globe_zoom=VIEWS["usa"]["zoom"], snap=0.002)
+
+
+def capital_points():
+    """{state postal: (name in Natural Earth, lon, lat)} for featurecla 'Admin-1 capital'."""
+    names = {n: c for c, n in C.US_STATES}
+    out = {}
+    for f in load("naturalearth/ne_10m_populated_places_simple.geojson")["features"]:
+        p = f["properties"]
+        if p.get("adm0name") == "United States of America" and "Admin-1 capital" in (p.get("featurecla") or ""):
+            code = names.get(p.get("adm1name"))
+            if code:
+                out[code] = (p["name"], *f["geometry"]["coordinates"])
+    return out
+
+
+def build_usc():
+    st = us_states()
+    caps = capital_points()
+    L = Level("usc", 3)
+    for code, name in C.US_STATES:
+        L.add("ctx-US-" + code, name, G.parts(st[code]["geometry"]), False, 0.012)
+    L.add("ctx-US-DC", "District of Columbia", G.parts(st["DC"]["geometry"]), False, 0.005)
+    sname = dict(C.US_STATES)
+    notes = []
+    for code, cap, wiki, alts in C.US_CAPITALS:
+        if code not in caps:
+            raise SystemExit(f"USC: Natural Earth has no Admin-1 capital for {code}")
+        nen, x, y = caps[code]
+        if norm(nen) != norm(cap) and norm(nen) not in [norm(a) for a in alts]:
+            raise SystemExit(f"USC: capital name mismatch for {code}: Natural Earth {nen!r} vs canonical {cap!r}")
+        if not G.contains(G.parts(st[code]["geometry"]), x, y):
+            raise SystemExit(f"USC: {cap} ({x},{y}) is not inside {sname[code]}")
+        h = 0.025
+        sq = [[[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h], [x - h, y - h]]]
+        L.add("CAP-" + code, cap, [sq], True, 0, alts, wiki, raw=True,
+              extra={"c": [round(x, 4), round(y, 4)], "small": True, "pt": True, "st": sname[code],
+                     "grp": C.US_CENSUS_REGION[code]})
+        notes.append(f"{cap}: Natural Earth '{nen}' at {x:.4f},{y:.4f}")
+    REPORT["usc_notes"] = notes
+    L.write(water=lakes([-125, 24, -66, 50], 0.3, "50m"), globe_zoom=VIEWS["usc"]["zoom"], snap=0.002)
+
+
+# ---------------------------------------------------------------- New York counties (Census 500k)
+def census():
+    return {f["id"]: f for f in load("census/cb_2023_counties_500k_nyregion.geojson")["features"]}
+
+
+def census_water(g, min_km2=0.05):
+    """Mask of TIGER/Line AREAWATER (rivers, bays) on grid g; Census counties legally include it."""
+    polys = [p for f in load("census/tl_2020_areawater_nycregion.geojson")["features"] if f["properties"]["km2"] >= min_km2
+             for p in G.parts(f["geometry"])]
+    return g.mask(polys)
+
+
+def nta_land(g):
+    return g.mask([p for f in load("nyc/nta2020.geojson")["features"] for p in G.parts(f["geometry"])])
 
 
 def build_ny():
-    cty = {f["id"]: f for f in load("plotly/geojson-counties-fips.json")["features"]}
-    feats = []
-    # The five NYC counties come from NYC Planning's detailed NTA shapes (the Census file is too coarse
-    # around the Harlem River); they are drawn last so they sit cleanly over the coarse neighbours.
-    nta_by = defaultdict(list)
-    for f in load("nyc/nta2020.geojson")["features"]:
-        nta_by["36" + f["properties"]["countyfips"]] += parts(f["geometry"])
-    nyc_feats = []
-    for name, fips, seat in C.NY_COUNTIES:
+    cty = census()
+    ny = [(n, fips) for n, fips, _ in C.NY_COUNTIES]
+    for n, fips in ny:
         f = cty.get(fips)
         if not f:
-            raise SystemExit(f"NY: no shape for {fips} {name}")
-        if f["properties"]["NAME"] != name and not (name == "St. Lawrence" and "Lawrence" in f["properties"]["NAME"]):
-            raise SystemExit(f"NY: name mismatch {fips}: {f['properties']['NAME']} != {name}")
-        polys = nta_by.get(fips) or parts(f["geometry"])
-        (nyc_feats if fips in nta_by else feats).append(feat(fips, name, simplify_poly(polys, 0.0006 if fips in nta_by else 0.002, 4), True, C.NY_COUNTY_ALIASES.get(name, []),
-                          C.NY_COUNTY_WIKI.get(name, f"{name} County, New York"), extra={"c": [round(v, 4) for v in centroid(polys)]}))
-    feats += nyc_feats
-    st = {f["properties"]["postal"]: f for f in admin1("USA")}
-    for code in ["PA", "NJ", "CT", "MA", "VT"]:
-        feats.append(feat("ctx-US-" + code, st[code]["properties"]["name"], simplify_poly(parts(st[code]["geometry"]), 0.004, 3), False))
+            raise SystemExit(f"NY: no Census shape for {fips} {n}")
+        if f["properties"]["NAME"] != n:
+            raise SystemExit(f"NY: name mismatch {fips}: {f['properties']['NAME']} != {n}")
+    bb0 = G.bbox([p for _, fips in ny for p in G.parts(cty[fips]["geometry"])])
+    bb = [bb0[0] - 0.35, bb0[1] - 0.35, bb0[2] + 0.35, bb0[3] + 0.35]
+    g = Grid(bb, 0.001, np.int16)
+    labels, groups, meta = {}, {}, {}
+    nxt = 1
+    # Canada (Natural Earth) first, then neighbouring US states (Census counties), then NY counties
     for f in admin1("CAN"):
         if f["properties"].get("postal") in ("ON", "QC"):
-            feats.append(feat("ctx-CA-" + f["properties"]["postal"], f["properties"]["name"], simplify_poly(parts(f["geometry"]), 0.006, 3), False))
-    write_level("ny", {"feats": feats, "proj": "eq", "water": lakes([-80.5, 40.3, -71.5, 45.3], 0.01)})
+            labels[nxt] = ("ctx-CA-" + f["properties"]["postal"], f["properties"]["name"]); groups[nxt] = 1
+            g.paint(nxt, G.parts(f["geometry"])); nxt += 1
+    states = {"42": "Pennsylvania", "34": "New Jersey", "09": "Connecticut", "25": "Massachusetts", "50": "Vermont"}
+    abbr = {"42": "PA", "34": "NJ", "09": "CT", "25": "MA", "50": "VT"}
+    for sf, sn in states.items():
+        labels[nxt] = ("ctx-US-" + abbr[sf], sn); groups[nxt] = 2
+        for f in cty.values():
+            if f["properties"]["STATEFP"] == sf:
+                g.paint(nxt, G.parts(f["geometry"]))
+        nxt += 1
+    for n, fips in ny:
+        labels[nxt] = (fips, n); groups[nxt] = 2; meta[nxt] = n
+        g.paint(nxt, G.parts(cty[fips]["geometry"])); nxt += 1
+    seam = g.fill_seams(groups, 4)
+    # water: Census counties include rivers and bays (East River, Hudson, Upper Bay ...). The five NYC
+    # counties keep only NYC Planning's shoreline-clipped land; other US counties lose TIGER area water.
+    nyc_labels = [k for k, (fid, _) in labels.items() if fid in ("36005", "36047", "36061", "36081", "36085")]
+    land = nta_land(g)
+    g.L[np.isin(g.L, nyc_labels) & ~land] = 0
+    us = np.isin(g.L, [k for k, v in groups.items() if v == 2])
+    g.L[us & census_water(g, 0.5) & ~land] = 0
+    specks = g.drop_specks(4)
+    regs = g.trace()
+    L = Level("ny", 4)
+    for lab, (fid, name) in labels.items():
+        if lab not in regs:
+            raise SystemExit(f"NY: {name} vanished in the partition")
+        if lab in meta:
+            L.add(fid, name, regs[lab], True, 0.0015, C.NY_COUNTY_ALIASES.get(name, []),
+                  C.NY_COUNTY_WIKI.get(name, f"{name} County, New York"), extra={"grp": C.NY_REDC[name]})
+        else:
+            L.add(fid, name, regs[lab], False, 0.003, min_area=1e-5)
+    REPORT["ny_notes"] = [f"raster partition 0.001 deg; {seam} seam pixels between Census and Natural Earth filled; {specks} speck pixels merged"]
+    L.write(water=lakes([-80.5, 40.3, -71.5, 45.3], 0.01))
+
+
+# ---------------------------------------------------------------- NYC neighbourhoods
+def hts(name):
+    out = []
+    if "Heights" in name:
+        for piece in re.split(r"-", name):
+            if "Heights" in piece:
+                out.append(re.sub(r"\s*\(.*?\)", "", piece).replace("Heights", "Hts").strip())
+    return out
 
 
 def build_nyc():
     nta = load("nyc/nta2020.geojson")["features"]
-    feats = []
-    kinds = {"5": "rural", "6": "park", "7": "cemetery", "8": "airport", "9": "park"}
-    for f in nta:
-        p = f["properties"]
-        polys = parts(f["geometry"])
-        req = str(p["ntatype"]) == "0"
-        name = p["ntaname"]
-        feats.append(feat(p["nta2020"], name, simplify_poly(polys, 0.00025, 5), req,
-                          wiki=None, kind=None if req else kinds.get(str(p["ntatype"]), "other"),
-                          extra={"boro": p["boroname"], "c": [round(v, 5) for v in centroid(polys)]}))
-    cty = {f["id"]: f for f in load("plotly/geojson-counties-fips.json")["features"]}
-    for fips in ["34017", "34003", "34013", "34039", "34023", "34031", "36059", "36119"]:
+    wiki = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nyc_wiki_titles.json"), encoding="utf-8"))["titles"]
+    cty = census()
+    bb0 = G.bbox([p for f in nta for p in G.parts(f["geometry"])])
+    bb = [bb0[0] - 0.06, bb0[1] - 0.05, bb0[2] + 0.06, bb0[3] + 0.05]
+    g = Grid(bb, 0.0001, np.int16)
+    labels, groups = {}, {}
+    nxt = 1
+    ctx_fips = ["34017", "34003", "34013", "34039", "34023", "34031", "34025", "36059", "36119"]
+    for fips in ctx_fips:
         f = cty[fips]
-        feats.append(feat("ctx-" + fips, f["properties"]["NAME"] + (" County, NJ" if fips.startswith("34") else " County"),
-                          simplify_poly(parts(f["geometry"]), 0.0008, 4), False))
-    write_level("nyc", {"feats": feats, "proj": "eq"})
+        nm = f["properties"]["NAMELSAD"] + (", NJ" if fips.startswith("34") else "")
+        labels[nxt] = ("ctx-" + fips, nm, None); groups[nxt] = 1
+        g.paint(nxt, G.parts(f["geometry"])); nxt += 1
+    g.L[(g.L > 0) & census_water(g)] = 0  # rivers and bays inside the Census context counties
+    for f in nta:
+        labels[nxt] = (f["properties"]["nta2020"], f["properties"]["ntaname"], f); groups[nxt] = 2
+        g.paint(nxt, G.parts(f["geometry"])); nxt += 1
+    seam = g.fill_seams(groups, 6)
+    specks = g.drop_specks(10)
+    regs = g.trace()
+    kinds = {"5": "rural", "6": "park", "7": "cemetery", "8": "airport", "9": "park"}
+    L = Level("nyc", 5)
+    missing_wiki = []
+    for lab, (fid, name, f) in labels.items():
+        if lab not in regs:
+            raise SystemExit(f"NYC: {name} vanished in the partition")
+        if f is None:
+            L.add(fid, name, regs[lab], False, 0.0005, min_area=1e-7)
+            continue
+        p = f["properties"]
+        req = str(p["ntatype"]) == "0"
+        w = wiki.get(fid, {}).get("t") if req else None
+        if req and not w:
+            missing_wiki.append(fid)
+        alts = (C.NTA_ALIASES.get(fid, []) + hts(name)) if req else []
+        L.add(fid, name, regs[lab], req, 0.00025, alts, w, None if req else kinds.get(str(p["ntatype"]), "other"),
+              extra={"boro": p["boroname"], "grp": p["boroname"]} if req else {"boro": p["boroname"]}, min_area=1e-7)
+    if missing_wiki:
+        raise SystemExit(f"NYC: no curated Wikipedia title for {missing_wiki}")
+    REPORT["nyc_notes"] = [f"raster partition 0.0001 deg; {seam} seam pixels between NTAs and Census counties filled; {specks} speck pixels merged"]
+    L.write()
 
 
-def ph_provinces():
-    import glob
-    fs = []
-    for fn in sorted(glob.glob(os.path.join(RAW, "faeldon", "regions", "*.json"))):
-        fs += json.load(open(fn, encoding="utf-8"))["features"]
-    return fs
+# ---------------------------------------------------------------- Philippines
+def psgc_regions():
+    """Country file (one consistent file): {adm1_psgc: (name, region)}."""
+    out = {}
+    for f in load_topo(f"{PSGC}/country/country.topo.0.1.json"):
+        out[f["properties"]["adm1_psgc"]] = (f["properties"]["adm1_en"], G.parts(f["geometry"]))
+    return out
+
+
+def psgc_provinces():
+    """{adm1_psgc: [(adm2_en, adm2_psgc, region)]} from the per-region files."""
+    out = defaultdict(list)
+    for fn in sorted(glob.glob(os.path.join(RAW, PSGC, "regions", "*.json"))):
+        for f in G.topo_features(json.load(open(fn, encoding="utf-8"))):
+            p = f["properties"]
+            out[p["adm1_psgc"]].append((p["adm2_en"], p["adm2_psgc"], G.parts(f["geometry"])))
+    return out
+
+
+NCR = 1300000000
 
 
 def build_php():
-    fs = ph_provinces()
-    by = defaultdict(list)
-    for f in fs:
-        by[f["properties"]["adm2_en"]].append(f)
-    feats = []
-    for name in C.PH_PROVINCES:
-        if name not in by:
-            raise SystemExit(f"PH: no shape for province {name}")
-        polys = [p for f in by[name] for p in parts(f["geometry"])]
-        feats.append(feat("PH-" + str(by[name][0]["properties"]["adm2_psgc"]), name, simplify_poly(polys, 0.004, 4), True,
-                          C.PH_PROVINCE_ALIASES.get(name, []), C.PH_PROVINCE_WIKI.get(name, name),
-                          extra={"c": [round(v, 4) for v in centroid(polys)]}))
-    ncr = [p for k, v in by.items() if k.startswith("NCR") for f in v for p in parts(f["geometry"])]
-    feats.append(feat("PH-NCR", "Metro Manila", simplify_poly(ncr, 0.002, 4), True, C.PH_PROVINCE_ALIASES["Metro Manila"],
-                      "Metro Manila", extra={"c": [round(v, 4) for v in centroid(ncr)]}))
+    regs = psgc_regions()
+    provs = psgc_provinces()
+    g = Grid([116.85, 4.5, 126.7, 21.25], 0.0015, np.int16)
+    M = np.zeros_like(g.L)
+    rid = {}
+    for k, (code, (name, reg)) in enumerate(sorted(regs.items()), start=1):
+        rid[code] = k
+        M[g.mask(reg)] = k
+    labels = {}
+    nxt = 1
     known = set(C.PH_PROVINCES)
-    for k, v in by.items():
-        if k in known or k.startswith("NCR"):
+    found = set()
+    for code, plist in sorted(provs.items()):
+        if code == NCR:
             continue
-        nm = k.replace(" (Not a Province)", "")
-        polys = [p for f in v for p in parts(f["geometry"])]
-        feats.append(feat("ctx-" + nm, nm, simplify_poly(polys, 0.004, 4), False))
-    write_level("php", {"feats": feats, "proj": "eq"})
-    return by
+        inside = M == rid[code]
+        cand = []
+        for name, psgc, reg in plist:
+            labels[nxt] = (name, psgc, code)
+            g.paint(nxt, reg, where=inside)
+            cand.append(nxt); nxt += 1
+            found.add(name)
+        g.fill_nearest(inside, cand)
+    ncr_lab = nxt
+    labels[ncr_lab] = ("Metro Manila", NCR, NCR)
+    g.L[M == rid[NCR]] = ncr_lab
+    missing = known - found
+    if missing:
+        raise SystemExit(f"PH: no shape for provinces {sorted(missing)}")
+    specks = g.drop_specks(3)
+    out = g.trace()
+    L = Level("php", 4)
+    for lab, (name, psgc, rcode) in labels.items():
+        if lab not in out:
+            raise SystemExit(f"PH: {name} vanished in the partition")
+        grp = {"grp": C.PH_REGION_GROUP[rcode], "reg": regs[rcode][0]}
+        if name == "Metro Manila":
+            L.add("PH-NCR", name, out[lab], True, 0.003, C.PH_PROVINCE_ALIASES["Metro Manila"], "Metro Manila", extra=grp)
+        elif name in known:
+            L.add("PH-" + str(psgc), name, out[lab], True, 0.004, C.PH_PROVINCE_ALIASES.get(name, []),
+                  C.PH_PROVINCE_WIKI.get(name, name), min_area=2e-6, extra=grp)
+        else:
+            nm = re.sub(r"\s*\(Not a Province\)", "", name)
+            L.add("ctx-" + nm, nm, out[lab], False, 0.004, min_area=2e-6)
+    REPORT["php_notes"] = [f"region outlines from the PSGC national file; provinces from the per-region files conflated on a 0.0015 deg raster; {specks} speck pixels merged"]
+    L.write()
 
 
 def build_phi():
-    fs = ph_provinces()
-    allparts = [(f["properties"]["adm2_en"], p) for f in fs for p in parts(f["geometry"])]
-    x0, y0, x1, y1 = 116.8, 4.4, 126.8, 21.3
-    r = 0.004
-    W, H = int((x1 - x0) / r), int((y1 - y0) / r)
-    tx = lambda x, y: ((x - x0) / r, (y1 - y) / r)
-    img = Image.new("1", (W, H), 0)
-    d = ImageDraw.Draw(img)
-    for _, p in allparts:
-        d.polygon([tx(x, y) for x, y in p[0]], fill=1)
-    for _, p in allparts:
-        for h in p[1:]:
-            d.polygon([tx(x, y) for x, y in h], fill=0)
-    land = np.array(img, dtype=bool)
-    lab, n = ndimage.label(land, structure=[[0, 1, 0], [1, 1, 1], [0, 1, 0]])
-    comp_of = {}
-    notes = []
-    for name, (lx, ly), wiki in C.PH_ISLANDS:
-        px, py = tx(lx, ly)
-        px, py = int(px), int(py)
-        found = 0
-        for rad in range(0, 16):
-            win = lab[max(0, py - rad):py + rad + 1, max(0, px - rad):px + rad + 1]
-            vals = win[win > 0]
-            if vals.size:
-                found = int(np.bincount(vals).argmax())
-                break
-        if not found:
-            notes.append(f"{name}: reference point not on land at this resolution (island skipped)")
-            continue
-        if found in comp_of.values():
-            other = [k for k, v in comp_of.items() if v == found][0]
-            notes.append(f"{name}: shares a landmass with {other} in the source data")
-        comp_of[name] = found
-    owners = defaultdict(list)
-    for k, v in comp_of.items():
-        owners[v].append(k)
-    groups = defaultdict(list)
+    regs = psgc_regions()
+    parts = [p for _, (_, reg) in sorted(regs.items()) for p in reg]
+    groups = G.connected_groups(parts)
+    named = {}
+    for name, (x, y), _ in C.PH_ISLANDS:
+        hit = [k for k, gr in enumerate(groups) if any(G.poly_contains(parts[i], x, y) for i in gr)]
+        if len(hit) != 1:
+            raise SystemExit(f"Islands: reference point of {name} ({x},{y}) is not on exactly one landmass ({len(hit)})")
+        if hit[0] in named.values():
+            other = [k for k, v in named.items() if v == hit[0]][0]
+            raise SystemExit(f"Islands: {name} and {other} are one landmass in the source")
+        named[name] = hit[0]
+    L = Level("phi", 4)
     rest = []
-    for prov, p in allparts:
-        b = bbox([p])
-        w = max(1, int((b[2] - b[0]) / r) + 3); h = max(1, int((b[3] - b[1]) / r) + 3)
-        im = Image.new("1", (w, h), 0)
-        ImageDraw.Draw(im).polygon([((x - b[0]) / r + 1, (b[3] - y) / r + 1) for x, y in p[0]], fill=1)
-        a = np.array(im, dtype=bool)
-        ys, xs = np.nonzero(a)
-        lbl = 0
-        if xs.size:
-            gx = ((b[0] - x0) / r + xs - 1).astype(int).clip(0, W - 1)
-            gy = ((y1 - b[3]) / r + ys - 1).astype(int).clip(0, H - 1)
-            v = lab[gy, gx]
-            v = v[v > 0]
-            if v.size:
-                lbl = int(np.bincount(v).argmax())
-        names = owners.get(lbl, [])
-        if len(names) == 1:
-            groups[names[0]].append(p)
-        elif len(names) > 1 and C.PH_PROVINCE_ISLAND.get(prov) in names:
-            groups[C.PH_PROVINCE_ISLAND[prov]].append(p)
-        elif len(names) > 1:
-            cx, cy = centroid([p])
-            best = min(names, key=lambda nm: math.hypot(cx - dict((a, b) for a, b, _ in C.PH_ISLANDS)[nm][0], cy - dict((a, b) for a, b, _ in C.PH_ISLANDS)[nm][1]))
-            groups[best].append(p)
-        else:
-            rest.append(p)
-    feats = []
-    wiki = {a: c for a, _, c in C.PH_ISLANDS}
+    taken = set(named.values())
+    for k, gr in enumerate(groups):
+        if k not in taken:
+            rest += [parts[i] for i in gr]
+    L.add("ctx-small", "Smaller island", rest, False, 0.004, min_area=4e-5)
+    wiki = {n: w for n, _, w in C.PH_ISLANDS}
+    alts = {n: a for _, n, _, _, a in C.PH_ISLANDS_RANKED}
     for name, _, _ in C.PH_ISLANDS:
-        if name in groups:
-            polys = groups[name]
-            feats.append(feat("ISL-" + name, name, simplify_poly(polys, 0.004, 4), True, wiki=wiki[name],
-                              extra={"c": [round(v, 4) for v in centroid(polys)]}))
-    small = simplify_poly(rest, 0.004, 4, keep_one=False)
-    if small:
-        feats.append(feat("ctx-small", "Smaller island", small, False))
-    REPORT["phi_notes"] = notes
-    REPORT["phi_landmasses"] = int(n)
-    write_level("phi", {"feats": feats, "proj": "eq"})
+        gr = groups[named[name]]
+        reg = G.dissolve([[parts[i]] for i in gr]) if len(gr) > 1 else [parts[gr[0]]]
+        L.add("ISL-" + name, name, reg, True, 0.004, alts[name], wiki[name], min_area=4e-5,
+              extra={"grp": C.PH_ISLAND_GROUP[name]})
+    REPORT["phi_notes"] = [f"{len(parts)} land parts in the PSGC national file form {len(groups)} islands (parts joined only where they share a border edge)"]
+    L.write()
 
 
-def build_mnl(prov_by):
-    import glob
-    fs = []
-    for fn in sorted(glob.glob(os.path.join(RAW, "faeldon", "ncr", "*.json"))):
-        fs += json.load(open(fn, encoding="utf-8"))["features"]
-    by = {f["properties"]["adm3_en"]: f for f in fs}
-    feats = []
+def build_mnl():
+    regs = psgc_regions()
+    provs = psgc_provinces()
+    ncr_bb = G.bbox(regs[NCR][1])
+    bb = [ncr_bb[0] - 0.2, ncr_bb[1] - 0.2, ncr_bb[2] + 0.2, ncr_bb[3] + 0.2]
+    g = Grid(bb, 0.0001, np.int16)
+    M = np.zeros_like(g.L)
+    rid = {}
+    for k, (code, (name, reg)) in enumerate(sorted(regs.items()), start=1):
+        b = G.bbox(reg)
+        if b[2] < bb[0] or b[0] > bb[2] or b[3] < bb[1] or b[1] > bb[3]:
+            continue
+        rid[code] = k
+        M[g.mask(reg)] = k
+    labels = {}
+    nxt = 1
+    # NCR cities (per-district files)
+    cities = {}
+    for fn in sorted(glob.glob(os.path.join(RAW, PSGC, "provdists", "municities-provdist-13*.json"))):
+        for f in G.topo_features(json.load(open(fn, encoding="utf-8"))):
+            cities[f["properties"]["adm3_en"]] = (f["properties"]["adm3_psgc"], G.parts(f["geometry"]), f["properties"]["adm2_psgc"])
+    ncr = M == rid[NCR]
+    lab_of = {}
     for game, src, wiki in C.METRO_MANILA:
-        f = by.get(src)
-        if not f:
+        if src not in cities:
             raise SystemExit(f"Metro Manila: no shape for {src}")
-        polys = parts(f["geometry"])
-        feats.append(feat("MM-" + str(f["properties"]["adm3_psgc"]), game, simplify_poly(polys, 0.0003, 5), True,
-                          [src] if src != game else [], wiki, extra={"c": [round(v, 5) for v in centroid(polys)]}))
-    for nm in ["Bulacan", "Rizal", "Cavite", "Laguna"]:
-        polys = [p for f in prov_by[nm] for p in parts(f["geometry"])]
-        feats.append(feat("ctx-" + nm, nm, simplify_poly(polys, 0.002, 4), False))
-    write_level("mnl", {"feats": feats, "proj": "eq"})
+        dist, members = C.MNL_DISTRICT[cities[src][2]]
+        if game not in members:
+            raise SystemExit(f"Metro Manila: {game} is in PSGC district {cities[src][2]}, expected one of {members}")
+        labels[nxt] = ("MM-" + str(cities[src][0]), game, wiki, src, dist)
+        lab_of[game] = nxt
+        g.paint(nxt, cities[src][1], where=ncr)
+        nxt += 1
+    g.fill_nearest(ncr, list(lab_of.values()))
+    # Makati / Taguig: PSA 3Q 2023 moved the ten EMBO barangays to Taguig. The city files still draw the
+    # old Makati (it includes BGC and EMBO); the 3Q 2026 barangay files have the current split, so the
+    # pixels of old Makati + Taguig are re-assigned from the barangays.
+    mk, tg = lab_of["Makati"], lab_of["Taguig"]
+    U = (g.L == mk) | (g.L == tg)
+    g.L[U] = 0
+    bgy = {}
+    for code, lab in ((1380300000, mk), (1381500000, tg)):
+        fs = G.topo_features(load(f"{PSGC}/municities/bgysubmuns-municity-{code}.topo.0.1.json"))
+        bgy[code] = [f["properties"]["adm4_en"] for f in fs]
+        for f in fs:
+            g.paint(lab, G.parts(f["geometry"]), where=U, only_empty=True)
+    g.fill_nearest(U, [mk, tg])
+    embo = {"Cembo", "Comembo", "East Rembo", "Pembo", "Pitogo", "Post Proper Northside", "Post Proper Southside",
+            "Rizal", "South Cembo", "West Rembo"}
+    if embo & set(bgy[1380300000]) or not embo <= set(bgy[1381500000]):
+        raise SystemExit("Metro Manila: barangay files do not reflect the 3Q 2023 EMBO transfer")
+    # context provinces around NCR (Regions III and IV-A)
+    for code, plist in sorted(provs.items()):
+        if code == NCR or code not in rid:
+            continue
+        inside = M == rid[code]
+        if not inside.any():
+            continue
+        cand = []
+        for name, psgc, reg in plist:
+            b = G.bbox(reg)
+            if b[2] < bb[0] or b[0] > bb[2] or b[3] < bb[1] or b[1] > bb[3]:
+                continue
+            labels[nxt] = ("ctx-" + name, name, None, None, None)
+            g.paint(nxt, reg, where=inside)
+            cand.append(nxt); nxt += 1
+        g.fill_nearest(inside, cand)
+    specks = g.drop_specks(20)
+    out = g.trace()
+    L = Level("mnl", 5)
+    for lab, (fid, name, wiki, src, dist) in labels.items():
+        if lab not in out:
+            if wiki:
+                raise SystemExit(f"Metro Manila: {name} vanished")
+            continue
+        if wiki:
+            alts = ([src] if src != name else []) + C.METRO_MANILA_ALTS.get(name, [])
+            L.add(fid, name, out[lab], True, 0.0003, alts, wiki, min_area=1e-7, extra={"grp": dist})
+        else:
+            L.add(fid, name, out[lab], False, 0.001, min_area=1e-6)
+    REPORT["mnl_notes"] = [f"NCR outline from the PSGC national file, cities from the district files and Makati/Taguig from the 3Q 2026 barangay files, conflated on a 0.0001 deg raster; {specks} speck pixels merged",
+                           "context provinces are cut at the edge of a window 0.2 deg around NCR"]
+    L.write()
 
 
 def build_nyhd():
@@ -435,51 +674,25 @@ def build_nyhd():
     if not os.path.exists(path):
         print("  nyhd: skipped (run pipeline/fetch_extra.py to download LPC historic districts)")
         return
-    fs = load("nyc/historic_districts.geojson")["features"]
-    def prop(p, *names):
-        for n in names:
-            for k, v in p.items():
-                if k.lower() == n and v not in (None, ""):
-                    return v
-        return None
-    by = defaultdict(list)
-    for f in fs:
-        p = f["properties"]
-        status = str(prop(p, "current_status", "status", "status_of") or "designated").lower()
-        if "designat" not in status and "calendar" not in status:
-            continue
-        if "calendar" in status and "designat" not in status:
-            continue
-        name = prop(p, "area_name", "hist_dist", "name", "lpc_name")
-        if name:
-            by[name.strip()] += parts(f["geometry"])
-    feats = []
-    for name in sorted(by):
-        polys = by[name]
-        nm = name.title() if name.isupper() else name
-        feats.append(feat("HD-" + nm, nm, simplify_poly(polys, 0.00008, 5), True,
-                          [nm.replace(" Historic District", "")], None, extra={"c": [round(v, 5) for v in centroid(polys)]}))
-    for f in load("nyc/nta2020.geojson")["features"]:
-        feats.append(feat("ctx-" + f["properties"]["nta2020"], f["properties"]["ntaname"],
-                          simplify_poly(parts(f["geometry"]), 0.00025, 5), False))
-    REPORT["nyhd_count"] = len(by)
-    write_level("nyhd", {"feats": feats, "proj": "eq"})
+    raise SystemExit("nyhd: historic districts need the partition treatment before they can be built")
+
+
+LEVELS = {"world": build_world, "usa": build_usa, "usc": build_usc, "ny": build_ny, "nyc": build_nyc,
+          "php": build_php, "phi": build_phi, "mnl": build_mnl}
 
 
 def main():
-    print("Building levels")
-    build_world()
-    build_usa()
-    build_ny()
-    build_nyc()
-    by = build_php()
-    build_phi()
-    build_mnl(by)
+    want = sys.argv[1:] or list(LEVELS)
+    print("Building levels:", ", ".join(want))
+    rp = os.path.join(ROOT, "reports", "build.json")
+    if os.path.exists(rp) and len(want) < len(LEVELS):
+        REPORT.update(json.load(open(rp)))
+    for k in want:
+        LEVELS[k]()
     build_nyhd()
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
-    with open(os.path.join(ROOT, "reports", "build.json"), "w") as f:
-        json.dump(REPORT, f, indent=1)
-    print(json.dumps({k: v for k, v in REPORT.items() if k.endswith("notes")}, indent=1))
+    with open(rp, "w") as f:
+        json.dump(REPORT, f, indent=1, ensure_ascii=False)
 
 
 if __name__ == "__main__":

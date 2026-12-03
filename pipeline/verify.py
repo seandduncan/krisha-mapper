@@ -12,6 +12,8 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canonical as C
+import geom as GG
+import verify_geom as VG
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
@@ -194,6 +196,22 @@ def main():
     small = [f["name"] for f in w if f["req"] and f.get("small")]
     R.soft("world", f"{len(small)} small countries get a tap marker on the globe: " + ", ".join(small))
     R.soft("world", "Israel is drawn but not required (owner's decision D1).")
+    pol_ok, by = 0, {f["id"]: f for f in w}
+    for x, y, fid, desc in C.WORLD_POLICY_POINTS:
+        hit = [f["id"] for f in w if contains(f["p"], x, y)]
+        if not hit:  # a coastal test point can fall just outside a simplified coastline
+            near = min(w, key=lambda f: dist_to(f["p"], x, y))
+            if dist_to(near["p"], x, y) < 0.1:
+                hit = [near["id"]]
+        if hit == [fid]:
+            pol_ok += 1
+        else:
+            R.hard("world", f"Disputed-area policy: {desc} ({x}, {y}) should be in {fid}, found in {hit or 'water'}")
+    R.ok("world", f"Disputed-area policy (canonical.py): {pol_ok}/{len(C.WORLD_POLICY_POINTS)} test points land in the policy's region "
+                  "(Crimea, Western Sahara, Cyprus, Somaliland, Aland, Hong Kong, Macau, Golan, Guantanamo, Bir Tawil, Siachen, ...).")
+    for gone in ("ctx-SOL", "ctx-CYN", "ctx-CNM", "ctx-AX", "ctx-HK", "ctx-MO", "ctx-USG"):
+        if gone in by:
+            R.hard("world", f"{gone} should be merged into its country (policy) but is still a separate region")
 
     # ---------------- USA ----------------
     u = level("usa")["feats"]
@@ -209,6 +227,35 @@ def main():
                 if f["properties"].get("adm0name") == "United States of America" and "Admin-1 capital" in f["properties"].get("featurecla", "")]
     sid = {n: "US-" + c for c, n in C.US_STATES}
     containment(R, "usa", u, [(sid[a], x, y, f"State capital {n}") for a, x, y, n in capitals if a in sid], "State capitals", tol=0.1)
+
+    # ---------------- US state capitals ----------------
+    uc = level("usc")["feats"]
+    check_list(R, "usc", uc, [("CAP-" + c, n) for c, n, _, _ in C.US_CAPITALS])
+    states = {f["name"]: f for f in uc if not f["req"]}
+    nep = {}
+    for f in places:
+        p = f["properties"]
+        if p.get("adm0name") == "United States of America" and "Admin-1 capital" in (p.get("featurecla") or ""):
+            nep[p.get("adm1name")] = (p["name"], *f["geometry"]["coordinates"])
+    good = 0
+    for f in uc:
+        if not f["req"]:
+            continue
+        st = f.get("st")
+        x, y = f["c"]
+        inn = [g["name"] for g in uc if not g["req"] and contains(g["p"], x, y)]
+        ne_ = nep.get(st)
+        okname = ne_ and (norm(ne_[0]) == norm(f["name"]) or norm(ne_[0]) in [norm(a) for a in f.get("alts", [])])
+        oknear = ne_ and abs(ne_[1] - x) < 1e-3 and abs(ne_[2] - y) < 1e-3
+        if inn == [st] and okname and oknear and f.get("pt") and f.get("small") and f.get("wiki"):
+            good += 1
+        else:
+            R.hard("usc", f"{f['name']}: point in {inn}, state {st}, Natural Earth {ne_}")
+    R.ok("usc", f"{good}/50 capitals: name matches Natural Earth's Admin-1 capital, the point lies inside its own state, marker + wiki set.")
+    if len(states) != 51:
+        R.hard("usc", f"Expected 50 states + DC as context, found {len(states)}")
+    else:
+        R.ok("usc", "All 50 states and DC are drawn as named context regions.")
 
     # ---------------- New York counties ----------------
     ny = level("ny")["feats"]
@@ -233,6 +280,11 @@ def main():
         for x, y in nyplaces.get(norm(seat), [])[:1]:
             seat_pts.append((fips, x, y, f"County seat {seat}"))
     containment(R, "ny", ny, seat_pts, f"County seats found in Natural Earth ({len(seat_pts)} of 62)", tol=0.02, hard=False)
+    mh = [f["id"] for f in ny if contains(f["p"], -73.9105, 40.8762)]
+    if mh == ["36061"]:
+        R.ok("ny", "Marble Hill (-73.9105, 40.8762) is in New York County (Manhattan), as the Census has it.")
+    else:
+        R.hard("ny", f"Marble Hill should be in New York County, found in {mh}")
 
     # ---------------- NYC neighborhoods ----------------
     nyc = level("nyc")["feats"]
@@ -296,36 +348,68 @@ def main():
             if tgt:
                 pts.append((tgt["id"], *f["geometry"]["coordinates"], f"Town point {p['name']}"))
     containment(R, "mnl", mnl, pts, f"Natural Earth town points ({len(pts)} matched)", tol=0.01, hard=False)
+    tg = next(f for f in mnl if f["name"] == "Taguig")
+    mk = next(f for f in mnl if f["name"] == "Makati")
+    embo_pts = [(121.0505, 14.5505, "BGC High Street")]
+    for f in GG.topo_features(raw("faeldon/psgc2026q3_hires/municities/bgysubmuns-municity-1381500000.topo.0.1.json")):
+        nm = f["properties"]["adm4_en"]
+        if nm in ("Cembo", "Comembo", "East Rembo", "Pembo", "Pitogo", "Post Proper Northside", "Post Proper Southside",
+                  "Rizal", "South Cembo", "West Rembo", "Fort Bonifacio"):
+            x, y = GG.interior_point(parts(f["geometry"]))
+            embo_pts.append((x, y, f"barangay {nm}"))
+    badp = [d for x, y, d in embo_pts if not contains(tg["p"], x, y) or contains(mk["p"], x, y)]
+    if badp:
+        R.hard("mnl", "Not in Taguig (PSA 3Q 2023 EMBO transfer): " + ", ".join(badp))
+    else:
+        R.ok("mnl", f"EMBO: all {len(embo_pts)} test points (BGC and the interior point of each of the 10 transferred barangays plus Fort Bonifacio, from the PSGC 3Q 2026 barangay file) are in Taguig, none in Makati.")
+    mka = GG.region_area(mk["p"]) * 111.32 ** 2
+    R.soft("mnl", f"Makati is {mka:.1f} km2 after the transfer (PSA land area 21.57 km2 before 2023; about 18 km2 after).")
 
     # ---------------- Philippine islands ----------------
     phi = level("phi")["feats"]
-    got = [f["name"] for f in phi if f["req"]]
-    missing = [n for n, _, _ in C.PH_ISLANDS if n not in got]
-    if missing:
-        R.soft("phi", "Islands too small to appear at this map resolution (not required): " + ", ".join(missing))
-    R.ok("phi", f"{len(got)} named islands built from PSGC province land, split by real coastline connectivity.")
-    containment(R, "phi", phi, [("ISL-" + n, x, y, f"Reference point for {n}") for n, (x, y), _ in C.PH_ISLANDS if n in got],
-                "Island reference points", tol=0.02)
+    check_list(R, "phi", phi, [("ISL-" + n, n) for n, _, _ in C.PH_ISLANDS])
+    if [r for r, *_ in C.PH_ISLANDS_RANKED] == list(range(1, 34)) and len(C.PH_ISLANDS) == C.PH_ISLANDS_EXPECTED:
+        R.ok("phi", "The island set is exactly ranks 1-33 of Wikipedia's area table (canonical.PH_ISLANDS_RANKED).")
+    else:
+        R.hard("phi", "The island set is not ranks 1-33")
+    containment(R, "phi", phi, [("ISL-" + n, x, y, f"Reference point for {n}") for n, (x, y), _ in C.PH_ISLANDS],
+                "Island reference points", tol=0.0)
+    sep_ok = 0
+    byn = {f["name"]: f for f in phi}
+    for n, (x, y), big in C.PH_ISLAND_SEPARATION:
+        hit = [f["name"] for f in phi if contains(f["p"], x, y)]
+        if big in hit or hit != ["Smaller island"]:
+            R.hard("phi", f"{n} ({x}, {y}) must be a separate smaller island, found in {hit or 'water'}")
+        else:
+            sep_ok += 1
+    R.ok("phi", f"Island separation: {sep_ok}/{len(C.PH_ISLAND_SEPARATION)} small islands (Mactan, Panaon, Bucas Grande, Panglao, Daram, Talim) are separate from the big island next to them.")
 
     def area(polys):
-        return sum(abs(sum(r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1] for i in range(len(r) - 1))) / 2 * math.cos(math.radians(r[0][1]))
-                   for p in polys for r in p[:1])
+        return GG.region_area(polys)
     order = sorted(((area(f["p"]), f["name"]) for f in phi if f["req"]), reverse=True)
     top = [n for _, n in order[:10]]
-    known = ["Luzon", "Mindanao", "Samar", "Negros", "Palawan", "Panay", "Mindoro", "Leyte", "Cebu", "Bohol"]
+    known = [n for _, n, *_ in C.PH_ISLANDS_RANKED[:10]]
     if top == known:
-        R.ok("phi", "The ten largest islands come out in the officially published size order: " + ", ".join(top))
+        R.ok("phi", "The ten largest islands come out in the published size order: " + ", ".join(top))
     else:
         R.soft("phi", "Size order of the ten largest differs from the published order: got " + ", ".join(top))
 
+    # ---------------- geometry checks (all levels) ----------------
+    for k in ["world", "usa", "usc", "ny", "nyc", "phi", "php", "mnl"]:
+        VG.run_all(R, k, level(k), C.GROUPS_ALLOWED[k], os.path.join(MAPS, k + ".js"))
+    phpd = level("php")["feats"]
+    badreg = [f["name"] for f in phpd if f["req"] and not f.get("reg")]
+    if badreg:
+        R.hard("php", "No PSGC region (reg): " + ", ".join(badreg))
+
     # ---------------- write ----------------
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
-    titles = {"world": "The World", "usa": "United States", "ny": "New York counties", "nyc": "NYC neighborhoods",
+    titles = {"world": "The World", "usa": "United States", "usc": "US state capitals", "ny": "New York counties", "nyc": "NYC neighborhoods",
               "phi": "Philippine islands", "php": "Philippine provinces", "mnl": "Metro Manila"}
     lines = ["# Map data verification report", "",
              "Generated by `pipeline/verify.py`. Hard failures block a release; review items need a human look.", ""]
     total_hard = 0
-    for k in ["world", "usa", "ny", "nyc", "phi", "php", "mnl"]:
+    for k in ["world", "usa", "usc", "ny", "nyc", "phi", "php", "mnl"]:
         d = R.lv[k]
         total_hard += len(d["hard"])
         status = "PASS" if not d["hard"] else f"FAIL ({len(d['hard'])})"

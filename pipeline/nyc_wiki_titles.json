@@ -1,0 +1,990 @@
+{
+"_provenance": "Curated en.wikipedia titles for the 197 residential NYC Planning 2020 NTAs (ntatype 0). Copied 2026-12-03 from the wiki reviewer output reviews/nyc_wiki.json; method in reviews/nyc_wiki.md (titles confirmed by search and by the article edit-link title). confidence: verified (196) or likely (BX0403 Mount Eden-Claremont (West)).",
+"titles": {
+"BK0101": {
+"t": "Greenpoint, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0102": {
+"t": "Williamsburg, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0103": {
+"t": "South Williamsburg, Brooklyn",
+"confidence": "verified",
+"note": "Own article exists (first sentence: 'South Williamsburg is a neighborhood in the northern portion of ... Brooklyn'). Preferred over parent 'Williamsburg, Brooklyn'."
+},
+"BK0104": {
+"t": "East Williamsburg, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0201": {
+"t": "Brooklyn Heights",
+"confidence": "verified",
+"note": ""
+},
+"BK0202": {
+"t": "Downtown Brooklyn",
+"confidence": "verified",
+"note": "First named place. Article opens as 'the third-largest central business district in New York City' in NW Brooklyn; it is the neighborhood article listed in List of Brooklyn neighborhoods. DUMBO = 'Dumbo, Brooklyn', Boerum Hill = 'Boerum Hill' if a component is ever wanted."
+},
+"BK0203": {
+"t": "Fort Greene, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0204": {
+"t": "Clinton Hill, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0301": {
+"t": "Bedford–Stuyvesant, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0302": {
+"t": "Bedford–Stuyvesant, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0401": {
+"t": "Bushwick, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0402": {
+"t": "Bushwick, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0501": {
+"t": "East New York",
+"confidence": "verified",
+"note": "'Cypress Hills, Brooklyn' is a redirect to East New York (edit links resolve to East_New_York); plain 'Cypress Hills' is a disambiguation page. List of Brooklyn neighborhoods links Cypress Hills to East_New_York#Cypress_Hills."
+},
+"BK0502": {
+"t": "East New York",
+"confidence": "verified",
+"note": "Split NTA; parent article. Current title is 'East New York' (no ', Brooklyn')."
+},
+"BK0503": {
+"t": "East New York",
+"confidence": "verified",
+"note": "New Lots has no article; East New York article: 'New Lots is a sub-section of East New York.'"
+},
+"BK0504": {
+"t": "Spring Creek, Brooklyn",
+"confidence": "verified",
+"note": "First named place has own article ('a neighborhood within the East New York section of Brooklyn'). Starrett City is a separate housing-development article, not used."
+},
+"BK0505": {
+"t": "East New York",
+"confidence": "verified",
+"note": "City Line has no article; East New York article: 'City Line is a sub-section of East New York'."
+},
+"BK0601": {
+"t": "Carroll Gardens, Brooklyn",
+"confidence": "verified",
+"note": "First named of four; Cobble Hill, Gowanus and Red Hook have their own articles but rule = first named."
+},
+"BK0602": {
+"t": "Park Slope",
+"confidence": "verified",
+"note": ""
+},
+"BK0701": {
+"t": "Windsor Terrace, Brooklyn",
+"confidence": "verified",
+"note": "First named; South Slope has no separate standalone choice needed."
+},
+"BK0702": {
+"t": "Sunset Park, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0703": {
+"t": "Sunset Park, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0801": {
+"t": "Prospect Heights, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK0802": {
+"t": "Crown Heights",
+"confidence": "verified",
+"note": "Split NTA. Article was moved: current title is 'Crown Heights' (edit links title=Crown_Heights); 'Crown Heights, Brooklyn' is the old title/redirect."
+},
+"BK0901": {
+"t": "Crown Heights",
+"confidence": "verified",
+"note": "Split NTA. Current title 'Crown Heights' (see BK0802)."
+},
+"BK0902": {
+"t": "Prospect Lefferts Gardens",
+"confidence": "verified",
+"note": "First named; title has no borough suffix."
+},
+"BK1001": {
+"t": "Bay Ridge, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1002": {
+"t": "Dyker Heights, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1101": {
+"t": "Bensonhurst, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1102": {
+"t": "Bath Beach, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1103": {
+"t": "Gravesend, Brooklyn",
+"confidence": "verified",
+"note": "Split NTA; parent article."
+},
+"BK1201": {
+"t": "Sunset Park, Brooklyn",
+"confidence": "verified",
+"note": "First named (Sunset Park); Borough Park (West) part not used."
+},
+"BK1202": {
+"t": "Borough Park, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1203": {
+"t": "Kensington, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1204": {
+"t": "Mapleton, Brooklyn",
+"confidence": "verified",
+"note": "First named; Midwood (West) part not used."
+},
+"BK1301": {
+"t": "Gravesend, Brooklyn",
+"confidence": "verified",
+"note": "Split NTA; parent article."
+},
+"BK1302": {
+"t": "Coney Island",
+"confidence": "verified",
+"note": "Article first sentence: 'Coney Island is a neighborhood and entertainment area in the southwestern section of ... Brooklyn'; it places Sea Gate within the Coney Island neighborhood."
+},
+"BK1303": {
+"t": "Brighton Beach",
+"confidence": "verified",
+"note": ""
+},
+"BK1401": {
+"t": "Flatbush",
+"confidence": "verified",
+"note": "Article was moved: current title is 'Flatbush' (edit links title=Flatbush); first sentence 'Flatbush is a neighborhood in the New York City borough of Brooklyn.'"
+},
+"BK1402": {
+"t": "Flatbush",
+"confidence": "verified",
+"note": "First named place = Flatbush. Ditmas Park has its own article ('Ditmas Park, Brooklyn') but rule = first named."
+},
+"BK1403": {
+"t": "Midwood, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1501": {
+"t": "Gravesend, Brooklyn",
+"confidence": "verified",
+"note": "First named (Gravesend). Homecrest has its own article ('Homecrest, Brooklyn') if the owner prefers the component."
+},
+"BK1502": {
+"t": "Sheepshead Bay, Brooklyn",
+"confidence": "verified",
+"note": "No Madison article: 'Madison, Brooklyn' redirects to Sheepshead Bay, Brooklyn, whose article says 'Madison is a purely residential subsection of Sheepshead Bay'."
+},
+"BK1503": {
+"t": "Sheepshead Bay, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1601": {
+"t": "Ocean Hill, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1602": {
+"t": "Brownsville, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1701": {
+"t": "East Flatbush, Brooklyn",
+"confidence": "verified",
+"note": "Split NTA (4 parts); parent article."
+},
+"BK1702": {
+"t": "East Flatbush, Brooklyn",
+"confidence": "verified",
+"note": "Split NTA; parent article."
+},
+"BK1703": {
+"t": "East Flatbush, Brooklyn",
+"confidence": "verified",
+"note": "Split NTA; parent article."
+},
+"BK1704": {
+"t": "East Flatbush, Brooklyn",
+"confidence": "verified",
+"note": "Split NTA; parent article."
+},
+"BK1801": {
+"t": "Flatlands, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BK1802": {
+"t": "Marine Park (neighborhood), Brooklyn",
+"confidence": "verified",
+"note": "Exact title includes '(neighborhood)' to distinguish it from the park 'Marine Park (Brooklyn park)'."
+},
+"BK1803": {
+"t": "Canarsie, Brooklyn",
+"confidence": "verified",
+"note": ""
+},
+"BX0101": {
+"t": "Mott Haven, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0102": {
+"t": "Melrose, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0201": {
+"t": "Hunts Point, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0202": {
+"t": "Longwood, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0301": {
+"t": "Morrisania, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0302": {
+"t": "Morrisania, Bronx",
+"confidence": "verified",
+"note": "No Claremont article: 'Claremont, Bronx' redirects to Morrisania, Bronx (edit links title=Morrisania,_Bronx). Claremont Village (Claremont Pkwy/Washington Ave, PS 42 'Claremont Village') lies inside Morrisania's stated boundaries (Cross Bronx Expwy, Crotona/Prospect Ave, E 163rd St, Webster Ave)."
+},
+"BX0303": {
+"t": "Crotona Park East, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0401": {
+"t": "Concourse, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0402": {
+"t": "Highbridge, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0403": {
+"t": "Tremont, Bronx",
+"confidence": "likely",
+"note": "No Mount Eden article: 'Mount Eden, Bronx' redirects to Tremont, Bronx (edit links title=Tremont,_Bronx). Caveat: Tremont's article gives the Grand Concourse as its west boundary, and Mount Eden lies just west of it; the article only says Tremont's name comes from Mount Eden, Mount Hope and Fairmount. Wikipedia's own redirect target is used. Alternative is 'Concourse, Bronx', but its article says it is bordered to the north BY Mount Eden, so it does not contain it."
+},
+"BX0501": {
+"t": "University Heights, Bronx",
+"confidence": "verified",
+"note": "First named place (University Heights); Morris Heights has its own article ('Morris Heights, Bronx')."
+},
+"BX0502": {
+"t": "Tremont, Bronx",
+"confidence": "verified",
+"note": "No Mount Hope neighborhood article (search finds only 'Mount Hope–Highland Historic District', a historic district, which is excluded). Wikipedia's Bronx Community Board 5 article links 'Mount Hope' to Tremont, Bronx; the Tremont article lists PS 28 Mount Hope and says Tremont's name comes from Mount Eden, Mount Hope and Fairmount."
+},
+"BX0503": {
+"t": "Fordham, Bronx",
+"confidence": "verified",
+"note": "No Fordham Heights article; parent 'Fordham, Bronx' ('Fordham is a neighborhood located in the western Bronx'). The List of Bronx neighborhoods lists Fordham Heights as a sub-bullet under Fordham."
+},
+"BX0601": {
+"t": "West Farms, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0602": {
+"t": "Tremont, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0603": {
+"t": "Belmont, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0701": {
+"t": "University Heights, Bronx",
+"confidence": "verified",
+"note": "First named (University Heights); Fordham part not used."
+},
+"BX0702": {
+"t": "Bedford Park, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0703": {
+"t": "Norwood, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0801": {
+"t": "Kingsbridge Heights, Bronx",
+"confidence": "verified",
+"note": "First named; 'Van Cortlandt Village' also has an article."
+},
+"BX0802": {
+"t": "Kingsbridge, Bronx",
+"confidence": "verified",
+"note": "First named; Marble Hill (part of Manhattan) not used."
+},
+"BX0803": {
+"t": "Riverdale, Bronx",
+"confidence": "verified",
+"note": "First named; 'Spuyten Duyvil, Bronx' also exists."
+},
+"BX0901": {
+"t": "Soundview, Bronx",
+"confidence": "verified",
+"note": "First named (Soundview). Bruckner and Bronx River have no neighborhood articles ('Bronx River' is the river)."
+},
+"BX0902": {
+"t": "Soundview, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX0903": {
+"t": "Castle Hill, Bronx",
+"confidence": "verified",
+"note": "First named; Unionport is covered in Castle Hill (the search shows 'Unionport, Bronx' resolving to the 'Castle Hill, Bronx' title)."
+},
+"BX0904": {
+"t": "Parkchester, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX1001": {
+"t": "Westchester Square, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX1002": {
+"t": "Throggs Neck",
+"confidence": "verified",
+"note": "Current title is 'Throggs Neck' (no ', Bronx'); first sentence: 'a neighborhood and peninsula in the south-eastern portion of the Bronx'. It mentions Schuylerville as part of the same community district."
+},
+"BX1003": {
+"t": "Pelham Bay (neighborhood), Bronx",
+"confidence": "verified",
+"note": "Exact title includes '(neighborhood)'; plain 'Pelham Bay' is the bay/park, so do not use it."
+},
+"BX1004": {
+"t": "Co-op City, Bronx",
+"confidence": "verified",
+"note": "Exact title 'Co-op City, Bronx' ('Co-op City' redirects to it)."
+},
+"BX1101": {
+"t": "Pelham Parkway (neighborhood), Bronx",
+"confidence": "verified",
+"note": "Exact title includes '(neighborhood)'; plain 'Pelham Parkway' is the ROAD article, so do not use it."
+},
+"BX1102": {
+"t": "Morris Park, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX1103": {
+"t": "Pelham Gardens, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX1104": {
+"t": "Allerton, Bronx",
+"confidence": "verified",
+"note": ""
+},
+"BX1201": {
+"t": "Williamsbridge, Bronx",
+"confidence": "verified",
+"note": "First named; Olinville has no article."
+},
+"BX1202": {
+"t": "Eastchester, Bronx",
+"confidence": "verified",
+"note": "First named; Edenwald and Baychester have their own articles."
+},
+"BX1203": {
+"t": "Wakefield, Bronx",
+"confidence": "verified",
+"note": "First named; Woodlawn Heights has its own article."
+},
+"MN0101": {
+"t": "Financial District, Manhattan",
+"confidence": "verified",
+"note": "First named; 'Battery Park City' also exists."
+},
+"MN0102": {
+"t": "Tribeca",
+"confidence": "verified",
+"note": "First named; Civic Center not used."
+},
+"MN0201": {
+"t": "SoHo, Manhattan",
+"confidence": "verified",
+"note": "First named; Little Italy and Hudson Square not used."
+},
+"MN0202": {
+"t": "Greenwich Village",
+"confidence": "verified",
+"note": ""
+},
+"MN0203": {
+"t": "West Village",
+"confidence": "verified",
+"note": ""
+},
+"MN0301": {
+"t": "Chinatown, Manhattan",
+"confidence": "verified",
+"note": "First named; Two Bridges not used."
+},
+"MN0302": {
+"t": "Lower East Side",
+"confidence": "verified",
+"note": ""
+},
+"MN0303": {
+"t": "East Village, Manhattan",
+"confidence": "verified",
+"note": ""
+},
+"MN0401": {
+"t": "Chelsea, Manhattan",
+"confidence": "verified",
+"note": "First named; 'Hudson Yards, Manhattan' also exists."
+},
+"MN0402": {
+"t": "Hell's Kitchen, Manhattan",
+"confidence": "verified",
+"note": ""
+},
+"MN0501": {
+"t": "Midtown South",
+"confidence": "verified",
+"note": "First named. The 'Midtown South' article exists and calls it a 'macro-neighborhood of the borough of Manhattan'. Caveat: it is a thin article; 'Flatiron District' is a fuller neighborhood article for the second-named part."
+},
+"MN0502": {
+"t": "Midtown Manhattan",
+"confidence": "verified",
+"note": "First named = Midtown; article 'Midtown Manhattan'. Times Square is a plaza, so it is not used."
+},
+"MN0601": {
+"t": "Stuyvesant Town–Peter Cooper Village",
+"confidence": "verified",
+"note": "Exact title uses an en dash."
+},
+"MN0602": {
+"t": "Gramercy Park",
+"confidence": "verified",
+"note": "'Gramercy' NTA. The 'Gramercy Park' article is about both the private park and 'the surrounding neighborhood (which is also referred to as Gramercy)'. There is no separate neighborhood article."
+},
+"MN0603": {
+"t": "Murray Hill, Manhattan",
+"confidence": "verified",
+"note": "First named; 'Kips Bay, Manhattan' also exists."
+},
+"MN0604": {
+"t": "Turtle Bay, Manhattan",
+"confidence": "verified",
+"note": "JUDGEMENT CALL. The first-named place 'East Midtown' has no article (it redirects to the broad 'Midtown Manhattan', already used for MN0502). The NTA's other named place, Turtle Bay, has its own neighborhood article, which is used here. If the first-named rule must be applied strictly, use 'Midtown Manhattan'."
+},
+"MN0701": {
+"t": "Upper West Side",
+"confidence": "verified",
+"note": "First named (Upper West Side). 'Lincoln Square, Manhattan' is the article for the second-named part."
+},
+"MN0702": {
+"t": "Upper West Side",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN0703": {
+"t": "Upper West Side",
+"confidence": "verified",
+"note": "First named; 'Manhattan Valley' also exists."
+},
+"MN0801": {
+"t": "Upper East Side",
+"confidence": "verified",
+"note": "First named; 'Lenox Hill' and 'Roosevelt Island' also exist."
+},
+"MN0802": {
+"t": "Upper East Side",
+"confidence": "verified",
+"note": "First named; 'Carnegie Hill' also exists."
+},
+"MN0803": {
+"t": "Upper East Side",
+"confidence": "verified",
+"note": "First named; 'Yorkville, Manhattan' also exists."
+},
+"MN0901": {
+"t": "Morningside Heights",
+"confidence": "verified",
+"note": "Current title has no ', Manhattan'."
+},
+"MN0902": {
+"t": "Manhattanville, Manhattan",
+"confidence": "verified",
+"note": "First named; 'West Harlem' also exists."
+},
+"MN0903": {
+"t": "Hamilton Heights, Manhattan",
+"confidence": "verified",
+"note": "First named; 'Sugar Hill, Manhattan' also exists."
+},
+"MN1001": {
+"t": "Harlem",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN1002": {
+"t": "Harlem",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN1101": {
+"t": "East Harlem",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN1102": {
+"t": "East Harlem",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN1201": {
+"t": "Washington Heights, Manhattan",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN1202": {
+"t": "Washington Heights, Manhattan",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"MN1203": {
+"t": "Inwood, Manhattan",
+"confidence": "verified",
+"note": ""
+},
+"QN0101": {
+"t": "Astoria, Queens",
+"confidence": "verified",
+"note": "Split NTA; parent. Ditmars and Steinway are sections of the Astoria article."
+},
+"QN0102": {
+"t": "Astoria, Queens",
+"confidence": "verified",
+"note": "Old Astoria is part of Astoria; Hallets Point not used."
+},
+"QN0103": {
+"t": "Astoria, Queens",
+"confidence": "verified",
+"note": "Split NTA; parent."
+},
+"QN0104": {
+"t": "Astoria, Queens",
+"confidence": "verified",
+"note": "First named = Astoria; parent."
+},
+"QN0105": {
+"t": "Long Island City",
+"confidence": "verified",
+"note": "JUDGEMENT CALL. 'Queensbridge' on Wikipedia is only 'Queensbridge Houses', a NYCHA housing project, which is excluded. The Long Island City article describes 'the combined Queensbridge-Ravenswood-Long Island City neighborhood' and lists Ravenswood and Dutch Kills among its constituent hamlets. (The List of Queens neighborhoods links Ravenswood to Astoria#Ravenswood and Dutch Kills to Long_Island_City#Dutch_Kills.)"
+},
+"QN0201": {
+"t": "Long Island City",
+"confidence": "verified",
+"note": "First named; Hunters Point is a section of the Long Island City article."
+},
+"QN0202": {
+"t": "Sunnyside, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0203": {
+"t": "Woodside, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0301": {
+"t": "Jackson Heights",
+"confidence": "verified",
+"note": "Current title is 'Jackson Heights' (edit links title=Jackson_Heights)."
+},
+"QN0302": {
+"t": "East Elmhurst, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0303": {
+"t": "Corona, Queens",
+"confidence": "verified",
+"note": "No North Corona article; List of Queens neighborhoods links North Corona to Corona,_Queens#North_Corona (and 'North_Corona' resolves to 'Corona, Queens')."
+},
+"QN0401": {
+"t": "Elmhurst, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0402": {
+"t": "Corona, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0501": {
+"t": "Maspeth, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0502": {
+"t": "Ridgewood, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0503": {
+"t": "Glendale, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0504": {
+"t": "Middle Village, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0601": {
+"t": "Rego Park",
+"confidence": "verified",
+"note": "Current title is 'Rego Park' (edit links title=Rego_Park)."
+},
+"QN0602": {
+"t": "Forest Hills, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0701": {
+"t": "College Point",
+"confidence": "verified",
+"note": "Current title is 'College Point' (edit links title=College_Point)."
+},
+"QN0702": {
+"t": "Whitestone, Queens",
+"confidence": "verified",
+"note": "First named; 'Beechhurst, Queens' also exists."
+},
+"QN0703": {
+"t": "Bay Terrace, Queens",
+"confidence": "verified",
+"note": "First named; Clearview has no article."
+},
+"QN0704": {
+"t": "Flushing, Queens",
+"confidence": "verified",
+"note": "'Murray Hill, Queens' is a redirect to Flushing, Queens (edit links title=Flushing,_Queens). The Flushing article has a Murray Hill subsection ('Murray Hill is bounded by 150th Street to the west and 160th Street to the east'). 'Broadway–Flushing, Queens' exists for the second-named part."
+},
+"QN0705": {
+"t": "Flushing, Queens",
+"confidence": "verified",
+"note": "No East Flushing article. Wikipedia's Queens Community Board 11 article links East Flushing to Flushing, Queens. The Flushing article: 'The neighborhood of East Flushing, technically within Greater Flushing...'"
+},
+"QN0706": {
+"t": "Flushing, Queens",
+"confidence": "verified",
+"note": "No Queensboro Hill article. List of Queens neighborhoods links it to Flushing,_Queens#Queensboro_Hill. The Flushing article: 'Queensboro Hill in southern Flushing is bordered to the west by College Point Boulevard'."
+},
+"QN0707": {
+"t": "Flushing, Queens",
+"confidence": "verified",
+"note": "First named; 'Willets Point' is a separate article and is not used."
+},
+"QN0801": {
+"t": "Kew Gardens Hills, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0802": {
+"t": "Pomonok, Queens",
+"confidence": "verified",
+"note": "First named has its own article ('Pomonok is a working class neighborhood within the Flushing area'). It mentions Electchester and Hillcrest."
+},
+"QN0803": {
+"t": "Fresh Meadows, Queens",
+"confidence": "verified",
+"note": "First named; Utopia not used."
+},
+"QN0804": {
+"t": "Jamaica Estates, Queens",
+"confidence": "verified",
+"note": "First named; 'Holliswood, Queens' also exists."
+},
+"QN0805": {
+"t": "Jamaica Hills, Queens",
+"confidence": "verified",
+"note": "First named; 'Briarwood, Queens' also exists."
+},
+"QN0901": {
+"t": "Kew Gardens, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0902": {
+"t": "Richmond Hill, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN0903": {
+"t": "South Richmond Hill, Queens",
+"confidence": "verified",
+"note": "Own article exists."
+},
+"QN0904": {
+"t": "Ozone Park",
+"confidence": "verified",
+"note": "Split NTA; parent. Current title is 'Ozone Park' (edit links title=Ozone_Park)."
+},
+"QN0905": {
+"t": "Woodhaven, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1001": {
+"t": "South Ozone Park",
+"confidence": "verified",
+"note": "Current title is 'South Ozone Park' (edit links title=South_Ozone_Park)."
+},
+"QN1002": {
+"t": "Ozone Park",
+"confidence": "verified",
+"note": "Current title is 'Ozone Park'."
+},
+"QN1003": {
+"t": "Howard Beach",
+"confidence": "verified",
+"note": "Current title is 'Howard Beach' (edit links title=Howard_Beach). The article covers 'Lindenwood, a section of Howard Beach'."
+},
+"QN1101": {
+"t": "Auburndale, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1102": {
+"t": "Bayside, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1103": {
+"t": "Douglaston–Little Neck, Queens",
+"confidence": "verified",
+"note": "Combined article; exact title uses an en dash."
+},
+"QN1104": {
+"t": "Bayside, Queens",
+"confidence": "verified",
+"note": "No Oakland Gardens article: 'Oakland Gardens, Queens' redirects to Bayside, Queens (edit links title=Bayside,_Queens). The Bayside article: 'Oakland Gardens is an upper middle class neighborhood in southern Bayside'."
+},
+"QN1201": {
+"t": "Jamaica, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1202": {
+"t": "South Jamaica, Queens",
+"confidence": "verified",
+"note": "Own article."
+},
+"QN1203": {
+"t": "South Jamaica, Queens",
+"confidence": "verified",
+"note": "No Baisley Park neighborhood article ('Baisley Pond Park' is the park and 'Baisley Park Houses' is NYCHA housing; both excluded). The South Jamaica article covers the area between Linden Blvd and Baisley/Rockaway Blvds as a southern subsection, and Baisley Pond Park, the Baisley Park Houses and the library branch are all described there."
+},
+"QN1204": {
+"t": "Springfield Gardens, Queens",
+"confidence": "verified",
+"note": "First named; 'Rochdale Village, Queens' also exists."
+},
+"QN1205": {
+"t": "St. Albans, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1206": {
+"t": "Hollis, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1301": {
+"t": "Glen Oaks, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1302": {
+"t": "Bellerose, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1303": {
+"t": "Queens Village, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1304": {
+"t": "Cambria Heights, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1305": {
+"t": "Laurelton, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1306": {
+"t": "Springfield Gardens, Queens",
+"confidence": "verified",
+"note": "First named (Springfield Gardens); Brookville is covered in the Springfield Gardens article (the search shows 'Brookville, Queens' resolving to the 'Springfield Gardens, Queens' title)."
+},
+"QN1307": {
+"t": "Rosedale, Queens",
+"confidence": "verified",
+"note": ""
+},
+"QN1401": {
+"t": "Far Rockaway",
+"confidence": "verified",
+"note": "Title 'Far Rockaway' (an en.wikipedia.org search hit under that title, plus a separate 'Far Rockaway (disambiguation)' page, mean the plain title is the primary article). Some mirrors still show 'Far Rockaway, Queens'. Either title lands on the same article. First sentence: 'Far Rockaway is a neighborhood on the eastern part of the Rockaway peninsula in ... Queens.'"
+},
+"QN1402": {
+"t": "Rockaway Beach, Queens",
+"confidence": "verified",
+"note": "First named. 'Rockaway Beach, Queens' is the neighborhood ('a neighborhood on the Rockaway Peninsula'), not 'Rockaway Beach and Boardwalk'."
+},
+"QN1403": {
+"t": "Breezy Point, Queens",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0101": {
+"t": "St. George, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0102": {
+"t": "Tompkinsville, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0103": {
+"t": "Rosebank, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0104": {
+"t": "West New Brighton, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0105": {
+"t": "Westerleigh, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0106": {
+"t": "Port Richmond, Staten Island",
+"confidence": "verified",
+"note": ""
+},
+"SI0107": {
+"t": "Mariners Harbor, Staten Island",
+"confidence": "verified",
+"note": "Title has no apostrophe ('Mariners Harbor, Staten Island')."
+},
+"SI0201": {
+"t": "Grasmere, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0202": {
+"t": "New Dorp, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0203": {
+"t": "Todt Hill",
+"confidence": "verified",
+"note": "Title 'Todt Hill'. Caveat: the article leads with the hill ('a 401-foot-tall hill ... on Staten Island') but also covers the neighborhood (census data and residential areas). It is the article linked from List of Staten Island neighborhoods, and there is no separate neighborhood article."
+},
+"SI0204": {
+"t": "New Springville, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0301": {
+"t": "Oakwood, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0302": {
+"t": "Great Kills, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0303": {
+"t": "Arden Heights, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0304": {
+"t": "Annadale, Staten Island",
+"confidence": "verified",
+"note": "First named."
+},
+"SI0305": {
+"t": "Tottenville, Staten Island",
+"confidence": "verified",
+"note": "First named."
+}
+}
+}

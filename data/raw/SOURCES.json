@@ -1,0 +1,170 @@
+{
+ "census/cb_2023_counties_500k_nyregion.geojson": {
+  "bytes": 1308270,
+  "sha256": "ed8219cc6b8e7dfc223793e201748187690a9f6f408c83e22c8a88d7f324e497",
+  "source": "U.S. Census Bureau cb_2023_us_county_500k (NY, NJ, PA, CT, MA, VT), via github.com/censusdis/shapefile-cache",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/country/country.topo.0.1.json": {
+  "bytes": 11766179,
+  "sha256": "8d87fd567a1ca4ce92095d4679b20e86a8921816f12c1d35c1f2016823caf622",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/country/hires/country.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/municities/bgysubmuns-municity-1380300000.topo.0.1.json": {
+  "bytes": 9574,
+  "sha256": "6f2b843c8b633b13665aae69abd3abec064601ae3b729132e51829ded2821b46",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/municities/hires/bgysubmuns-municity-1380300000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/municities/bgysubmuns-municity-1381500000.topo.0.1.json": {
+  "bytes": 16590,
+  "sha256": "aaea1ec2da1b743543c790e95487123355da4f98ad280a9e8e0bebe023f75f48",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/municities/hires/bgysubmuns-municity-1381500000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/provdists/municities-provdist-1303900000.topo.0.1.json": {
+  "bytes": 6922,
+  "sha256": "aeb16c40548361cb27b18eb26e433debad794e7441ef5d93f750c812e7c18332",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/provdists/hires/municities-provdist-1303900000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/provdists/municities-provdist-1307400000.topo.0.1.json": {
+  "bytes": 5541,
+  "sha256": "be85fd7116c732f2d17fd69b766caf01486172e69b33668fe7cb94d199d8b60f",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/provdists/hires/municities-provdist-1307400000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/provdists/municities-provdist-1307500000.topo.0.1.json": {
+  "bytes": 9090,
+  "sha256": "498b716143217e2ce3fd48626c091a71a1bd585d8cf40fa0d3511e4d24b60738",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/provdists/hires/municities-provdist-1307500000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/provdists/municities-provdist-1307600000.topo.0.1.json": {
+  "bytes": 14984,
+  "sha256": "83420332431d7a08849234ab465324c8082f5f8f2b8988bc1e96be5f5d3a8266",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/provdists/hires/municities-provdist-1307600000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-100000000.topo.0.1.json": {
+  "bytes": 208463,
+  "sha256": "b17806b9eb77b6e884e05f0f40649cdb7c35c0826e238600c46466b6ce54dd4e",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-100000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1000000000.topo.0.1.json": {
+  "bytes": 236248,
+  "sha256": "31e16250a121552f4a2f98456f9256fdd3edd4a8d3682859b48690c595286d42",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1000000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1100000000.topo.0.1.json": {
+  "bytes": 350324,
+  "sha256": "68ee1e1b372de6a4e1d289b65b1188deadff780844f8d45f025e41e6ce3220e8",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1100000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1200000000.topo.0.1.json": {
+  "bytes": 83322,
+  "sha256": "27c360fb63a77439aedfd994b8e83b0eeba8ee372413f813733d9e0f31db2281",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1200000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1300000000.topo.0.1.json": {
+  "bytes": 26221,
+  "sha256": "dced50b3ecdff5586cf5caa23b57dc3f0ef8eae0948bfd70fdd1d8bc03375ca8",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1300000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1400000000.topo.0.1.json": {
+  "bytes": 6838,
+  "sha256": "5e1295603b23eba7994d90bc3e0db7733ea6d53e0197871a91cfeea7926b6e39",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1400000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1600000000.topo.0.1.json": {
+  "bytes": 787158,
+  "sha256": "f97eb81f65e3cfb0d94325b8d5da3de2b8881db4e07343b892be870dbd2945e4",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1600000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1700000000.topo.0.1.json": {
+  "bytes": 2274801,
+  "sha256": "512b36337d345f3b54980fe3d70c7fb54da6eb880f557b0af73aa446cab51f54",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1700000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1800000000.topo.0.1.json": {
+  "bytes": 374983,
+  "sha256": "a470d79f5319ef9f3a62bdf3ee6d7a3fa9b03a40dd91d5ac54aa23576c658fe2",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1800000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-1900000000.topo.0.1.json": {
+  "bytes": 750234,
+  "sha256": "bcc7bafdcdb341a1ccfc0ad818880fe37123f092f011ec7bf13f1a04d6cb579a",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-1900000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-200000000.topo.0.1.json": {
+  "bytes": 344477,
+  "sha256": "51ff4b0dbc7520147c25f78b68fd3122cb859a997c7724cebaed3890694965b3",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-200000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-300000000.topo.0.1.json": {
+  "bytes": 280617,
+  "sha256": "28e31d4675aaa667a2337bd659804c42ca7b8230de6d4dca420a9b9994d1103d",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-300000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-400000000.topo.0.1.json": {
+  "bytes": 613942,
+  "sha256": "b5b259e178c9331d0cf8675097b47b09df0f6787e93d17f2f9ef8b7bac159c27",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-400000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-500000000.topo.0.1.json": {
+  "bytes": 1287708,
+  "sha256": "6283f043086289c0f3a2cdb5ece15e02433ec689fd811943793433facfe7362b",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-500000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-600000000.topo.0.1.json": {
+  "bytes": 531910,
+  "sha256": "7ac49338aecc4bd7bf4930cb4b412f458f4d0956e42bb471aa1f44e004093e73",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-600000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-700000000.topo.0.1.json": {
+  "bytes": 721810,
+  "sha256": "918e36f1d02364beecf64fc21a3e693d66d2a707e2c258a645d07672fef77cd7",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-700000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-800000000.topo.0.1.json": {
+  "bytes": 1549363,
+  "sha256": "00b700cf21ba98c9743c9c12a5783702eea3287c78d6c6965eee6a2714424a25",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-800000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_hires/regions/provdists-region-900000000.topo.0.1.json": {
+  "bytes": 1395363,
+  "sha256": "a081b0ea0ebec3b5eee9c0b58b0669b8f70edf798b28883c224e4e196b8d452e",
+  "source": "faeldon/philippines-json-maps v1.1.1 topojson-hires.zip (PSGC 3Q 2026): topojson/regions/hires/provdists-region-900000000.topo.0.1.json",
+  "staged": "2026-12-03"
+ },
+ "naturalearth/ne_10m_admin_0_countries.geojson": {
+  "bytes": 12470451,
+  "sha256": "568aae5147b3435f1aa9a589a5f21393d7f4d6836863b252a214ede02e50cb12",
+  "source": "Natural Earth 10m admin 0 countries v5.2.0-pre",
+  "staged": "2026-12-03"
+ },
+ "naturalearth/ne_10m_admin_0_disputed_areas.geojson": {
+  "bytes": 29324,
+  "sha256": "7be89cbb5996278d8380555a5276994dd0f7fe8e1b2a1a29491221fd968a295c",
+  "source": "Natural Earth 10m admin 0 disputed areas (Crimea, Golan Heights, Shebaa Farms, W. Sahara only)",
+  "staged": "2026-12-03"
+ }
+}

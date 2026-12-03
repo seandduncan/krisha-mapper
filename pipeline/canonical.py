@@ -26,13 +26,13 @@ COUNTRIES = [
     ("BN", "Brunei", None, ["Brunei Darussalam"]), ("BG", "Bulgaria", None, []), ("BF", "Burkina Faso", None, []),
     ("BI", "Burundi", None, []), ("CV", "Cabo Verde", "Cape Verde", ["Cape Verde"]), ("KH", "Cambodia", None, []),
     ("CM", "Cameroon", None, []), ("CA", "Canada", None, []), ("CF", "Central African Republic", None, ["CAR"]),
-    ("TD", "Chad", None, []), ("CL", "Chile", None, []), ("CN", "China", None, []),
+    ("TD", "Chad", None, []), ("CL", "Chile", None, []), ("CN", "China", None, ["People's Republic of China", "PRC"]),
     ("CO", "Colombia", None, []), ("KM", "Comoros", None, []),
     ("CG", "Republic of the Congo", "Republic of the Congo", ["Congo", "Congo-Brazzaville", "Congo Republic"]),
     ("CR", "Costa Rica", None, []), ("CI", "Côte d'Ivoire", "Ivory Coast", ["Ivory Coast", "Cote d'Ivoire"]),
     ("HR", "Croatia", None, []), ("CU", "Cuba", None, []), ("CY", "Cyprus", None, []),
     ("CZ", "Czechia", "Czech Republic", ["Czech Republic"]), ("KP", "North Korea", "North Korea", ["DPRK"]),
-    ("CD", "Democratic Republic of the Congo", "Democratic Republic of the Congo", ["DR Congo", "DRC", "Congo-Kinshasa"]),
+    ("CD", "Democratic Republic of the Congo", "Democratic Republic of the Congo", ["DR Congo", "DRC", "Congo-Kinshasa", "Zaire"]),
     ("DK", "Denmark", None, []), ("DJ", "Djibouti", None, []), ("DM", "Dominica", None, []),
     ("DO", "Dominican Republic", None, []), ("EC", "Ecuador", None, []), ("EG", "Egypt", None, []),
     ("SV", "El Salvador", None, []), ("GQ", "Equatorial Guinea", None, []), ("ER", "Eritrea", None, []),
@@ -44,7 +44,7 @@ COUNTRIES = [
     ("GW", "Guinea-Bissau", None, []), ("GY", "Guyana", None, []), ("HT", "Haiti", None, []),
     ("HN", "Honduras", None, []), ("HU", "Hungary", None, []), ("IS", "Iceland", None, []),
     ("IN", "India", None, []), ("ID", "Indonesia", None, []), ("IR", "Iran", None, []),
-    ("IQ", "Iraq", None, []), ("IE", "Ireland", "Republic of Ireland", ["Republic of Ireland"]),
+    ("IQ", "Iraq", None, []), ("IE", "Ireland", "Republic of Ireland", ["Republic of Ireland", "Éire", "Eire"]),
     ("IT", "Italy", None, []), ("JM", "Jamaica", None, []), ("JP", "Japan", None, []),
     ("JO", "Jordan", None, []), ("KZ", "Kazakhstan", None, []), ("KE", "Kenya", None, []),
     ("KI", "Kiribati", None, []), ("KW", "Kuwait", None, []), ("KG", "Kyrgyzstan", None, []),
@@ -54,7 +54,7 @@ COUNTRIES = [
     ("MG", "Madagascar", None, []), ("MW", "Malawi", None, []), ("MY", "Malaysia", None, []),
     ("MV", "Maldives", None, []), ("ML", "Mali", None, []), ("MT", "Malta", None, []),
     ("MH", "Marshall Islands", None, []), ("MR", "Mauritania", None, []), ("MU", "Mauritius", None, []),
-    ("MX", "Mexico", None, []), ("FM", "Micronesia", "Federated States of Micronesia", ["Federated States of Micronesia"]),
+    ("MX", "Mexico", None, []), ("FM", "Micronesia", "Federated States of Micronesia", ["Federated States of Micronesia", "FSM"]),
     ("MC", "Monaco", None, []), ("MN", "Mongolia", None, []), ("ME", "Montenegro", None, []),
     ("MA", "Morocco", None, []), ("MZ", "Mozambique", None, []), ("MM", "Myanmar", None, ["Burma"]),
     ("NA", "Namibia", None, []), ("NR", "Nauru", None, []), ("NP", "Nepal", None, []),
@@ -86,8 +86,8 @@ COUNTRIES = [
     ("VE", "Venezuela", None, []), ("VN", "Vietnam", None, ["Viet Nam"]), ("YE", "Yemen", None, []),
     ("ZM", "Zambia", None, []), ("ZW", "Zimbabwe", None, []),
     # Owner's additions beyond the UN list
-    ("VA", "Vatican City", None, ["Vatican", "Holy See"]), ("PS", "Palestine", "State of Palestine", []),
-    ("TW", "Taiwan", None, []), ("XK", "Kosovo", None, []),
+    ("VA", "Vatican City", None, ["Vatican", "Holy See"]), ("PS", "Palestine", "State of Palestine", ["State of Palestine"]),
+    ("TW", "Taiwan", None, ["Republic of China"]), ("XK", "Kosovo", None, []),
 ]
 UN_MEMBER_COUNT_EXPECTED = 193  # UN membership; the list above omits Israel (owner's decision) -> 192 + 4 = 196
 COUNTRIES_EXPECTED = 196
@@ -105,6 +105,8 @@ US_STATES = [
     ("VA", "Virginia"), ("WA", "Washington"), ("WV", "West Virginia"), ("WI", "Wisconsin"), ("WY", "Wyoming"),
 ]
 US_WIKI = {"GA": "Georgia (U.S. state)", "WA": "Washington (state)", "NY": "New York (state)"}
+# Accepted alternates for states (by postal code)
+US_ALTS = {"WA": ["Washington State"], "NY": ["New York State"]}
 
 # (county name, FIPS, county seat) - seats are used only as landmark checks
 NY_COUNTIES = [
@@ -154,6 +156,7 @@ PH_PROVINCES = [
 ]
 PH_PROVINCES_EXPECTED = 82
 PH_PROVINCE_ALIASES = {"Cotabato": ["North Cotabato"], "Davao de Oro": ["Compostela Valley"],
+                       "Mountain Province": ["Mt. Province", "Mt Province"],
                        "Samar": ["Western Samar"], "Metro Manila": ["NCR", "National Capital Region", "Manila"]}
 # Wikipedia titles that differ from "<name>" (ambiguous province names)
 PH_PROVINCE_WIKI = {
@@ -180,26 +183,209 @@ METRO_MANILA = [
 ]
 METRO_MANILA_EXPECTED = 17
 
-# (island, interior reference point lon/lat, Wikipedia title)
-PH_ISLANDS = [
-    ("Luzon", (121.0, 15.6), "Luzon"), ("Mindanao", (124.9, 7.9), "Mindanao"), ("Samar", (125.0, 11.8), "Samar"),
-    ("Negros", (123.0, 10.2), "Negros"), ("Palawan", (118.6, 9.6), "Palawan (island)"),
-    ("Panay", (122.5, 11.1), "Panay"), ("Mindoro", (121.0, 12.9), "Mindoro"), ("Leyte", (124.8, 10.9), "Leyte"),
-    ("Cebu", (123.85, 10.4), "Cebu"), ("Bohol", (124.2, 9.85), "Bohol"),
-    ("Masbate", (123.5, 12.2), "Masbate Island"), ("Catanduanes", (124.25, 13.75), "Catanduanes"),
-    ("Basilan", (122.0, 6.55), "Basilan"), ("Marinduque", (121.95, 13.4), "Marinduque"),
-    ("Busuanga", (120.1, 12.1), "Busuanga Island"), ("Jolo", (121.05, 5.98), "Jolo"),
-    ("Dinagat", (125.6, 10.15), "Dinagat Island"), ("Polillo", (121.95, 14.78), "Polillo Island"),
-    ("Tablas", (122.05, 12.4), "Tablas Island"), ("Siargao", (126.05, 9.85), "Siargao"),
-    ("Sibuyan", (122.56, 12.4), "Sibuyan Island"), ("Burias", (123.11, 12.98), "Burias (island)"),
-    ("Tawi-Tawi", (120.0, 5.2), "Tawi-Tawi Island"), ("Siquijor", (123.55, 9.2), "Siquijor"),
-    ("Guimaras", (122.6, 10.6), "Guimaras"), ("Camiguin", (124.72, 9.17), "Camiguin"),
-    ("Ticao", (123.7, 12.55), "Ticao Island"), ("Biliran", (124.48, 11.58), "Biliran"),
-    ("Culion", (120.02, 11.85), "Culion"), ("Bantayan", (123.75, 11.18), "Bantayan Island"),
-    ("Lubang", (120.12, 13.8), "Lubang Island"), ("Samal", (125.73, 7.1), "Samal, Davao del Norte"),
+METRO_MANILA_ALTS = {"Quezon City": ["QC"]}
+
+# The 33 largest islands of the Philippines by area: ranks 1-33 of the area table in Wikipedia's
+# "List of islands of the Philippines" (checked 2026-12-03). Rank 33 is Camiguin (the Mindanao
+# island province, 255 km2), not Camiguin Norte (rank 39). Bantayan and Lubang (about 116 and
+# 125 km2) are not in the top 33 and were removed; Dumaran, Balabac and Sibutu were added.
+# (rank, island, interior reference point lon/lat, Wikipedia title, accepted alternates)
+PH_ISLANDS_RANKED = [
+    (1, "Luzon", (121.0, 15.6), "Luzon", []), (2, "Mindanao", (124.9, 7.9), "Mindanao", []),
+    (3, "Samar", (125.0, 11.8), "Samar", []), (4, "Negros", (123.0, 10.2), "Negros", []),
+    (5, "Palawan", (118.6, 9.6), "Palawan (island)", []), (6, "Panay", (122.5, 11.1), "Panay", []),
+    (7, "Mindoro", (121.0, 12.9), "Mindoro", []), (8, "Leyte", (124.8, 10.9), "Leyte", []),
+    (9, "Cebu", (123.85, 10.4), "Cebu", []), (10, "Bohol", (124.2, 9.85), "Bohol", []),
+    (11, "Masbate", (123.35, 12.3), "Masbate Island", []), (12, "Catanduanes", (124.25, 13.75), "Catanduanes", []),
+    (13, "Basilan", (122.0, 6.55), "Basilan", []), (14, "Marinduque", (121.95, 13.4), "Marinduque", []),
+    (15, "Busuanga", (120.1, 12.1), "Busuanga Island", []), (16, "Jolo", (121.05, 5.98), "Jolo", []),
+    (17, "Tablas", (122.05, 12.4), "Tablas Island", []), (18, "Dinagat", (125.6, 10.15), "Dinagat Island", []),
+    (19, "Polillo", (121.95, 14.78), "Polillo Island", []), (20, "Guimaras", (122.6, 10.6), "Guimaras", []),
+    (21, "Tawi-Tawi", (120.0, 5.2), "Tawi-Tawi Island", ["Tawitawi"]), (22, "Biliran", (124.48, 11.58), "Biliran", []),
+    (23, "Sibuyan", (122.56, 12.4), "Sibuyan Island", []), (24, "Siargao", (126.05, 9.85), "Siargao", []),
+    (25, "Burias", (123.11, 12.98), "Burias (island)", []), (26, "Culion", (120.02, 11.85), "Culion", []),
+    (27, "Siquijor", (123.55, 9.2), "Siquijor", []), (28, "Ticao", (123.7, 12.55), "Ticao Island", []),
+    (29, "Dumaran", (119.85, 10.53), "Dumaran Island", []), (30, "Balabac", (117.05, 7.95), "Balabac Island", []),
+    (31, "Samal", (125.73, 7.1), "Samal, Davao del Norte", ["Island Garden City of Samal", "Samal Island", "IGACOS"]),
+    (32, "Sibutu", (119.486, 4.779), "Sibutu", []),
+    (33, "Camiguin", (124.72, 9.17), "Camiguin", []),
+]
+PH_ISLANDS = [(n, xy, w) for _, n, xy, w, _ in PH_ISLANDS_RANKED]
+PH_ISLANDS_EXPECTED = 33
+# Smaller islands that must stay separate from the big island next to them (verification only)
+PH_ISLAND_SEPARATION = [
+    ("Mactan", (123.98, 10.30), "Cebu"), ("Panaon", (125.20, 10.05), "Leyte"),
+    ("Bucas Grande", (125.95, 9.62), "Siargao"), ("Panglao", (123.80, 9.58), "Bohol"),
+    ("Daram", (124.78, 11.63), "Samar"), ("Talim", (121.24, 14.34), "Luzon"),
 ]
 
-# Used only where two islands touch in the source data (Samar, Leyte and Biliran are bridged
-# by narrow straits): each province's land is assigned to the island it lies on.
-PH_PROVINCE_ISLAND = {"Samar": "Samar", "Northern Samar": "Samar", "Eastern Samar": "Samar",
-                      "Leyte": "Leyte", "Southern Leyte": "Leyte", "Biliran": "Biliran"}
+# ------------------------------------------------------------------ US state capitals (level 'usc')
+# (state postal code, capital, exact en.wikipedia title, accepted alternates)
+US_CAPITALS = [
+    ("AL", "Montgomery", "Montgomery, Alabama", []), ("AK", "Juneau", "Juneau, Alaska", []),
+    ("AZ", "Phoenix", "Phoenix, Arizona", []), ("AR", "Little Rock", "Little Rock, Arkansas", []),
+    ("CA", "Sacramento", "Sacramento, California", []), ("CO", "Denver", "Denver", []),
+    ("CT", "Hartford", "Hartford, Connecticut", []), ("DE", "Dover", "Dover, Delaware", []),
+    ("FL", "Tallahassee", "Tallahassee, Florida", []), ("GA", "Atlanta", "Atlanta", []),
+    ("HI", "Honolulu", "Honolulu", []), ("ID", "Boise", "Boise, Idaho", []),
+    ("IL", "Springfield", "Springfield, Illinois", []), ("IN", "Indianapolis", "Indianapolis", ["Indy"]),
+    ("IA", "Des Moines", "Des Moines, Iowa", []), ("KS", "Topeka", "Topeka, Kansas", []),
+    ("KY", "Frankfort", "Frankfort, Kentucky", []), ("LA", "Baton Rouge", "Baton Rouge, Louisiana", []),
+    ("ME", "Augusta", "Augusta, Maine", []), ("MD", "Annapolis", "Annapolis, Maryland", []),
+    ("MA", "Boston", "Boston", []), ("MI", "Lansing", "Lansing, Michigan", []),
+    ("MN", "Saint Paul", "Saint Paul, Minnesota", ["St. Paul", "St Paul"]),
+    ("MS", "Jackson", "Jackson, Mississippi", []), ("MO", "Jefferson City", "Jefferson City, Missouri", []),
+    ("MT", "Helena", "Helena, Montana", []), ("NE", "Lincoln", "Lincoln, Nebraska", []),
+    ("NV", "Carson City", "Carson City, Nevada", []), ("NH", "Concord", "Concord, New Hampshire", []),
+    ("NJ", "Trenton", "Trenton, New Jersey", []), ("NM", "Santa Fe", "Santa Fe, New Mexico", ["Santa Fé"]),
+    ("NY", "Albany", "Albany, New York", []), ("NC", "Raleigh", "Raleigh, North Carolina", []),
+    ("ND", "Bismarck", "Bismarck, North Dakota", []), ("OH", "Columbus", "Columbus, Ohio", []),
+    ("OK", "Oklahoma City", "Oklahoma City", ["OKC"]), ("OR", "Salem", "Salem, Oregon", []),
+    ("PA", "Harrisburg", "Harrisburg, Pennsylvania", []), ("RI", "Providence", "Providence, Rhode Island", []),
+    ("SC", "Columbia", "Columbia, South Carolina", []), ("SD", "Pierre", "Pierre, South Dakota", []),
+    ("TN", "Nashville", "Nashville, Tennessee", []), ("TX", "Austin", "Austin, Texas", []),
+    ("UT", "Salt Lake City", "Salt Lake City", ["SLC", "Salt Lake"]), ("VT", "Montpelier", "Montpelier, Vermont", []),
+    ("VA", "Richmond", "Richmond, Virginia", []), ("WA", "Olympia", "Olympia, Washington", []),
+    ("WV", "Charleston", "Charleston, West Virginia", []), ("WI", "Madison", "Madison, Wisconsin", []),
+    ("WY", "Cheyenne", "Cheyenne, Wyoming", []),
+]
+US_CAPITALS_EXPECTED = 50
+
+# ------------------------------------------------------------------ NYC neighbourhood (NTA) aliases
+# Common names and abbreviations a New Yorker would type. The game already accepts each
+# hyphen-separated piece of an NTA name; these are the extra forms. "Heights" -> "Hts" forms are
+# added automatically by the build.
+NTA_ALIASES = {
+    "BK0301": ["Bed-Stuy", "Bed Stuy", "Bedford-Stuyvesant"], "BK0302": ["Bed-Stuy", "Bed Stuy", "Bedford-Stuyvesant"],
+    "BK0401": ["Bushwick"], "BK0402": ["Bushwick"],
+    "BK0902": ["PLG", "Prospect-Lefferts Gardens", "Prospect Lefferts"],
+    "BK0504": ["Starrett City"],
+    "MN0101": ["FiDi", "Financial District", "Battery Park City"],
+    "MN0102": ["TriBeCa"],
+    "MN0201": ["SoHo", "Little Italy", "Hudson Square"],
+    "MN0303": ["East Village", "Alphabet City"],
+    "MN0402": ["Hell's Kitchen", "Hells Kitchen", "Clinton"],
+    "MN0502": ["Midtown", "Times Square"],
+    "MN0601": ["Stuy Town", "StuyTown", "Stuyvesant Town", "Peter Cooper Village"],
+    "MN0604": ["Turtle Bay", "East Midtown", "Midtown East"],
+    "MN0701": ["UWS", "Upper West Side", "Lincoln Square"], "MN0702": ["UWS", "Upper West Side"],
+    "MN0703": ["UWS", "Upper West Side", "Manhattan Valley"],
+    "MN0801": ["UES", "Upper East Side", "Lenox Hill", "Roosevelt Island"], "MN0802": ["UES", "Upper East Side", "Carnegie Hill"],
+    "MN0803": ["UES", "Upper East Side", "Yorkville"],
+    "MN0902": ["West Harlem"], "MN0903": ["Sugar Hill"],
+    "MN1001": ["Central Harlem", "Harlem"], "MN1002": ["Central Harlem", "Harlem"],
+    "MN1101": ["Spanish Harlem", "El Barrio", "East Harlem"], "MN1102": ["Spanish Harlem", "El Barrio", "East Harlem"],
+    "MN1201": ["Washington Heights", "WaHi"], "MN1202": ["Washington Heights", "WaHi"],
+    "QN0201": ["LIC", "Long Island City", "Hunters Point"],
+    "QN0301": ["Jackson Hts", "Jackson Heights"],
+    "QN1401": ["Far Rockaway", "Rockaway", "Rockaways", "The Rockaways"],
+    "QN1402": ["Rockaway", "Rockaways", "The Rockaways", "Rockaway Beach"],
+    "QN1403": ["Rockaway", "Rockaways", "The Rockaways", "Breezy Point"],
+    "BX1003": ["City Island", "Pelham Bay"],
+    "BX1004": ["Co-op City", "Coop City"],
+    "BX0802": ["Marble Hill", "Kingsbridge"],
+}
+
+# ------------------------------------------------------------------ disputed areas (world level)
+# Owner decision (2026-12-03): borders follow the UN view, using Natural Earth 10m v5.2 shapes
+# (data/raw/naturalearth/ne_10m_admin_0_countries.geojson and ne_10m_admin_0_disputed_areas.geojson).
+#   * Crimea (incl. Sevastopol)            -> Ukraine     (UNGA resolution 68/262)
+#   * Western Sahara                       -> its own NON-required context region "Western Sahara"
+#                                             (UN non-self-governing territory). Morocco is clipped at
+#                                             27.6667 N (27 deg 40 min N, the Morocco / Western Sahara line);
+#                                             everything of Natural Earth's Morocco south of it joins Western Sahara.
+#   * Northern Cyprus + UN buffer zone     -> Cyprus      (UNSC resolutions 541 and 550)
+#   * Somaliland                           -> Somalia
+#   * Aland Islands                        -> Finland
+#   * Hong Kong, Macau                     -> China (Taiwan stays a separate required region)
+#   * Golan Heights, Shebaa Farms          -> Syria       (UNSC 497; UN 2000 finding that Shebaa Farms is Syrian)
+#   * Guantanamo Bay naval base            -> Cuba        (leased territory)
+#   * Baikonur Cosmodrome                  -> Kazakhstan  (leased territory)
+#   * Israel                               -> NON-required context region (owner decision D1)
+#   * Akrotiri, Dhekelia (UK sovereign base areas), Bir Tawil (claimed by nobody), Siachen Glacier,
+#     Southern Patagonian Ice Field, Brazilian Island, Spratly Islands, Scarborough Reef, Serranilla
+#     Bank, Bajo Nuevo Bank, and dependencies (Greenland, Puerto Rico, ...) -> labelled NON-required context.
+# Left as Natural Earth draws them (de facto lines; no UN determination to follow): Kashmir (India /
+# Pakistan / China lines), Aksai Chin, Arunachal Pradesh, Hala'ib Triangle (Egypt), Abyei (Sudan),
+# Ilemi Triangle (Kenya), Kuril Islands (Russia), Transnistria (Moldova), Abkhazia and South Ossetia
+# (Georgia), Donetsk/Luhansk (Ukraine), East Jerusalem (drawn with Israel; see data_fixes.md).
+WORLD_MERGE = {  # Natural Earth ADM0_A3 -> required ISO code the shape belongs to
+    "SOL": "SO", "CYN": "CY", "CNM": "CY", "ALD": "FI", "HKG": "CN", "MAC": "CN", "USG": "CU", "KAB": "KZ",
+    "PSX": "PS",  # Natural Earth types Palestine "Indeterminate"; it is a required region
+}
+WORLD_TRANSFER = [  # (Natural Earth disputed-area BRK_NAME, taken from ADM0_A3, given to ISO)
+    ("Crimea", "RUS", "UA"), ("Golan Heights", "ISR", "SY"), ("Shebaa Farms", "ISR", "SY"),
+]
+MOROCCO_SOUTH_LIMIT = 27.6667
+# (lon, lat, expected feature id, description) - every policy case is point-tested by verify.py
+WORLD_POLICY_POINTS = [
+    (34.10, 44.95, "UA", "Simferopol (Crimea)"), (33.52, 44.60, "UA", "Sevastopol"), (36.47, 45.36, "UA", "Kerch"),
+    (-13.20, 27.15, "ctx-EH", "Laayoune (Western Sahara)"), (-15.93, 23.70, "ctx-EH", "Dakhla (Western Sahara)"),
+    (-11.66, 26.74, "ctx-EH", "Smara (Western Sahara)"), (-12.90, 27.60, "ctx-EH", "south of 27 deg 40 min N"),
+    (-12.00, 27.75, "MA", "Tarfaya province, north of 27 deg 40 min N"), (-7.59, 33.57, "MA", "Casablanca"),
+    (33.36, 35.19, "CY", "North Nicosia"), (33.94, 35.12, "CY", "Famagusta"), (33.32, 35.33, "CY", "Kyrenia"),
+    (32.95, 34.60, "ctx-WSB", "Akrotiri base area"), (33.75, 34.99, "ctx-ESB", "Dhekelia base area"),
+    (44.06, 9.56, "SO", "Hargeisa (Somaliland)"), (45.01, 10.43, "SO", "Berbera (Somaliland)"),
+    (19.94, 60.10, "FI", "Mariehamn (Aland)"),
+    (114.17, 22.32, "CN", "Kowloon (Hong Kong)"), (114.20, 22.25, "CN", "Hong Kong Island"),
+    (113.55, 22.17, "CN", "Macau"), (121.56, 25.04, "TW", "Taipei"),
+    (35.69, 32.99, "SY", "Katzrin (Golan Heights)"), (35.77, 33.27, "SY", "Majdal Shams (Golan Heights)"),
+    (35.68, 33.29, "SY", "Shebaa Farms"), (34.78, 32.08, "ctx-IL", "Tel Aviv (Israel, context)"),
+    (-75.15, 19.92, "CU", "Guantanamo Bay naval base"), (63.32, 45.62, "KZ", "Baikonur"),
+    (33.75, 21.87, "ctx-BRT", "Bir Tawil"), (77.10, 35.40, "ctx-KAS", "Siachen Glacier"),
+    (37.80, 48.00, "UA", "Donetsk"), (39.31, 48.57, "UA", "Luhansk"), (29.63, 46.84, "MD", "Tiraspol"),
+    (41.02, 43.00, "GE", "Sukhumi"), (43.96, 42.23, "GE", "Tskhinvali"), (46.75, 39.82, "AZ", "Stepanakert"),
+    (21.16, 42.66, "XK", "Pristina"), (20.46, 44.81, "RS", "Belgrade"),
+    (34.45, 31.50, "PS", "Gaza"), (35.20, 31.90, "PS", "Ramallah (West Bank)"),
+    (20.51, 54.71, "RU", "Kaliningrad"), (45.41, 39.21, "AZ", "Nakhchivan"), (12.19, -5.55, "AO", "Cabinda"),
+    (56.25, 26.18, "OM", "Musandam"), (124.33, -9.25, "TL", "Oecusse"),
+]
+
+# ------------------------------------------------------------------ progress groups (`grp` field)
+CONTINENTS = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"]
+CONTINENT_OVERRIDE = {"VA": "Europe", "XK": "Europe", "PS": "Asia", "TW": "Asia"}
+# U.S. Census Bureau regions
+US_CENSUS_REGION = {}
+for _r, _codes in {"Northeast": "CT ME MA NH RI VT NJ NY PA", "Midwest": "IL IN MI OH WI IA KS MN MO NE ND SD",
+                   "South": "DE FL GA MD NC SC VA WV AL KY MS TN AR LA OK TX",
+                   "West": "AZ CO ID MT NV NM UT WY AK CA HI OR WA"}.items():
+    for _c in _codes.split():
+        US_CENSUS_REGION[_c] = _r
+# New York State Regional Economic Development Council regions
+NY_REDC = {}
+for _r, _names in {
+        "Western NY": ["Allegany", "Cattaraugus", "Chautauqua", "Erie", "Niagara"],
+        "Finger Lakes": ["Genesee", "Livingston", "Monroe", "Ontario", "Orleans", "Seneca", "Wayne", "Wyoming", "Yates"],
+        "Southern Tier": ["Broome", "Chemung", "Chenango", "Delaware", "Schuyler", "Steuben", "Tioga", "Tompkins"],
+        "Central NY": ["Cayuga", "Cortland", "Madison", "Onondaga", "Oswego"],
+        "Mohawk Valley": ["Fulton", "Herkimer", "Montgomery", "Oneida", "Otsego", "Schoharie"],
+        "North Country": ["Clinton", "Essex", "Franklin", "Hamilton", "Jefferson", "Lewis", "St. Lawrence"],
+        "Capital Region": ["Albany", "Columbia", "Greene", "Rensselaer", "Saratoga", "Schenectady", "Warren", "Washington"],
+        "Mid-Hudson": ["Dutchess", "Orange", "Putnam", "Rockland", "Sullivan", "Ulster", "Westchester"],
+        "New York City": ["Bronx", "Kings", "New York", "Queens", "Richmond"],
+        "Long Island": ["Nassau", "Suffolk"]}.items():
+    for _n in _names:
+        NY_REDC[_n] = _r
+PH_GROUPS = ["Luzon", "Visayas", "Mindanao"]
+PH_ISLAND_GROUP = {}
+for _g, _names in {"Luzon": "Luzon Palawan Mindoro Masbate Catanduanes Marinduque Busuanga Polillo Tablas Sibuyan Burias Culion Ticao Dumaran Balabac",
+                   "Visayas": "Samar Negros Panay Leyte Cebu Bohol Guimaras Biliran Siquijor",
+                   "Mindanao": "Mindanao Basilan Jolo Dinagat Siargao Tawi-Tawi Samal Sibutu Camiguin"}.items():
+    for _n in _names.split():
+        PH_ISLAND_GROUP[_n] = _g
+# PSGC region code -> island group
+PH_REGION_GROUP = {100000000: "Luzon", 200000000: "Luzon", 300000000: "Luzon", 400000000: "Luzon", 500000000: "Luzon",
+                   1300000000: "Luzon", 1400000000: "Luzon", 1700000000: "Luzon",
+                   600000000: "Visayas", 700000000: "Visayas", 800000000: "Visayas", 1800000000: "Visayas",
+                   900000000: "Mindanao", 1000000000: "Mindanao", 1100000000: "Mindanao", 1200000000: "Mindanao",
+                   1600000000: "Mindanao", 1900000000: "Mindanao"}
+# NCR district (PSGC provdist code of the source file) -> group name, with the expected members
+MNL_DISTRICT = {1303900000: ("Capital District", {"Manila"}),
+                1307400000: ("Eastern Manila District", {"Mandaluyong", "Marikina", "Pasig", "Quezon City", "San Juan"}),
+                1307500000: ("Northern Manila District (CAMANAVA)", {"Caloocan", "Malabon", "Navotas", "Valenzuela"}),
+                1307600000: ("Southern Manila District", {"Las Piñas", "Makati", "Muntinlupa", "Parañaque", "Pasay", "Pateros", "Taguig"})}
+NYC_BOROUGHS = ["Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"]
+GROUPS_ALLOWED = {"world": set(CONTINENTS), "usa": {"Northeast", "Midwest", "South", "West"},
+                  "usc": {"Northeast", "Midwest", "South", "West"}, "ny": set(NY_REDC.values()),
+                  "nyc": set(NYC_BOROUGHS), "phi": set(PH_GROUPS), "php": set(PH_GROUPS),
+                  "mnl": {v[0] for v in MNL_DISTRICT.values()}}

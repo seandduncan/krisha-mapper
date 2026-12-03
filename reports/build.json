@@ -1,84 +1,371 @@
 {
  "world_notes": [
-  "Andorra: detailed Natural Earth 10m shapes (small country)",
-  "Antigua and Barbuda: detailed Natural Earth 10m shapes (small country)",
-  "Bahrain: detailed Natural Earth 10m shapes (small country)",
-  "Barbados: detailed Natural Earth 10m shapes (small country)",
-  "Brunei: detailed Natural Earth 10m shapes (small country)",
-  "Cabo Verde: detailed Natural Earth 10m shapes (small country)",
-  "Comoros: detailed Natural Earth 10m shapes (small country)",
-  "Cyprus: detailed Natural Earth 10m shapes (small country)",
-  "Dominica: detailed Natural Earth 10m shapes (small country)",
-  "Grenada: detailed Natural Earth 10m shapes (small country)",
-  "Kiribati: detailed Natural Earth 10m shapes (small country)",
-  "Liechtenstein: detailed Natural Earth 10m shapes (small country)",
-  "Luxembourg: detailed Natural Earth 10m shapes (small country)",
-  "Maldives: detailed Natural Earth 10m shapes (small country)",
-  "Malta: detailed Natural Earth 10m shapes (small country)",
-  "Marshall Islands: detailed Natural Earth 10m shapes (small country)",
-  "Mauritius: detailed Natural Earth 10m shapes (small country)",
-  "Micronesia: detailed Natural Earth 10m shapes (small country)",
-  "Monaco: detailed Natural Earth 10m shapes (small country)",
-  "Nauru: detailed Natural Earth 10m shapes (small country)",
-  "Palau: detailed Natural Earth 10m shapes (small country)",
-  "Saint Kitts and Nevis: detailed Natural Earth 10m shapes (small country)",
-  "Saint Lucia: detailed Natural Earth 10m shapes (small country)",
-  "Saint Vincent and the Grenadines: detailed Natural Earth 10m shapes (small country)",
-  "Samoa: detailed Natural Earth 10m shapes (small country)",
-  "San Marino: detailed Natural Earth 10m shapes (small country)",
-  "S\u00e3o Tom\u00e9 and Pr\u00edncipe: detailed Natural Earth 10m shapes (small country)",
-  "Seychelles: detailed Natural Earth 10m shapes (small country)",
-  "Singapore: detailed Natural Earth 10m shapes (small country)",
-  "Tonga: detailed Natural Earth 10m shapes (small country)",
-  "Trinidad and Tobago: detailed Natural Earth 10m shapes (small country)",
-  "Tuvalu: detailed Natural Earth 10m shapes (small country)",
-  "Vatican City: detailed Natural Earth 10m shapes (small country)"
+  "Palestine drawn as part of PS (policy)",
+  "Somaliland drawn as part of SO (policy)",
+  "US Naval Base Guantanamo Bay drawn as part of CU (policy)",
+  "Hong Kong S.A.R. drawn as part of CN (policy)",
+  "Northern Cyprus drawn as part of CY (policy)",
+  "Cyprus No Mans Area drawn as part of CY (policy)",
+  "Baykonur Cosmodrome drawn as part of KZ (policy)",
+  "Aland drawn as part of FI (policy)",
+  "Macao S.A.R drawn as part of CN (policy)",
+  "Crimea: moved from RUS to UA (policy)",
+  "Golan Heights: moved from ISR to SY (policy)",
+  "Shebaa Farms: moved from ISR to SY (policy)",
+  "Morocco clipped at 27.6667 N; the part south of it (14.49 sq deg) joins Western Sahara"
  ],
  "world": {
   "required": 196,
-  "context": 44,
+  "context": 54,
+  "small": 115,
   "water": 16,
-  "bytes": 753885
+  "bytes": 730015,
+  "view": {
+   "globe_R": 65.78
+  },
+  "min_px": [
+   [
+    0.0,
+    "Andorra"
+   ],
+   [
+    0.0,
+    "Antigua and Barbuda"
+   ],
+   [
+    0.0,
+    "Barbados"
+   ],
+   [
+    0.0,
+    "Grenada"
+   ],
+   [
+    0.0,
+    "Liechtenstein"
+   ]
+  ]
  },
  "usa": {
   "required": 50,
   "context": 1,
+  "small": 9,
   "water": 8,
-  "bytes": 289822
+  "bytes": 283674,
+  "view": {
+   "globe_R": 154.44000000000003
+  },
+  "min_px": [
+   [
+    1.6,
+    "Rhode Island"
+   ],
+   [
+    3.0,
+    "Delaware"
+   ],
+   [
+    7.5,
+    "Connecticut"
+   ],
+   [
+    9.9,
+    "Hawaii"
+   ],
+   [
+    11.6,
+    "New Jersey"
+   ]
+  ]
  },
+ "usc_notes": [
+  "Montgomery: Natural Earth 'Montgomery' at -86.2792,32.3616",
+  "Juneau: Natural Earth 'Juneau' at -134.4007,58.3034",
+  "Phoenix: Natural Earth 'Phoenix' at -112.0674,33.4483",
+  "Little Rock: Natural Earth 'Little Rock' at -92.3311,34.7361",
+  "Sacramento: Natural Earth 'Sacramento' at -121.4720,38.5770",
+  "Denver: Natural Earth 'Denver' at -104.9860,39.7411",
+  "Hartford: Natural Earth 'Hartford' at -72.6819,41.7720",
+  "Dover: Natural Earth 'Dover' at -75.5247,39.1581",
+  "Tallahassee: Natural Earth 'Tallahassee' at -84.2800,30.4500",
+  "Atlanta: Natural Earth 'Atlanta' at -84.3676,33.7395",
+  "Honolulu: Natural Earth 'Honolulu' at -157.8583,21.3034",
+  "Boise: Natural Earth 'Boise' at -116.2275,43.6086",
+  "Springfield: Natural Earth 'Springfield' at -89.6371,39.7882",
+  "Indianapolis: Natural Earth 'Indianapolis' at -86.1720,39.7519",
+  "Des Moines: Natural Earth 'Des Moines' at -93.6200,41.5800",
+  "Topeka: Natural Earth 'Topeka' at -95.6700,39.0500",
+  "Frankfort: Natural Earth 'Frankfort' at -84.8734,38.2008",
+  "Baton Rouge: Natural Earth 'Baton Rouge' at -91.1402,30.4579",
+  "Augusta: Natural Earth 'Augusta' at -69.7800,44.3106",
+  "Annapolis: Natural Earth 'Annapolis' at -76.4925,38.9783",
+  "Boston: Natural Earth 'Boston' at -71.0720,42.3319",
+  "Lansing: Natural Earth 'Lansing' at -84.5467,42.7335",
+  "Saint Paul: Natural Earth 'St.  Paul' at -93.0850,44.9440",
+  "Jackson: Natural Earth 'Jackson' at -90.1850,32.2988",
+  "Jefferson City: Natural Earth 'Jefferson City' at -92.1733,38.5766",
+  "Helena: Natural Earth 'Helena' at -112.0353,46.5927",
+  "Lincoln: Natural Earth 'Lincoln' at -96.6800,40.8200",
+  "Carson City: Natural Earth 'Carson City' at -119.7664,39.1638",
+  "Concord: Natural Earth 'Concord' at -71.5380,43.2081",
+  "Trenton: Natural Earth 'Trenton' at -74.7434,40.2170",
+  "Santa Fe: Natural Earth 'Santa Fe' at -105.9372,35.6869",
+  "Albany: Natural Earth 'Albany' at -73.7576,42.6537",
+  "Raleigh: Natural Earth 'Raleigh' at -78.6470,35.7727",
+  "Bismarck: Natural Earth 'Bismarck' at -100.7833,46.8083",
+  "Columbus: Natural Earth 'Columbus' at -82.9920,39.9819",
+  "Oklahoma City: Natural Earth 'Oklahoma City' at -97.5206,35.4720",
+  "Salem: Natural Earth 'Salem' at -123.0239,44.9281",
+  "Harrisburg: Natural Earth 'Harrisburg' at -76.8847,40.2736",
+  "Providence: Natural Earth 'Providence' at -71.4169,41.8230",
+  "Columbia: Natural Earth 'Columbia' at -81.0313,33.9969",
+  "Pierre: Natural Earth 'Pierre' at -100.3506,44.3683",
+  "Nashville: Natural Earth 'Nashville' at -86.7819,36.1719",
+  "Austin: Natural Earth 'Austin' at -97.7447,30.2689",
+  "Salt Lake City: Natural Earth 'Salt Lake City' at -111.9320,40.7770",
+  "Montpelier: Natural Earth 'Montpelier' at -72.5758,44.2600",
+  "Richmond: Natural Earth 'Richmond' at -77.4519,37.5520",
+  "Olympia: Natural Earth 'Olympia' at -122.8994,47.0380",
+  "Charleston: Natural Earth 'Charleston' at -81.6327,38.3497",
+  "Madison: Natural Earth 'Madison' at -89.4011,43.0730",
+  "Cheyenne: Natural Earth 'Cheyenne' at -104.8197,41.1400"
+ ],
+ "usc": {
+  "required": 50,
+  "context": 51,
+  "small": 50,
+  "water": 8,
+  "bytes": 293871,
+  "view": {
+   "globe_R": 154.44000000000003
+  },
+  "min_px": [
+   [
+    0.0,
+    "Albany"
+   ],
+   [
+    0.0,
+    "Annapolis"
+   ],
+   [
+    0.0,
+    "Atlanta"
+   ],
+   [
+    0.0,
+    "Augusta"
+   ],
+   [
+    0.0,
+    "Austin"
+   ]
+  ]
+ },
+ "ny_notes": [
+  "raster partition 0.001 deg; 4562 seam pixels between Census and Natural Earth filled; 199 speck pixels merged"
+ ],
  "ny": {
   "required": 62,
   "context": 7,
+  "small": 5,
   "water": 10,
-  "bytes": 259537
+  "bytes": 229321,
+  "view": {
+   "bbox": [
+    -79.7632,
+    40.4961,
+    -71.8562,
+    45.0171
+   ],
+   "scale": 31.099866591117095
+  },
+  "min_px": [
+   [
+    4.9,
+    "New York"
+   ],
+   [
+    6.0,
+    "Bronx"
+   ],
+   [
+    7.0,
+    "Kings"
+   ],
+   [
+    11.4,
+    "Richmond"
+   ],
+   [
+    22.1,
+    "Queens"
+   ]
+  ]
  },
+ "nyc_notes": [
+  "raster partition 0.0001 deg; 2023 seam pixels between NTAs and Census counties filled; 217 speck pixels merged"
+ ],
  "nyc": {
   "required": 197,
-  "context": 73,
+  "context": 74,
+  "small": 67,
   "water": 0,
-  "bytes": 240826
+  "bytes": 318281,
+  "view": {
+   "bbox": [
+    -74.25569,
+    40.49613,
+    -73.69999,
+    40.91573
+   ],
+   "scale": 428.61065052331753
+  },
+  "min_px": [
+   [
+    7.9,
+    "Stuyvesant Town-Peter Cooper Village"
+   ],
+   [
+    8.0,
+    "Brooklyn Heights"
+   ],
+   [
+    10.0,
+    "Fordham Heights"
+   ],
+   [
+    10.0,
+    "West Farms"
+   ],
+   [
+    10.5,
+    "Gramercy"
+   ]
+  ]
  },
+ "php_notes": [
+  "region outlines from the PSGC national file; provinces from the per-region files conflated on a 0.0015 deg raster; 34 speck pixels merged"
+ ],
  "php": {
   "required": 83,
   "context": 2,
+  "small": 7,
   "water": 0,
-  "bytes": 382089
+  "bytes": 383424,
+  "view": {
+   "bbox": [
+    116.928,
+    4.587,
+    126.603,
+    21.123
+   ],
+   "scale": 18.47820244046659
+  },
+  "min_px": [
+   [
+    6.3,
+    "Batanes"
+   ],
+   [
+    6.8,
+    "Camiguin"
+   ],
+   [
+    9.0,
+    "Siquijor"
+   ],
+   [
+    15.0,
+    "Biliran"
+   ],
+   [
+    17.1,
+    "Guimaras"
+   ]
+  ]
  },
  "phi_notes": [
-  "Leyte: shares a landmass with Samar in the source data",
-  "Biliran: shares a landmass with Samar in the source data"
+  "3567 land parts in the PSGC national file form 3549 islands (parts joined only where they share a border edge)"
  ],
- "phi_landmasses": 933,
  "phi": {
-  "required": 32,
+  "required": 33,
   "context": 1,
+  "small": 18,
   "water": 0,
-  "bytes": 374796
+  "bytes": 257564,
+  "view": {
+   "bbox": [
+    116.9289,
+    4.6421,
+    126.605,
+    18.651
+   ],
+   "scale": 19.052206585133508
+  },
+  "min_px": [
+   [
+    2.9,
+    "Sibutu"
+   ],
+   [
+    7.1,
+    "Camiguin"
+   ],
+   [
+    7.3,
+    "Samal"
+   ],
+   [
+    9.2,
+    "Balabac"
+   ],
+   [
+    9.4,
+    "Siquijor"
+   ]
+  ]
  },
+ "mnl_notes": [
+  "NCR outline from the PSGC national file, cities from the district files and Makati/Taguig from the 3Q 2026 barangay files, conflated on a 0.0001 deg raster; 26 speck pixels merged",
+  "context provinces are cut at the edge of a window 0.2 deg around NCR"
+ ],
  "mnl": {
   "required": 17,
-  "context": 4,
+  "context": 7,
+  "small": 0,
   "water": 0,
-  "bytes": 29299
+  "bytes": 85664,
+  "view": {
+   "bbox": [
+    120.90639,
+    14.35183,
+    121.13499,
+    14.78543
+   ],
+   "scale": 704.694546945469
+  },
+  "min_px": [
+   [
+    59.0,
+    "Pateros"
+   ],
+   [
+    233.7,
+    "San Juan"
+   ],
+   [
+    428.2,
+    "Navotas"
+   ],
+   [
+    432.0,
+    "Mandaluyong"
+   ],
+   [
+    609.0,
+    "Malabon"
+   ]
+  ]
  }
 }
