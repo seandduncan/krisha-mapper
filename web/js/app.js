@@ -92,8 +92,12 @@ const TH = {
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [60, 110, 60], [60, 150, 150]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
   nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [112, 118, 150], ctx: [38, 70, 56], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [140, 150, 190], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
-    sol: [[240, 150, 170], [96, 132, 56], [212, 158, 36], [116, 70, 146], [90, 200, 170], [196, 64, 120]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
+  /* the historic districts share the NYC region's original look (the night harbour of the neighbourhoods map): the
+     city round the districts is the neighbourhoods' slate, the land outside the city and its parks the same dark
+     green; the districts themselves are brownstone (kc: app.js fcol) */
+  nyhd: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [140, 96, 88], ctx: [38, 70, 56], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
+    kc: { boro: [112, 118, 150], park: [38, 70, 56], cemetery: [38, 70, 56], outside: [38, 70, 56], airport: [38, 70, 56] },
+    sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
   phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [150, 140, 110], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
     sol: [[206, 17, 38], [252, 209, 22], [0, 56, 168], [60, 170, 100], [240, 110, 170], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
   php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [110, 110, 150], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
@@ -104,9 +108,12 @@ const TH = {
   bag: { oc: [[150, 188, 204], [134, 176, 196], [120, 164, 188]], land: [216, 224, 202], ctx: [104, 146, 112], rev: [168, 160, 178], sel: [255, 255, 255], sel2: [150, 50, 255], bord: .5,
     sol: [[224, 60, 72], [250, 204, 60], [40, 170, 160], [70, 140, 225], [245, 130, 175], [240, 140, 50]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 240]], css: ['#0b1611', '#14281e', '#2f5140', '#f6c945', '#e0465c'], lab: '#0b1611' }
 };
-/* NYC subway: the MTA map's palette (cream land, pale-blue water, black-and-white signage UI) */
-TH.nysub = { oc: [[188, 221, 238], [176, 212, 232], [162, 201, 225]], land: [243, 238, 224], ctx: [243, 238, 224], rev: [150, 150, 150], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8,
-  sol: [[238, 53, 46], [0, 147, 60], [0, 98, 207], [235, 104, 0], [246, 188, 38], [154, 56, 161]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 255]], css: ['#0d0d0d', '#1b1b1b', '#3a3a3a', '#f6bc26', '#ee352e'], lab: '#151517' };
+/* NYC subway: the region's original look (the neighbourhoods map's night harbour), with the boroughs a pale moonlit
+   grey so the MTA's line colours and black-and-white stations read as on the MTA map; parks a lighter green than the
+   land outside the city (kc: app.js fcol) */
+TH.nysub = { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [230, 232, 242], ctx: [230, 232, 242], rev: [150, 150, 150], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8,
+  kc: { boro: [230, 232, 242], park: [70, 112, 88], cemetery: [92, 128, 106], outside: [38, 70, 56], airport: [196, 198, 214] },
+  sol: [[238, 53, 46], [0, 147, 60], [0, 98, 207], [235, 104, 0], [246, 188, 38], [154, 56, 161]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 255]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#151517' };
 TH.usc = TH.usa;
 /* optional per-level drawing/picking hook (web/js/subway.js documents the contract) */
 const LY = L => (L && window.KM_LAYERS && KM_LAYERS[L.key]) || null;
@@ -451,9 +458,15 @@ function spaceBg(s, sp) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) s.bg.set(y / H * 1.15 > bay(x, y) ? a : b, (y * W + x) * 3);
 }
 const CTXDIM = [0, 0, 0];
+/* a surrounding feature's own colour (subway map: boroughs, parks, cemeteries ...), which a theme may replace per kind (th.kc) */
+/* A theme's kc colours the surrounding features of the NYC maps by kind, so a theme looks the same on all three maps:
+   boro (the subway's boroughs; the neighbourhoods around the historic districts, kind nta), park, cemetery, airport,
+   outside (the land outside the city: a feature with no kind, or rural). Without kc, a feature keeps its own colour. */
+const KIND_AS = { nta: 'boro', rural: 'outside' };   /* tools/dump_themes.js reads this line, so the checker uses the same mapping */
+const fcol = f => { const kc = th.kc; if (kc) { const k = f.kind ? (KIND_AS[f.kind] || f.kind) : 'outside'; if (Object.prototype.hasOwnProperty.call(kc, k)) return kc[k] } return f.col };   /* own keys only: a kind named "constructor" never finds a function */
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
-  if (!f.req) { if (f.col) return f.col; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
+  if (!f.req) { const kcl = fcol(f); if (kcl) return kcl; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
   if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : (th.selb || th.sel2);   /* blink: sel / selb (a theme may give the fill its own second colour; the outline stays sel2) */
   if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
@@ -467,7 +480,7 @@ function featColors(L, st, t, globe, bigR) {
   const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const f = L.feats[i];
-    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
+    if (!f.req) { const kcl = fcol(f); if (kcl) { FKIND[i] = 0; FCOL[i] = kcl } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
     if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world') || th.flat) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
     else if (bigR && f.c) { /* zoomed in: one landscape colour per country (its centre's), so no seams cut a country */ FKIND[i] = 0; FCOL[i] = BIOME[f.bc ?? (f.bc = biomeAt(f.c[1], f.c[0]))] }
     else FKIND[i] = 2;
@@ -945,6 +958,7 @@ function ctxLabel(f, L) {
 }
 function spoils(f, L) { return !f.req && ctxLabel(f, L) !== f.name.replace(/,\s*[A-Z]{2}$/, '') }
 window.KM_SPOILS = spoils;
+window.KM_CTXLABEL = (f, L) => ctxLabel(f, L).replace(/ County.*$/, '');   /* the text a surrounding place is labelled with on a flat map ('' = none): scenes keep their props off it */
 /* places still to name that are out of view on the US globes (Alaska, Hawaii): a small unlabeled arrow at the
    screen edge points at them (no names: that would give answers away); tapping it turns the globe there */
 const OFF_GAMES = {};   /* turned off by the owner (distracting): the overview map and "Find one I missed" lead to Alaska and Hawaii */
@@ -1105,7 +1119,7 @@ function drawMini() {
   if (!P.miniBase || (P.miniDirty && !tweens.length)) {
     const k = Math.min(cv.width / (B[2] - B[0]), cv.height / (B[3] - B[1])), ox = (cv.width - (B[2] - B[0]) * k) / 2, oy = (cv.height - (B[3] - B[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
-    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`;
+    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : fcol(f) || th.ctx})`;   /* as colorOf: a kind colour, the feature's own, or the surrounding land */
     if (globe) {
       const X = lo => ox + (lo - mb.x0) * mb.cm * k, Y = la => oy + (mb.y1 - la) * k;
       for (const f of L.feats) { c.fillStyle = fill(f); c.beginPath(); for (const p of f.p || []) for (const r of p) { if (!r.length) continue; c.moveTo(X(r[0][0]), Y(r[0][1])); for (let j = 1; j < r.length; j++) { if (Math.abs(r[j][0] - r[j - 1][0]) > 180) c.moveTo(X(r[j][0]), Y(r[j][1])); else c.lineTo(X(r[j][0]), Y(r[j][1])) } c.closePath() } c.fill('evenodd') }
@@ -1330,7 +1344,7 @@ function renderCard(k) {
   const r = document.documentElement.style, [, , ln, a, h] = thOf(k).css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
 }
 async function preview(k, v, quiet) {
-  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
+  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else { th = thOf(k); artKey = k }   /* quiet (the globe during a fly-over): its own palette at once, the page's colours untouched, so no colour of the map left behind (an NYC kind colour) reaches it */
   const h0 = homeView(L); P = makeState(k, Object.assign({}, h0, v || {}), false); P.home = h0; if (quiet) P.transit = true; else renderCard(k); setMode('browse');
 }
 const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };

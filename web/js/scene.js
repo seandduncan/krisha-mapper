@@ -16,7 +16,8 @@
      - a view always shows the same picture, however it was reached (no pinning, no search per frame);
      - a pan moves every map-anchored pixel by exactly the pan (positions are round(m * k) - mox);
      - a sprite validated at scale k0 is drawn only for k >= 0.9 k0, where it still fits (anchored inside its box);
-     - visibility changes with zoom through an alpha ramp, never a pop.
+     - visibility changes with zoom without a pop and without a steady half-transparent sprite: a zoom across an
+       item's threshold fades it in or out in time (zfade); at rest it is whole or gone.
    Globes (section 4.5): the same kinds, anchored at lon/lat; validation samples the map's id texture (globeFit),
    searched items are searched once in the cap that faces the viewer at the home view (globeFindOpen), and
    alpha fades towards the limb.
@@ -116,25 +117,88 @@ function chamfer(a, W, H) {
   }
 }
 let HEAL = 6;
+/* The coast distance Dp of the padded window, clamped at mx = 3 (PAD - HEAL - 1) (nothing reads more: D, dAt clamp
+   there, openMask thresholds at 15), and openMask's E, clamped at 21 (it reads <= 18). A clamped chamfer value depends
+   only on the land within mx / 3 px. So on a pan at the same scale (an integer shift of the map, the raster rigid) the
+   fields are shifted, and only bands are worked out again: the strips that came in, the B px next to them (a value
+   there may now come from land in the new strip) and the B px along the opposite edges (a value there may have come
+   from land that left the window), each on a rectangle B px larger, so every value is what the whole window would
+   give from the same raster. One caveat: the raster's pad ring is not itself rigid under a pan (healing at the window's
+   edge sees less), so a value kept from the previous window can differ there from a fresh one (it is the better one: it
+   was worked out from the interior). Measured over 90-frame pans on the NYC maps: 0 differences in the open-water mask
+   on the screen, and a few distance values at the screen's outermost px on one map. A zoom, a resize or a globe works
+   out the whole window. (KM_SCENE.distCheck: compare with the whole window after every incremental step; counts in
+   stats.distBad, dScr (on the screen), omScr; for the tests.) */
+const E_CAP = 21;
+function chamferRect(Dp, PW, x0, y0, x1, y1, init, tmp, mx, out0, out1) {
+  /* the chamfer of the rectangle [x0, x1) x [y0, y1) of the padded window, written back only inside [out0, out1) (rows
+     and columns of the same window): init(i) gives 0 (land) or 255 for padded index i */
+  const w = x1 - x0, h = y1 - y0, a = tmp.length >= w * h ? tmp : new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = init((y + y0) * PW + x + x0);
+  chamfer(a, w, h);
+  for (let y = Math.max(y0, out0[1]); y < Math.min(y1, out1[1]); y++) for (let x = Math.max(x0, out0[0]); x < Math.min(x1, out1[0]); x++) { const v = a[(y - y0) * w + x - x0]; Dp[y * PW + x] = v > mx ? mx : v }
+  return a;
+}
+function chamfer4(a, W, H) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let v = a[i]; if (!v) continue; if (x > 0 && a[i - 1] + 3 < v) v = a[i - 1] + 3; if (y > 0 && a[i - W] + 3 < v) v = a[i - W] + 3; a[i] = v }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; let v = a[i]; if (!v) continue; if (x < W - 1 && a[i + 1] + 3 < v) v = a[i + 1] + 3; if (y < H - 1 && a[i + W] + 3 < v) v = a[i + W] + 3; a[i] = v }
+}
+function shiftBuf(a, PW, PH, dx, dy) {   /* new (x, y) = old (x + dx, y + dy) where both are inside; the rest is worked out by the caller */
+  const len = PW - Math.abs(dx), xd = Math.max(0, -dx), xs = xd + dx;
+  if (dy >= 0) for (let y = 0; y < PH - dy; y++) a.copyWithin(y * PW + xd, (y + dy) * PW + xs, (y + dy) * PW + xs + len);
+  else for (let y = PH - 1; y >= -dy; y--) a.copyWithin(y * PW + xd, (y + dy) * PW + xs, (y + dy) * PW + xs + len);
+}
+/* the bands of an incremental step: rectangles [x0, y0, x1, y1] of the padded window to work out again */
+function bands(PW, PH, dx, dy, B) {
+  const out = [];
+  if (dx > 0) out.push([PW - dx - B, 0, PW, PH], [0, 0, B, PH]); else if (dx < 0) out.push([0, 0, -dx + B, PH], [PW - B, 0, PW, PH]);
+  if (dy > 0) out.push([0, PH - dy - B, PW, PH], [0, 0, PW, B]); else if (dy < 0) out.push([0, 0, PW, -dy + B], [0, PH - B, PW, PH]);
+  return out.map(r => [Math.max(0, r[0]), Math.max(0, r[1]), Math.min(PW, r[2]), Math.min(PH, r[3])]);
+}
+function distFull(g, n, mx) {
+  const { PW, PH, idp } = C, Dp = g.Dp;
+  for (let i = 0; i < n; i++) Dp[i] = idp[i] >= 0 ? 0 : 255;
+  chamfer(Dp, PW, PH); for (let i = 0; i < n; i++) if (Dp[i] > mx) Dp[i] = mx;
+}
 function dist() {
   const g = G.sh, { PW, PH, PAD, W, H, idp } = C, n = PW * PH;
   if (g.dv === C.rv && g.D && g.D.length === W * H) return g.D;
-  const Dp = g.Dp && g.Dp.length === n ? g.Dp : (g.Dp = new Uint8Array(n)), D = g.D && g.D.length === W * H ? g.D : (g.D = new Uint8Array(W * H)), mx = 3 * Math.max(1, PAD - HEAL - 1);
-  for (let i = 0; i < n; i++) Dp[i] = idp[i] >= 0 ? 0 : 255;
-  chamfer(Dp, PW, PH);
-  for (let y = 0; y < H; y++) { const o = (y + PAD) * PW + PAD; for (let x = 0; x < W; x++) { const v = Dp[o + x]; D[y * W + x] = v > mx ? mx : v } }
-  g.dv = C.rv; return D;
+  const fresh = !(g.Dp && g.Dp.length === n);
+  const Dp = fresh ? (g.Dp = new Uint8Array(n)) : g.Dp, D = g.D && g.D.length === W * H ? g.D : (g.D = new Uint8Array(W * H)), mx = 3 * Math.max(1, PAD - HEAL - 1);
+  const dx = C.mox - g.dmx, dy = C.moy - g.dmy, B = Math.ceil(mx / 3) + 1;
+  const inc = !fresh && !C.globe && C.k && g.dk === C.k && g.dPW === PW && g.dPH === PH && g.dmxv === mx && Math.abs(dx) + 2 * B < PW / 2 && Math.abs(dy) + 2 * B < PH / 2;
+  g.eInc = null;
+  if (inc && (dx || dy)) {
+    shiftBuf(Dp, PW, PH, dx, dy);
+    const init = i => idp[i] >= 0 ? 0 : 255, bs = bands(PW, PH, dx, dy, B); let tmp = g.dTmp || (g.dTmp = new Uint8Array(4096));
+    for (const r of bs) { tmp = chamferRect(Dp, PW, Math.max(0, r[0] - B), Math.max(0, r[1] - B), Math.min(PW, r[2] + B), Math.min(PH, r[3] + B), init, tmp, mx, r, [r[2], r[3]]); g.dTmp = tmp }
+    g.eInc = [dx, dy, bs, g.dv];   /* openMask works out the same bands, grown by its own reach, if its field is of the raster this one was shifted from */
+    if (S.distCheck) { const keep = Dp.slice(); distFull(g, n, mx); let bad = 0; for (let i = 0; i < n; i++) if (keep[i] !== Dp[i]) { bad++; { const x = i % PW, y = i / PW | 0, e = Math.min(x, y, PW - 1 - x, PH - 1 - y); if (e >= PAD) S.stats.dScr = (S.stats.dScr || 0) + 1; else if (e >= PAD - 8) S.stats.dNear = (S.stats.dNear || 0) + 1 } } S.stats.distBad = (S.stats.distBad || 0) + bad; S.stats.dpBad = (S.stats.dpBad || 0) + bad; }
+  } else distFull(g, n, mx);
+  for (let y = 0; y < H; y++) D.set(Dp.subarray((y + PAD) * PW + PAD, (y + PAD) * PW + PAD + W), y * W);
+  g.dv = C.rv; g.dk = C.k; g.dmx = C.mox; g.dmy = C.moy; g.dPW = PW; g.dPH = PH; g.dmxv = mx; return D;
 }
 /* "open water" of the screen window: water within ~6 px of water that is 5 px or more from land (harbours and rivers,
    not the thin gaps between neighbourhoods). From the padded distance field, so it does not depend on the window */
 function openMask() {
   const g = G.sh; dist(); if (g.ov === C.rv && g.om) return g.om;
-  const { PW, PH, PAD, W, H } = C, n = PW * PH, E = g.E && g.E.length === n ? g.E : (g.E = new Uint8Array(n)), Dp = g.Dp, om = g.om && g.om.length === W * H ? g.om : (g.om = new Uint8Array(W * H));
-  for (let i = 0; i < n; i++) E[i] = Dp[i] >= 15 ? 0 : 255;
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; let v = E[i]; if (!v) continue; if (x > 0 && E[i - 1] + 3 < v) v = E[i - 1] + 3; if (y > 0 && E[i - PW] + 3 < v) v = E[i - PW] + 3; E[i] = v }
-  for (let y = PH - 1; y >= 0; y--) for (let x = PW - 1; x >= 0; x--) { const i = y * PW + x; let v = E[i]; if (!v) continue; if (x < PW - 1 && E[i + 1] + 3 < v) v = E[i + 1] + 3; if (y < PH - 1 && E[i + PW] + 3 < v) v = E[i + PW] + 3; E[i] = v }
+  const { PW, PH, PAD, W, H } = C, n = PW * PH, fresh = !(g.E && g.E.length === n), E = fresh ? (g.E = new Uint8Array(n)) : g.E, Dp = g.Dp, om = g.om && g.om.length === W * H ? g.om : (g.om = new Uint8Array(W * H));
+  const ei = g.eInc, BE = 8, init = i => Dp[i] >= 15 ? 0 : 255;
+  if (!fresh && ei && g.ov === ei[3] && g.eoW === PW && g.eoH === PH) {
+    const [dx, dy, bs] = ei; shiftBuf(E, PW, PH, dx, dy);
+    let tmp = g.eTmp || (g.eTmp = new Uint8Array(4096));
+    for (const r0 of bs) {   /* where Dp changed, and BE px round it: E there may change */
+      const r = [Math.max(0, r0[0] - BE), Math.max(0, r0[1] - BE), Math.min(PW, r0[2] + BE), Math.min(PH, r0[3] + BE)];
+      const x0 = Math.max(0, r[0] - BE), y0 = Math.max(0, r[1] - BE), x1 = Math.min(PW, r[2] + BE), y1 = Math.min(PH, r[3] + BE), w = x1 - x0, h = y1 - y0;
+      const a = tmp.length >= w * h ? tmp : (tmp = g.eTmp = new Uint8Array(w * h));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = init((y + y0) * PW + x + x0);
+      chamfer4(a, w, h);
+      for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) { const v = a[(y - y0) * w + x - x0]; E[y * PW + x] = v > E_CAP ? E_CAP : v }
+    }
+    if (S.distCheck) { const keep = E.slice(); for (let i = 0; i < n; i++) E[i] = init(i); chamfer4(E, PW, PH); let bad = 0; for (let i = 0; i < n; i++) { if (E[i] > E_CAP) E[i] = E_CAP; if (keep[i] !== E[i]) { bad++; const x = i % PW, y = i / PW | 0, e = Math.min(x, y, PW - 1 - x, PH - 1 - y); if (e >= PAD && (keep[i] <= 18) !== (E[i] <= 18)) S.stats.omScr = (S.stats.omScr || 0) + 1; if (e < PAD && e >= PAD - 8 && (keep[i] <= 18) !== (E[i] <= 18)) S.stats.omNear = (S.stats.omNear || 0) + 1 } } S.stats.distBad = (S.stats.distBad || 0) + bad }
+  } else { for (let i = 0; i < n; i++) E[i] = init(i); chamfer4(E, PW, PH); for (let i = 0; i < n; i++) if (E[i] > E_CAP) E[i] = E_CAP }
   for (let y = 0; y < H; y++) { const o = (y + PAD) * PW + PAD; for (let x = 0; x < W; x++) om[y * W + x] = E[o + x] <= 18 ? 1 : 0 }
-  g.ov = C.rv; return om;
+  g.ov = C.rv; g.eoW = PW; g.eoH = PH; return om;
 }
 
 /* ---------- mask tiles: the canonical raster of the whole map at a scale, made on demand ----------
@@ -241,9 +305,24 @@ function laneMover(id, sp, ln, kH, speed, phase, extra) {
 
 /* ---------- the frame ---------- */
 const ST = {};
-function state(key) { return ST[key] || (ST[key] = { sh: {}, fade: {}, late: {}, lists: {} }) }
+function state(key) { return ST[key] || (ST[key] = { sh: {}, fade: {}, late: {}, lists: {}, zf: new Map(), dt: 0 }) }
 const toX = mx => Math.round(mx * C.k) - C.mox, toY = my => Math.round(my * C.k) - C.moy;   /* map units -> screen pixel, rigid under a pan */
-const zoomA = (kmin, kmax) => clamp((C.k / kmin - .9) / .1, 0, 1) * (kmax ? clamp((kmax - C.k) / (kmax * .25), 0, 1) : 1);   /* visibility ramp of something validated at kmin (and gone by kmax) */
+/* Zoom thresholds never leave a sprite half-transparent at rest (in pixel art a see-through tree reads as a rendering
+   error). Whether a thing shows is a function of the scale alone (on: the scale is past its threshold); when a zoom
+   carries the scale across the threshold, the thing fades in or out over ZF_MS of time. So at rest it is whole or
+   gone, and a view shows the same picture however it was reached. was: whether it showed at the previous frame's
+   scale (G.pk). G.zf holds only the things mid-fade. */
+const ZF_MS = 160;
+function zfade(key, on, was) {
+  const f = G.zf; let v = f.size ? f.get(key) : undefined; const tgt = on ? 1 : 0;
+  if (v === undefined) { if (on === was || S.instant || still()) return tgt; v = 1 - tgt }
+  const step = G.dt / ZF_MS; v = v < tgt ? Math.min(tgt, v + step) : Math.max(tgt, v - step);
+  if (v === tgt || S.instant || still()) { f.delete(key); return tgt }
+  if (f.size > 4000) f.clear(); f.set(key, v); C.animate(); return v;
+}
+/* something validated at kmin (shown from 0.95 kmin: it fits from 0.9) and gone by kmax (from 0.875 kmax) */
+const zoomOn = (k, kmin, kmax) => k >= .95 * kmin && (!kmax || k < .875 * kmax);
+const zoomA = (kmin, kmax, id) => { const on = zoomOn(C.k, kmin, kmax), was = G.pk === undefined ? on : zoomOn(G.pk, kmin, kmax); return on === was && !G.zf.size ? (on ? 1 : 0) : zfade('z|' + (id || kmin + ',' + kmax), on, was) };
 function note(id, kind, x, y, w, h, a) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100 }) }
 /* time fade towards a target (only for things that are not a function of the view: frame props, tiles that arrived
    late, items after a re-placement). from: where a fade that has no state yet starts */
@@ -311,11 +390,12 @@ function run(key, c) {
   C = c; G = state(key); S.guard = 0; if (S.record) S.items = [];
   HEAL = window.KM_ENGINE ? KM_ENGINE.HEAL() : 6;
   const T0 = still() ? 4000 : c.t;
+  G.dt = Math.min(100, Math.max(0, c.t - (G.lastT === undefined ? c.t : G.lastT)));   /* for zoom fades (zfade) */
   try {
     if (c.globe) runGlobe(def, c, T0);
     else if (c.k && c.home) runFlat(def, c, T0);
     else if (def.sky) { surf = SURF.any; def.sky(c, T0, U) }
-  } finally { G.lastT = c.t; S.stats.guard += S.guard }
+  } finally { G.lastT = c.t; G.pk = c.globe ? undefined : c.k; G.pR = c.globe && c.view ? c.view.R : undefined; S.stats.guard += S.guard }
 }
 function runFlat(def, c, T0) {
   const hv = c.home, kH = c.view.s * hv.z;
@@ -343,7 +423,7 @@ function runFlat(def, c, T0) {
   for (const it of G.placed) {
     if (it.kind === 'frame') continue;
     CUR = it.id; if (it.kind === 'flier') { flier(it, T0); continue }
-    let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0)) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);   /* alpha(T): a fade in time only (a turtle surfacing) */
+    let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0), it.id) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);   /* alpha(T): a fade in time only (a turtle surfacing) */
     if (G.again) a *= fadeTo(it.id, 1, 0);
     if (a <= 0) continue;
     let mx = it.m ? it.m[0] : 0, my = it.m ? it.m[1] : 0, flip = !!it.flip;
@@ -373,7 +453,7 @@ function runFlat(def, c, T0) {
 function flier(it, T0) {
   const p = it.pos(T0); if (!p) return;
   const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, X = (it.screen ? Math.round(p[0]) : toX(p[0])) - (it.ax || 0), Y = (it.screen ? Math.round(p[1]) : toY(p[1])) - (it.ay || 0);
-  const a = it.screen ? 1 : zoomA(it.kmin || G.kH, it.kmax || 0); if (a <= 0) return;
+  const a = it.screen ? 1 : zoomA(it.kmin || G.kH, it.kmax || 0, it.id); if (a <= 0) return;
   surf = SURF.any; blit(sp, X, Y, a, !!p[2], it.lut); note(it.id, 'flier', X, Y, sp.w, sp.h, a);
   if (it.extra) it.extra(X, Y, a, T0, !!p[2], pxm, blit, U);
 }
@@ -384,12 +464,13 @@ function flier(it, T0) {
    item has its own scale from which it shows, k_i = 2 ** (l + u), u in [0, 1) from its hash: as the map is zoomed in,
    items of the next level come in one by one between the ones already there, which never move. Anchored at the box
    centre, an item that fits at 2 ** l fits at every closer zoom. Density on screen stays within 0.33..0.42 of
-   p / cell^2 at every zoom. spec: { id, cell, surface, kinds: [{ sp | draw, w, h, cx, cy, m, one }], pick(h) -> kind or -1 } */
-const LEVELS = 5, RAMP = .08, EMPTY = new Float64Array(0);
+   p / cell^2 at every zoom. spec: { id, cell, jit (optional: px of extra jitter either way), surface, kinds: [{ sp | draw, w, h, cx, cy, m, one }], pick(h) -> kind or -1,
+   avoid(mx, my, r, f) -> true to leave the cell empty (f: the feature under the item's centre, e.g. to keep flower farms in one town) } */
+const LEVELS = 5, RAMP = .08 /* speckle only: single-pixel sparkles */, EMPTY = new Float64Array(0);
 function scatter(sc, T0) {
   CUR = sc.id;
   const lg = Math.log2(C.k), lTop = Math.floor(lg + 1e-9);
-  let budget = S.instant ? 999 : 2;
+  let budget = S.instant ? 999 : 2; const pk = G.pk, zf = G.zf.size > 0;
   for (let l = lTop; l > lTop - LEVELS && l >= G.lFloor; l--) {
     const kl = 2 ** l, M = maskAt(kl), r = kl / C.k;   /* level pixels per screen pixel, <= 1 */
     const X0 = Math.floor(C.mox * r) - 16, Y0 = Math.floor(C.moy * r) - 16, X1 = Math.ceil((C.mox + C.W) * r) + 16, Y1 = Math.ceil((C.moy + C.H) * r) + 16;
@@ -400,9 +481,10 @@ function scatter(sc, T0) {
       const list = scatterTile(sc, l, tx, ty);
       surf = SURF[sc.surface || 'ctx'];
       for (let q = 0; q < list.length; q += 5) {
-        const a = clamp((C.k / list[q + 4] - 1) / RAMP, 0, 1) * fa; if (a <= 0) continue;
+        const ki = list[q + 4], on = C.k >= ki, was = pk === undefined ? on : pk >= ki; if (!on && !was && !zf) continue;
         const it = sc.kinds[list[q + 2]], X = Math.round(list[q] / kl * C.k) - C.mox - it.cx, Y = Math.round(list[q + 1] / kl * C.k) - C.moy - it.cy;
         if (X + it.w < 0 || Y + it.h < 0 || X >= C.W || Y >= C.H) continue;
+        const a = (on === was && !zf ? 1 : zfade(sc.id + '|' + l + '|' + list[q] + ',' + list[q + 1], on, was)) * fa; if (a <= 0) continue;   /* whole from its own scale on; a zoom across it fades it in time */
         if (it.draw) it.draw(X, Y, a, T0, list[q + 3], px, blit); else blit(it.sp, X, Y, a);
         if (S.record) note(sc.id + '#' + l + ':' + list[q] + ',' + list[q + 1], 'scatter', X, Y, it.w, it.h, a);
       }
@@ -420,11 +502,12 @@ function scatterTile(sc, l, tx, ty) {
   for (let gy = Math.floor(y0 / cell); gy * cell < y0 + T; gy++) for (let gx = Math.floor(x0 / cell); gx * cell < x0 + T; gx++) {
     const h = hash(gx * 3 + l * 7919, gy * 5 + l * 104729), ki = sc.pick(h); if (ki < 0) continue;
     const it = sc.kinds[ki], jit = Math.max(1, cell - Math.max(it.w, it.h) - 1);
-    const X = gx * cell + ((hash(gx + 91 + l * 31, gy) * jit) | 0) + it.cx, Y = gy * cell + ((hash(gx, gy + 57 + l * 17) * jit) | 0) + it.cy;   /* the item's centre */
+    const ej = sc.jit || 0, ex = ej ? Math.round((hash(gx * 7 + l * 3 + 1, gy * 11 + 5) * 2 - 1) * ej) : 0, ey = ej ? Math.round((hash(gx * 13 + 3, gy * 5 + l * 7 + 2) * 2 - 1) * ej) : 0;   /* jit: up to that many px more either way, so a dense stand of sprites larger than their cell does not stand in rows */
+    const X = gx * cell + ((hash(gx + 91 + l * 31, gy) * jit) | 0) + it.cx + ex, Y = gy * cell + ((hash(gx, gy + 57 + l * 17) * jit) | 0) + it.cy + ey;   /* the item's centre */
     if (X < x0 || Y < y0 || X >= x0 + T || Y >= y0 + T) continue;   /* an item belongs to the tile its centre is in */
     const bx = X - it.cx - it.m, by = Y - it.cy - it.m, bw = it.w + 2 * it.m, bh = it.h + 2 * it.m;
     if (sc.surface === 'water' ? !M.boxWater(bx, by, bw, bh, 0) : !M.boxCtx(bx, by, bw, bh, it.one, feats)) continue;
-    if (sc.avoid && sc.avoid(X / kl, Y / kl, (Math.max(it.w, it.h) / 2 + it.m) / kl)) continue;
+    if (sc.avoid && sc.avoid(X / kl, Y / kl, (Math.max(it.w, it.h) / 2 + it.m) / kl, feats[M.id(X, Y)])) continue;   /* avoid(mx, my, r, feature at the centre) */
     let hit = false; for (let q = 0; q < coarse.length && !hit; q += 3) { const p = sc.kinds[coarse[q + 2]]; if (Math.abs(coarse[q] - X) < (p.w + it.w) / 2 + 1 && Math.abs(coarse[q + 1] - Y) < (p.h + it.h) / 2 + 1) hit = true } if (hit) continue;
     out.push(X, Y, ki, h, kl * 2 ** hash(gx + l * 13, gy * 7 + 5));
   }
@@ -504,7 +587,7 @@ function globeFindOpen(prefer, need, reg, keep, sf, test) {
   }
   return null;
 }
-const zoomR = Rmin => clamp((C.view.R / Rmin - .94) / .06, 0, 1);   /* globes: validated with 6 % to spare */
+const zoomR = (Rmin, id) => { const on = C.view.R >= .97 * Rmin, was = G.pR === undefined ? on : G.pR >= .97 * Rmin; return on === was && !G.zf.size ? (on ? 1 : 0) : zfade('r|' + id, on, was) };   /* globes: validated with 6 % to spare; whole or gone at rest, as zoomA */
 function runGlobe(def, c, T0) {
   const v = c.view; if (!v || !v.R || !c.home) { if (def.sky) { surf = SURF.any; def.sky(c, T0, U) } return }
   const hz = c.home.zoom || v.zoom, R0 = v.R / v.zoom * hz, oy0 = c.playing ? -Math.round((c.dock || 0) / 2) : 0;
@@ -521,7 +604,7 @@ function runGlobe(def, c, T0) {
     let lo = it.m ? it.m[0] : 0, la = it.m ? it.m[1] : 0, flip = !!it.flip;
     if (it.pos) { const p = it.pos(T0); lo = p[0]; la = p[1]; flip = !!p[2] }
     gproj(v, lo, la, c.W, c.H); const cz = GP[2], c0 = 1 / (it.grow || GROW); if (cz < c0) continue;   /* towards the limb it fades out while it still fits */
-    const a = (it.Rmin ? zoomR(it.Rmin) : 1) * smooth(cz, c0, c0 + .1) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
+    const a = (it.Rmin ? zoomR(it.Rmin, it.id) : 1) * smooth(cz, c0, c0 + .1) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
     const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, wb = it.wob ? it.wob(T0) : null, e = it.ext || 0;
     const X = Math.round(GP[0]) - (it.ax || 0) + (wb ? wb[0] : 0), Y = Math.round(GP[1]) - (it.ay || 0) + (it.bob ? it.bob(T0) : 0) + (wb ? wb[1] : 0);
     if (wb && wb[2] !== undefined) flip = !!wb[2];

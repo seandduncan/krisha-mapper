@@ -9,6 +9,7 @@
    (suns, lanterns, rain, aurora), spark = tiny lights, sky / boat / fly / ctx as named. */
 (() => {
 'use strict';
+const EMPTYF = new Float32Array(0);
 const S = window.KM_SCENE, U = S.util, { SP, SPL, hash, rng, bay, clamp, BY, still, fsin, mix, blend, speckle, openMask, gproj, GP, RAD } = U;
 const PXD = new Uint8Array(256); for (let i = 0; i < 256; i++) PXD[i] = Math.round(i / 3);
 const set = (d, o, c) => { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] };
@@ -185,30 +186,12 @@ S.define('ny', {
 
 /* ================= NEW YORK CITY: skylines (frame props along the bottom of the home view) ================= */
 const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96];
-function buildSkyline(W, H, hist) {
-  // pixel lists: idx, kind (0 body,1 window,2 lit crown,3 beacon,4 flame,5 statue,6 cable light,7 edge,8 stoop,9 lamp post,10 white crown)
+function buildSkyline(W, H) {
+  // pixel lists: idx, kind (0 body,1 window,2 lit crown,3 beacon,4 flame,5 statue,6 cable light,7 edge,10 white crown)
   const I = [], K = [], Hh = [], G = []; let grp = 0; const put = (x, h, k) => { if (x < 0 || x >= W || h < 0 || h >= H) return; I.push((H - 1 - h) * W + x); K.push(k); Hh.push((hash(x, h) * 255) | 0); G.push(grp) };
-  const r = rng(hist ? 77 : 19);
+  const r = rng(19);
   const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : (wx > 0 && wx < w - 1 && wx % 2 === 1 && y % 3 === 1 && y < h - 2) ? 1 : 0) } };
   const done = () => ({ I: Int32Array.from(I), K: Uint8Array.from(K), Hh: Uint8Array.from(Hh), G: Uint16Array.from(G), ng: grp + 1 });
-  if (hist) { // brownstone row: stoops, cornices, gas lamps
-    let x = 1;
-    while (x < W - 1) {
-      const w = 9 + (r() * 3 | 0), h = 15 + (r() * 5 | 0); grp++;
-      for (let xx = x; xx < x + w; xx++) for (let y = 0; y < h; y++) {
-        const wx = xx - x; let k = 0;
-        if (y === h - 1 || (y === h - 2 && (wx === 0 || wx === w - 1))) k = 7;
-        else if (y >= 5 && y < h - 3 && (wx === 2 || wx === 4 || wx === 6) && (y - 5) % 4 < 2) k = 1;
-        else if (y === 4 && wx >= w - 3) k = 7; // door lintel
-        else if (y < 4 && wx >= w - 4 && wx - (w - 4) >= y) k = 8;
-        put(xx, y, k);
-      }
-      x += w;
-      if (r() < .5) { for (let y = 0; y < 5; y++) put(x, y, 9); put(x, 5, 4) }
-      x += 1;
-    }
-    return done();
-  }
   // Statue of Liberty on her star-fort island, far left
   const sx = Math.max(6, Math.round(W * .06)); grp++;
   for (let x = sx - 6; x <= sx + 6; x++) put(x, 0, 0);
@@ -249,18 +232,18 @@ function buildSkyline(W, H, hist) {
 /* the skyline as frame props: one item per building group (a house, a tower, the bridge, the statue), each shown only
    if all of it (and its glow) stands over water at the home view. colour(kind, h, i, T, k): the pixel's colour;
    glow: [kind, colour, alpha] for the light round a flame */
-function skylineFrames(P, hist, colour, glow, pre) {
-  const { M, W, H, home } = P, sk = buildSkyline(W, H, hist), { I, K, Hh, G } = sk, groups = new Map();
+function skylineFrames(P, colour, glow, pre) {
+  const { M, W, H, home } = P, sk = buildSkyline(W, H), { I, K, Hh, G } = sk, groups = new Map();
   for (let k = 0; k < I.length; k++) { let g = groups.get(G[k]); if (!g) groups.set(G[k], g = []); g.push(k) }
   const out = [];
   for (const [g, ks] of groups) {
     const pts = ks.map(k => [I[k] % W, (I[k] / W) | 0]), extra = [];
     if (glow) for (const k of ks) if (K[k] === glow[0]) { const x = I[k] % W, y = (I[k] / W) | 0; for (const [dx, dy] of glow[3] || [[-1, 0], [1, 0], [0, -1]]) extra.push([x + dx, y + dy]) }
     const all = pts.concat(extra);
-    if (!all.every(([x, y]) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req) })) continue;
+    if (!all.every(([x, y]) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) })) continue;   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
     const ve = pre ? pre(sk, ks) : null;
-    out.push({ id: (hist ? 'house' : 'sky') + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
+    out.push({ id: 'sky' + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
       for (let q = 0; q < ks.length; q++) { const k = ks[q], c0 = colour(K[k], Hh[k], I[k], T, k, ve); if (c0) px(X + pts[q][0] - x0, Y + pts[q][1] - y0, c0, a) }
       if (glow) for (const [x, y] of extra) px(X + x - x0, Y + y - y0, glow[1], glow[2] * a);
     } });
@@ -278,7 +261,7 @@ function shoreLights(c, D, T, frac, cols, amp, streak) {
   const { ids, W, H, mox, moy } = c, om = openMask(), nc = cols.length, n = W * H, y0 = streak ? -2 : 0;
   for (let y = y0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; let p;
-    if (y >= 0) { if (ids[i] !== -1 || !om[i]) continue; p = PXD[D[i]] } else { if (U.idAt(x, y) !== -1 || !U.omAt(x, y)) continue; p = PXD[U.dAt(x, y)] }   /* above the screen: its reflection may reach down onto it */
+    if (y >= 0) { const dv = D[i]; if (dv < 2 || dv > 7 || ids[i] !== -1 || !om[i]) continue; p = PXD[dv] } else {   /* the distance first: one read rejects almost every pixel (p 1 to 2 is D 2 to 7) */ if (U.idAt(x, y) !== -1 || !U.omAt(x, y)) continue; p = PXD[U.dAt(x, y)] }   /* above the screen: its reflection may reach down onto it */
     if (p < 1 || p > 2) continue;
     const X = x + mox, Y = y + moy, kk = X * 7919 + Y; if (hash(kk, 7) >= (p === 1 ? frac : frac * .45)) continue;
     const h = hash(kk, 3), q = Math.sin(T / (380 + h * 600) + h * 40), a = amp * (.6 + .4 * q), col = cols[(h * 97 | 0) % nc];
@@ -288,15 +271,26 @@ function shoreLights(c, D, T, frac, cols, amp, streak) {
   }
 }
 /* the Staten Island Ferry (orange, as in life) shuttling Whitehall <-> St. George, docking just off each terminal */
+/* the level (2 ** l px per map unit) from which the ferry's whole route fits on open water, per map: a data constant,
+   so choosing the theme does not rasterise the harbour at nine levels (55-156 ms on the first choice). With ?dbg the
+   full search runs once as well and a mismatch is reported as an error (the test suites load ?dbg and fail on it) */
+const FERRY_L = { nyc: 14, nysub: 14, nyhd: 14 }, DBG = typeof location !== 'undefined' && /[?&]dbg\b/.test(location.search);
+const ferryChecked = {};
 function ferryItem(L, fitLevel, wake) {
-  const rt = route(L, [.1, .3, .5, .7, .9].map(q => [-74.0128 + (-74.0726 + 74.0128) * q, 40.7010 + (40.6437 - 40.7010) * q])), kl = fitLevel(routeTest(rt, FERRY.w, FERRY.h, 6, 4, 1), 'ferry');
+  const rt = route(L, [.1, .3, .5, .7, .9].map(q => [-74.0128 + (-74.0726 + 74.0128) * q, 40.7010 + (40.6437 - 40.7010) * q])), test = routeTest(rt, FERRY.w, FERRY.h, 6, 4, 1), known = FERRY_L[L.key];
+  const kl = known === undefined ? fitLevel(test, 'ferry') : 2 ** known;
+  if (known !== undefined && DBG && !ferryChecked[L.key]) { ferryChecked[L.key] = true; const full = fitLevel(test); if (full !== kl) console.error('ferry level for ' + L.key + ': the data constant gives ' + kl + ', the search ' + full) }
   if (!kl) return null;
   return { id: 'ferry', kind: 'mover', sprite: FERRY, ax: 6, ay: 4, kmin: kl, ext: wake ? 10 : 0, pos(T) {
     const f = (T % 36000) / 36000; let u = f < .08 ? 0 : f < .45 ? (f - .08) / .37 : f < .58 ? 1 : f < .95 ? 1 - (f - .58) / .37 : 0; u = u * u * (3 - 2 * u);
     const p = along(rt, u); return [p[0], p[1], f > .5] },
     extra: wake ? (X, Y, a, T, back, px) => { const f = (T % 36000) / 36000; if ((f > .08 && f < .45) || (f > .58 && f < .95)) { const wx = X + 6 + (back ? -8 : 8); px(wx, Y + 5, [200, 210, 240], .5 * a); px(wx + (back ? -2 : 2), Y + 5, [200, 210, 240], .3 * a) } } : null };
 }
-S.define('nyc', {
+/* ================= NYC classic: the harbour at night, the same on the three NYC maps =================
+   The region's original look (the neighbourhoods map's night harbour: shore lights, the lit skyline, the ferry) is
+   used on the subway and historic-districts maps too, so the three maps feel like one region; the subway's MTA
+   colours stay in its lines and stations, and its boroughs are a pale moonlit grey (app.js TH.nysub) */
+const nightHarbour = sub => ({
   reach: 12,
   fields(c, D, T) {
     const { d, ids, W, H, mox, moy } = c;
@@ -307,7 +301,7 @@ S.define('nyc', {
   },
   place(P) {
     const out = [], fe = ferryItem(P.L, P.fitLevel, true); if (fe) out.push(fe);
-    return out.concat(skylineFrames(P, false, (kind, h, i, T) => {
+    return out.concat(skylineFrames(sub ? Object.assign({}, P, { skyOutside: true }) : P, (kind, h, i, T) => {
       switch (kind) {
         case 1: return ((h < 110) !== (hash(h + i, T / 1700 | 0) < .04)) ? (h < 30 ? WIN_C : WIN_W) : NIGHT_BODY;
         case 2: return (h & 3) ? ESB_CYCLE[(T / 4000 | 0) % 4] : NIGHT_EDGE;
@@ -320,47 +314,9 @@ S.define('nyc', {
     }, [4, FL2, .3, [[-1, 0], [1, 0], [0, -1], [2, 0]]]));   /* the torch's glow */
   }
 });
-
-/* ================= NYC subway: glints on the pale water of the subway map ================= */
-S.define('nysub', {
-  fields(c, D, T) {
-    const { ids } = c, dc = c.theme && c.theme.dc || [WHITE];
-    speckle(11, 404, (i, x, y, h, a) => { if (ids[i] !== -1) return; if (h < .4 || Math.sin(T / 600 + h * 40) < .7) return; blend(i * 4, dc[(h * dc.length) | 0] || WHITE, a) });
-  }
-});
-
-/* ================= NYC historic districts: sepia engraving, paddle steamer, brownstones ================= */
-const STEAMER = SP(['...kk..kk.....', '...kk..kk.....', '..wkkwwkkww...', '.wwwwwwwwwwww.', 'kkkkkkkkkkkkkk', '.kkkkwwwwkkkk.', '....kwkkwk....'], { k: [44, 32, 24], w: [222, 196, 150] });
-const SMOKE = [170, 150, 120], LAMP = [255, 200, 110];
-/* the harbour steamer: a lane of open harbour water found once on the home view; smoke trails over everything */
-function steamer(P, yPref, y0, speed, phase, smoke, bob) {
-  const { M, safe, kH, H, home, findLane, laneMover } = P, ln = findLane(M, { x0: safe.x0, x1: safe.x1, y0: Math.max(safe.y0, home.y + Math.round(y0)), y1: safe.y1 }, home.y + yPref, STEAMER.w, STEAMER.h, STEAMER.w * 4, P.keep, 2);
-  if (!ln) return [];
-  return [laneMover('steamer', STEAMER, ln, kH, speed, phase, { ext: 12, bob: bob ? T => Math.round(fsin(T / 800) * .5) : null,
-    extra(X, Y, a, T, back, px) { U.setSurf('any'); for (let j = 0; j < 4; j++) { const age = ((T / 450) + j) % 4, sx = Math.round(X + (back ? STEAMER.w - 4 + age * 2.2 : 3 - age * 2.2)), sy = Math.round(Y - 1 - age * 1.6); px(sx, sy, smoke, (.5 - age * .1) * a); if (smoke === SMOKE) px(sx + 1, sy, smoke, (.4 - age * .1) * a) } } })];
-}
-const brownstoneCol = pal => (kind, h, i, T) => {
-  switch (kind) {
-    case 1: return h < pal.lit ? (pal.win2 && h < 20 ? pal.win2 : pal.win) : pal.dark;
-    case 4: return ((T / 160 | 0) & 3) === 0 ? pal.flame[0] : pal.flame[1];
-    case 7: return pal.edge; case 8: return pal.stoop || pal.body; case 9: return pal.post || pal.body;
-    default: return h & 1 ? pal.body : pal.body2 || pal.body;
-  }
-};
-const HDCLASSIC = { body: [96, 56, 42], body2: [88, 52, 40], edge: [130, 82, 60], win: [255, 200, 110], win2: [255, 236, 170], dark: [60, 38, 30], lit: 140, flame: [[255, 170, 80], [255, 224, 140]], stoop: [118, 74, 54], post: [30, 24, 20] };
-S.define('nyhd', {
-  reach: 8,
-  fields(c, D) {
-    const { d, ids, W, H, mox, moy } = c, om = openMask();
-    for (let y = 0, i = 0; y < H; y++) { const Y = y + moy, hy = ((Y % 3) + 3) % 3 === 0, hs = Y >> 1; for (let x = 0; x < W; x++, i++) {   /* engraved water: hatch lines + water-lining, on the map's pixel grid */
-      if (ids[i] !== -1) continue; const p = PXD[D[i]], o = i * 4; let r0 = 64, g0 = 86, b0 = 100;   /* old-atlas slate-blue water, clearly not land */
-      if (!om[i]) { r0 = 56; g0 = 76; b0 = 90 } else if (p === 1) { r0 = 40; g0 = 48; b0 = 56 } else if (p === 3 || p === 6) { r0 = 96; g0 = 120; b0 = 132 }
-      else if (hy && ((((x + mox + hs) % 9) + 9) % 9) > 1) { r0 = 78; g0 = 100; b0 = 114 }
-      d[o] = r0; d[o + 1] = g0; d[o + 2] = b0;
-    } }
-  },
-  place(P) { return steamer(P, P.H - 32, P.H * .45, 14, 0, SMOKE).concat(skylineFrames(P, true, brownstoneCol(HDCLASSIC), [4, LAMP, .35])) }
-});
+S.define('nyc', nightHarbour(false));
+S.define('nysub', nightHarbour(true));
+S.define('nyhd', nightHarbour(false));
 
 /* ================= PHILIPPINES islands: tropical turquoise sea ================= */
 const BANGKA = SP(['......r.......', '......ry......', '......ryy.....', '......ryyb....', '......ryybb...', '......ryybbb..', '......m.......', 'pppppppppppppp', '.h.wwwwwwwww.h', '..hhhhhhhhhh..', 'ff..........ff'],
@@ -600,7 +556,6 @@ function glints(c, D, T, frac, col) {
   speckle(6, 23, (i, x, y, h, a) => { if (ids[i] === -1 && D[i] >= 15 && hash((h * 1e6) | 0, k) < frac * 3) blend(i * 4, col, .9 * a) });
 }
 const GULL = [SP(['x...x', '.x.x.'], { x: [246, 246, 246] }), SP(['.....', 'xx.xx'], { x: [246, 246, 246] })];
-const GULL_GREY = [SP(['x...x', '.x.x.'], { x: [96, 104, 116] }), SP(['.....', 'xx.xx'], { x: [96, 104, 116] })];   /* on the pale subway-map water */
 
 /* ---------- The World: Aurora (the auroral ovals around both magnetic poles, turning with the globe) ----------
    Seen from above, an aurora is a ring of light around each magnetic pole, about 23 degrees from it (67 degrees
@@ -869,8 +824,8 @@ S.define('nysummer', {
   cols: () => ({ boat: [SAIL.lut[119], SAIL.lut[107], SAIL.lut[104]], spark: [WHITE, WAKE2], fly: [GULL[0].lut[120]] })
 });
 
-/* ---------- New York City: skylines in other light (same silhouettes as the night harbor and the brownstones) ---------- */
-const skylinePal = (pal, hist) => (kind, h, i, T, k, ve) => {
+/* ---------- New York City: skylines in other light (the same silhouettes as the night harbor) ---------- */
+const skylinePal = pal => (kind, h, i, T, k, ve) => {
   switch (kind) {
     case 1: return h < pal.lit ? pal.win : pal.dark;
     case 2: return pal.top;
@@ -879,50 +834,80 @@ const skylinePal = (pal, hist) => (kind, h, i, T, k, ve) => {
     case 5: return h < 60 ? pal.statue[0] : pal.statue[1];
     case 6: return pal.cable;
     case 7: return pal.vedge && ve && ve.has(k) ? pal.vedge : pal.edge;
-    case 8: return pal.stoop || pal.body;
-    case 9: return pal.post || pal.body;
     case 10: return pal.crown;
-    default: return hist ? (h & 1 ? pal.body : pal.body2 || pal.body) : pal.body;
+    default: return pal.body;
   }
 };
 /* edges that run up a tower's side (One WTC's chamfer) take the body colour, so snow sits only on tops */
-function cityFrames(P, pal) { return skylineFrames(P, false, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
+function cityFrames(P, pal) { return skylineFrames(P, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
 const DAY = { body: [156, 168, 186], edge: [120, 132, 152], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
-const HDDAY = { body: [158, 90, 66], body2: [148, 84, 62], edge: [206, 178, 146], win: [182, 210, 228], dark: [92, 60, 48], lit: 170, top: [206, 178, 146], flame: [[96, 96, 100], [96, 96, 100]], statue: DAY.statue, cable: DAY.cable, crown: DAY.crown, stoop: [214, 190, 160], post: [40, 40, 46] };   /* limestone stoops: brown ones matched the districts */
 const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
-const HDHENGE = { body: [96, 40, 46], body2: [88, 36, 42], edge: [232, 140, 90], win: [255, 196, 110], dark: [70, 28, 36], lit: 150, top: [232, 140, 90], flame: [[90, 40, 40], [90, 40, 40]], statue: HENGE.statue, cable: HENGE.cable, crown: HENGE.crown, stoop: [120, 52, 54], post: [40, 20, 26] };
 const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
-const HDSNOW = { body: [82, 48, 42], body2: [76, 44, 38], edge: [236, 240, 248], win: [255, 206, 120], dark: [50, 32, 30], lit: 150, top: [236, 240, 248], flame: [[255, 176, 80], [255, 226, 140]], statue: NSNOW.statue, cable: NSNOW.cable, crown: NSNOW.crown, stoop: [220, 226, 238], post: [30, 26, 28] };
 /* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */
-const skyCols = p => [p.body, p.body2, p.dark, p.vedge, p.stoop, p.post].filter(Boolean);   /* the silhouettes */
+const skyCols = p => [p.body, p.dark, p.vedge].filter(Boolean);   /* the silhouettes */
 const skyLights = p => [p.edge, p.win, p.top, p.flame[0], p.flame[1], p.statue[0], p.statue[1], p.cable, p.crown, BEACON_ON];   /* 1-px roof lines, windows, lamps, the torch */
-const FERRYC = ['w', 'y', 'o', 'd', 'k'].map(ch => FERRY.lut[ch.charCodeAt(0)]), STEAMC = [STEAMER.lut[107], STEAMER.lut[119]];
+const FERRYC = ['w', 'y', 'o', 'd', 'k'].map(ch => FERRY.lut[ch.charCodeAt(0)]);
 /* a warm sunset glow that rises from the bottom of the view (the skyline sits on that "horizon"): a sky tint on water */
 const HGLOW = [255, 160, 96];
 function hengeGlow(c, k) {   /* graded from the top to the bottom of the home view, on the map (it moves and zooms with the water it lies on) */
   const g = U.st(), r = g.kH ? c.k / g.kH : 1, y0 = (g.homeY || 0) * r - c.moy, h = c.H * r;
-  U.tint(HGLOW, 'water', (x, y) => { const f = Math.min(1, Math.max(0, (y - y0) / h)); return f * f * k });
+  const { ids, W, H, d } = c, R = HGLOW[0], G2 = HGLOW[1], B2 = HGLOW[2];   /* one alpha per row (it depends on y alone): a row loop, not a call per pixel */
+  for (let y = 0; y < H; y++) { const f = Math.min(1, Math.max(0, (y - y0) / h)), a = f * f * k; if (a <= .01) continue;
+    for (let x = 0, i = y * W; x < W; x++, i++) { if (ids[i] !== -1) continue; const o = i * 4; d[o] += (R - d[o]) * a; d[o + 1] += (G2 - d[o + 1]) * a; d[o + 2] += (B2 - d[o + 2]) * a } }
 }
-/* Manhattanhenge: the sun goes down in the west-northwest, straight down the cross streets. A prop on open water,
-   searched once at the most west-northwest spot of the home view where a disc fits, as large as the water there
-   allows; faint rays cross open water at the street grid's angle (29 degrees from east-west). On the home screen the
-   lower 40 % is kept free for the game card. */
+/* Manhattanhenge: the sun goes down in the west-northwest, straight down the cross streets (subSun, below); faint rays
+   cross open water at the street grid's angle (29 degrees from east-west). On the home screen the lower 40 % is kept
+   free for the game card. */
 const HSUN1 = [255, 100, 40], HSUN2 = [236, 84, 44], HSUN3 = [190, 52, 58], HRAY = [255, 200, 130];
 const HRAY_DX = Math.cos(29 * RAD), HRAY_DY = Math.sin(29 * RAD);
-function hengeSun(P) {
-  const { M, W, H, kH, home, top, right, left, dock, playing } = P, bot = playing ? dock : Math.round(H * .4);
-  const rMax = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07)), rMin = Math.max(4, Math.round(rMax * .45));
-  const fit = (x, y) => Math.min(rMax, Math.floor(M.wd(x, y) / 3 / 1.12) - 1);   /* a whole disc on water, valid down to 0.9 of the home scale */
-  let best = -1e9, p = null, rr = 0;
-  for (let y = top + rMin + 2; y <= H - bot - rMin - 3; y += 2) for (let x = rMin + 2; x <= W * .5; x += 2) {
-    const X = home.x + x, Y = home.y + y, r = fit(X, Y); if (r < rMin || y - r < top + 2 || y + r > H - bot - 3 || x + r >= W - right - 2 || (left && x - r - 4 <= left)) continue;
-    const sc = r / rMax * 6 - x / W * 10 - (y - top) / (H - top - bot) * 6;   /* west first, then north, then size */
-    if (sc > best) { best = sc; p = [X, Y]; rr = r }
+/* every NYC map (the same in all three, so the theme looks the same): the sun goes down where it really does, over New Jersey, west-northwest of Midtown (azimuth 299
+   degrees, AMNH). The disc may lie on the land outside the city (not an answer) or on water, never on a borough, a
+   park, a line or a station (nor, on the other maps, a neighbourhood or district), its halo 5 px or more from all of
+   these and from the labels: searched once per layout on the home mask along bearings 280 to 318 degrees from Midtown,
+   8 px or more inside the safe box (clear of the header and the zoom buttons) and above the game card on the home
+   screen, largest disc and the bearing nearest 299 first. Where none fits there is no disc, only the glow. */
+const outsideF = f => !!f && !f.req && (!f.kind || f.kind === 'outside' || f.kind === 'rural');   /* land outside the city (New Jersey, Nassau, Westchester): no answer, no borough, park or line */
+const SUNS_AT = new Map();   /* placements made (layout -> [x, y, r]): choosing the theme again, or a new layout seen before, costs nothing */
+function subSun(P) {
+  const { M, W, H, kH, home, top, right, dock, playing, L, feats } = P, bot = playing ? dock : Math.round(H * .4);
+  const key = [L.key, W, H, kH, home.x, home.y, top, right, dock, playing ? 1 : 0, window.KM_LBLFONT ? window.KM_LBLFONT() : 16].join(',');
+  if (SUNS_AT.has(key)) { const q = SUNS_AT.get(key); return q ? [sunItem([q[0], q[1]], q[2], kH, W + H, 'open')] : [] }
+  const rMax = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07)), rMin = Math.max(4, Math.round(rMax * .5)), e = 4, CL = 5;   /* e: the halo round the disc; CL: px more between the halo and anything the sun must not touch (the disc is 9 px or more from the shore of a place to name) */
+  const x0 = 8, x1 = W - (playing ? right || 0 : 0) - 8, y0 = top + 8, y1 = H - bot - 8, keep = uiKeep(P, 6, false);   /* on the home screen the arrows are kept clear as boxes, not as a whole column */
+  let q = null;
+  if (x1 - x0 >= 2 * (rMin + e) && y1 - y0 >= 2 * (rMin + e)) {
+    /* only the part of the window the search can reach is read from the mask (reading it rasterises mask tiles, the
+       cost of the first choice): the wedge of bearings 280 to 318 degrees from Midtown, grown by the largest disc */
+    const [mx, my] = L.P('', -73.985, 40.758), cxw = mx * kH - home.x, cyw = my * kH - home.y, gr = rMax + e + CL + 2;
+    let wx0 = 1e9, wy0 = 1e9, wx1 = -1e9, wy1 = -1e9;
+    for (let b = 280; b <= 318; b += 2) { const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az); for (const d of [20, W + H]) { const X = cxw + dx * d, Y = cyw + dy * d; wx0 = Math.min(wx0, X); wy0 = Math.min(wy0, Y); wx1 = Math.max(wx1, X); wy1 = Math.max(wy1, Y) } }
+    const ax0 = Math.max(x0, Math.floor(wx0 - gr)), ay0 = Math.max(y0, Math.floor(wy0 - gr)), ax1 = Math.min(x1, Math.ceil(wx1 + gr)), ay1 = Math.min(y1, Math.ceil(wy1 + gr));
+    if (ax1 - ax0 >= 2 * (rMin + e) && ay1 - ay0 >= 2 * (rMin + e)) {
+      /* distance (chamfer, 3 per px) from every pixel of that box to the nearest pixel the sun must not cover: a place,
+         a borough, park, line or station, or a label box (so the search below needs no test of the boxes) */
+      const w = ax1 - ax0, h = ay1 - ay0, B = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(home.x + ax0 + x, home.y + ay0 + y), f = id >= 0 && feats[id]; B[y * w + x] = id === -1 || outsideF(f) ? 255 : 0 }
+      for (const bx of keep) { const bx0 = Math.max(0, Math.floor(bx[0] - home.x - ax0)), by0 = Math.max(0, Math.floor(bx[1] - home.y - ay0)), bx1 = Math.min(w - 1, Math.ceil(bx[2] - home.x - ax0)), by1 = Math.min(h - 1, Math.ceil(bx[3] - home.y - ay0)); for (let y = by0; y <= by1; y++) if (bx1 >= bx0) B.fill(0, y * w + bx0, y * w + bx1 + 1) }
+      chamfer34(B, w, h);
+      const cx = cxw - ax0, cy = cyw - ay0;   /* Midtown, in box pixels */
+      let best = -1e9;
+      for (let b = 280; b <= 318; b += 2) {
+        const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az);   /* screen: east is +x, north is -y */
+        for (let d = 20; d < W + H; d += 2) {
+          const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d); if (x < 0 || y < 0 || x >= w || y >= h) continue;
+          const r = Math.min(rMax, Math.floor(B[y * w + x] / 3 / 1.12) - e - CL); if (r < rMin || x - r - e < 0 || y - r - e < 0 || x + r + e >= w || y + r + e >= h) continue;
+          const sc = r / rMax * 6 - Math.abs(b - 299) / 19 * 3 - d / (W + H);
+          if (sc > best) { best = sc; q = [home.x + ax0 + x, home.y + ay0 + y, r] }
+        }
+      }
+    }
   }
-  if (!p) return [];
-  const r = rr;
-  const LR = W + H;   /* the rays' length: they end there whatever the view, so the culling of the sun never cuts them */
-  return [{ id: 'hsun', kind: 'prop', sprite: boxSp(2 * r + 9, 2 * r + 9), m: [p[0] / kH, p[1] / kH], ax: r + 4, ay: r + 4, kmin: kH, ext: LR + 30, extra(X, Y, a, T, f, px) {
+  if (SUNS_AT.size > 32) SUNS_AT.clear(); SUNS_AT.set(key, q);
+  return q ? [sunItem([q[0], q[1]], q[2], kH, W + H, 'open')] : [];
+}
+/* the sun prop: a banded disc with a soft halo, and faint rays crossing open water at the street grid's angle */
+function sunItem(p, r, kH, LR, surf) {
+  return { id: 'hsun', kind: 'prop', surface: surf, sprite: boxSp(2 * r + 9, 2 * r + 9), m: [p[0] / kH, p[1] / kH], ax: r + 4, ay: r + 4, kmin: kH, ext: LR + 30, extra(X, Y, a, T, f, px) {
     const c = U.ctx(), cx = X + r + 4, cy = Y + r + 4, tt = still() ? 0 : T, om = openMask(), { ids, W: SW, H: SH } = c;
     for (let j = -2; j <= 2; j++) {   /* rays down the cross streets, on open water only */
       const ox = cx - HRAY_DY * j * 9, oy = cy + HRAY_DX * j * 9, a0 = (.14 + .05 * fsin(tt / 2200 + j)) * a;
@@ -930,60 +915,66 @@ function hengeSun(P) {
         if (y < 0) { if (U.omAt(x, y) && U.idAt(x, y) === -1 && om[x] && ids[x] === -1) blend(x * 4, HRAY, a0 * .6); continue }   /* the row above the screen: its lower half shows */
         const i = y * SW + x; if (om[i] && ids[i] === -1) { blend(i * 4, HRAY, a0); if (y + 1 < SH && om[i + SW] && ids[i + SW] === -1) blend((i + SW) * 4, HRAY, a0 * .6) } }
     }
-    U.setSurf('water');
+    U.setSurf(surf);
     for (let y = -r - 4; y <= r + 4; y++) for (let x = -r - 4; x <= r + 4; x++) {
       const q = x * x + y * y; if (q > (r + 4) * (r + 4)) continue;
       if (q <= r * r) { const band = y > r * .35 && ((y + (tt / 900 | 0)) & 3) === 0; px(cx + x, cy + y, band ? HSUN3 : y < 0 ? HSUN1 : HSUN2, a) } else px(cx + x, cy + y, HSUN2, .35 * a);
     }
-  } }];
+  } };
 }
 const henge = th => ({ water: [mix(th.oc[1], HGLOW, .5), mix(th.oc[1], HRAY, .19)], fx: [HSUN2, HSUN1, HSUN3] });
-S.define('nycday', {
-  reach: 6,
-  fields(c, D, T) { glints(c, D, T, .08, WHITE) },
-  place(P) { const fe = ferryItem(P.L, P.fitLevel, false); return (fe ? [fe] : []).concat(cityFrames(P, DAY)) },
-  sky(c, T) { U.birds(T, GULL, 3, 51, .12, .5) },
-  cols: () => ({ sky: skyCols(DAY), boat: FERRYC, spark: skyLights(DAY).concat([WHITE, FERRY.lut[102]]), fly: [GULL[0].lut[120]] })
-});
-const hengeAll = (pal, th) => Object.assign(henge(th), { sky: skyCols(pal), spark: skyLights(pal).concat([[255, 230, 170]]) });
-S.define('nychenge', {
-  reach: 12,
-  fields(c, D, T) { glints(c, D, T, .05, [255, 230, 170]) },
-  place(P) { return cityFrames(P, HENGE).concat(hengeSun(P)) },
-  sky(c) { hengeGlow(c, .5) },
-  cols: th => hengeAll(HENGE, th)
-});
+/* The NYC region's themes are one scene each, drawn the same on the three maps (neighbourhoods, subway, historic
+   districts), so a theme looks the same wherever it is chosen: the same water texture, props and sky. On the subway
+   map (sub) the skyline stands only on water and on the land outside the city, never on a borough, a line or a station */
+const skyline = (P, pal, sub) => cityFrames(sub ? Object.assign({}, P, { skyOutside: true }) : P, pal);
+/* gulls circling over open water of the harbour (fliers on map paths, so they never cross a borough, a line or a
+   station): authored spots (Upper Bay, Lower Bay, Jamaica Bay, the Hudson, the Narrows), each kept if, at the home
+   view, it is in the safe box with room for the circle and the bird on open water all round */
+const GULL_AT = [[-74.045, 40.672], [-74.03, 40.555], [-73.84, 40.605], [-74.02, 40.76], [-74.05, 40.61], [-73.95, 40.55], [-74.1, 40.52], [-73.99, 40.6]];
+function harbourGulls(P, n, spr) {
+  const { M, safe, kH, home, H, L, playing } = P, out = [], y1 = safe.y1, R = 3, need = R + 3;
+  for (let g = 0; g < GULL_AT.length && out.length < n; g++) {
+    const [mx, my] = L.P('', GULL_AT[g][0], GULL_AT[g][1]), X = Math.round(mx * kH), Y = Math.round(my * kH);
+    if (X - need < safe.x0 || X + need > safe.x1 || Y - need < safe.y0 || Y + need > y1 || M.wd(X, Y) < 3 * need) continue;
+    const rr = R / kH, ph = g * 2.1, sp = 1 / (2400 + g * 450), q = out.length;
+    out.push({ id: 'gull' + q, kind: 'flier', sprite: T => spr[((T / (260 + q * 30)) | 0) & 1], ax: 2, ay: 1, kmin: kH,
+      pos: T => { const a = T * sp + ph; return [mx + Math.cos(a) * rr, my + Math.sin(a) * rr * .6, Math.sin(a) > 0] } });
+  }
+  return out;
+}
+/* ice floes: small irregular plates (3 to 5 px wide, 2 or 3 high), a lit top edge and a dark underside where the plate
+   lies on the water, fixed to the water away from the shores; whole or not at all, so a plate never reads as a stray
+   snowflake. Glacial cyan, apart from the white city and the pale-blue snowy parks, cemeteries and airports (each
+   ΔE 14 or more, so a plate never reads as a park or an islet) */
+const FLOE = [[160, 226, 228], [196, 246, 246], [70, 104, 136]];   /* the plate, its lit top edge, its shadow on the water */
+function floes(c) {
+  const { W, H } = c, ok = (x, y) => U.idAt(x, y) === -1 && U.dAt(x, y) >= 12;   /* from the padded raster, so a plate half off the screen slides in whole */
+  speckle(11, 88, (i, x, y, h, a) => {
+    if (h > .45) return; const pw = 3 + ((h * 40) | 0) % 3, ph = 2 + (((h * 400) | 0) & 1), cut = ((h * 4000) | 0) & 3;
+    for (let yy = 0; yy <= ph; yy++) for (let xx = 0; xx < pw; xx++) if (!ok(x + xx, y + yy)) return;
+    for (let yy = 0; yy <= ph; yy++) for (let xx = 0; xx < pw; xx++) {
+      if ((yy === 0 && ((cut & 1 && xx === 0) || (cut & 2 && xx === pw - 1))) || (yy >= ph - 1 && !(cut & 1) && xx === 0)) continue;   /* clipped corners: no two plates alike */
+      if (yy === ph && xx === pw - 1) continue;   /* the shadow is a pixel shorter, offset under the plate */
+      const X = x + xx, Y = y + yy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; blend((Y * W + X) * 4, FLOE[yy === ph ? 2 : yy === 0 ? 1 : 0], (yy === ph ? .7 : .9) * a);
+    }
+  }, 3, 6);
+}
 const NSHORE = [[255, 206, 120], [255, 226, 160], [255, 240, 200]];
-S.define('nycsnow', {
-  reach: 12,
-  fields(c, D, T) { shoreLights(c, D, T, .06, NSHORE, .6, !(c.view && c.view.z > 2)) },
-  place(P) { return cityFrames(P, NSNOW) },
-  sky(c, T) { U.snowfall(T, 1 / 80, .85, 17, SNOW, 'open') },
-  cols: () => ({ sky: skyCols(NSNOW), spark: skyLights(NSNOW).concat(NSHORE, [SNOW]) })
-});
-const STEAM = [236, 236, 240];
-S.define('hdday', {
-  reach: 6,
-  fields(c, D, T) { glints(c, D, T, .08, WHITE) },
-  place(P) { return steamer(P, P.H * .8, P.top + 4, 5, .2, STEAM, true).concat(skylineFrames(P, true, skylinePal(HDDAY, true), null)) },   /* the harbor steamer sails the longest open stretch it finds */
-  sky(c, T) { U.birds(T, GULL, 2, 61, .12, .4) },
-  cols: () => ({ sky: skyCols(HDDAY), boat: STEAMC, spark: skyLights(HDDAY).concat([WHITE, STEAM]), fly: [GULL[0].lut[120]] })
-});
-S.define('hdhenge', {
-  reach: 12,
-  fields(c, D, T) { glints(c, D, T, .05, [255, 230, 170]) },
-  place(P) { return skylineFrames(P, true, skylinePal(HDHENGE, true), null).concat(hengeSun(P)) },
-  sky(c) { hengeGlow(c, .5) },
-  cols: th => hengeAll(HDHENGE, th)
-});
-S.define('hdsnow', {
-  place(P) { return skylineFrames(P, true, skylinePal(HDSNOW, true), [4, LAMP, .4]) },
-  sky(c, T) { U.snowfall(T, 1 / 160, .85, 17, SNOW, 'open') },
-  cols: () => ({ sky: skyCols(HDSNOW), spark: skyLights(HDSNOW).concat([LAMP, SNOW]) })
-});
-S.define('subday', { reach: 6, fields(c, D, T) { glints(c, D, T, .08, WHITE) }, sky(c, T) { U.birds(T, GULL_GREY, 3, 71, .12, .5) }, cols: () => ({ spark: [WHITE], fly: [GULL_GREY[0].lut[120]] }) });
-S.define('subhenge', { reach: 6, fields(c, D, T) { glints(c, D, T, .05, [255, 244, 210]) }, sky(c) { hengeGlow(c, .45) }, cols: th => ({ water: [mix(th.oc[1], HGLOW, .45)], spark: [[255, 244, 210]] }) });
-S.define('subsnow', { sky(c, T) { U.snowfall(T, 1 / 80, .9, 17, SNOW, 'open') }, cols: () => ({ spark: [SNOW] }) });
+const hengeAll = (pal, th) => Object.assign(henge(th), { sky: skyCols(pal), spark: skyLights(pal).concat([[255, 230, 170]]) });
+for (const [key, sub] of [['nyc', false], ['nysub', true], ['nyhd', false]]) {
+  const k = key === 'nyc' ? 'nyc' : key === 'nysub' ? 'sub' : 'hd';
+  /* Harbor Day: sparkles, the Staten Island Ferry, the skyline by day, gulls circling over the harbour */
+  S.define(k + 'day', { reach: 6, fields(c, D, T) { glints(c, D, T, .08, WHITE) },
+    place(P) { const fe = ferryItem(P.L, P.fitLevel, true); return (fe ? [fe] : []).concat(skyline(P, DAY, sub), harbourGulls(P, 3, GULL)) },
+    cols: () => ({ sky: skyCols(DAY), boat: FERRYC, spark: skyLights(DAY).concat([WHITE, FERRY.lut[102], [200, 210, 240]]), fly: [GULL[0].lut[120]] }) });
+  /* Manhattanhenge: the glow, the skyline against it, the sun going down over New Jersey and its rays */
+  S.define(k + 'henge', { reach: 12, fields(c, D, T) { glints(c, D, T, .05, [255, 230, 170]) },
+    place(P) { return skyline(P, HENGE, sub).concat(subSun(P)) }, sky(c) { hengeGlow(c, .5) }, cols: th => hengeAll(HENGE, th) });
+  /* First Snow: lights along the shore, a few ice floes, the skyline's windows, falling snow */
+  S.define(k + 'snow', { reach: 12, fields(c, D, T) { shoreLights(c, D, T, .06, NSHORE, .6, !(c.view && c.view.z > 2)); floes(c) },
+    place(P) { return skyline(P, NSNOW, sub) }, sky(c, T) { U.snowfall(T, 1 / 80, .85, 17, SNOW, 'open') },
+    cols: th => ({ water: FLOE.map((c, j) => mix(th.oc[1], c, j === 2 ? .7 : .9)), sky: skyCols(NSNOW), spark: skyLights(NSNOW).concat(NSHORE, [SNOW]) }) });
+}
 
 /* ---------- Philippines: Parol Season (hanging star lanterns of the Christmas season over a night sea) ----------
    A parol: a five-pointed star in a ring (the common round "bilog" frame), two long tasselled tails, hung from a
@@ -1120,5 +1111,309 @@ S.define('mnlnight', {
     return out;
   },
   cols: () => ({ fx: [SHIP_H1, SHIP_H2, SHIP_SUP], spark: [ALITE, DECK, REFL].concat(BAYSHORE), boat: [SHIP_H1, SHIP_SUP] })
+});
+
+/* ---------- Baguio: helpers shared by the themes ----------
+   The map is landlocked and every barangay is playable, so the themes draw only on the surrounding towns (context
+   land) and in the sky. cityGrid: once per layout (in place), a chamfer distance from the nearest barangay on a
+   coarse grid of the map, read from a mask tile level (never from the screen), so an effect that depends on it is a
+   function of the map position alone: rigid under a pan, the same however the view was reached, and untouched by a
+   border pixel that the rasteriser places differently. */
+function chamfer34(a, W, H) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let v = a[i]; if (!v) continue;
+    if (x > 0 && a[i - 1] + 3 < v) v = a[i - 1] + 3;
+    if (y > 0) { if (a[i - W] + 3 < v) v = a[i - W] + 3; if (x > 0 && a[i - W - 1] + 4 < v) v = a[i - W - 1] + 4; if (x < W - 1 && a[i - W + 1] + 4 < v) v = a[i - W + 1] + 4 }
+    a[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = a[i]; if (!v) continue;
+    if (x < W - 1 && a[i + 1] + 3 < v) v = a[i + 1] + 3;
+    if (y < H - 1) { if (a[i + W] + 3 < v) v = a[i + W] + 3; if (x < W - 1 && a[i + W + 1] + 4 < v) v = a[i + W + 1] + 4; if (x > 0 && a[i + W - 1] + 4 < v) v = a[i + W - 1] + 4 }
+    a[i] = v;
+  }
+}
+/* The grid is a Uint8Array: the chamfer saturates at 255 (85 grid cells, about 170-340 home px), harmless because every
+   effect that reads it ends within 20 home px of the city. It is kept on the scene's state (U.st().cg), set by place,
+   which runFlat always calls before fields and sky; Baguio is a flat map, so the globe path (where place would not run
+   first) never sees these scenes, and a scene without a grid draws nothing that depends on it. */
+function cityGrid(P) {
+  const { L, kH, maskAt, feats } = P, kc = 2 ** (Math.floor(Math.log2(kH)) - 1), M = maskAt(kc), mu = 24 / kH;   /* a level at half the home scale or finer than a quarter; 24 home px round the city */
+  const X0 = Math.floor((L.b[0] - mu) * kc), Y0 = Math.floor((L.b[1] - mu) * kc), w = Math.ceil((L.b[2] + mu) * kc) - X0 + 1, h = Math.ceil((L.b[3] + mu) * kc) - Y0 + 1, B = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(X0 + x, Y0 + y), f = id >= 0 && feats[id]; B[y * w + x] = f && f.req ? 0 : 255 }
+  chamfer34(B, w, h);
+  return { kc, X0, Y0, w, h, B, hp: kH / kc / 3 };   /* hp: home px per chamfer unit */
+}
+/* the distance (home px) from the city at each screen pixel, bilinear between grid points (smooth when zoomed in);
+   0 on the city, 99 where the grid ends. A pixel's value depends on its map pixel (x + mox, y + moy) and the scale
+   only, so after a pan (same scale, an integer shift) the cached buffer is shifted and only the strips that came in
+   are worked out; a zoom works out the whole window. Nothing is allocated per frame. */
+function cityDist(c, cache, cg) {
+  const { W, H, k, mox, moy } = c, n = W * H;
+  if (cache.cdv === c.rv && cache.cdg === cg && cache.cd && cache.cd.length === n) return cache.cd;
+  let out = cache.cd; const fresh = !out || out.length !== n; if (fresh) out = cache.cd = new Float32Array(n);
+  if (!cache.cgx || cache.cgx.length < W) cache.cgx = new Float32Array(W); if (!cache.cgy || cache.cgy.length < H) cache.cgy = new Float32Array(H);
+  const f = cg.kc / k, gx = cache.cgx, gy = cache.cgy, { B, w, h, X0, Y0, hp } = cg;
+  for (let x = 0; x < W; x++) gx[x] = (x + mox + .5) * f - X0 - .5; for (let y = 0; y < H; y++) gy[y] = (y + moy + .5) * f - Y0 - .5;
+  const fill = (ya, yb, xa, xb) => {
+    for (let y = ya; y < yb; y++) { const Y = gy[y], y0 = Math.floor(Y), ty = Y - y0, ok = y0 >= 0 && y0 + 1 < h;
+      for (let x = xa, i = y * W + xa; x < xb; x++, i++) { const X = gx[x], x0 = Math.floor(X); if (!ok || x0 < 0 || x0 + 1 >= w) { out[i] = 99; continue }
+        const tx = X - x0, o = y0 * w + x0, a = B[o] + (B[o + 1] - B[o]) * tx, b = B[o + w] + (B[o + w + 1] - B[o + w]) * tx; out[i] = (a + (b - a) * ty) * hp } }
+  };
+  const dx = mox - cache.cdx, dy = moy - cache.cdy;
+  if (!fresh && cache.cdg === cg && cache.cdk === k && cache.cdW === W && Math.abs(dx) < W && Math.abs(dy) < H) {
+    const xd0 = Math.max(0, -dx), len = W - Math.abs(dx);   /* new (x, y) = old (x + dx, y + dy) */
+    if (dy >= 0) { for (let y = 0; y < H - dy; y++) out.copyWithin(y * W + xd0, (y + dy) * W + xd0 + dx, (y + dy) * W + xd0 + dx + len) }
+    else { for (let y = H - 1; y >= -dy; y--) out.copyWithin(y * W + xd0, (y + dy) * W + xd0 + dx, (y + dy) * W + xd0 + dx + len) }
+    const ya = dy > 0 ? H - dy : 0, yb = dy > 0 ? H : -dy;   /* rows that came in, then columns that came in on the other rows */
+    if (dy) fill(ya, yb, 0, W);
+    if (dx) { const r0 = dy > 0 ? 0 : -dy, r1 = dy > 0 ? H - dy : H; fill(r0, r1, dx > 0 ? W - dx : 0, dx > 0 ? W : -dx) }
+  } else fill(0, H, 0, W);
+  cache.cdv = c.rv; cache.cdg = cg; cache.cdk = k; cache.cdW = W; cache.cdx = mox; cache.cdy = moy; return out;
+}
+/* the same distance at one map pixel (X, Y) at scale k, for a pixel just off the screen */
+function cdAt(cg, X, Y, k) {
+  const f = cg.kc / k, gx = (X + .5) * f - cg.X0 - .5, gy = (Y + .5) * f - cg.Y0 - .5, x0 = Math.floor(gx), y0 = Math.floor(gy), { B, w, h } = cg;
+  if (x0 < 0 || y0 < 0 || x0 + 1 >= w || y0 + 1 >= h) return 99;
+  const tx = gx - x0, ty = gy - y0, o = y0 * w + x0, a = B[o] + (B[o + 1] - B[o]) * tx, b = B[o + w] + (B[o + w + 1] - B[o + w]) * tx; return (a + (b - a) * ty) * cg.hp;
+}
+/* 1 for each surrounding (context) feature id, made once per map */
+function ctxFlags(c, cache) { if (cache.cf && cache.cfL === c.L) return cache.cf; const f = c.feats, m = new Uint8Array(f.length + 1); for (let i = 0; i < f.length; i++) m[i] = f[i] && !f[i].req ? 1 : 0; cache.cfL = c.L; return (cache.cf = m) }
+/* the feature id of the town named nm (-9 if there is none), once per map */
+function townId(c, cache, nm) { const key = 'tw' + nm; if (cache[key + 'L'] === c.L) return cache[key]; cache[key + 'L'] = c.L; const i = c.feats.findIndex(f => f && !f.req && f.name === nm); return (cache[key] = i < 0 ? -9 : i) }
+/* the Benguet pine (Pinus kesiya): a tall, straight trunk bare of branches for about its lower half, and a full crown
+   over the upper half, pyramidal when young and rounded with age, its branchlets horizontal to upcurved. Pixel art:
+   the crown is clumps of needles in tiers (a light top, a dark underside, a highlight on each clump), widest at or
+   below its middle and tapering into the trunk, which shows between the tiers; nothing hangs below the crown (a palm's
+   fronds droop from the top: this is the shape to avoid, Baguio being pine highland in a country of lowland palms).
+   Three mature trees (round, lopsided, tall and narrow) and one young, conical tree */
+const BENGUET = pal => [
+  SP(['..aah..', '.ahaaa.', '.AAAAa.', 'aahaaa.', 'aaaaaha', '.AAtAAA', '.aahaa.', '..AAA..', '...t...', '...t...', '...t...', '...T...'], pal),
+  SP(['..aah..', '.aahaa.', '..AAAA.', '.aahaaa', 'aaaaaaa', '.AAAtAA', '..aah..', '...AA..', '...t...', '...t...', '...t...', '...T...'], pal),
+  SP(['...a...', '..aha..', '..AAa..', '.aahaa.', '.aAAAa.', 'aahaaa.', '.AAtAa.', '..aha..', '..AAA..', '...t...', '...t...', '...t...', '...T...'], pal),
+  SP(['..a..', '.aha.', '..A..', '.aha.', 'aahaa', '.AAA.', '..t..', '..T..'], pal)];
+
+/* ---------- Baguio: Panagbenga (the flower festival, February into early March) ----------
+   Panagbenga (Kankanaey, "season of blooming") runs from the first day of February into early March (2026: 1 February
+   to 8 March);
+   its symbol is the wild sunflower (Tithonia diversifolia), and its best-known event is the parade of floats covered
+   in flowers. The hills are Benguet's pine country, not a meadow, and the wild sunflowers bloom mostly before the
+   festival (October to late January) and have grown scarce on the hills: they are drawn as the festival's symbol,
+   in a few thin drifts of small heads, not as hills turned yellow. Flower farms are in La Trinidad, which grows most
+   of the country's cut flowers; a rare plot elsewhere. Petals drift over the towns, and at the home view one float of
+   flowers, a big sunflower on top. No dancers or costumes (the street dance draws on Ibaloi dance, which is not ours
+   to borrow as decoration). */
+const SUNY = [255, 206, 40], SUNY2 = [240, 168, 20], SUNB = [120, 70, 30], STEMG = [56, 110, 40];
+const SUNF2 = SP(['.y...', 'ybyy.', '.yyby', '.g.y.', '.g.g.'], { y: SUNY, b: SUNB, g: STEMG });
+const PGP = { a: [36, 86, 56], A: [20, 58, 40], h: [66, 124, 96], t: [104, 76, 52], T: [80, 58, 42] };   /* pines a shade darker than the hills */
+const PPINES = BENGUET(PGP);
+/* a flower farm from above: one field of one kind of flower (roses, everlastings, chrysanthemums), planted in rows,
+   the flowers dotted among their leaves, dark soil between the rows and a green field edge (not solid stripes, which
+   read as a "≡" glyph or a flag) */
+const SOIL = [92, 66, 46], LEAFE = [104, 156, 88], BEDC = [[246, 118, 170], [246, 226, 150], [255, 190, 52]];
+const BEDS = BEDC.map(a => SP(['.LLLLLLL.', 'LaLaLaLaL', 'LsssssssL', 'LaLaLaLaL', 'LsssssssL', 'LaLaLaLaL', '.LLLLLLL.'], { a, L: LEAFE, s: SOIL }));
+const PETALS = [[255, 170, 205], [255, 236, 120], [255, 250, 244]];
+/* the drifts of wild sunflowers: a smooth noise in map units (the same hills on every screen and at every zoom) */
+const driftAt = (mx, my) => { const s = 2 ** (U.st().lFloor + 3), u = mx * s, v = my * s; return fsin(u * .061 + v * .023) + fsin(v * .067 - u * .031 + 1.7) * .8 + fsin((u - v) * .13 + .4) * .35 };
+/* the float (side view): a big sunflower and a pink bloom on a deck heaped with rows of flowers, a leafy skirt. It is a
+   home-view emblem of the festival, placed wherever it fits on the surrounding towns; it does not say where the parade
+   runs (through the city's streets, Session Road, not La Trinidad) */
+const FLOAT_ROWS = [
+  '.....yyy..................',
+  '....yyyyy.................',
+  '...yyybyyy..........ppp...',
+  '...yybbbyy.........pppPp..',
+  '...yyybyyy.........ppPPp..',
+  '....yyyyy...........ppp...',
+  '.....yyy.............g....',
+  '......g.....g.......gg....',
+  '...PwPwPwPwPwPwPwPwPwPw...',
+  '..PPPPPPPPPPPPPPPPPPPPPP..',
+  '.yoyoyoyoyoyoyoyoyoyoyoyo.',
+  '.wpwpwpwpwpwpwpwpwpwpwpwp.',
+  'gGgGgGgGgGgGgGgGgGgGgGgGgG',
+  '...kkk..............kkk...',
+  '...kkk..............kkk...'];
+const FLOAT_PAL = { y: SUNY, b: SUNB, p: [246, 118, 170], P: [250, 160, 200], g: STEMG, G: [34, 84, 34], w: [246, 226, 150], o: [255, 190, 52], k: [50, 44, 40] };
+const FLOAT = SP(FLOAT_ROWS, FLOAT_PAL), FLOAT2 = SP(FLOAT_ROWS.flatMap(r => { const d = r.replace(/./g, ch => ch + ch); return [d, d] }), FLOAT_PAL);   /* twice the size on a phone's home screen */
+/* boxes (home-scale canonical px, as the home mask) that a decoration found at the home view keeps clear of: the
+   label of every surrounding place (names that are always shown) with a margin, and on the home screen the arrows to
+   the next and previous game and their captions (read from the page once per layout: placement runs only when the
+   layout changes). reqToo: the places' own labels as well (they show once named) */
+function uiKeep(P, margin, reqToo) {
+  const { kH, home, L } = P, c = U.ctx(), css = c && c.css || 1, F = (window.KM_LBLFONT ? window.KM_LBLFONT() : 16) * css, keep = [];
+  for (const f of L.feats) {
+    if (!f || !f.pc || !f.name || (f.req && !reqToo) || (!f.req && L.key === 'nysub')) continue;   /* the subway map draws its own labels, none for the land round it */
+    const t = f.req ? f.name : window.KM_CTXLABEL ? window.KM_CTXLABEL(f, L) : f.name; if (!t) continue;   /* a surrounding place without a label keeps nothing clear */
+    const X = f.pc[0] * kH, Y = f.pc[1] * kH, hw = t.length * F * .3 + F * .4 + margin, hh = F * .7 + margin; keep.push([X - hw, Y - hh, X + hw, Y + hh]);
+  }
+  const cv = typeof document !== 'undefined' && document.getElementById('pc'), cr = cv && cv.getBoundingClientRect();
+  if (cr && cr.width) for (const id of ['prev', 'prevcap', 'next', 'nextcap']) {
+    const e = document.getElementById(id), r = e && e.getBoundingClientRect(); if (!r || !r.width || !r.height) continue;
+    keep.push([home.x + (r.left - cr.left) * css - margin, home.y + (r.top - cr.top) * css - margin, home.x + (r.right - cr.left) * css + margin, home.y + (r.bottom - cr.top) * css + margin]);
+  }
+  return keep;
+}
+/* a frame at the home view: on the surrounding towns, 6 px or more inside the safe box (header, panel, zoom buttons,
+   the home screen's arrows), 10 px or more from every place's label, searched from the top right (the bottom left is
+   where the answer panel and the arrows' captions are) */
+function floatFrame(P) {
+  const { M, W, H, home, safe, feats, left, playing } = P, sp = !playing && W < 260 ? FLOAT2 : FLOAT, w = sp.w, h = sp.h, keep = uiKeep(P, 10, true);
+  const x0 = Math.max(safe.x0, home.x + (left || 0)) + 6, x1 = safe.x1 - 6 - w, y0 = safe.y0 + 6, y1 = safe.y1 - 6 - h;
+  for (let y = y0; y <= y1; y += 2) for (let x = x1; x >= x0; x -= 2) {
+    if (keep.some(b => x <= b[2] && x + w >= b[0] && y <= b[3] && y + h >= b[1])) continue;
+    if (M.boxCtx(x - 3, y - 3, w + 6, h + 6, false, feats)) return [{ id: 'float', kind: 'frame', surface: 'ctx', sprite: sp, x: x - home.x, y: y - home.y }];
+  }
+  return [];
+}
+/* the flower farms keep 6 px clear of every label, of the header and of the float at the home view (home-scale px, as uiKeep): the
+   boxes are made by place, on the scene's state with the town whose farms are drawn, and the farms' scatter lists are
+   made again (they are made once and kept, and depend on these boxes) */
+function farmPlace(P, town, more) {
+  const g = U.st(); g.farmTown = town; g.farmKeep = uiKeep(P, 6, true).concat([[P.home.x - 8, P.home.y - 8, P.home.x + P.W + 8, P.safe.y0 + 6]], more || []);
+  for (const key in g.lists) if (key.includes('|farms|')) delete g.lists[key];
+}
+const farmAvoid = (mx, my, r, f) => {
+  const g = U.st(); if (!f || (f.name !== g.farmTown && hash(Math.round(mx * 4096), Math.round(my * 4096)) > .08)) return true;   /* La Trinidad; a rare plot elsewhere */
+  const kH = g.kH, x = mx * kH, y = my * kH, rr = r * kH; return !!g.farmKeep && g.farmKeep.some(b => x + rr >= b[0] && x - rr <= b[2] && y + rr >= b[1] && y - rr <= b[3]);
+};
+/* the drifts: small heads (3 x 3) on a 4 px lattice of the map's pixel grid at the current scale, close together in a
+   drift's middle and thinning out to its edge. Each 64 px tile's list of heads is made once per scale and kept (a
+   pan only makes the tiles that come in); a head is drawn whole, and only where all five of its pixels are on the
+   surrounding towns */
+const DT = 64, DHEAD = [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]], DCOL = [[SUNY, SUNB], [SUNY2, SUNB]];
+function driftTile(k, tx, ty) {
+  const out = [];
+  for (let gy = 0; gy < DT; gy += 4) for (let gx = 0; gx < DT; gx += 4) {
+    const X = tx * DT + gx, Y = ty * DT + gy, h = hash(X * 3 + 7, Y * 5 + 11), x = X + ((h * 3) | 0) - 1, y = Y + ((h * 31 % 1 * 3) | 0) - 1;   /* a jitter of a pixel either way */
+    const n = driftAt(x / k, y / k); if (n < 1.2) continue;
+    if (hash(x * 7 + 1, y * 13 + 3) > .2 + Math.min(1, (n - 1.2) * 1.4) * .75) continue;
+    out.push(x, y, h * 17 % 1 < .8 ? 0 : 1);
+  }
+  return Int32Array.from(out);
+}
+function drifts(c, cache) {
+  const { ids, W, H, k, mox, moy, d } = c, cf = ctxFlags(c, cache);
+  if (cache.dk !== k || !cache.dm) { cache.dm = new Map(); cache.dk = k }   /* lists for this scale only */
+  const m = cache.dm; if (m.size > 600) m.clear();
+  const ok = (x, y) => { const id = x >= 0 && y >= 0 && x < W && y < H ? ids[y * W + x] : U.idAt(x, y); return id >= 0 && cf[id] === 1 };
+  for (let ty = Math.floor((moy - 2) / DT); ty <= Math.floor((moy + H + 1) / DT); ty++) for (let tx = Math.floor((mox - 2) / DT); tx <= Math.floor((mox + W + 1) / DT); tx++) {
+    const key = tx + ',' + ty; let L = m.get(key); if (!L) m.set(key, L = driftTile(k, tx, ty));
+    for (let q = 0; q < L.length; q += 3) {
+      const x = L[q] - mox, y = L[q + 1] - moy; if (x < -1 || y < -1 || x > W || y > H) continue;
+      let all = true; for (const [ox, oy] of DHEAD) if (!ok(x + ox, y + oy)) { all = false; break } if (!all) continue;
+      const cc = DCOL[L[q + 2]]; for (const [ox, oy] of DHEAD) { const X = x + ox, Y = y + oy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const o = (Y * W + X) * 4, col = ox || oy ? cc[0] : cc[1]; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2] }
+    }
+  }
+}
+S.define('bagbloom', {
+  fields(c, D, T, cache) { drifts(c, cache) },
+  place(P) { const fl = floatFrame(P); farmPlace(P, 'La Trinidad', fl.map(f => [P.home.x + f.x - 4, P.home.y + f.y - 4, P.home.x + f.x + f.sprite.w + 4, P.home.y + f.y + f.sprite.h + 4])); return fl },
+  /* scatter: each tile's list is made once and kept, items stand on whole map cells */
+  scatter: [
+    { id: 'farms', cell: 16, surface: 'ctx', kinds: BEDS.map(b => kind(b, 1, true)), pick: h => h < .5 ? ((h * 1000) | 0) % 3 : -1, avoid: farmAvoid },
+    { id: 'bloom', cell: 9, jit: 2, surface: 'ctx', kinds: [kind(SUNF2, 1, true)].concat(PPINES.map(p => kind(p, 1, true))), pick: h => h > .86 ? -1 : h < .16 ? 0 : 1 + ((h * 1000) | 0) % 4 }
+  ],
+  sky(c, T) { U.snowfall(T, 1 / 700, .8, 37, PETALS[0], 'ctx'); U.snowfall(T, 1 / 900, .8, 41, PETALS[1], 'ctx'); U.snowfall(T, 1 / 1100, .75, 43, PETALS[2], 'ctx') },   /* petals on the breeze, over the towns only */
+  cols: () => ({ ctx: [SUNY, SUNY2, SUNB, STEMG, SOIL, LEAFE].concat(Object.values(PGP), BEDC, Object.values(FLOAT_PAL)), spark: PETALS })
+});
+
+/* ---------- Baguio: Fog Season (the rainy months, June to October) ----------
+   Baguio is one of the wettest places in the country, and in the rainy season fog settles so thick on its hills that
+   it is "like walking on clouds". City of Pines (the original look) already has pines and morning mist puffs; this
+   theme is the wet season itself: a dark, rain-soaked palette, a dense stand of tall Benguet pines, low banks of fog
+   lying across the hills and drifting slowly east (pixel art: four steps of fog, ordered-dithered on the map's pixel
+   grid, thinning out near the city so its edge always sits on dark pines), and a fine drizzle. The barangays stay
+   clear. */
+const FGP = { a: [34, 66, 58], A: [18, 42, 40], h: [50, 92, 86], t: [96, 72, 56], T: [72, 54, 44] };   /* darker than the hills, so a pine shows its whole crown */
+const FPINES = BENGUET(FGP);
+const FOG = [226, 232, 236], DRIZ = [200, 214, 224], FOGA = [0, .12, .23, .34, .45];
+S.define('bagfog', {
+  place(P) { U.st().cg = cityGrid(P); return [] },
+  scatter: [{ id: 'fpines', cell: 7, jit: 2, surface: 'ctx', kinds: FPINES.map(p => kind(p, 0, true)), pick: h => h > .8 ? -1 : h < .22 ? 0 : h < .4 ? 1 : h < .56 ? 2 : 3 }],   /* about 30 % young trees; jit: a stand, not rows */
+  sky(c, T) {
+    const g = U.st(), cg = g.cg, tt = still() ? 0 : T, mx = c.mox, my = c.moy, k = c.k, q = (g.kH || k) / k, sh = g.sh;   /* home-scale pixels per screen pixel */
+    /* the amount of fog, smooth, worked out once per 2 x 2 block of the map's pixel grid (X >> 1, Y >> 1): banks lying
+       across the hills, broken into lengths, drifting east */
+    const bx0 = mx >> 1, by0 = my >> 1, bw = ((mx + c.W - 1) >> 1) - bx0 + 1, bh = ((my + c.H - 1) >> 1) - by0 + 1, n = bw * bh;
+    const A = sh.fogA && sh.fogA.length >= n ? sh.fogA : (sh.fogA = new Float32Array(n)), dr = tt / 260;
+    for (let j = 0; j < bh; j++) { const v = ((by0 + j) * 2 + .5) * q; for (let i = 0; i < bw; i++) {
+      const u = ((bx0 + i) * 2 + .5) * q - dr, a1 = .5 + .5 * fsin(v * .085 + fsin(u * .026 + 2) * 1.9 + fsin(u * .0105 + .7) * 2.4), a2 = .5 + .5 * fsin(v * .061 - u * .022 + fsin(u * .019 + v * .013) * 2.1 + .9);
+      const b = .5 + .5 * fsin(u * .047 + v * .021 + 1.3 + fsin(v * .03) * 1.5), cc = .5 + .5 * fsin(u * .013 - v * .043 + 3.1);
+      const a = Math.max(a1 * (.35 + .65 * b), a2 * (.35 + .65 * (1 - b))) * (.5 + .5 * cc); A[j * bw + i] = a > .4 ? Math.min(1, (a - .4) * 2.67) : 0 } }
+    const { ids, W, H } = c, cf = ctxFlags(c, sh), RD = cg ? cityDist(c, sh, cg) : null;
+    for (let y = 0, i = 0; y < H; y++) { const Y = y + my, row = ((Y >> 1) - by0) * bw - bx0, by = (Y & 3) * 4;
+      for (let x = 0; x < W; x++, i++) { let a = A[row + ((x + mx) >> 1)]; if (a <= 0) continue; const id = ids[i]; if (id < 0 || !cf[id]) continue;
+        if (RD) { const r = RD[i]; if (r < 8) { if (r <= 2) continue; a *= (r - 2) / 6 } }   /* thinning out within 8 home px of the city */
+        const lv = (a * 4 + BY[by + ((x + mx) & 3)] - .5) | 0; if (lv > 0) blend(i * 4, FOG, FOGA[lv > 4 ? 4 : lv]) } }   /* four steps, ordered-dithered on the map's grid */
+    U.rain(T, 1 / 240, DRIZ, 53, 'ctx');
+  },
+  cols: th => ({ ctx: [FGP.a, FGP.A, FGP.h, FGP.t, FGP.T, mix(th.ctx, FOG, .45), mix(FGP.a, FOG, .45)], spark: [DRIZ] })   /* the fog at its thickest */
+});
+
+/* ---------- Baguio: Hillside Lights (nightfall) ----------
+   "tiny lights flicker on one after another from the houses that sits on across Baguio City's hills" (Lakad
+   Pilipinas, quoted as written). The barangays are what you name, so the city's own lights are drawn as the city itself: its
+   unnamed land is a warm lamplit amber, one even colour that follows no barangay border, and that glow spills onto the
+   hills along its edge (dithered steps from the border pixel out). Around it the neighbouring towns, drawn as
+   settlements, not a starfield: each town a compact cluster of lit windows in pairs (houses) over a faint warm glow on
+   the ground, steady (only the slopes facing the city twinkle a little); thickest in La Trinidad, the valley town
+   against the city's northern edge (part of Metro Baguio, about 2,000 people per km²), small hamlets in Tuba, Itogon and
+   further out (about 130 to 170 per km²), and a lone house now and then. Warm lights only (no blue-white star colour)
+   away from the city. */
+const GLOWR = 10, GLOWA = [.42, .3, .19, .09], NEAR_LT = [.95, .8, .6, .42], NEAR_O = [.55, .38, .22, .12];   /* the city's glow on the hills: 10 home px wide, four steps */
+const HL = [[255, 214, 140], [255, 196, 110], [255, 236, 196], [236, 240, 255]], HGLOW2 = [255, 150, 60], POOLA = [0, .08, .15];
+/* the towns, found once per layout on the home mask: [u, v (home px), radius (home px), seed] for each cell (13 home px
+   in La Trinidad, 19 elsewhere) whose town centre lies on a surrounding town's land, more than 12 home px from the city */
+function hillTowns(P, cg) {
+  const { M, L, kH, feats } = P, lt = feats.findIndex(f => f && !f.req && f.name === 'La Trinidad'), out = [];
+  const X0 = L.b[0] * kH - 40, Y0 = L.b[1] * kH - 40, X1 = L.b[2] * kH + 40, Y1 = L.b[3] * kH + 40;
+  for (const cs of [13, 19]) for (let cy = Math.floor(Y0 / cs); cy * cs < Y1; cy++) for (let cx = Math.floor(X0 / cs); cx * cs < X1; cx++) {
+    const cl = hash(cx * 7 + 3, cy * 13 + 1), inLT = cs === 13; if (cl <= (inLT ? .42 : .7)) continue;
+    const u = (cx + .5) * cs + (hash(cx, cy * 3 + 9) - .5) * cs * .4, v = (cy + .5) * cs + (hash(cx * 5 + 2, cy) - .5) * cs * .4, id = M.id(Math.round(u), Math.round(v));
+    if (id < 0 || !feats[id] || feats[id].req || (id === lt) !== inLT || cdAt(cg, u, v, kH) < 12) continue;
+    out.push(u, v, (inLT ? 3.5 : 2.5) + (cl - .5) * (inLT ? 7 : 5), hash(cx * 11 + cs, cy * 17 + 5));
+  }
+  return Float32Array.from(out);
+}
+S.define('baglights', {
+  place(P) { const g = U.st(); g.cg = cityGrid(P); g.towns = hillTowns(P, g.cg); return [] },
+  fields(c, D, T, cache) {
+    const g = U.st(), cg = g.cg; if (!cg) return;
+    const { ids, W, H, k, mox, moy } = c, cf = ctxFlags(c, cache), RD = cityDist(c, cache, cg), tt = still() ? 0 : T, lt = townId(c, cache, 'La Trinidad'), kH = g.kH || k, f = k / kH;
+    const onCtx = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return -1; const i = y * W + x, id = ids[i]; return id >= 0 && cf[id] ? i : -1 };
+    for (let y = 0, i = 0; y < H; y++) { const by = ((y + moy) & 3) * 4;   /* the glow: the town test first, then the distance; no gap at the border (the first step starts on it) */
+      for (let x = 0; x < W; x++, i++) { const id = ids[i]; if (id < 0 || !cf[id]) continue; const r = RD[i]; if (r >= GLOWR) continue;
+        const s = (r / GLOWR * 4 + BY[by + ((x + mox) & 3)] - .5) | 0; if (s < 4) blend(i * 4, HGLOW2, GLOWA[s < 0 ? 0 : s]) } }
+    /* the towns: a faint warm glow on the ground (two dithered steps), then lit houses on the map's home-px grid,
+       densest at the town's heart (a pair of windows once zoomed in). Every pixel is a function of its map position: rigid under a pan,
+       and a town spreads out (never pops) as the map is zoomed */
+    const tw = g.towns || EMPTYF;
+    for (let q = 0; q < tw.length; q += 4) {
+      const u = tw[q], v = tw[q + 1], rad = tw[q + 2], sd = tw[q + 3], R = rad + 3, sx = u * f - mox, sy = v * f - moy, Rs = R * f + 1;
+      if (sx + Rs < -1 || sy + Rs < -1 || sx - Rs > W || sy - Rs > H) continue;
+      for (let y = Math.max(0, Math.floor(sy - Rs)); y <= Math.min(H - 1, Math.ceil(sy + Rs)); y++) { const by = ((y + moy) & 3) * 4;
+        for (let x = Math.max(0, Math.floor(sx - Rs)); x <= Math.min(W - 1, Math.ceil(sx + Rs)); x++) {
+          const dh = Math.hypot(x + .5 - sx, y + .5 - sy) / f; if (dh >= R) continue; const i = y * W + x, id = ids[i]; if (id < 0 || !cf[id]) continue;
+          const lv = ((1 - dh / R) * 2.4 + BY[by + ((x + mox) & 3)] - .5) | 0; if (lv > 0) blend(i * 4, HGLOW2, POOLA[lv > 2 ? 2 : lv]) } }
+      for (let hv = Math.floor(v - rad); hv <= v + rad; hv++) for (let hu = Math.floor(u - rad); hu <= u + rad; hu++) {   /* houses on the map's home-px grid */
+        const dh = Math.hypot(hu + .5 - u, hv + .5 - v); if (dh >= rad) continue;
+        const h = hash(hu * 31 + 7, hv * 17 + ((sd * 1000) | 0)); if (h > .58 - dh / rad * .46) continue;   /* a dense heart, thinning to the town's edge */
+        const x = Math.round(hu * f) - mox, y = Math.round(hv * f) - moy, col = HL[((h * 977) | 0) % 3], al = h * 7 % 1 < .3 ? .7 : .95;
+        let j = onCtx(x, y); if (j >= 0) blend(j * 4, col, al); if (f >= 2) { j = onCtx(x + 1, y); if (j >= 0) blend(j * 4, col, al * .8) }   /* zoomed in, a house shows as a pair of windows */
+      }
+    }
+    /* the slopes facing the city: a carpet of houses, much denser in La Trinidad; further out, a lone house now and then */
+    speckle(3, 61, (i, x, y, h, a) => {   /* pad 1: a house whose first window is just off the screen still shows its second */
+      const id = i >= 0 ? ids[i] : U.idAt(x, y); if (id < 0 || !cf[id]) return;
+      const r = i >= 0 ? RD[i] : cdAt(cg, x + mox, y + moy, k), inLT = id === lt, p = r < 12 ? (inLT ? NEAR_LT : NEAR_O)[(r / 3) | 0] : inLT ? .008 : .002;
+      if (h * 3.3 % 1 > p) return;
+      const hc = hash((h * 1e6) | 0, 17), near = r < 12, col = near && hc > .93 ? HL[3] : HL[(hc * 37 | 0) % 3];   /* a rare cool street light, near the city only */
+      const al = (near && hc > .83 ? .6 + .4 * (.55 + .45 * fsin(tt / (600 + hc * 900) + hc * 40)) : .92) * a;   /* about one in six near the city twinkles; the rest are steady */
+      if (i >= 0) blend(i * 4, col, al);
+      const x2 = hc > .6 ? x + 1 : x, y2 = hc > .6 ? y : y + 1, j = onCtx(x2, y2); if (j >= 0) blend(j * 4, col, al * .8);   /* a house: a pair of windows */
+    }, 3, 1);
+  },
+  cols: th => ({ ctx: GLOWA.concat(POOLA.slice(1)).map(a => mix(th.ctx, HGLOW2, a)), spark: HL })
 });
 })();
