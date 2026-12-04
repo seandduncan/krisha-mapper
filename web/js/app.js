@@ -42,10 +42,15 @@ function sanitize(sv) {
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
   for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
+  /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
+     rather than dropped, and KM_THEMES.current() still ignores anything unknown when it is used */
+  if (isObj(sv.theme)) out.theme = window.KM_THEMES ? KM_THEMES.clean(sv.theme) : Object.fromEntries(Object.entries(sv.theme).filter(([, v]) => typeof v === 'string'));
   if (isObj(sv.sfx)) out.sfx = Object.fromEntries(['keys', 'tap', 'right', 'wrong', 'win', 'move'].filter(k => k in sv.sfx).map(k => [k, !!sv.sfx[k]]));
   return out;
 }
-const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, sanitize(store.get('save', {})));
+/* belt and braces at start-up: if checking ever throws, retry without the optional parts, so the game still opens */
+function loadSafe(sv) { try { return sanitize(sv) } catch (e) { try { return sanitize(isObj(sv) ? Object.assign({}, sv, { theme: null, sfx: null }) : {}) } catch (e2) { return {} } } }
+const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, loadSafe(store.get('save', {})));
 let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
@@ -105,8 +110,10 @@ const normCity = s => norm(s, true);
    place keys carry both forms, so "Co-op" still names Co-op City */
 const nz = L => (LY(L) && LY(L).norm) || normCity;
 let th = TH.world, artKey = 'world';
+/* the palette in use for game k: its own (TH), or the region theme chosen in Settings laid over it (js/themes.js) */
+const thOf = k => { const b = TH[k] || TH.world; return window.KM_THEMES ? KM_THEMES.resolve(k, b, save.theme) : b };
 function theme(k) {
-  th = TH[k] || TH.world; artKey = k; document.documentElement.classList.toggle('hotwhite', /^(usa|usc|ny|php|mnl|bag)$/.test(k));
+  th = thOf(k); artKey = k; document.documentElement.classList.toggle('hotwhite', th.hw !== undefined ? !!th.hw : /^(usa|usc|ny|php|mnl|bag)$/.test(k));
   const r = document.documentElement.style, [bg, dp, ln, a, h] = th.css;
   r.setProperty('--bg', bg); r.setProperty('--deep', dp); r.setProperty('--line', ln); r.setProperty('--acc', a); r.setProperty('--hot', h);
   document.querySelector('meta[name=theme-color]').content = bg;
@@ -349,21 +356,26 @@ function surf(cv, px, rect) {
     const prevFull = s && s.fullH;
     const ctx = cv.getContext('2d');
     s = cv._s = { W, H, ctx, img: ctx.createImageData(W, H), ids: new Int16Array(W * H), sh: new Float32Array(W * H), mi: new Int32Array(W * H), cl: new Uint8Array(W * H), px, fresh: true };
-    s.bg = new Uint8Array(W * H * 3);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y / H, c = t * 1.15 > bay(x, y) ? [5, 10, 20] : [11, 26, 52]; s.bg.set(c, (y * W + x) * 3) }
+    s.bg = new Uint8Array(W * H * 3); spaceBg(s, null);
     s.dots = Array.from({ length: Math.round(W * H / 140) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: .02 + Math.random() * .06, b: Math.random() }));
     s.fullH = kbOpen && prevFull ? prevFull : H;
   }
   return s;
 }
+/* the dithered space behind a globe, in the theme's two colours (rebuilt only when the theme changes) */
+const SPACE = [[5, 10, 20], [11, 26, 52]], RIM = [[120, 180, 240], [60, 110, 190]];
+function spaceBg(s, sp) {
+  const W = s.W, H = s.H, [a, b] = sp || SPACE; s.bgSp = sp;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) s.bg.set(y / H * 1.15 > bay(x, y) ? a : b, (y * W + x) * 3);
+}
 const CTXDIM = [0, 0, 0];
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
-  if (!f.req) { if (f.col) return f.col; if (bio !== undefined) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
-  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : th.sel2;
+  if (!f.req) { if (f.col) return f.col; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
+  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : (th.selb || th.sel2);   /* blink: sel / selb (a theme may give the fill its own second colour; the outline stays sel2) */
   if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
-  return bio !== undefined && L.key === 'world' ? BIOME[bio] : th.land;
+  return bio !== undefined && L.key === 'world' && !th.flat ? BIOME[bio] : th.land;
 }
 /* per-feature colours for one painted frame: colorOf() once per region instead of once per pixel
    (it does Set lookups). kind 0 = fixed colour, 1 = context land dimmed from the biome, 2 = world land biome */
@@ -373,18 +385,20 @@ function featColors(L, st, t, globe, bigR) {
   const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const f = L.feats[i];
-    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
-    if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world')) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
+    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
+    if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world') || th.flat) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
     else if (bigR && f.c) { /* zoomed in: one landscape colour per country (its centre's), so no seams cut a country */ FKIND[i] = 0; FCOL[i] = BIOME[f.bc ?? (f.bc = biomeAt(f.c[1], f.c[0]))] }
     else FKIND[i] = 2;
   }
 }
 function paint(s, st, L, t, globe) {
-  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
+  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = REDUCED ? 0 : t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
+  if ((s.bgSp || null) !== (th.sp || null)) spaceBg(s, th.sp || null);
+  const rim = th.rim || RIM, rA = rim[0], rB = rim[1];
   featColors(L, st, t, globe, bigR); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
-    if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = 120; d[o + 1] = 180; d[o + 2] = 240 } else { d[o] = 60; d[o + 1] = 110; d[o + 2] = 190 } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
+    if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = rA[0]; d[o + 1] = rA[1]; d[o + 2] = rA[2] } else { d[o] = rB[0]; d[o + 1] = rB[1]; d[o + 2] = rB[2] } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
     let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
     if (id < 0) c = oc[band];
     else {
@@ -398,8 +412,8 @@ function paint(s, st, L, t, globe) {
     if (globe && s.cl[i]) { const a = s.cl[i] === 2 ? .7 : .38; r0 += (250 - r0) * a; g0 += (252 - g0) * a; b0 += (255 - b0) * a }
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
-  const art = window.KM_ART && KM_ART[artKey];
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0, right: Math.ceil(((P && !P.preview ? lay().zoomW + 14 : 64) * UI) / s.px), bottom: Math.ceil(P && !P.preview ? dockG(s) : 0) }) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
+  const art = window.KM_ART && KM_ART[(th.arts && th.arts[artKey]) || artKey];   /* a theme brings its own scene */
+  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0, right: Math.ceil(((P && !P.preview ? lay().zoomW + 14 : 64) * UI) / s.px), left: P && !P.preview ? 0 : Math.ceil(64 * UI / s.px), css: 1 / s.px, lbl: lblHit, home: !!(P && P.preview), bottom: Math.ceil(P && !P.preview ? visDockG(s) : 0) })   /* the panel as it shows now, with the keyboard when it is up */ } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
     if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
@@ -747,6 +761,8 @@ function drawLabels() {
     put(f.req ? f.name : f.name.replace(/ County.*$/, ''), x, y, room, !f.req, f.id === flash);
   }
 }
+/* does a box (map-buffer pixels) touch a label drawn at the current view? Lets a scene keep its decorations off the names */
+const lblHit = (x0, y0, x1, y1) => { const lc = LC; if (!lc || !P || lc.sig !== lblSig(P.view, lc.globe)) return false; const a = x0 * lc.sx, b = y0 * lc.sy, c = x1 * lc.sx, d = y1 * lc.sy; return lc.items.some(q => !(c < q.x0 || a > q.x1 || d < q.y0 || b > q.y1)) };
 const lblSig = (v, globe) => globe ? v.lam + ',' + v.phi + ',' + v.R + ',' + (v.oy || 0) : v.cx + ',' + v.cy + ',' + v.s * v.z;
 let lblSnap = null;   /* copy of the last full redraw, taken lazily when a zoom or a globe turn needs it */
 /* move the labels of the last full redraw to the current view (no text drawing, no layout) */
@@ -913,13 +929,23 @@ function makeState(k, v, playing) {
    (a resize of the stage, header, answer panel, keyboard or zoom buttons, a mode switch, the keyboard
    sliding). Reading them every frame forced a synchronous layout inside requestAnimationFrame. */
 let LAY = null;
-function relayout() { LAY = null; if (P) P.lblDirty = true; wake() }
+function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; wake() }
+/* the zoom buttons stand between the header and the answer panel: a column where there is room, a row on short
+   landscape phones (568×320, 640×360, 667×375), and hidden only if not even one button fits (pinch and the wheel still
+   zoom). Measured from the panel as it rests, so it never sits under the header at any size. */
+function fitZoom() {
+  const z = $('.zoom'); if (!z || mode !== 'play') return;
+  const hb = $('header.bar').getBoundingClientRect().bottom, pt = $('#sheet').getBoundingClientRect().top, room = pt - hb;
+  if (!(room > 0) || $('#dock').classList.contains('kb-on')) return;   /* not laid out yet, or the keyboard is up (it has its own rules) */
+  const need = n => (n * 44 + (n - 1) * 8 + 10) * UI + 6, m = room >= need(3) ? '' : room >= need(1) ? 'row' : 'off';
+  if (z.classList.contains('row') !== (m === 'row') || z.classList.contains('off') !== (m === 'off')) { z.classList.toggle('row', m === 'row'); z.classList.toggle('off', m === 'off'); LAY = null }
+}
 function lay() {
   if (LAY) return LAY;
   const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
   return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
 }
-if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (LAY) relayout() }); for (const q of ['#stage', 'header.bar', '#sheet', '#kbd', '.zoom', '#lbl']) ro.observe($(q)) }
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (LAY) relayout(); else fitZoom() }); for (const q of ['#stage', 'header.bar', '#sheet', '#kbd', '.zoom', '#lbl']) ro.observe($(q)) }
 const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classList.contains('kb-on') ? lay().kbdH : 0)) / s.px : 0;
 const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
 const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
@@ -946,10 +972,11 @@ function setMode(m) {
   for (const b of window.__offPool || []) b.classList.add('hide');
   if (m !== 'play') showKbd(false); togglePanel(false);
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
-  LAY = null; $('#lbl').style.transform = ''; LC = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; wake();
+  LAY = null; $('#lbl').style.transform = ''; LC = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; fitZoom(); setTimeout(fitZoom, 320); wake();   /* again once the panel has slid in */
 }
 function renderCard(k) {
   k = k || (P && P.key); if (!k) return; const L = LV[k], [title, what] = CARD[k] || [L.name, () => L.sub];
+  if (window.KM_THEMES && KM_THEMES.sync) KM_THEMES.sync(k);   /* the header's theme button follows the game on the card */
   const pr = progOf(k), n = L.req ? L.req.length : 0, got = pr.s.length + pr.r.length, b = save.best[k], done = pr.done || (n && got >= n);
   $('#cgroup').textContent = what(n); $('#ctitle').textContent = title;
   $('#cbar').style.width = (done ? 100 : Math.round(100 * got / Math.max(1, n))) + '%';
@@ -960,7 +987,7 @@ function renderCard(k) {
   const list = games(), i = list.indexOf(k), nm = j => (CARD[list[(j + list.length) % list.length]] || [])[2] || '';
   $('#dots').innerHTML = list.map((g, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('');
   $('#prevcap').textContent = nm(i - 1); $('#nextcap').textContent = nm(i + 1);
-  const r = document.documentElement.style, [, , ln, a, h] = TH[k].css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
+  const r = document.documentElement.style, [, , ln, a, h] = thOf(k).css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
 }
 async function preview(k, v, quiet) {
   const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
@@ -1000,7 +1027,7 @@ async function goTo(k, thenPlay) {
   renderCard(k);
   try {
     const A = P.L, B = LV[k]; await prepare(B);
-    const b = ANCH[k], col = [TH[k].css[1], TH[k].css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
+    const b = ANCH[k], col = [thOf(k).css[1], thOf(k).css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
     blip(deeper ? 520 : 380, .12, deeper ? 700 : 300, 'move');
     if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
       if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 450), sleep(REDUCED ? 0 : 250).then(() => wipe(true, 220, col, pt))]) }
@@ -1025,7 +1052,8 @@ async function goTo(k, thenPlay) {
     if (P.key !== k) await preview(k);
     P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
   } catch (e) { toast('That map could not be loaded.', true) }
-  card.classList.remove('busy'); busy = false; renderCard(); if (thenPlay && P && P.key === k) play();
+  card.classList.remove('busy'); busy = false; renderCard(); if (window.KM_THEMES && KM_THEMES.flush) KM_THEMES.flush();   /* a theme tap made during the flight */
+  if (thenPlay && P && P.key === k) play();
   if (pendGo) { const [k2, p2] = pendGo; pendGo = null; if (k2 !== k || p2) setTimeout(() => goTo(k2, p2), 0) }
 }
 let pendStep = 0;
@@ -1500,7 +1528,7 @@ function showKbd(on) {
   const d = $('#dock'), kb = $('#kbd'); d.style.setProperty('--kbh', kb.offsetHeight + 'px'); d.classList.toggle('kb-on', on);
   document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px'); LAY = null;
   /* labels avoid the zoom buttons, which slide with the dock: relabel once they settle */
-  setTimeout(() => { if (P) { P.lblDirty = true; wake() } }, 260);
+  setTimeout(() => { fitZoom(); if (P) { P.lblDirty = true; wake() } }, 260);
 }
 
 /* ---------- UI wiring ---------- */
@@ -1621,7 +1649,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -1642,7 +1670,7 @@ $('#sfile').addEventListener('change', async e => {
   if (f.size > 2e6) { toast("That file is too big to be a Krisha Mapper backup"); return }
   let data; try { data = JSON.parse(await f.text()) } catch (x) { toast("That file isn't a Krisha Mapper backup"); return }
   const sv = data && data.app === 'krisha-mapper' && data.save; if (!isObj(sv) || !isObj(sv.prog)) { toast("That file isn't a Krisha Mapper backup"); return }
-  const clean = sanitize(sv);
+  let clean; try { clean = sanitize(sv) } catch (x) { toast("That file isn't a Krisha Mapper backup"); return }   /* never a silent failure */
   for (const k of Object.keys(clean.prog)) { const L = LV[k], ok = L && L.req ? new Set(L.req.map(o => o.id)) : null; if (ok) { const p = clean.prog[k]; p.s = p.s.filter(x => ok.has(x)); p.r = p.r.filter(x => ok.has(x) && !p.s.includes(x)); if (p.done && p.s.length + p.r.length < L.req.length) p.done = false } }
   const done = Object.keys(clean.prog || {}).filter(k => clean.prog[k] && clean.prog[k].done && LV[k]).length, named = Object.values(clean.prog || {}).reduce((a, p) => a + ((p && p.s) || []).length, 0);
   const when = data.exported ? new Date(data.exported) : null;
@@ -1657,6 +1685,7 @@ $('#igo').addEventListener('click', () => {
   Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); clearTimeout(saveTimer);
   if (!store.set('save', save)) { renderCard(); toast("The backup couldn't be saved in this browser (private mode or storage full)"); return }
   if (P) { const pr = progOf(P.key); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
+  retheme(); if (window.KM_THEMES) KM_THEMES.render();   /* the backup's theme choices apply at once (a backup without any keeps this device's) */
   renderCard(); toast('Backup loaded');
 });
 
@@ -1681,6 +1710,16 @@ $('#ego').addEventListener('click', () => {
   if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); P.lblDirty = P.miniDirty = true; hud() } renderCard(); toast('All data erased');
 });
 
+/* region themes (js/themes.js): switch at once, no reload; cached rasters that hold theme colours are dropped */
+function retheme() {
+  if (!P) return; theme(P.key); if (P.preview && P.key === 'world') artKey = 'home';
+  P.miniBase = null; P.miniDirty = P.lblDirty = P.redraw = P.dirty = true; LC = null; renderCard(); wake();
+}
+/* `save` is a const that is only ever changed in place, so handing the object over once is safe */
+window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: (k, id) => KM_THEMES.resolve(k, TH[k] || TH.world, { [KM_THEMES.groupOf(k)]: id }),
+  land: BIOME[3], busy: () => busy,
+  /* bare T may switch themes only where no answer can be typed: the home screen, Learn and a finished map */
+  answering: () => mode === 'play' && !!P && !P.learn && !P.done };
 if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
 let swipe = 0;
 gestures($('#pc'), {
@@ -1738,8 +1777,8 @@ gestures($('#pc'), {
 /* keyboard: shrink the layout to the visible area so the map stays above the keyboard */
 const vv = window.visualViewport;
 let kbOpen = false;
-const uiScale = () => { const m = Math.min(innerWidth, innerHeight), u = m >= 1000 ? 1.5 : m >= 740 ? 1.25 : 1; UI = u; document.documentElement.style.setProperty('--ui', u) };
-const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
+const uiScale = () => { const m = Math.min(innerWidth, innerHeight), u = m >= 1000 ? 1.5 : m >= 740 ? 1.25 : 1; UI = u; const d = u * (devicePixelRatio || 1); document.documentElement.style.setProperty('--ui', u); document.documentElement.style.setProperty('--ico', Math.max(1, Math.round(d)) * 16 / d + 'px') };   /* --ico: 16-px icons on whole device pixels */
+const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } fitZoom(); wake() };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
@@ -1770,7 +1809,8 @@ function update(t) {
   const moving = active || tweens.length, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
-  if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
+  /* behind a dialog the map sleeps, except one forced repaint (a theme chosen in Settings shows at once behind the sheet) */
+  if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)') && !P.redraw) return moving ? 0 : -1;
   const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2), ly0.pc), v = P.view;
   s.top = Math.max(0, Math.round(ly0.hdr / s.px));
   const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy;

@@ -178,6 +178,8 @@ html.kb #toast{bottom:150px}
 .close{background:var(--deep)!important;border-color:var(--line)!important}
 .card .time{font-size:48px}
 .zoom .ic{opacity:.88}
+.zoom.row{grid-auto-flow:column}
+.zoom.off{display:none}
 .wtext{font-size:19px}
 .how{font-size:20px}
 
@@ -396,6 +398,32 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 #main.finished #dock{transform:none}
 #main .lchip{color:#120c08}
 
+/* region themes (js/themes.js): a row of choices in Settings and a palette button on the game card */
+.thbox{padding:4px 0 10px;border-bottom:1px solid var(--line);text-align:left}
+.thhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 0 8px}
+.thhead span{font-size:15px;color:var(--dim)}
+.thlist{display:grid;gap:6px}
+.thopt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;background:color-mix(in srgb,var(--deep) 70%,#000);border:2px solid var(--line);border-radius:4px;color:var(--ink);text-align:left;font:18px "Jersey 10",sans-serif}
+.thopt[aria-checked=true]{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.thopt small{display:block;font-size:14px;color:var(--dim);line-height:1.15}
+.thsw{flex:none;display:grid;grid-template-columns:repeat(2,12px);grid-auto-rows:12px;border:2px solid #000}
+.thsw i{display:block}
+.thkey{margin:8px 0 0;font-size:14px;color:var(--dim)}
+/* the palette is drawn on a 16-pixel grid; --ico (set in app.js) is the size that maps it to whole device pixels at any UI zoom and DPR */
+.thmbtn svg{width:var(--ico,16px);height:var(--ico,16px);fill:currentColor;shape-rendering:crispEdges}
+#hthm.wait{opacity:.6}
+#hthm.wait.queued{opacity:1;border-color:var(--acc)}
+#hthm{position:relative}
+#hthm.hide{display:none}
+/* the theme button's tooltip (mouse only): the current theme and the shortcut */
+.thtip{position:absolute;top:calc(100% + 8px);right:-4px;z-index:20;width:max-content;max-width:260px;padding:6px 9px;border:2px solid var(--line);border-radius:4px;background:var(--deep);color:var(--ink);font:15px/1.2 "Jersey 10",sans-serif;text-align:left;white-space:normal;pointer-events:none;opacity:0;visibility:hidden;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.thtip b{display:block;font-size:17px;color:var(--acc)}
+@media (hover:hover) and (pointer:fine){#hthm:hover .thtip,#hthm:focus-visible .thtip{opacity:1;visibility:visible}}
+/* phones 360 px wide or less: during a game the header has no room for a fourth button without squeezing the
+   map name and the count, so the palette shows on the home screen and in Learn there (Settings and Alt+T still work in a game) */
+@media (max-width:360px){#main.playing:not(.learning) #hthm{display:none}}
+.thico svg{width:var(--ico,16px);height:var(--ico,16px);vertical-align:-2px;margin-right:6px}
+.thopt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 /* Learn: find a place (A-Z list with search) and the name tag that follows the mouse */
 #psearch{width:100%;min-height:46px;margin:6px 0 4px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:17px "Jersey 10",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
 #plist{overflow:auto;min-height:0;flex:1;-webkit-overflow-scrolling:touch}
