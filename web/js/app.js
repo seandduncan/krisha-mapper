@@ -2056,6 +2056,76 @@ function showKbd(on) {
   setTimeout(() => { fitZoom(); if (P) { P.lblDirty = true; wake() } }, 260);
 }
 
+/* ---------- [framework] map spots ----------
+   A spot is one point of a flat map that opens something of its own (window.KM_SPOTS, filled by egg.js):
+     { id, maps: [game keys], at: [lon, lat], label, open(api) -> a promise that resolves once it has closed again }
+   The engine does four things for it, all of them generic:
+   1. Marks it. Three tiny hearts rise from the point every nine seconds (one still heart with reduced motion). They are
+      drawn into the map canvas, so labels and the answer panel stay on top, on the frames the loop paints anyway: a
+      pure function of the clock, the spot never wakes the loop or keeps it awake.
+   2. Decides whose a tap is (spotHit). A spot never takes a tap from a place: the pixel under the finger must not be a
+      place to name, and a place that pick() would give the tap through its fingertip margin keeps it whenever it needs
+      that margin (a marker, a tiny place, a station). So the spot answers only on water and surrounding land, within
+      SPOT_R CSS px of the point and never farther than SPOT_M metres on the map (zoomed out, a wide circle would be a lot
+      of river). Where no such pixel exists at the current zoom, the spot is not there to tap: zooming in brings it.
+      The mouse uses the same test, and shows a heart cursor exactly where a click would open the spot.
+   3. Gives it a keyboard path: #spot, a button with no pointer events at the point (Tab to it, Enter opens).
+   4. Opens it: the clock is held as for Settings (holdTimer), the view eases in on the point, the spot takes over, and
+      when it resolves the view eases back and is then set to exactly what it was. */
+const SPOT_R = 12, SPOT_M = 350, M_PER_UNIT = 111195;   /* CSS px; metres; metres per map unit of an 'eq' map (degrees of latitude) */
+let spotOpen = false;
+function spotNow() {
+  if (!P || P.preview || mode !== 'play' || !P.L.ready || P.L.kind === 'globe') return null;
+  const sp = (window.KM_SPOTS || []).find(q => q.maps.includes(P.key)); if (!sp) return null;
+  if (sp._L !== P.L) { sp._L = P.L; sp.m = P.L.P('', sp.at[0], sp.at[1]) }
+  return sp;
+}
+/* the game pixel the point falls in, on the raster's own lattice (as scene.js places its props) */
+function spotXY(sp, s) { const v = P.view, k = v.s * v.z, fr = s.fr; return fr && fr.L === P.L ? [Math.round(sp.m[0] * k) - fr.mox, Math.round(sp.m[1] * k) - fr.moy] : [Math.round(s.W / 2 + (sp.m[0] - v.cx) * k), Math.round(s.H / 2 + (sp.m[1] - v.cy) * k)] }
+const spotRad = s => Math.max(1.5, Math.min(SPOT_R / s.px, SPOT_M / M_PER_UNIT * P.view.s * P.view.z));
+function spotHit(gx, gy) {
+  const sp = spotNow(), s = $('#pc')._s; if (!sp || !s || busy || paused || spotOpen) return false;
+  const [x, y] = spotXY(sp, s); if (Math.hypot(gx - x - .5, gy - y - .5) > spotRad(s)) return false;
+  const x0 = gx | 0, y0 = gy | 0; if (x0 < 0 || y0 < 0 || x0 >= s.W || y0 >= s.H) return false;
+  const u = s.ids[y0 * s.W + x0], uf = u >= 0 ? P.L.feats[u] : null; if (uf && uf.req) return false;   /* on a place: the place's */
+  const id = pick(gx, gy, true), f = id >= 0 ? P.L.feats[id] : null;
+  return !(f && f.req && ((LY(P.L) && LY(P.L).pick) || tinyNow(f, P.L, s)));   /* a small target keeps its fingertip margin */
+}
+const SPOT_HEART = [[-1, 0, 1], [1, 0, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [0, 2, 0]], SPOT_SHADE = [[-1, 2], [1, 2], [0, 3], [-2, 1], [2, 1]];
+function drawSpot(s, t) {
+  const sp = spotNow(), b = $('#spot'); if (!sp) { if (!b.classList.contains('hide')) b.classList.add('hide'); return }
+  const [x, y] = spotXY(sp, s), on = x >= 3 && y >= 12 && x < s.W - 3 && y < s.H - visDockG(s) - 2;
+  { const css = on ? `translate(${(x + .5) * s.px}px,${(y + .5) * s.px}px)` : ''; if (b._css !== css) { b._css = css; b.classList.toggle('hide', !on); b.style.transform = css; b.setAttribute('aria-label', sp.label) } }
+  if (!on || busy) return;
+  const c = s.ctx, cyc = (t / 1000) % 9;
+  const heart = (hx, hy, a) => { if (a <= 0) return; c.globalAlpha = a * .45; c.fillStyle = '#24102a'; for (const [dx, dy] of SPOT_SHADE) c.fillRect(hx + dx, hy + dy, 1, 1);
+    c.globalAlpha = a; for (const [dx, dy, hi] of SPOT_HEART) { c.fillStyle = hi ? '#ffd3e0' : '#ff5d8f'; c.fillRect(hx + dx, hy + dy, 1, 1) } };
+  if (REDUCED) { if (cyc < 3) heart(x, y - 4, 1) }
+  else for (let j = 0; j < 3; j++) { const tj = cyc - j * .85, p = tj / 2.7; if (p <= 0 || p >= 1) continue;
+    heart(x + (j - 1) + Math.round(Math.sin(tj * 2.3 + j * 2) * 1.2), y - 2 - Math.round(p * 10), Math.ceil(Math.min(1, p / .12, (1 - p) / .35) * 4) / 4) }
+  c.globalAlpha = 1;
+}
+async function openSpot() {
+  const sp = spotNow(), s = $('#pc')._s; if (!sp || !s || busy || paused || spotOpen || !$('#paused').classList.contains('hide')) return;
+  const v = P.view, keep = { z: v.z, cx: v.cx, cy: v.cy }, game = P, cv = $('#pc');
+  spotOpen = busy = true; cv.classList.remove('can-spot', 'can-pick'); $('#htag').classList.add('hide'); holdTimer(true); stopTweens(v);
+  if (!REDUCED) {   /* ease in on the point, held in the middle of the open map */
+    const z = Math.min(24, Math.max(v.z * 2.5, 9)), k = v.s * z;
+    await tween(v, { z, cx: sp.m[0] + zoomG(s) / 2 / k, cy: sp.m[1] + (visDockG(s) - (s.top || 0)) / 2 / k }, 650);
+    if (P !== game) { spotOpen = busy = false; return }
+    P.dirty = P.lblDirty = true; update(performance.now());
+  }
+  const r = cv.getBoundingClientRect(), [x, y] = spotXY(sp, s);
+  try { await sp.open({ from: [r.left + (x + .5) * s.px, r.top + (y + .5) * s.px], px: s.px, reduced: REDUCED, show: on => overlay(sp.id, on), sfx: (f, d, f2) => blip(f, d, f2, 'right') }) }
+  catch (e) { console.error('spot', e && e.stack); overlay(sp.id, false) }
+  if (P === game) {
+    if (!REDUCED) { wake(); await tween(v, keep, 420) }
+    if (P === game) { Object.assign(v, keep); P.dirty = P.lblDirty = true }   /* exactly the view it was opened from */
+  }
+  spotOpen = busy = false; holdTimer(false); wake();
+}
+$('#spot').addEventListener('click', () => openSpot());
+
 /* ---------- UI wiring ---------- */
 /* computers: the map shows the pointing-hand cursor over a place you can click (checked a few times a second) */
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
@@ -2067,12 +2137,13 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy, true); ok = id >= 0 && !!P.L.feats[id] && (P.L.feats[id].req || P.L.key === 'usc') }
     else if (mode === 'browse') ok = true;   /* the home map plays the game */
     cv.classList.toggle('can-pick', ok);
+    { let sp = false; if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY); sp = spotHit(gx, gy) } cv.classList.toggle('can-spot', sp) }   /* [framework] a map spot shows its own cursor */
     /* Learn and finished maps: the place under the mouse shows its name */
     let name = '';
     if (P && P.L.ready && mode === 'play' && P.done && !paused && !busy && !document.querySelector('.over:not(.hide)')) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy, true), f = id >= 0 && P.L.feats[id]; if (f && f.req) name = f.name }
     const tg = $('#htag'); if (name) { tg.textContent = name; tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } tg.classList.toggle('hide', !name); if (name) cv.classList.add('can-pick');
   });
-  cv.addEventListener('mouseleave', () => { cv.classList.remove('can-pick'); $('#htag').classList.add('hide') });
+  cv.addEventListener('mouseleave', () => { cv.classList.remove('can-pick', 'can-spot'); $('#htag').classList.add('hide') });
   cv.addEventListener('pointerdown', () => $('#htag').classList.add('hide'));
 }
 /* on a computer, Enter or Space gets past the information pop-ups (welcome, how to play, pause, fact card, map complete) */
@@ -2256,7 +2327,7 @@ if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.v
     else Object.assign(v, frameView(f, z));
     P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
   window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i), window.__kmLearn = done => learn(done),
-  window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
+  window.__kmP = () => P, window.__kmSpot = () => { const sp = spotNow(), s = $('#pc')._s; if (!sp || !s) return null; const [x, y] = spotXY(sp, s), r = $('#pc').getBoundingClientRect(); return { x, y, r: spotRad(s), px: s.px, W: s.W, H: s.H, left: r.left, top: r.top, open: spotOpen, busy, hit: (gx, gy) => spotHit(gx, gy), id: (gx, gy) => { const i = pick(gx, gy, true); return i >= 0 ? P.L.feats[i].id : null }, under: (gx, gy) => { const u = s.ids[(gy | 0) * s.W + (gx | 0)]; return u >= 0 ? [P.L.feats[u].id, !!P.L.feats[u].req] : null } } }, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
   window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
     const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
     let at = null, crowded = false;
@@ -2311,6 +2382,7 @@ gestures($('#pc'), {
   tap(x, y) {
     if (!P || !P.L.ready || paused || busy) return;
     if (mode === 'browse') { $('#cplay').click(); return }
+    { const [gx, gy] = toGame($('#pc'), x, y); if (spotHit(gx, gy)) { openSpot(); return } }   /* [framework] a map spot: only where the tap is no place's (spotHit) */
     const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
     P.tapUndo = { t: performance.now(), sel: P.sel, val: $('#guess').value };   /* what a double tap puts back */
     if (id === -2) return;
@@ -2400,6 +2472,7 @@ function update(t) {
     else if (P.dirty || !s.fr || s.fr.L !== L) { flatIds(s, L, v); P.dirty = false }   /* [framework] a slid raster equals a full draw: no redraw when the map settles */
     lastPaint = t; paint(s, P, L, t, globe);
     if (ly && ly.draw) ly.draw(s, L, P, t); else if (marks) drawMarks(s, L, v, P, t);
+    drawSpot(s, t);   /* [framework] a map spot's hearts ride on the frames painted anyway */
     const c = s.ctx;
     for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
     if (P.lblDirty && (t - lastLbl > (moving ? 200 : 0))) { drawLabels(); drawMini(); P.lblDirty = false; lastLbl = t }

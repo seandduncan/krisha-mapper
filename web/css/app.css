@@ -397,6 +397,7 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
   button,a,summary,label.tog,input[type=checkbox],.key,.gfind,[data-k],[data-g],.grow,#brand,canvas.px.can-pick{cursor:url(../cursors/hand.png) 11 1,pointer}
   input[type=text],input[type=search],#guess,#etext,#gsearch,#psearch{cursor:url(../cursors/text.png) 7 14,text}
   button:disabled{cursor:url(../cursors/arrow.png) 0 0,default}
+  canvas.px.can-spot{cursor:url(../cursors/heart.png) 13 11,pointer}
 }
 
 /* Learn mode: the header says Learn, no progress, timer or pause */
@@ -549,3 +550,14 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
   .gamecard h2{font-size:20px}
   .arrow{top:calc(50% + 24px)}
 }
+
+/* a map spot (app.js "map spots", egg.js): its keyboard target on the map, and the picture it opens */
+.spot{position:absolute;left:0;top:0;z-index:1;width:26px;height:22px;margin:-11px 0 0 -13px;padding:0;border:0;border-radius:2px;background:url(../cursors/heart.png) center no-repeat;opacity:0;pointer-events:none}
+.spot:focus-visible{opacity:1;outline:2px solid #fff;outline-offset:4px;box-shadow:0 0 0 8px #000}
+.over.egg{display:block;padding:0;background:none;overflow:hidden;height:100%;bottom:0}
+.over.egg canvas{position:absolute;left:0;top:0;width:auto;height:auto}
+.over.egg.calm canvas{transition:opacity .25s linear}
+.ic.eggb{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));zoom:var(--ui,1);color:#fff6ee;background:rgba(20,14,34,.42);border-color:rgba(255,246,238,.28);opacity:0;transition:opacity .5s}
+.ic.eggb.on{opacity:.9}
+#eggre{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){.ic.eggb{transition:none}}

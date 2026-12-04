@@ -27,6 +27,7 @@
     <canvas id="lbl" class="lbl"></canvas>
     <canvas id="xfl" class="lbl xfl hide" aria-hidden="true"></canvas>
     <canvas id="mini" class="mini hide" aria-hidden="true"></canvas>
+    <button id="spot" class="spot hide" type="button" aria-label="A little surprise"></button>
     <div id="wipe" class="hide"><canvas id="dc" class="px"></canvas></div>
     <div id="pmsg" class="msg">loading the world…</div>
     <div id="gpanel" class="gpanel hide only-play" aria-live="polite"></div>
@@ -74,6 +75,11 @@
   <div id="plist"></div>
 </div></div>
 <div id="htag" class="htag hide" aria-hidden="true"></div>
+<div id="bench" class="over dim egg hide" role="dialog" aria-modal="true" aria-label="A little surprise">
+  <canvas id="eggc" class="px" role="img" aria-label="Pixel art: two people sit on a park bench under cherry blossom and watch the sun set over a river and a city skyline. They turn to each other and kiss, then she rests her head on his shoulder as the sky darkens and the city lights come on."></canvas>
+  <button id="eggre" class="ic ghost eggb hide" type="button" aria-label="Play it again"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 2h6v2H5zM3 4h2v2H3zM11 4h2v2h-2zM2 6h2v4H2zM4 10h2v2H4zM6 12h5v2H6zM11 10h2v2h-2zM12 7h2v3h-2zM9 6h6v2H9z"/></svg></button>
+  <button id="eggx" class="ic ghost eggb" type="button" aria-label="Close">✕</button>
+</div>
 
 <div id="paused" class="over dim hide" role="dialog" aria-modal="true" aria-label="Paused"><div class="card">
   <h2>Paused</h2><p id="pstat"></p>
@@ -181,6 +187,7 @@
 <script src="js/themes.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/art.js"></script>
+<script src="js/egg.js"></script>
 <script src="js/subway.js"></script>
 <script src="js/app.js"></script>
 </body></html>
