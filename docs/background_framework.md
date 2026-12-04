@@ -494,3 +494,71 @@ Each step ends with the checks that must be green. Work on a branch; run `python
 | Render the screen raster from fixed tiles only, to make rasterisation exactly reproducible (L6) | About 1.5 times the raster pixels on every zoom frame. The remaining jitter is a handful of border pixels that are rasterised once and then only shifted. |
 | A coast-distance texture in map space for the globes | At high zoom one texel is several pixels, so the 1-pixel coast lines would vanish in bands. The padded screen raster keeps the look. |
 | Scale sprites with the zoom | Non-integer scaling breaks the pixel art; integer steps pop. Fixed-size sprites with a declared `kmin` and an alpha ramp behave like icons on any map. |
+
+## 9. Implementation (branch `framework`)
+
+Everything in sections 4 and 5 is implemented: `web/js/scene.js` (the framework), `web/js/art.js` (sprites, palettes and
+the declarations of every game scene and every theme scene), and the engine changes in `web/js/app.js`.
+
+### 9.1 Engine changes, for merging
+
+All engine changes are marked `[framework]` in `app.js`. Other branches that touch `app.js` should only meet them here:
+
+| Where | Change |
+|---|---|
+| `surf()` + new `padIds()` | `s.PAD`, `s.PW`, `s.PH`, `s.idp` (padded ids), `s.rv`; the pad follows the scene (`KM_SCENE.padFor`) |
+| `ringsPath`, new `rasterWin`, `KM_ENGINE` | canonical raster of any window, geometry relative to `L.o` |
+| `flatIds`, `shiftIds`, `cropIds` | strips for every same-scale move, healed exactly like a full draw; no `shift` argument |
+| `healSeams` + new `healPick` | same result as before (checked on random rasters), over the seam candidates only: about 10x faster, which pays for the mask tiles |
+| `globeIds` + new `globePad` | the padded ring of a globe's id buffer |
+| `paint()` | water texture on the map's pixel grid; the scene is called with `sceneCtx()`; the old fallback "dots" (random screen dots for a game without a scene) are gone: every game has a scene |
+| `sceneCtx()`, `artNow()` | the context of section 4.2 E7, plus `dock` (the panel without the keyboard) and `preview` |
+| `update()` | view snapping to the pixel lattice; the pad follows the scene; no full redraw when the finger lifts; `P.anim` keeps frames coming while a scene fades something |
+| `preview()`, play start, the two refits to `homeView()` | record `P.home`, the view the game was opened at (see 9.3) |
+
+`?dbg` hooks are unchanged. A future `?test` hook can read `KM_SCENE.items` (with `KM_SCENE.record = true`),
+`KM_SCENE.stats` (`guard`, `tiles`, `place`, `placeMs`, `by`) and set `KM_SCENE.instant`.
+A service worker that precaches the app must list the new `js/scene.js` (loaded before `js/art.js`).
+
+### 9.2 Completed from the reference
+
+Global cap of 64 mask tiles (least recently used out); `PAD` from `def.reach` and no `dist()` without it; the 160 ms
+fade for late scatter tiles and for items after a re-placement in the same game; `kmax` for movers (alpha 0 at 8x
+`kmin`); kind `flier`; sky helpers `starfield`, `moon`, `shootingStar`, `satellite`, `globeOcean`, `snowfall`, `rain`,
+`birds`, `tint`; globe support (`globeFit`, `globeRmin`, `globeFindOpen`, padded globe raster, alpha by `cz`);
+`speckle(cell, salt, fn, levels, pad)` with `idAt`/`dAt`/`omAt` for sparkles bigger than a pixel at the screen edge;
+`findSprite` (every pixel of a sprite on water, for the flag sun with its stars); `laneMover`; per-item `wob(T)` (a few
+px of motion in place inside the validated margin) and `alpha(T)` (a fade in time only).
+
+### 9.3 Deviations from the design, and why
+
+| Design | Implemented | Why |
+|---|---|---|
+| `home` = `homeView()` | `P.home`: the view the engine actually opened the game at | `homeView()` depends on the surface and the panel at the time it is called; the opening view was computed earlier (often with the globe's pixel size or before the panel slid in), so `atHome` was never true and no frame prop showed |
+| Layout signature with `bottom` | with `dock` (the panel without the keyboard) | typing an answer must not re-place anything; frame props under the keyboard are simply covered by it |
+| `fitLevel` from two levels below home | from the level at which the whole map is 16 px, remembered per game and item for the session; the home scale itself is also tried between two levels | layout independent (a resize or browse/play switch tests nothing again: Metro Manila's 70 pens and ships went from 350 ms to 0 on a re-placement), and an authored item that fits at the home view shows there |
+| Globe: box grown by 1.5, fade at `cz` .25-.45, `Rmin` in steps of sqrt 2 | the exact sprite box grown by 1.3 (x 1.06 for the zoom ramp), fade from `cz` = 1/1.3 to +0.1, steps of 2^(1/4), zoom ramp .94-1 | a grown box is only valid where `cz >= 1/grow`, so the fade must start there; with 1.5 nothing fitted in the Gulf or by Baja at the home size |
+| Snow and rain are screen particles masked per pixel | particles fixed to the map's pixel grid (a repeating 256 px tile from a fixed seed), masked by their surface | a screen particle masked by a surface that moves cannot pass D1 (flakes blink at every coast while dragging); fixed to the map they pass, and at rest look the same |
+| Henge glow and dawn mist are screen tints | tints computed on the map's pixel grid (the glow graded over the home view's height) | same reason |
+| Skyline group valid if all of it is over water | over water or surrounding land | with water only, the Brooklyn Bridge, the Statue of Liberty and most towers of the night skyline disappeared at the home view; surrounding land is never a place to name |
+| Mask: `wd` only | tiles also keep alpha; a context-land item needs full coverage | lakes smaller than a pixel at the mask's scale appeared under New York's canopy specks when zoomed in |
+| Theme switch cross-fades props | the new theme's props appear at once | the whole palette changes at once anyway |
+| Parol keep-outs from the label boxes | from every place's label anchor at the home view | label boxes are not known when placement runs |
+| Fireworks avoid the panel | no panel test | a burst under the panel is covered by it; testing it per frame made bursts pop |
+| Turtle like the bangka | surfaces for 30 s of every 60 s (time fade) and paddles once along its own lane | keeps "now and then" |
+| Compass (-117, 21), schooner (-90, 25.6) drifting 6 px | compass (-124, 19); schooner (-90.5, 25.2) drifting 3 px | to fit whole at the home size; on a wide desktop the schooner still only fits from about 1.7x zoom |
+| Mist, trees | as the reference; New York canopy specks with 2 px margin | L6 border jitter at intermediate zooms otherwise cut a few specks |
+| Background tile prewarm | not done | first placement costs 20-70 ms (phone, this VM) when a game is first shown; later layouts reuse the tiles and fit levels |
+
+### 9.4 Test harness changes (kept outside the repository, in the copy used for acceptance)
+
+`inject.js` also records `KM_SCENE.items` per captured frame, and D1 (`rigid_or_fixed`) does not judge pixels covered
+or uncovered by a screen-path flier (the birds over the Philippine sunset sky): such occlusion is neither rigid nor fixed
+by definition. `run.py` runs the motion suite for every theme (`--themes`) and takes `--motion` cases.
+
+### 9.5 Results (after merging main, 2-vCPU VM, headless Chromium)
+
+- Motion suite (`pan`, `fastpan`, `release`, `zoomtrip`, `history`, `guard`) plus `errors`, every flat game x every theme x phone and desktop: 317 pass, 5 fail. The 5 are map-raster jitter (L6): 5 ids of one thin coast column differ between a raster built by strips and a fresh one (within the 12-id raster limit), and the border drawn on them makes a 9-24 px patch, over the 8 px blob limit of `history`/`zoomtrip` (phi parol and habagat desktop, php desktop history; mnl and mnl night desktop zoomtrip). No decoration pixel is involved. Before: 5 pass, 27 fail (classic only).
+- Pinch / wheel zoom (no scatter item vanishes), double-tap tween and the fit button, resize and back (same picture as a fresh open), keyboard dock (no re-placement, props keep their map places), clock stepped through 150 s: guard 0 everywhere.
+- Memory: under 1 MB growth over six 80-frame drags in every flat game (php and mnl were +84 MB).
+- Scene cost, phone, panning, median: 0.1-1.2 ms in every game and theme; whole frame 1.3-4.7 ms on this VM.

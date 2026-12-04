@@ -64,15 +64,20 @@ function sanitize(sv) {
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
   for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
+  /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
+     rather than dropped, and KM_THEMES.current() still ignores anything unknown when it is used */
+  if (isObj(sv.theme)) out.theme = window.KM_THEMES ? KM_THEMES.clean(sv.theme) : Object.fromEntries(Object.entries(sv.theme).filter(([, v]) => typeof v === 'string'));
   if (isObj(sv.sfx)) out.sfx = Object.fromEntries(['keys', 'tap', 'right', 'wrong', 'win', 'move'].filter(k => k in sv.sfx).map(k => [k, !!sv.sfx[k]]));
   return out;
 }
-const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, sanitize(store.get('save', {})));
+/* belt and braces at start-up: if checking ever throws, retry without the optional parts, so the game still opens */
+function loadSafe(sv) { try { return sanitize(sv) } catch (e) { try { return sanitize(isObj(sv) ? Object.assign({}, sv, { theme: null, sfx: null }) : {}) } catch (e2) { return {} } } }
+const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, loadSafe(store.get('save', {})));
 let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
 let wikiTimer = 0;
-const persistWiki = () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() => store.set('wiki', wikiCache), 2500) };
+const persistWiki = () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() => { wikiTimer = 0; store.set('wiki', wikiCache) }, 2500) };
 
 /* ---------- levels ---------- */
 const LV = {
@@ -127,8 +132,10 @@ const normCity = s => norm(s, true);
    place keys carry both forms, so "Co-op" still names Co-op City */
 const nz = L => (LY(L) && LY(L).norm) || normCity;
 let th = TH.world, artKey = 'world';
+/* the palette in use for game k: its own (TH), or the region theme chosen in Settings laid over it (js/themes.js) */
+const thOf = k => { const b = TH[k] || TH.world; return window.KM_THEMES ? KM_THEMES.resolve(k, b, save.theme) : b };
 function theme(k) {
-  th = TH[k] || TH.world; artKey = k; document.documentElement.classList.toggle('hotwhite', /^(usa|usc|ny|php|mnl|bag)$/.test(k));
+  th = thOf(k); artKey = k; document.documentElement.classList.toggle('hotwhite', th.hw !== undefined ? !!th.hw : /^(usa|usc|ny|php|mnl|bag)$/.test(k));
   const r = document.documentElement.style, [bg, dp, ln, a, h] = th.css;
   r.setProperty('--bg', bg); r.setProperty('--deep', dp); r.setProperty('--line', ln); r.setProperty('--acc', a); r.setProperty('--hot', h);
   document.querySelector('meta[name=theme-color]').content = bg;
@@ -156,7 +163,32 @@ const blip = (f, d = .09, f2, kind) => { if (!sfxOn(kind || 'tap')) return; try 
 const buzz = k => { if (save.haptic && HAS_NATIVE) native('haptic', k) };   /* in a browser there is no bridge: skip the throw/catch on every key */
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 /* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
-const overlay = (id, on) => { const el = $('#' + id); if ((id === 'settings' || id === 'wiki') && !on && !el.classList.contains('hide') && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
+const overlay = (id, on) => { const el = $('#' + id), was = !el.classList.contains('hide'); if ((id === 'settings' || id === 'wiki') && !on && was && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } dlgFocus(el, on, was); wake() };
+/* dialogs take the keyboard focus when they open (the first control in the card), keep Tab inside the card, and give it back on
+   close. Focus goes back only to a control that had a keyboard focus ring: a tapped or clicked game button never keeps focus
+   (Enter would press it again instead of guessing) */
+let kbUser = false; addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') kbUser = true }, true); addEventListener('pointerdown', () => { kbUser = false }, true);
+const FOCUSABLE = 'button:not(:disabled), a[href], input:not([type=hidden]):not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+const canFocus = e => !!(e && e.isConnected && e.getClientRects().length && !e.closest('.hide') && getComputedStyle(e).visibility !== 'hidden');
+const topDialog = () => { const v = [...document.querySelectorAll('.over')].filter(o => !o.classList.contains('hide')); return v[v.length - 1] || null };
+function dlgFocus(el, on, was) {
+  if (on && !was) {
+    const a = document.activeElement; el._ret = a && a !== document.body && !el.contains(a) && a.matches && a.matches(':focus-visible') ? a : null;
+    const c = el.querySelector('.card') || el; if (!c.hasAttribute('tabindex')) c.setAttribute('tabindex', '-1');
+    requestAnimationFrame(() => { if (el.classList.contains('hide') || el.contains(document.activeElement)) return; const f = kbUser && [...c.querySelectorAll(FOCUSABLE)].find(canFocus); try { (f || c).focus({ preventScroll: true }) } catch (x) {} });   /* by touch or mouse: the card itself (no ring), Tab goes on from there */
+  } else if (!on && was) {
+    const r = el._ret; el._ret = null;
+    if (el.contains(document.activeElement)) { if (canFocus(r)) r.focus({ preventScroll: true }); else document.activeElement.blur() }
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return; const o = topDialog(); if (!o) return;
+  const c = o.querySelector('.card') || o, fs = [...c.querySelectorAll(FOCUSABLE)].filter(canFocus); if (!fs.length) { e.preventDefault(); return }
+  const i = fs.indexOf(document.activeElement);
+  if (i < 0) { e.preventDefault(); fs[e.shiftKey ? fs.length - 1 : 0].focus() }
+  else if (!e.shiftKey && i === fs.length - 1) { e.preventDefault(); fs[0].focus() }
+  else if (e.shiftKey && i === 0) { e.preventDefault(); fs[fs.length - 1].focus() }
+});
 const fresh = id => performance.now() - ($('#' + id)._t || 0) < 450;
 
 /* ---------- data ---------- */
@@ -209,6 +241,7 @@ const EXTRA_ALTS = {
 const DECOYS = ['Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City', 'Saint Helena', 'St Helena', 'New York City', 'Papua', 'Bantayan', 'Batan', 'Calayan',
   'Brazilian Island', 'Eastchester', 'Little Neck', 'Rossville', 'Rochdale', 'Ditmas', 'Ditmas Park', 'Blissville', 'Portland', 'Clifton', 'Hallets Point'];
 let DK = null; const DECOY_KEYS = () => DK || (DK = new Set(DECOYS.flatMap(n => [raw(n), normCity(n)])));
+let DKA = null; const DECOY_ALL = () => DKA || (DKA = new Set(DECOYS.flatMap(n => [raw(n), normCity(n), norm(n)])));
 /* single generic words never count as an answer on their own */
 const STOPK = new Set(['north', 'south', 'east', 'west', 'upper', 'lower', 'new', 'old', 'city', 'village', 'downtown', 'mount', 'mountain', 'metro', 'national', 'king', 'central', 'park', 'centralpark', 'newyorkcity', 'heights', 'hill', 'island', 'beach', 'point', 'gardens']);
 /* the name exactly as typed, letters and digits only: "City Island" must not shrink to nothing */
@@ -283,12 +316,49 @@ async function buildGlobe(L, bg) {
     for (let j = 0, i = y0 * W; j < W * h; j++, i++) { m[i] = dec(dd, j * 4, n); al[i] = dd[j * 4 + 3] }
     await tick();
   }
-  cv.width = cv.height = 0;   /* release the W x H x 4 byte backing store now instead of at some later GC */
   for (let pass = 0; pass < 2; pass++) for (let y0 = 0; y0 < H; y0 += SH) { healRows(m, al, 1, W, H, y0, Math.min(H, y0 + SH)); await tick() }
+  L.tex = await stampSmall(L, x, m, W, H, tick);
+  cv.width = cv.height = 0;   /* release the W x H x 4 byte backing store now instead of at some later GC */
   L.idm = m; L.mw = W; L.mh = H;
   L.bio = await biomeMap(W, H, tick);   /* cached per size: globes of the same resolution share one map */
-  for (const f of L.feats) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of f.p) for (const [lo, la] of p[0]) { if (lo < a) a = lo; if (lo > b) b = lo; if (la < c) c = la; if (la > d) d = la } f.wdeg = Math.min(b - a, 60); f.hdeg = d - c; if (f.small === undefined) f.small = f.req && f.wdeg * f.hdeg < 1.2 }
-  L.marks = L.req.filter(f => f.small && f.c);
+  for (const f of L.feats) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of f.p) for (const [lo, la] of p[0]) { if (lo < a) a = lo; if (lo > b) b = lo; if (la < c) c = la; if (la > d) d = la } f.wdeg = Math.min(b - a, 60); f.hdeg = d - c; if (f.small === undefined) f.small = f.req && f.wdeg * f.hdeg < 1.2; f.mk = !!f.small }
+  /* every place can get a marker: tinyNow() gives one, per view, to a place drawn too small to see or tap (counted pixels) */
+  L.marks = L.req.filter(f => f.c);
+}
+/* After the shared fill a small place can lose every texel: its edge pixels are blends that fail the colour
+   check and heal to a neighbour, and a sliver (The Gambia) or an islet (Andorra, Bahrain, the Antilles) may
+   have no pixel it fully covers. Each place with few texels is drawn alone: texels it mostly covers become its,
+   and every part of it keeps at least its best-covered texel unless that is the only texel of another place.
+   Returns the texel count of every feature. */
+async function stampSmall(L, x, m, W, H, tick) {
+  const n = L.feats.length, cnt = new Int32Array(n);
+  for (let i = 0; i < W * H; i++) if (m[i] >= 0) cnt[m[i]]++;
+  x.globalCompositeOperation = 'source-over';
+  for (const f of L.req) {
+    if (cnt[f.i] >= 400) continue;
+    for (const poly of f.p) {
+      let pl = null, a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+      const o = poly.map(ring => ring.map(([lo, la]) => { if (pl !== null) { while (lo - pl > 180) lo -= 360; while (lo - pl < -180) lo += 360 } pl = lo; const px = (lo + 180) / 360 * W, py = (90 - la) / 180 * H; if (px < a) a = px; if (px > b) b = px; if (py < c) c = py; if (py > d) d = py; return [px, py] }));
+      const x0 = Math.floor(a) - 1, y0 = Math.max(0, Math.floor(c) - 1), w = Math.ceil(b) - x0 + 2, h = Math.min(H, Math.ceil(d) + 2) - y0;
+      if (w <= 0 || h <= 0 || w > 600 || h > 600) continue;
+      x.clearRect(0, 0, w, h); x.fillStyle = '#fff'; x.beginPath();
+      for (const r of o) { r.forEach(([px, py], j) => j ? x.lineTo(px - x0, py - y0) : x.moveTo(px - x0, py - y0)); x.closePath() }
+      x.fill('evenodd');
+      const dd = x.getImageData(0, 0, w, h).data;
+      let best = -1, ba = 0, got = 0;
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+        const al = dd[(yy * w + xx) * 4 + 3]; if (!al) continue;
+        const u = ((x0 + xx) % W + W) % W, i = (y0 + yy) * W + u;
+        if (al > ba) { ba = al; best = i }
+        if (al >= 128 && m[i] !== f.i) { const o2 = m[i]; if (o2 < 0 || !L.feats[o2].req || cnt[o2] > 40) { if (o2 >= 0) cnt[o2]--; m[i] = f.i; cnt[f.i]++; got++ } }
+        else if (al >= 128) got++;
+      }
+      if (!got && best < 0) { let sx = 0, sy = 0, k = 0; for (const [px, py] of o[0]) { sx += px; sy += py; k++ } const u = (Math.floor(sx / k) % W + W) % W, v = Math.min(H - 1, Math.max(0, Math.floor(sy / k))); best = v * W + u }   /* smaller than any coverage the canvas reports (Vatican City) */
+      if (!got && best >= 0 && m[best] !== f.i) { const o2 = m[best]; if (o2 < 0 || !L.feats[o2].req || cnt[o2] > 1) { if (o2 >= 0) cnt[o2]--; m[best] = f.i; cnt[f.i]++ } }
+    }
+    await tick();
+  }
+  return cnt;
 }
 function buildFlat(L, proj) {
   let mid = 0, nn = 0;
@@ -313,7 +383,8 @@ function buildFlat(L, proj) {
     if (f.req || f.inb) { if (bx0 < x0) x0 = bx0; if (bx1 > x1) x1 = bx1; if (by0 < y0) y0 = by0; if (by1 > y1) y1 = by1 }
   }
   L.wp = L.water.map(w => pr({ id: '' }, w.p));
-  L.marks = L.req.filter(f => f.c && (f.small || landPx(f) < .2 * (f.bb[2] - f.bb[0]) * (f.bb[3] - f.bb[1])));
+  for (const f of L.req) f.mk = !!(f.small || landPx(f) < .2 * (f.bb[2] - f.bb[0]) * (f.bb[3] - f.bb[1]));
+  L.marks = L.req.filter(f => f.c);   /* every place can get a marker: tinyNow() counts its pixels per view */
   const padx = (x1 - x0) * .04, pady = (y1 - y0) * .04;
   L.b = [x0 - padx, y0 - pady, x1 + padx, y1 + pady];
   { /* where the surrounding-land data ends (it is clipped to a box): views are kept inside it, so no straight cut shows */
@@ -321,11 +392,13 @@ function buildFlat(L, proj) {
     L.db = [Math.min(a, L.b[0]), Math.min(b, L.b[1]), Math.max(c, L.b[2]), Math.max(d, L.b[3])];
   }
 }
-/* keep a flat view inside the data: zoom in just enough that the window is no wider or taller than the data, then slide it in */
+/* keep a flat view inside the data: zoom in just enough that the window is no wider or taller than the data, then slide it in.
+   Never past the fit (z = 1): on wide and landscape screens the whole place must show, so the window may then be wider or
+   taller than the data, and on that axis the view stays where it was asked to be (the margin shows sea) */
 function inData(L, v, s) {
   if (!L.db || !s) return v; const fit = flatFit(L, s), k = fit * v.z, w = s.W / k, h = s.fullH / k, dw = L.db[2] - L.db[0], dh = L.db[3] - L.db[1];
-  const z = Math.max(v.z, v.z * w / dw, v.z * h / dh); if (z !== v.z) return inData(L, Object.assign({}, v, { z }), s);
-  const cx = Math.min(L.db[2] - w / 2, Math.max(L.db[0] + w / 2, v.cx)), cy = Math.min(L.db[3] - h / 2, Math.max(L.db[1] + h / 2, v.cy));
+  const z = Math.max(v.z, Math.min(Math.max(1, v.z), Math.max(v.z * w / dw, v.z * h / dh))); if (z > v.z * 1.0001) return inData(L, Object.assign({}, v, { z }), s);
+  const cx = w >= dw ? v.cx : Math.min(L.db[2] - w / 2, Math.max(L.db[0] + w / 2, v.cx)), cy = h >= dh ? v.cy : Math.min(L.db[3] - h / 2, Math.max(L.db[1] + h / 2, v.cy));
   return Object.assign({}, v, { cx, cy });
 }
 
@@ -370,22 +443,34 @@ function surf(cv, px, rect) {
     cv.width = W; cv.height = H;
     const prevFull = s && s.fullH;
     const ctx = cv.getContext('2d');
-    s = cv._s = { W, H, ctx, img: ctx.createImageData(W, H), ids: new Int16Array(W * H), sh: new Float32Array(W * H), mi: new Int32Array(W * H), cl: new Uint8Array(W * H), px, fresh: true };
-    s.bg = new Uint8Array(W * H * 3);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = y / H, c = t * 1.15 > bay(x, y) ? [5, 10, 20] : [11, 26, 52]; s.bg.set(c, (y * W + x) * 3) }
-    s.dots = Array.from({ length: Math.round(W * H / 140) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: .02 + Math.random() * .06, b: Math.random() }));
+    s = cv._s = { W, H, ctx, img: ctx.createImageData(W, H), ids: new Int16Array(W * H), sh: new Float32Array(W * H), mi: new Int32Array(W * H), cl: new Uint8Array(W * H), px, fresh: true, rv: 0 };
+    padIds(s, s0Pad);   /* [framework] the padded id buffer (s.idp, PW x PH round the screen); see "the id raster" below */
+    s.bg = new Uint8Array(W * H * 3); spaceBg(s, null);
     s.fullH = kbOpen && prevFull ? prevFull : H;
   }
   return s;
 }
+/* [framework] the id raster is kept PAD pixels wider than the screen on every side (s.idp, PW x PH; s.ids is its
+   W x H centre). PAD = the scene's reach + HEAL_MAX + 2 (scene.js KM_SCENE.padFor), so the coast distance of
+   every screen pixel is the same wherever the window is. A new pad means a new buffer and a full draw. */
+let s0Pad = 8;
+function padIds(s, pad) {
+  s.PAD = pad; s.PW = s.W + 2 * pad; s.PH = s.H + 2 * pad; s.idp = new Int16Array(s.PW * s.PH).fill(-2); s.fr = null; s.gc = null;
+}
+/* the dithered space behind a globe, in the theme's two colours (rebuilt only when the theme changes) */
+const SPACE = [[5, 10, 20], [11, 26, 52]], RIM = [[120, 180, 240], [60, 110, 190]];
+function spaceBg(s, sp) {
+  const W = s.W, H = s.H, [a, b] = sp || SPACE; s.bgSp = sp;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) s.bg.set(y / H * 1.15 > bay(x, y) ? a : b, (y * W + x) * 3);
+}
 const CTXDIM = [0, 0, 0];
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
-  if (!f.req) { if (f.col) return f.col; if (bio !== undefined) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
-  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : th.sel2;
+  if (!f.req) { if (f.col) return f.col; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
+  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : (th.selb || th.sel2);   /* blink: sel / selb (a theme may give the fill its own second colour; the outline stays sel2) */
   if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
-  return bio !== undefined && L.key === 'world' ? BIOME[bio] : th.land;
+  return bio !== undefined && L.key === 'world' && !th.flat ? BIOME[bio] : th.land;
 }
 /* per-feature colours for one painted frame: colorOf() once per region instead of once per pixel
    (it does Set lookups). kind 0 = fixed colour, 1 = context land dimmed from the biome, 2 = world land biome */
@@ -395,19 +480,33 @@ function featColors(L, st, t, globe, bigR) {
   const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const f = L.feats[i];
-    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
-    if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world')) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
+    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
+    if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world') || th.flat) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
     else if (bigR && f.c) { /* zoomed in: one landscape colour per country (its centre's), so no seams cut a country */ FKIND[i] = 0; FCOL[i] = BIOME[f.bc ?? (f.bc = biomeAt(f.c[1], f.c[0]))] }
     else FKIND[i] = 2;
   }
 }
+/* [framework] the scene drawn now (a theme brings its own) and what it is told (scene.js, docs/background_framework.md 4.2 E7) */
+const artNow = () => (th.arts && th.arts[artKey]) || artKey;
+function sceneCtx(s, L, t, globe, key, mox, moy) {
+  const v = P && P.view, play = !!(P && !P.preview);
+  return { d: s.img.data, ids: s.ids, sh: s.sh, W: s.W, H: s.H, t, globe, view: v, theme: th, feats: L.feats, L, key, mox, moy,
+    k: !globe && v && v.s ? v.s * v.z : 0, idp: s.idp, PW: s.PW, PH: s.PH, PAD: s.PAD, rv: s.rv, home: P ? (globe ? homeView(L) : P.home || homeView(L)) : null,   /* flat maps: the view the game was opened at (P.home), so the frame props show there */
+    playing: play, preview: !!(P && P.preview),
+    animate: () => { if (P) P.redraw = P.anim = true }, css: 1 / s.px,
+    top: s.top || 0, right: Math.ceil(((play ? lay().zoomW + 14 : 64) * UI) / s.px), left: play ? 0 : Math.ceil(64 * UI / s.px),
+    bottom: Math.ceil(play ? visDockG(s) : 0), dock: Math.ceil(play ? dockG(s) : 0) };   /* bottom: the panel as it shows now, with the keyboard when it is up; dock: without the keyboard */
+}
 function paint(s, st, L, t, globe) {
-  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
+  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = REDUCED ? 0 : t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
+  if ((s.bgSp || null) !== (th.sp || null)) spaceBg(s, th.sp || null);
+  const rim = th.rim || RIM, rA = rim[0], rB = rim[1];
   featColors(L, st, t, globe, bigR); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
+  const mox = !globe && s.fr ? s.fr.mox : 0, moy = !globe && s.fr ? s.fr.moy : 0;   /* [framework] map pixel of screen (0, 0) */
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
-    if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = 120; d[o + 1] = 180; d[o + 2] = 240 } else { d[o] = 60; d[o + 1] = 110; d[o + 2] = 190 } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
-    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
+    if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = rA[0]; d[o + 1] = rA[1]; d[o + 2] = rA[2] } else { d[o] = rB[0]; d[o + 1] = rB[1]; d[o + 2] = rB[2] } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
+    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else { const X = x + mox, Y = y + moy; band = (((X * 7 + Y * 13 + ft) % 113) + 113) % 113 === 0 ? 0 : bay(X, Y) > .82 ? 2 : 1 }   /* flat maps: the water texture is fixed to the map */
     if (id < 0) c = oc[band];
     else {
       const kd = FK[id]; c = kd === 0 ? FC[id] : kd === 1 ? BIODIM[bio[mi[i]]] : BIOME[bio[mi[i]]]; if (globe) f = kd === 0 ? (band === 0 ? 1.04 : band === 1 ? .96 : .88) : band === 0 ? 1.04 : band === 1 ? .86 : .68;
@@ -420,20 +519,8 @@ function paint(s, st, L, t, globe) {
     if (globe && s.cl[i]) { const a = s.cl[i] === 2 ? .7 : .38; r0 += (250 - r0) * a; g0 += (252 - g0) * a; b0 += (255 - b0) * a }
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
-  const art = window.KM_ART && KM_ART[artKey];
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0, right: Math.ceil(((P && !P.preview ? lay().zoomW + 14 : 64) * UI) / s.px), bottom: Math.ceil(P && !P.preview ? dockG(s) : 0) }) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
-  const dc = th.dc, mode = globe ? 'stars' : th.deco;
-  for (const p of s.dots) {
-    if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
-    else if (mode === 'clouds') { p.x += p.v * .6; if (p.x >= W) p.x = 0 }
-    const x = p.x | 0, y = p.y | 0; if (x < 0 || y < 0 || x >= W || y >= H) continue;
-    const i = y * W + x; if (ids[i] >= 0 || (ids[i] === -2 && sh[i] > 0)) continue;
-    const tw = Math.sin(t / 600 + p.b * 40), o = i * 4, c = dc[(p.b * dc.length) | 0]; let a;
-    if (mode === 'stars') { if (ids[i] !== -2) continue; a = p.b > .85 ? (tw > .3 ? 1 : .5) : tw > .6 ? .6 : .25 }
-    else if (mode === 'lights') a = tw > .2 ? .9 : .2; else if (mode === 'glints') { if (p.b < .6 || tw < .7) continue; a = 1 } else if (mode === 'clouds') { if (p.b < .5) continue; a = .8 } else a = 1;
-    d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a;
-    if (mode === 'clouds' && x + 2 < W) for (let k = 1; k < 3; k++) { const q = o + k * 4; d[q] += (c[0] - d[q]) * .6; d[q + 1] += (c[1] - d[q + 1]) * .6; d[q + 2] += (c[2] - d[q + 2]) * .6 }
-  }
+  const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
+  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
 /* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
@@ -474,7 +561,8 @@ function globeIds(s, L, g, t) {
       V[i] = v; DL[i] = fatan2(dx, z * cp - dy * sp) / RAD + 180; LA[i] = la < 0 ? -la : la;
     }
   } else if (!clouds && !c.cl && c.lam === g.lam && c.L === L) return;   /* nothing moved: ids are still valid */
-  c.lam = g.lam; c.L = L; c.cl = clouds;
+  const moved = c.lam !== g.lam || c.L !== L || !c.pad;
+  c.lam = g.lam; c.L = L; c.cl = clouds; s.idv = (s.idv || 0) + 1;
   const V = c.v, DL = c.dl, LA = c.la, lam = g.lam, cw = CLOUD.W, chh = CLOUD.H, drift = (t || 0) / 90000;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const v = V[i]; if (v < 0) { ids[i] = -2; continue }
@@ -486,80 +574,122 @@ function globeIds(s, L, g, t) {
       const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08 + (bay(x, y) - .5) * .06;
       cl[i] = q > .74 ? 2 : q > .69 ? 1 : 0 } else cl[i] = 0;
   }
+  if (moved) { globePad(s, L, g); c.pad = true }   /* clouds alone do not change the ids */
 }
-const ringsPath = (polys, path = new Path2D()) => { for (const p of polys) for (const r of p) { path.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j], r[j + 1]); path.closePath() } return path };
-function flatIds(s, L, v, shift) {
-  const { W, H, ids, sh } = s; s.gc = null;
-  if (!s.rc || s.rc.width !== W || s.rc.height !== H) { s.rc = document.createElement('canvas'); s.rc.width = W; s.rc.height = H; s.rx = s.rc.getContext('2d', { willReadFrequently: true }); s.fr = null }
-  const x = s.rx, k = v.s * v.z, ox = W / 2 - v.cx * k, oy = H / 2 - v.cy * k, fr = s.fr;
-  /* while a finger drags the map by whole game pixels, slide the old ids and draw only the strips that
-     came into view (plus a few pixels of margin so seams heal as in a full draw); full draw when it settles */
-  if (shift && fr && fr.L === L && fr.k === k) {
-    const ddx = ox - fr.ox, ddy = oy - fr.oy, dx = Math.round(ddx), dy = Math.round(ddy);
-    if (Math.abs(ddx - dx) < 1e-6 && Math.abs(ddy - dy) < 1e-6 && Math.abs(dx) < W / 3 && Math.abs(dy) < H / 3) {
-      if (dx || dy) { shiftIds(s, L, v, dx, dy, k, ox, oy); fr.ox = ox; fr.oy = oy; fr.inc = true }
-      return;
-    }
+/* [framework] the padded id buffer of a globe: the screen's ids in the middle, the ring of PAD pixels round it
+   projected directly (all space, at once, while the disc is inside the screen) */
+function globePad(s, L, g) {
+  const { W, H, PW, PH, PAD: P, idp, ids } = s, R = g.R, cx = W / 2, cy = H / 2 + (g.oy || 0), mw = L.mw, mh = L.mh, m = L.idm;
+  const inside = cx - R > 1 && cx + R < W - 1 && cy - R > 1 && cy + R < H - 1, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD);
+  for (let y = 0; y < PH; y++) {
+    const sy = y - P, row = y * PW;
+    if (sy >= 0 && sy < H) { idp.set(ids.subarray(sy * W, sy * W + W), row + P); if (inside) { idp.fill(-2, row, row + P); idp.fill(-2, row + P + W, row + PW) } else for (const [a, b] of [[0, P], [P + W, PW]]) for (let x = a; x < b; x++) idp[row + x] = gid(x - P, sy); continue }
+    if (inside) { idp.fill(-2, row, row + PW); continue }
+    for (let x = 0; x < PW; x++) idp[row + x] = gid(x - P, sy);
   }
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
-  x.setTransform(k, 0, 0, k, ox, oy);
-  const vx0 = v.cx - W / 2 / k, vx1 = v.cx + W / 2 / k, vy0 = v.cy - H / 2 / k, vy1 = v.cy + H / 2 / k;
+  s.rv = ++RVN;
+  function gid(x, y) {
+    const dx = (x + .5 - cx) / R, dy = -(y + .5 - cy) / R, r2 = dx * dx + dy * dy; if (r2 > 1) return -2;
+    const z = Math.sqrt(1 - r2), la = fasin(z * sp + dy * cp); let v = (90 - la / RAD) / 180 * mh | 0; if (v > mh - 1) v = mh - 1; if (v < 0) v = 0;
+    let lo = (fatan2(dx, z * cp - dy * sp) / RAD + 180 + g.lam) % 360; if (lo < 0) lo += 360; let u = lo / 360 * mw | 0; if (u >= mw) u = mw - 1;
+    return m[v * mw + u];
+  }
+}
+/* ---------- the id raster (flat maps) ----------   [framework: docs/background_framework.md, section 4.2]
+   CANONICAL RASTER. At scale k (pixels per map unit) the map has one raster: pixel (X, Y) covers the map square
+   [X, X+1) x [Y, Y+1) / k. The screen is always a whole-pixel window onto it: screen (x, y) = canonical
+   (x + mox, y + moy), with mox = round(v.cx * k - W / 2). update() snaps the view to that lattice, so a pan is an
+   exact shift of the raster, and rasterWin() gives the same pixels for any window (screen, strip, mask tile).
+   The buffer is padded by s.PAD on every side (s.idp, PW x PH); s.ids is its W x H centre. The pad is what makes
+   the coast-distance field (and anything else that looks at neighbours) independent of where the window is.
+   Path geometry is kept relative to L.o so that device coordinates stay small (float32 inside the canvas). */
+const ringsPath = (polys, o, path = new Path2D()) => { const ox = o ? o[0] : 0, oy = o ? o[1] : 0; for (const p of polys) for (const r of p) { path.moveTo(r[0] - ox, r[1] - oy); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j] - ox, r[j + 1] - oy); path.closePath() } return path };
+const RSC = { cv: null, x: null };
+/* ids (and optionally alpha) of the canonical raster window [X0, X0+w) x [Y0, Y0+h) at scale k. Pixels within
+   HEAL_MAX of the window edge can differ from a larger window's (healing looks at neighbours); callers that need
+   exact values ask for HEAL_MAX more on every side. cx: an optional context to draw with (the screen's own). */
+function rasterWin(L, k, X0, Y0, w, h, out, alphaOut, cx) {
+  let x = cx;
+  if (!x) { if (!RSC.cv) { RSC.cv = document.createElement('canvas'); RSC.x = RSC.cv.getContext('2d', { willReadFrequently: true }) } if (RSC.cv.width < w || RSC.cv.height < h) { RSC.cv.width = Math.max(RSC.cv.width, w); RSC.cv.height = Math.max(RSC.cv.height, h) } x = RSC.x }
+  const o = L.o || (L.o = [L.b[0], L.b[1]]), tx = o[0] * k - X0, ty = o[1] * k - Y0;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); x.clearRect(0, 0, w, h);
+  x.setTransform(k, 0, 0, k, tx, ty);
+  const vx0 = X0 / k, vx1 = (X0 + w) / k, vy0 = Y0 / k, vy1 = (Y0 + h) / k, e = 1 / k;
   for (const f of L.feats) {
-    const b = f.bb; if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
+    const b = f.bb; if (b[2] < vx0 - e || b[0] > vx1 + e || b[3] < vy0 - e || b[1] > vy1 + e) continue;
     x.fillStyle = code(f.i + 1);
-    x.fill(f.path || (f.path = ringsPath(f.pp)), 'evenodd');   /* Path2D built once per feature, reused on every pan/zoom */
+    x.fill(f.path || (f.path = ringsPath(f.pp, o)), 'evenodd');   /* Path2D built once per feature, reused on every pan/zoom */
   }
   if (L.wp.length) {
-    if (!L.wpath) { L.wpath = new Path2D(); for (const w of L.wp) ringsPath(w, L.wpath) }
+    if (!L.wpath) { L.wpath = new Path2D(); for (const wq of L.wp) ringsPath(wq, o, L.wpath) }
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
     x.fill(L.wpath, 'evenodd'); x.globalCompositeOperation = 'source-over';
   }
-  const d = x.getImageData(0, 0, W, H).data, n = L.feats.length;
-  for (let i = 0; i < W * H; i++) { ids[i] = dec(d, i * 4, n); sh[i] = 0 }
-  healSeams(ids, d, W, H);
-  s.fr = { L, k, ox, oy, inc: false };
-}
-function shiftIds(s, L, v, dx, dy, k, ox, oy) {
-  const { W, H, ids } = s, x = s.rx, M = 3, n = L.feats.length;
-  /* 1. slide what is still on screen (copyWithin is overlap-safe; rows in the order that never overwrites a source) */
-  const rows = [], cw = W - Math.abs(dx), sx0 = Math.max(0, -dx), dx0 = Math.max(0, dx);
-  for (let y = 0; y < H; y++) rows.push(y);
-  if (dy > 0) rows.reverse();
-  for (const y of rows) { const sy = y - dy; if (sy < 0 || sy >= H || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) }
-  /* 2. the strips that came into view, with a margin into the old area */
-  const R = [];
-  if (dy > 0) R.push([0, 0, W, Math.min(H, dy + M)]); else if (dy < 0) R.push([0, Math.max(0, H + dy - M), W, H]);
-  if (dx > 0) R.push([0, 0, Math.min(W, dx + M), H]); else if (dx < 0) R.push([Math.max(0, W + dx - M), 0, W, H]);
-  x.setTransform(1, 0, 0, 1, 0, 0); x.save(); x.beginPath();
-  for (const [a, b, c, d] of R) { x.clearRect(a, b, c - a, d - b); x.rect(a, b, c - a, d - b) }
-  x.clip(); x.setTransform(k, 0, 0, k, ox, oy);
-  for (const f of L.feats) {
-    const b = f.bb, bx0 = b[0] * k + ox, bx1 = b[2] * k + ox, by0 = b[1] * k + oy, by1 = b[3] * k + oy;
-    if (!R.some(r => bx1 >= r[0] - 1 && bx0 <= r[2] + 1 && by1 >= r[1] - 1 && by0 <= r[3] + 1)) continue;
-    x.fillStyle = code(f.i + 1); x.fill(f.path || (f.path = ringsPath(f.pp)), 'evenodd');
-  }
-  if (L.wp.length) {
-    if (!L.wpath) { L.wpath = new Path2D(); for (const w of L.wp) ringsPath(w, L.wpath) }
-    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(L.wpath, 'evenodd'); x.globalCompositeOperation = 'source-over';
-  }
   x.restore();
-  /* 3. decode and heal each strip (same rules as healSeams, applied inside the strip) */
-  for (const [a, b, c, e] of R) {
+  const d = x.getImageData(0, 0, w, h).data, n = L.feats.length, m = out || new Int16Array(w * h);
+  for (let i = 0; i < w * h; i++) m[i] = dec(d, i * 4, n);
+  healSeams(m, d, w, h);
+  if (alphaOut) for (let i = 0; i < w * h; i++) alphaOut[i] = d[i * 4 + 3];
+  return m;
+}
+/* the engine as the decoration framework (scene.js) sees it */
+window.KM_ENGINE = { rasterWin, HEAL: () => HEAL_MAX };
+let RVN = 0;   /* raster versions are unique across surfaces: a cache keyed by rv can never match a buffer of another size */
+const cropIds = s => { const { W, H, PW, PAD: P, ids, idp } = s; for (let y = 0; y < H; y++) { const o = (y + P) * PW + P; ids.set(idp.subarray(o, o + W), y * W) } s.rv = ++RVN; s.idv = (s.idv || 0) + 1 };
+function flatIds(s, L, v) {
+  const { W, H, PW, PH, PAD: P, idp, sh } = s; s.gc = null;
+  if (!s.rc || s.rc.width !== PW || s.rc.height !== PH) { s.rc = document.createElement('canvas'); s.rc.width = PW; s.rc.height = PH; s.rx = s.rc.getContext('2d', { willReadFrequently: true }); s.fr = null }
+  const k = v.s * v.z, mox = Math.round(v.cx * k - W / 2), moy = Math.round(v.cy * k - H / 2), fr = s.fr;
+  /* same scale: slide the old ids and draw only the strips that came into view. The result is exactly a full draw,
+     so nothing is redrawn when the finger lifts. */
+  if (fr && fr.L === L && fr.k === k) {
+    const dx = fr.mox - mox, dy = fr.moy - moy;
+    if (!dx && !dy) return;
+    if (Math.abs(dx) < W / 3 && Math.abs(dy) < H / 3) { shiftIds(s, L, k, dx, dy, mox, moy); fr.mox = mox; fr.moy = moy; cropIds(s); return }
+  }
+  rasterWin(L, k, mox - P, moy - P, PW, PH, idp, null, s.rx);
+  sh.fill(0); s.fr = { L, k, mox, moy }; cropIds(s);
+}
+function shiftIds(s, L, k, dx, dy, mox, moy) {
+  const W = s.PW, H = s.PH, ids = s.idp, P = s.PAD, HM = HEAL_MAX + 1, M = 2 * HM;
+  /* 1. slide what is still in the buffer (copyWithin is overlap-safe; rows in the order that never overwrites a source) */
+  const cw = W - Math.abs(dx), sx0 = Math.max(0, -dx), dx0 = Math.max(0, dx);
+  if (dy > 0) { for (let y = H - 1; y >= 0; y--) { const sy = y - dy; if (sy < 0 || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) } }
+  else for (let y = 0; y < H; y++) { const sy = y - dy; if (sy >= H || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) }
+  /* 2. each strip that came into view is drawn with M extra pixels into the old area and healed exactly like a full
+        draw; the new pixels and the HM old pixels next to them (whose healing saw the old buffer edge) are replaced */
+  const R = [];   /* [x0, y0, x1, y1] to draw, [x0, y0, x1, y1] to keep */
+  if (dy > 0) R.push([0, 0, W, Math.min(H, dy + M), 0, 0, W, Math.min(H, dy + HM)]); else if (dy < 0) R.push([0, Math.max(0, H + dy - M), W, H, 0, Math.max(0, H + dy - HM), W, H]);
+  if (dx > 0) R.push([0, 0, Math.min(W, dx + M), H, 0, 0, Math.min(W, dx + HM), H]); else if (dx < 0) R.push([Math.max(0, W + dx - M), 0, W, H, Math.max(0, W + dx - HM), 0, W, H]);
+  for (const [a, b, c, e, ka, kb, kc, ke] of R) {
     const w = c - a, h = e - b; if (w <= 0 || h <= 0) continue;
-    const d = x.getImageData(a, b, w, h).data;
-    for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) ids[(b + y) * W + a + q] = dec(d, (y * w + q) * 4, n);
-    for (let pass = 0; pass < HEAL_MAX; pass++) for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) {
-      const X = a + q, Y = b + y, i = Y * W + X; if (ids[i] >= 0 || d[(y * w + q) * 4 + 3] < 128) continue;
-      let v = -1, nn = 0;
-      if (X > 0 && ids[i - 1] >= 0) { v = ids[i - 1]; nn++ } if (X < W - 1 && ids[i + 1] >= 0) { v = v < 0 ? ids[i + 1] : v; nn++ }
-      if (Y > 0 && ids[i - W] >= 0) { v = v < 0 ? ids[i - W] : v; nn++ } if (Y < H - 1 && ids[i + W] >= 0) { v = v < 0 ? ids[i + W] : v; nn++ }
-      if (nn >= 2) ids[i] = v;
-    }
+    const t = rasterWin(L, k, mox - P + a, moy - P + b, w, h);
+    for (let y = kb; y < ke; y++) { const o = (y - b) * w + (ka - a); ids.set(t.subarray(o, o + (kc - ka)), y * W + ka) }
   }
 }
 /* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
-function healSeams(m, d, W, H) { for (let pass = 0; pass < HEAL_MAX; pass++) if (!healRows(m, d, 4, W, H, 0, H) && pass) break }
+function healSeams(m, d, W, H) {   /* the same passes as healRows, over the seam candidates only (they never change: water with alpha >= 128) */
+  let cand = [], fix = []; for (let i = 0, n = W * H; i < n; i++) if (m[i] < 0 && d[i * 4 + 3] >= 128) cand.push(i);
+  for (let pass = 0; pass < HEAL_MAX && cand.length; pass++) {
+    fix.length = 0;
+    for (const i of cand) { const v = healPick(m, i, i % W, (i / W) | 0, W, H); if (v >= 0) fix.push(i, v) }
+    for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
+    if (!fix.length && pass) break;
+    if (fix.length) cand = cand.filter(i => m[i] < 0);
+  }
+}
+/* the neighbour a seam pixel takes: the most common of its four (the first of them on a tie), if two or more are land */
+function healPick(m, i, x, y, W, H) {
+  const c0 = x > 0 ? m[i - 1] : -1, c1 = x < W - 1 ? m[i + 1] : -1, c2 = y > 0 ? m[i - W] : -1, c3 = y < H - 1 ? m[i + W] : -1;
+  if ((c0 >= 0) + (c1 >= 0) + (c2 >= 0) + (c3 >= 0) < 2) return -1;
+  let v = -1, best = 1, n;
+  if (c0 >= 0) { n = 1 + (c0 === c1) + (c0 === c2) + (c0 === c3); if (n > best || v < 0) { best = n; v = c0 } }
+  if (c1 >= 0) { n = (c1 === c0) + 1 + (c1 === c2) + (c1 === c3); if (n > best || v < 0) { best = n; v = c1 } }
+  if (c2 >= 0) { n = (c2 === c0) + (c2 === c1) + 1 + (c2 === c3); if (n > best || v < 0) { best = n; v = c2 } }
+  if (c3 >= 0) { n = (c3 === c0) + (c3 === c1) + (c3 === c2) + 1; if (n > best || v < 0) { best = n; v = c3 } }
+  return v;
+}
 /* Two passes close a border line. Where several places smaller than a pixel meet (the middle of Baguio at the
    whole-city view) the blended patch is wider, so healing goes on while it still finds pixels, up to this many passes;
    only pixels that are mostly land (alpha >= 128) are ever filled, so coasts do not grow. */
@@ -570,11 +700,7 @@ function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st by
   const fix = [];
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; if (m[i] >= 0 || a[i * st + st - 1] < 128) continue;
-    const c0 = x > 0 ? m[i - 1] : -1, c1 = x < W - 1 ? m[i + 1] : -1, c2 = y > 0 ? m[i - W] : -1, c3 = y < H - 1 ? m[i + W] : -1;
-    let v = -1, best = 1;
-    for (const c of [c0, c1, c2, c3]) { if (c < 0) continue; const n = (c === c0) + (c === c1) + (c === c2) + (c === c3); if (n > best || (v < 0 && n >= 1)) { best = n; v = c } }
-    const n = (c0 >= 0) + (c1 >= 0) + (c2 >= 0) + (c3 >= 0);
-    if (n >= 2 && v >= 0) fix.push(i, v);
+    const v = healPick(m, i, x, y, W, H); if (v >= 0) fix.push(i, v);
   }
   for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
   return fix.length;
@@ -589,8 +715,24 @@ function landDeg(f) {
   for (const p of f.p || []) { const r = p[0]; if (!r || r.length < 3) continue; let t = 0; const cl = Math.cos(r[0][1] * RAD); for (let j = 0, n = r.length; j < n; j++) { const q = r[j], w = r[(j + 1) % n]; t += q[0] * w[1] - w[0] * q[1] } a += Math.abs(t) / 2 * cl }
   return f.ld = a;
 }
+/* how many pixels of its own colour each place really shows now: pixels of the id raster that are not border
+   (paint() darkens a pixel whose right or lower neighbour differs). Counted, not estimated, so a place that
+   drawing lost or reduced to border (a sliver like The Gambia, an island smaller than a texel) keeps its marker */
+const TINY_PX = 8;
+function idCount(s, L) {
+  if (s.cnt && s.cntv === s.idv && s.cntL === L && s.cnt.length === L.feats.length) return s.cnt;
+  const n = L.feats.length, c = s.cnt && s.cnt.length === n ? s.cnt.fill(0) : new Int32Array(n), ids = s.ids, W = s.W, N = W * (s.H - 1);
+  for (let i = 0; i < N; i++) { const v = ids[i]; if (v >= 0 && v < n && ids[i + 1] === v && ids[i + W] === v) c[v]++ }
+  s.cnt = c; s.cntv = s.idv; s.cntL = L; return c;
+}
 function tinyNow(f, L, s) {
   if (f.pt) return true;
+  if (s && s.ids && idCount(s, L)[f.i] < TINY_PX) {
+    /* on the globe a big place near the rim is only foreshortened (turn the globe to it): no marker there, only for small ones */
+    if (L.kind === 'globe' && !f.mk && f.c && P && P.view.R) { const z = gproj(P.view, f.c[0], f.c[1], s.W, s.H)[2]; if (z < .6) return false }
+    return true;
+  }
+  if (!f.mk) return false;   /* a place that is only a candidate (L.marks) needs a marker only while it is drawn too small */
   if (L.kind === 'globe') {
     const R = P.view.R || 1, w = (f.wdeg || 0) * RAD * R * Math.cos((f.c ? f.c[1] : 0) * RAD), h = (f.hdeg || 0) * RAD * R; if (w * h < 9 && Math.max(w, h) < 5) return true;
     /* island nations spread over a lot of ocean (Fiji, Vanuatu, the Solomons) have a big outline box but little land:
@@ -615,10 +757,12 @@ function drawMarks(s, L, g, st, t) {
      (its place stays tappable, and "Find one I missed" still finds it); zooming in separates them */
   const boxes = [], hit = (x0, y0, x1, y1) => boxes.some(b => x0 <= b[2] && x1 >= b[0] && y0 <= b[3] && y1 >= b[1]);
   const R0 = L.kind === 'globe' && L.key !== 'usc' ? 1 : 2;   /* capitals are all markers: a bit bigger */
+  s.mkOn = new Map(); s.mkXY = []; s.mkR = R0;   /* what is on screen: place index -> 1 drawn, 2 under another marker (read by the ?dbg probe) */
   for (const f of list.slice().sort((a, b) => rank(a) - rank(b))) {
     const [x, y, z] = markXY(f, s); if (z < .1) continue;
     const X = Math.round(x), Y = Math.round(y), done = isDone(f), sel = st.sel === f.i, r = sel ? R0 + 1 + ((t / 260 | 0) % 2) : R0;
-    if (!sel && hit(X - r - 1, Y - r - 1, X + r + 1, Y + r + 1)) continue;
+    if (!sel && hit(X - r - 1, Y - r - 1, X + r + 1, Y + r + 1)) { s.mkOn.set(f.i, 2); s.mkXY.push([X, Y, f.i]); continue }
+    s.mkOn.set(f.i, 1); s.mkXY.push([X, Y, f.i]);
     boxes.push([X - r - 1, Y - r - 1, X + r + 1, Y + r + 1]);
     if (done) { /* a named tiny place stays a coloured square as big as its marker was (the payoff), with a dark outline */ const col = st.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : th.rev; c.fillStyle = 'rgb(30,20,15)'; c.fillRect(X - r - 1, Y - r - 1, 2 * r + 3, 2 * r + 3); c.fillStyle = `rgb(${col})`; c.fillRect(X - r, Y - r, 2 * r + 1, 2 * r + 1); continue }
     c.fillStyle = 'rgba(20,14,24,.85)'; /* dark ring so the marker reads on any background */
@@ -668,10 +812,70 @@ function textCtx(c) {
    so one game never gives away another (state names on the capitals map, Canada on the US map ...) */
 const ANS = new Set();
 for (const n of window.KM_ANSWERS || []) { ANS.add(norm(n)); ANS.add(raw(n)) }
-function spoils(f, L) {
-  if (f.req) return false;
-  const n = f.name.replace(/,\s*[A-Z]{2}$/, ''); return ANS.has(norm(n)) || ANS.has(raw(n));
+/* ---------- spoiler guard: map labels of surrounding places, fact rows and card kickers never give an answer away ----------
+   A text gives away an answer of game L when
+     1. one of its word runs is an accepted answer (L's keys: names, alternatives, the name parts and first words a guess may use),
+     2. the text (or a part of it) is a word run of an answer's name ("Burgos" next to "Padre Burgos"), or
+     3. it holds an acronym made of answers (CALABARZON = Cavite, Laguna, Batangas, Rizal, Quezon).
+   Parts are split at hyphens, slashes, "&" and commas; a hit counts only while that answer is still to name. */
+const GENERIC = new Set([...STOPK, 'the', 'and', 'of', 'saint', 'san', 'santa', 'santo', 'del', 'de', 'la', 'las', 'los', 'sur', 'norte', 'region', 'district', 'county', 'town', 'cemetery', 'cemeteries', 'parks', 'hills', 'street', 'avenue', 'square', 'center', 'centre', 'river', 'creek', 'lake', 'bay', 'islands', 'field', 'fields', 'yard', 'yards', 'pier', 'tip', 'community', 'meadows', 'playground', 'state', 'historic', 'memorial', 'little', 'great', 'middle', 'proper', 'northern', 'southern', 'eastern', 'western', 'occidental', 'oriental', 'islands', 'road', 'station', 'fort', 'port', 'valley', 'garden', 'estates', 'manor', 'terrace']);
+const ACRONYM = { calabarzon: ['Cavite', 'Laguna', 'Batangas', 'Rizal', 'Quezon'], mimaropa: ['Occidental Mindoro', 'Oriental Mindoro', 'Marinduque', 'Romblon', 'Palawan'],
+  soccsksargen: ['South Cotabato', 'Cotabato', 'Sultan Kudarat', 'Sarangani'], camanava: ['Caloocan', 'Malabon', 'Navotas', 'Valenzuela'] };
+const FAMILY = { usa: ['usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd'], phi: ['phi', 'php', 'mnl', 'bag'] };
+for (const k of FAMILY.usa) FAMILY[k] = FAMILY.usa; for (const k of FAMILY.phi) FAMILY[k] = FAMILY.phi; FAMILY.world = ['world'];
+const wordsOf = (t, keep) => norm2(keep ? t : String(t).replace(/\s*\(.*?\)/g, ' ')).split(' ').filter(Boolean);   /* keep: the words in brackets too */
+const partsOf = (t, keep) => String(keep ? String(t).replace(/[()]/g, ' ') : String(t).replace(/\s*\(.*?\)/g, ' ')).split(/\s*[\/&,–]\s*|\s+-\s+|-/).map(x => x.trim()).filter(Boolean);
+const runs = (w, max = 5) => { const o = []; for (let i = 0; i < w.length; i++) for (let j = i + 1; j <= Math.min(w.length, i + max); j++) o.push(w.slice(i, j)); return o };
+const sigRun = r => r.length > 1 ? r.some(x => !GENERIC.has(x)) : r.length === 1 && r[0].length >= 4 && !GENERIC.has(r[0]);
+/* per game: key -> answers it names. Built from the live level (its keys) or, for a game not loaded, from KM_ANSWERS_IN */
+const GUARD = {};
+function guardIndex(k) {
+  const L = LV[k]; if (GUARD[k] && GUARD[k].ready === !!(L && L.ready)) return GUARD[k];
+  const keys = new Map(), nkeys = new Map(), sub = new Map(), lead = new Map(), add = (m, key, who) => { if (!key) return; let s = m.get(key); if (!s) m.set(key, s = new Set()); s.add(who) };
+  if (L && L.ready) for (const f of L.req) {
+    for (const key of f.keys) add(keys, key, f);
+    for (const n of [f.name, ...(f.alts || [])]) { for (const p of [n, ...partsOf(n)]) { const w = wordsOf(p); if (w.length && sigRun(w)) { add(keys, w.join(''), f); if (n === f.name) add(nkeys, w.join(''), f) } for (let i = 1; i < w.length; i++) if (sigRun(w.slice(0, i))) add(lead, w.slice(0, i).join(''), f) } for (const r of runs(wordsOf(n))) if (sigRun(r)) add(sub, r.join(''), f) }
+  } else { const A = window.KM_ANSWERS || [], idx = (window.KM_ANSWERS_IN || {})[k] || [];
+    for (const i of idx) { const n = A[i], who = { name: n, sib: k }; for (const p of [n, ...partsOf(n)]) { const w = wordsOf(p); if (w.length && sigRun(w)) { add(keys, w.join(''), who); add(nkeys, w.join(''), who) } for (let j = 1; j < w.length; j++) if (sigRun(w.slice(0, j))) add(lead, w.slice(0, j).join(''), who) } for (const r of runs(wordsOf(n))) if (sigRun(r)) add(sub, r.join(''), who) } }
+  return GUARD[k] = { keys, nkeys, sub, lead, ready: !!(L && L.ready) };
 }
+/* the answers of game L that text t names. fam (fact rows): also the games next to it, and only by the places' own names
+   (an alternative like "America" for the United States must not hide "South America"); labels also check rule 2 */
+function hitsIn(t, L, fam) {
+  const out = new Set(), w = wordsOf(t, true), parts = partsOf(t, true).map(p => wordsOf(p)).filter(x => x.length);
+  for (const k of fam ? FAMILY[L.key] || [L.key] : [L.key]) {
+    const G = guardIndex(k), own = k === L.key, put = m => { if (m) for (const x of m) out.add(own || x.sib ? x : { name: x.name, sib: k }) };   /* a place of another game: named once that game is done */
+    const K = fam ? G.nkeys : G.keys;
+    for (const r of runs(w, 6)) { if (r.length < 2 && !sigRun(r)) continue; put(K.get(r.join(''))); if (sigRun(r)) put(G.lead.get(r.join(''))); if (!fam && own && LY(L) && LY(L).norm) put(G.keys.get(LY(L).norm(r.join(' ')))) }
+    if (!fam) for (const p of parts) if (sigRun(p)) put(G.sub.get(p.join('')));
+    for (const x of w) if (ACRONYM[x]) for (const n of ACRONYM[x]) put(G.keys.get(raw(n)));
+  }
+  return out;
+}
+/* is answer x (a place of this game, or a name from a game next to it) still to name? */
+const unnamed = x => !P || P.learn ? false : x.sib ? !(save.prog[x.sib] && save.prog[x.sib].done) : !(P.done || P.solved.has(x.id) || P.rev.has(x.id));
+/* text t with the parts that give an answer away removed ('' when nothing safe is left); self: the place the text describes */
+function guardText(t, L, self, fam) {
+  if (!t) return t; const bad = s => [...hitsIn(s, L, fam)].some(x => x !== self && !(self && x.name === self.name) && unnamed(x));
+  if (!bad(t)) return t;
+  const noPar = String(t).replace(/\s*\(.*?\)/g, '').trim(), par = (String(t).match(/\(([^)]*)\)/) || [])[1];
+  for (const c of [noPar, REGION_ALIAS[t], par]) if (c && !bad(c) && sigRun(wordsOf(c))) return c;
+  const keep = String(t).split(/(\s*[\/&,–]\s*|\s+-\s+|-)/); let o = '';   /* drop the parts that give something away */
+  for (let i = 0; i < keep.length; i += 2) if (keep[i].trim() && !bad(keep[i])) o += (o ? (keep[i - 1] || '-') : '') + keep[i];
+  return o && !bad(o) && sigRun(wordsOf(o)) ? o : '';   /* never a lone common word ("Pier") */
+}
+const REGION_ALIAS = { 'MIMAROPA Region': 'Region IV-B', 'Negros Island Region (NIR)': 'Region XVIII (NIR)' };   /* official region numbers */
+/* the label of a surrounding (not to name) place: its name, a shortened name, or '' (no label) */
+function ctxLabel(f, L) {
+  const n = f.name.replace(/,\s*[A-Z]{2}$/, '');
+  if (L.key === 'usc' && L.req.some(c => c.st === f.name)) return n;   /* the states around the capitals are the question itself */
+  const any = x => ANS.has(norm(x)) || ANS.has(raw(x));   /* an answer in any game */
+  if (any(n)) return '';
+  const ps = partsOf(n), safe = ps.length > 1 ? ps.filter(p => !any(p)) : ps;
+  const t = safe.length === ps.length ? n : safe.join('-');
+  return t ? guardText(t, L) : '';
+}
+function spoils(f, L) { return !f.req && ctxLabel(f, L) !== f.name.replace(/,\s*[A-Z]{2}$/, '') }
 window.KM_SPOILS = spoils;
 /* places still to name that are out of view on the US globes (Alaska, Hawaii): a small unlabeled arrow at the
    screen edge points at them (no names: that would give answers away); tapping it turns the globe there */
@@ -754,21 +958,25 @@ function drawLabels() {
     const g = P.view; if (g.zoom < 1.6 && !flash) return;
     for (const f of L.feats) {
       const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id));
-      if (!f.c || (f.req && !done) || (!f.req && L.key === 'world') || f.farDup || spoils(f, L)) continue;
+      if (!f.c || (f.req && !done) || (!f.req && L.key === 'world') || f.farDup) continue;
+      const nm = f.req ? f.name : ctxLabel(f, L); if (!nm) continue;
       const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H); if (z < .3) continue;
       lo = f.c[0]; la = f.c[1];
-      put(f.name, x * sx, y * sy, Math.max(f.small ? 30 : 0, f.wdeg * RAD * g.R * Math.cos(f.c[1] * RAD) * sx * z), !f.req, f.id === flash);
+      put(nm, x * sx, y * sy, Math.max(f.small ? 30 : 0, f.wdeg * RAD * g.R * Math.cos(f.c[1] * RAD) * sx * z), !f.req, f.id === flash);
     }
     return;
   }
   const v = P.view, k = v.s * v.z;
   const order = flash ? [L.feats.find(f => f.id === flash), ...L.feats] : L.feats;
   for (const f of order) {
-    const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small' || f.farDup || spoils(f, L)) continue;
+    const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small' || f.farDup) continue;
+    const nm = f.req ? f.name : ctxLabel(f, L).replace(/ County.*$/, ''); if (!nm) continue;
     const x = (W2(s) + (f.pc[0] - v.cx) * k) * sx, y = (H2(s) + (f.pc[1] - v.cy) * k) * sy, room = (f.bb[2] - f.bb[0]) * k * sx;
-    put(f.req ? f.name : f.name.replace(/ County.*$/, ''), x, y, room, !f.req, f.id === flash);
+    put(nm, x, y, room, !f.req, f.id === flash);
   }
 }
+/* does a box (map-buffer pixels) touch a label drawn at the current view? Lets a scene keep its decorations off the names */
+const lblHit = (x0, y0, x1, y1) => { const lc = LC; if (!lc || !P || lc.sig !== lblSig(P.view, lc.globe)) return false; const a = x0 * lc.sx, b = y0 * lc.sy, c = x1 * lc.sx, d = y1 * lc.sy; return lc.items.some(q => !(c < q.x0 || a > q.x1 || d < q.y0 || b > q.y1)) };
 const lblSig = (v, globe) => globe ? v.lam + ',' + v.phi + ',' + v.R + ',' + (v.oy || 0) : v.cx + ',' + v.cy + ',' + v.s * v.z;
 let lblSnap = null;   /* copy of the last full redraw, taken lazily when a zoom or a globe turn needs it */
 /* move the labels of the last full redraw to the current view (no text drawing, no layout) */
@@ -935,13 +1143,29 @@ function makeState(k, v, playing) {
    (a resize of the stage, header, answer panel, keyboard or zoom buttons, a mode switch, the keyboard
    sliding). Reading them every frame forced a synchronous layout inside requestAnimationFrame. */
 let LAY = null;
-function relayout() { LAY = null; if (P) P.lblDirty = true; wake() }
+function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; wake() }
+/* the zoom buttons stand between the header and the answer panel: a column where there is room, a row on short
+   landscape phones (568×320, 640×360, 667×375), and hidden only if not even one button fits (pinch and the wheel still
+   zoom). Measured from the panel as it rests, so it never sits under the header at any size. */
+function fitZoom() {
+  const z = $('.zoom'); if (!z || mode !== 'play') return;
+  /* where the panel's top will rest (not where it is mid-slide): the dock is anchored to the stage bottom, and its CSS zoom scales it by UI */
+  const d = $('#dock'), kb = d.classList.contains('kb-on') ? 0 : $('#kbd').offsetHeight, pt = $('#stage').getBoundingClientRect().bottom - (d.offsetHeight - kb) * UI, zr = z.getBoundingClientRect(), mi = $('#mini');
+  let hb = $('header.bar').getBoundingClientRect().bottom;
+  if (!mi.classList.contains('hide')) { const r = mi.getBoundingClientRect(); if (r.width && r.left < zr.right + 8 && r.right > zr.left - 8 - (zr.width ? 0 : 60)) hb = Math.max(hb, r.bottom) }   /* never under the minimap */
+  const room = pt - hb;
+  if (!(room > 0)) return;   /* not laid out yet */
+  document.documentElement.style.setProperty('--dockh', (d.offsetHeight - kb) + 'px');   /* the zoom buttons sit on the panel as it is now (Learn's bar, a taller answer panel) */
+  const need = n => (n * 44 + (n - 1) * 8 + 10) * UI + 6, m = room >= need(3) ? '' : room >= need(1) ? 'row' : 'off';
+  if (z.classList.contains('row') !== (m === 'row') || z.classList.contains('off') !== (m === 'off')) { z.classList.toggle('row', m === 'row'); z.classList.toggle('off', m === 'off'); LAY = null }
+}
 function lay() {
   if (LAY) return LAY;
   const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
-  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
 }
-if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (LAY) relayout() }); for (const q of ['#stage', 'header.bar', '#sheet', '#kbd', '.zoom', '#lbl']) ro.observe($(q)) }
+if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
+  const ro = new ResizeObserver(() => { if (LAY) relayout(); else fitZoom() }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
 const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classList.contains('kb-on') ? lay().kbdH : 0)) / s.px : 0;
 const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
 const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
@@ -958,6 +1182,11 @@ function homeView(L, whole) {
   if (L.kind === 'globe') {
     const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15], wide = s0 && s0.W / Math.max(1, s0.fullH) > 1.25;
     if (wide && (L.key === 'usa' || L.key === 'usc')) return { lam: -114, phi: 45, zoom: 2.2, R: 0 };   /* landscape: Alaska and Hawaii in view too */
+    if (!wide && s0 && (L.key === 'usa' || L.key === 'usc') && L.req) {   /* portrait phones: the closest zoom that still shows all 50, Hawaii and Alaska too (no arrows) */
+      const v = { lam: -116, phi: 40, zoom: a[2], oy: 0 };
+      for (let z = a[2]; z >= 1.2; z -= .05) { v.zoom = z; v.R = Math.min(s0.W, s0.fullH) * .44 * z; if (L.req.every(f => { if (!f.c) return true; const [x, , c] = gproj(v, f.c[0], f.c[1], s0.W, s0.H); return c > .15 && x > s0.W * .05 && x < s0.W * .95 })) break }
+      return { lam: v.lam, phi: v.phi, zoom: +v.zoom.toFixed(2), R: 0 };
+    }
     return { lam: a[0], phi: a[1], zoom: wide && L.key === 'world' ? 1.0 : L.zoom || a[2], R: 0 };
   }
   /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
@@ -968,10 +1197,11 @@ function setMode(m) {
   for (const b of window.__offPool || []) b.classList.add('hide');
   if (m !== 'play') showKbd(false); togglePanel(false);
   mode = m; const el = $('#main'); el.classList.toggle('browse', m === 'browse'); el.classList.toggle('playing', m === 'play');
-  LAY = null; $('#lbl').style.transform = ''; LC = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; wake();
+  LAY = null; $('#lbl').style.transform = ''; LC = null; $('#lbl').getContext('2d').clearRect(0, 0, 9999, 9999); $('#mini').classList.add('hide'); if (P) P.lblDirty = true; fitZoom(); setTimeout(fitZoom, 320); wake();   /* again once the panel has slid in */
 }
 function renderCard(k) {
   k = k || (P && P.key); if (!k) return; const L = LV[k], [title, what] = CARD[k] || [L.name, () => L.sub];
+  if (window.KM_THEMES && KM_THEMES.sync) KM_THEMES.sync(k);   /* the header's theme button follows the game on the card */
   const pr = progOf(k), n = L.req ? L.req.length : 0, got = pr.s.length + pr.r.length, b = save.best[k], done = pr.done || (n && got >= n);
   $('#cgroup').textContent = what(n); $('#ctitle').textContent = title;
   $('#cbar').style.width = (done ? 100 : Math.round(100 * got / Math.max(1, n))) + '%';
@@ -982,11 +1212,11 @@ function renderCard(k) {
   const list = games(), i = list.indexOf(k), nm = j => (CARD[list[(j + list.length) % list.length]] || [])[2] || '';
   $('#dots').innerHTML = list.map((g, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('');
   $('#prevcap').textContent = nm(i - 1); $('#nextcap').textContent = nm(i + 1);
-  const r = document.documentElement.style, [, , ln, a, h] = TH[k].css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
+  const r = document.documentElement.style, [, , ln, a, h] = thOf(k).css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
 }
 async function preview(k, v, quiet) {
   const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
-  P = makeState(k, Object.assign(homeView(L), v || {}), false); if (quiet) P.transit = true; else renderCard(k); setMode('browse');
+  const h0 = homeView(L); P = makeState(k, Object.assign({}, h0, v || {}), false); P.home = h0; if (quiet) P.transit = true; else renderCard(k); setMode('browse');
 }
 const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };
 /* zoom out, then pan, then zoom in: never pan while zoomed in */
@@ -1022,7 +1252,7 @@ async function goTo(k, thenPlay) {
   renderCard(k);
   try {
     const A = P.L, B = LV[k]; await prepare(B);
-    const b = ANCH[k], col = [TH[k].css[1], TH[k].css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
+    const b = ANCH[k], col = [thOf(k).css[1], thOf(k).css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
     blip(deeper ? 520 : 380, .12, deeper ? 700 : 300, 'move');
     if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
       if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 450), sleep(REDUCED ? 0 : 250).then(() => wipe(true, 220, col, pt))]) }
@@ -1047,7 +1277,8 @@ async function goTo(k, thenPlay) {
     if (P.key !== k) await preview(k);
     P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
   } catch (e) { toast('That map could not be loaded.', true) }
-  card.classList.remove('busy'); busy = false; renderCard(); if (thenPlay && P && P.key === k) play();
+  card.classList.remove('busy'); busy = false; renderCard(); if (window.KM_THEMES && KM_THEMES.flush) KM_THEMES.flush();   /* a theme tap made during the flight */
+  if (thenPlay && P && P.key === k) play();
   if (pendGo) { const [k2, p2] = pendGo; pendGo = null; if (k2 !== k || p2) setTimeout(() => goTo(k2, p2), 0) }
 }
 let pendStep = 0;
@@ -1065,12 +1296,26 @@ function play() {
   $('#lname').textContent = shared ? ({ usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
   fitTitle();
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08, 0, 'move');
-  if (!pr.v && L.kind !== 'globe') Object.assign(P.view, homeView(L));   /* refit with room for the answer panel */
+  if (L.kind !== 'globe' || L.key === 'usa' || L.key === 'usc') { const h = homeView(L); if (L.kind !== 'globe') P.home = Object.assign({}, h); if (!pr.v) Object.assign(P.view, h) }   /* refit with room for the answer panel (US globes on a phone: all 50 states); [framework] P.home: the view this game opens at */
   if (!save.tip) overlay('tip', true);
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
+  setTimeout(() => { if (P && P.key === k && navigator.onLine !== false) downloadWiki(true, k) }, 4000);   /* this game's summaries, for offline */
 }
 /* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
-function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
+/* the pixel font stays sharp only at whole-pixel sizes: shrink in whole pixels, never below 11 px; a name that would need
+   less than that uses its short form ("NYC Historic Dist."), and only then goes down to 10 px with an ellipsis */
+const SHORT = { 'NYC Historic Districts': 'NYC Historic Dist.', 'NYC Neighborhoods': 'NYC Neighborhds.', 'Philippine Provinces': 'PH Provinces', 'Philippine Islands': 'PH Islands', 'New York State': 'New York', 'State Capitals': 'Capitals' };
+function fitTitle() {
+  const e = $('#lname'); if (e.dataset.full && e.textContent !== e.dataset.full && e.textContent !== SHORT[e.dataset.full]) e.dataset.full = '';
+  const full = e.dataset.full || (e.dataset.full = e.textContent); e.textContent = full; e.style.fontSize = e.style.fontWeight = '';
+  requestAnimationFrame(() => {
+    if (!e.clientWidth) return; const base = parseFloat(getComputedStyle(e).fontSize), size = () => Math.floor(base * e.clientWidth / e.scrollWidth);
+    if (e.scrollWidth <= e.clientWidth) return; let z = size();
+    if (z < 12) { e.style.fontWeight = '400'; z = e.scrollWidth <= e.clientWidth ? base : size() }   /* the regular weight is narrower: tried before shrinking further */
+    if (z < 11 && SHORT[full]) { e.textContent = SHORT[full]; z = e.scrollWidth <= e.clientWidth ? base : size() }
+    e.style.fontSize = Math.min(base, Math.max(10, z)) + 'px';
+  });
+}
 let winT = 0;
 function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
@@ -1112,7 +1357,7 @@ function snapshot(now) {
   persist(now);
 }
 function leave() { snapshot(true) }
-function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named ▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
+function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').innerHTML = `${n} / ${N}<span class="pn"> named</span>&nbsp;▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
 let askNote = '', askT = 0;
 function say(msg, kind, ms) { if (P) P.confirm = null; askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, ms || 2400) }
 /* spelling help: the typed answer struck through, the name it matched beside it. Only while this shows does a second Guess accept it */
@@ -1146,16 +1391,20 @@ function holdTimer(on) {
   if (on && !paused) { P.base = elapsed(); paused = true; P.held = true; $('#guess').blur(); snapshot(true); tickTimer() }
   else if (!on && P.held) { P.held = false; if ($('#paused').classList.contains('hide')) { paused = false; P.t0 = performance.now() } tickTimer() }
 }
-window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true) }, resume: () => {} };
+/* the iOS app calls these: pause on lock/background (and write any fact cards still waiting for their 2.5 s debounce, since iOS
+   may end the page while it is in the background), and a note when a backup waits for another sheet to close */
+const flushWiki = () => { if (wikiTimer) { clearTimeout(wikiTimer); wikiTimer = 0; store.set('wiki', wikiCache) } };
+window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true); flushWiki() }, resume: () => {},
+  exportQueued: () => toast('Your backup opens when this window closes') };
 
 /* picking: markers first (tiny countries), then pixels near the tap */
 function markXY(f, s) {
   if (P.L.kind === 'globe') return gproj(P.view, f.c[0], f.c[1], s.W, s.H);
   const v = P.view, k = v.s * v.z; return [s.W / 2 + (f.pc[0] - v.cx) * k, s.H / 2 + (f.pc[1] - v.cy) * k, 1];
 }
-function pick(gx, gy) {
+function pick(gx, gy, probe) {   /* probe: only look (mouse hover, name tag); a probe never changes the view */
   const s = $('#pc')._s; if (!s) return -1;
-  if (LY(P.L) && LY(P.L).pick) return LY(P.L).pick(gx, gy, s, P.L, P);
+  if (LY(P.L) && LY(P.L).pick) return LY(P.L).pick(gx, gy, s, P.L, P, probe);
   const W = s.W, H2 = s.H, x0 = gx | 0, y0 = gy | 0, under = (x0 >= 0 && y0 >= 0 && x0 < W && y0 < H2) ? s.ids[y0 * W + x0] : -1;
   const uf = under >= 0 ? P.L.feats[under] : null;
   if (P.L.marks && P.L.marks.length) {
@@ -1163,7 +1412,9 @@ function pick(gx, gy) {
     let best = -1, bd = uf && uf.req ? fr * .55 : fr;
     for (const f of P.L.marks) {
       if (P.solved.has(f.id) || P.rev.has(f.id) || !tinyNow(f, P.L, s)) continue;
-      const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(x - gx, y - gy); if (d < bd) { bd = d; best = f.i }
+      /* measured from the middle of the marker as drawn (whole pixels); a marker hidden under another one counts as a bit farther,
+         so a tap on a marker you can see picks that marker */
+      const [x, y, z] = markXY(f, s); if (z < .1) continue; const d = Math.hypot(Math.round(x) + .5 - gx, Math.round(y) + .5 - gy) + (s.mkOn && s.mkOn.get(f.i) === 2 ? 1.5 : 0); if (d < bd) { bd = d; best = f.i }
     }
     if (best >= 0) return best;
   }
@@ -1190,23 +1441,38 @@ const wordsOK = (g, f) => { const gw = norm2(g).split(' ').filter(Boolean); if (
   return [f.name, ...(f.alts || []), ...((EXTRA_ALTS[P.L.key] || {})[f.id] || [])].some(n => { const nw = norm2(String(n).replace(/\s*\(.*?\)/g, '')).split(' ').filter(Boolean);
     return nw.length !== gw.length || nw.every((w, i) => near(w, gw[i]) <= Math.max(1, Math.floor(w.length / 3))) }) };
 const DRAW = new Set(DECOYS.map(raw));
+/* everyday abbreviations, for every game whose names are not street names (the subway has its own rules: St = Street):
+   "N Carolina", "N. Dakota", "S Korea", "W Virginia", "St Lucia", "Ste Genevieve", "Mt Vernon", "Ft Greene" */
+const ABBR = { n: 'North', s: 'South', e: 'East', w: 'West', ne: 'Northeast', nw: 'Northwest', se: 'Southeast', sw: 'Southwest', st: 'Saint', ste: 'Sainte', mt: 'Mount', ft: 'Fort', pt: 'Point' };
+const expandAbbr = g => { if (LY(P.L) && LY(P.L).norm) return g; const t = String(g).split(/(\s+|-)/); if (t.filter(x => x.trim() && x !== '-').length < 2) return g;
+  return t.map((w, i) => { const k = w.toLowerCase().replace(/\.$/, ''); return i % 2 === 0 && ABBR[k] && (k.length > 1 || /^[nsewNSEW]\.?$/.test(w)) ? ABBR[k] : w }).join('') };
 function check(g, f) {
+  const a = check1(g, f); if (a === true) return a;
+  const x = expandAbbr(g); if (x === g) return a;
+  const b = check1(x, f); return b === true ? true : a || b;
+}
+function check1(g, f) {
   const r = raw(g); if (r && f.keys.includes(r)) return true;
   if (DRAW.has(r)) return false;   /* "District of Columbia", "Saint Helena": real names that are not this place */
   const q = nz(P.L)(g) || r; if (!q) return false; if (f.keys.includes(q)) return true;
   if (!save.spell) return false;
   /* numbers are never 'typos': 145 St is not 148 St */
   const dg = x => (x.match(/\d+/g) || []).join(' '), qd = dg(q), same = f.keys.filter(k => dg(k) === qd); if (!same.length) return false;
+  { const A = ALLKEYS(P.L); if ((A.includes(q) || A.includes(r)) && !f.keys.includes(q)) return false }   /* exactly another real place (another game's answer, a decoy): never a typo for this one */
   const tol = typoTol(g, q); if (!tol) return same.some(k => k.length > 2 && ph(k) === ph(q));
-  const mine = Math.min(...same.map(k => near(k, q))); if (mine > tol) return false;
+  const mine = Math.min(...same.map(k => Math.min(near(k, q), r && dg(r) === qd ? near(k, r) : 9))); if (mine > tol) return false;   /* the letters as typed count too: "Sanit Kitts" is one swap from Saint Kitts */
   if (!wordsOK(g, f)) return false;
   { const gw = norm2(g); if (gw && P.L.req.filter(o => [o.name, ...(o.alts || [])].some(n => norm2(n).startsWith(gw + ' '))).length > 1) return false }   /* "Camarines": Norte or Sur? */
   for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && near(k, q) <= mine))) return false }
-  for (const k of ALLKEYS(P.L)) if (!f.keys.includes(k) && Math.abs(k.length - q.length) <= mine + 1 && dg(k) === qd && near(k, q) <= mine) return false;  /* another game's place, or a decoy */
+  /* another game's place, or a decoy, as close: not a typo. A one-letter slip still counts when only another game has a place that
+     close ("Canaa" is Canada, whatever the subway map has); decoys (real names that are not places here) always win */
+  for (const k of ALLKEYS(P.L)) if (!f.keys.includes(k) && Math.abs(k.length - q.length) <= mine + 1 && dg(k) === qd && near(k, q) <= mine && (mine > 1 || DECOY_ALL().has(k))) return false;
   return 'typo';   /* close enough: the player is asked to confirm */
 }
 /* a helpful message for a wrong answer */
 function hint(v, f) {
+  if (!raw(v)) return 'Type a name first';
+  { const x = expandAbbr(v); if (x !== v && P.L.req.some(o => o.keys.includes(raw(x)) || o.keys.includes(nz(P.L)(x)))) v = x }   /* "N Dakota": hint about North Dakota */
   const r = raw(v), q = nz(P.L)(v) || r; if (!q) return 'Type a name first';
   const other = P.L.req.find(o => o !== f && (o.keys.includes(q) || o.keys.includes(r)));
   if (other) return (P.solved.has(other.id) ? `You already named ${v.trim()} — this is another one` : `${v.trim()} is somewhere else on this map`);
@@ -1214,8 +1480,10 @@ function hint(v, f) {
   if (many.length > 1 && many.includes(f)) return 'Close — can you be more specific?';
   if (q.length >= 4 && f.keys.some(k => k.length > q.length && k.includes(q))) return 'Close — the full name has a bit more';
   if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
+  /* a real place that is not one of this map's ("Washington DC" for a state, a city of another game): say so instead of "so close" */
+  if (DRAW.has(r) || ((ALLKEYS(P.L).includes(r) || ALLKEYS(P.L).includes(q)) && !f.keys.includes(q) && !f.keys.includes(r))) return `${v.trim()} isn’t one of the ${P.L.units} on this map`;
   const ks = f.keys.filter(k => k.length >= 4);   /* not the 2-letter postal codes: nearly anything is "close" to those */
-  if (save.spell && q.length >= 3 && ks.length && Math.min(...ks.map(k => near(k, q))) <= Math.min(typoTol(v, q) + 2, Math.floor(q.length / 2))) return 'So close — check the spelling';
+  if (save.spell && q.length >= 3 && ks.length && Math.min(...ks.map(k => near(k, q))) <= Math.min(typoTol(v, q) + 1, Math.floor(q.length / 2))) return 'So close — check the spelling';   /* one letter more than a typo allows ("Pittsburgh" is not close to Harrisburg) */
   return 'Not quite — try again';
 }
 /* after a correct answer, keep typing: select the nearest place still unnamed */
@@ -1290,7 +1558,7 @@ function after() {
   { const left = P.L.req.length - P.solved.size - P.rev.size; if (left > 0 && left <= 5 && P.fewSaid !== left) { const first = P.fewSaid === undefined; P.fewSaid = left; if (first || left === 1) toast(left === 1 ? 'Last one! It has a square on it' : `Only ${left} left: each now has a square on it`) } }   /* explains the squares that appear near the end */
 }
 function win() {
-  setSel(-1); tween(P.view, homeView(P.L), 600).then(() => { if (P) P.dirty = P.lblDirty = true });
+  setSel(-1); const h = homeView(P.L); P.home = Object.assign({}, h); tween(P.view, h, 600).then(() => { if (P) P.dirty = P.lblDirty = true });
   P.base = elapsed(); P.done = true; const t = P.base, pr = progOf(P.key); pr.t = t; pr.done = true; const peeks = P.rev.size;
   const b = save.best[P.key]; const isBest = !b || t < b.t; if (isBest) save.best[P.key] = { t, peeks };
   const list = games(), i0 = list.indexOf(P.key), order = list.slice(i0 + 1).concat(list.slice(0, i0)), fam = placeOf(P.key), undone = g => !(save.prog[g] && save.prog[g].done), nk = order.find(g => placeOf(g) === fam && undone(g)) || order.find(undone) || order[0], kids = nk && nk !== P.key ? [nk] : [];
@@ -1344,7 +1612,9 @@ function focusOn(f) {
     tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1] - dlat)) }, 380).then(() => P && (P.lblDirty = true)); return;
   }
   const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
-  if (x < s.W * .12 || x > s.W * .88 || y < s.H * .08 || y > s.H * (vis - .06)) tween(v, { cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, 300).then(() => { if (P) P.dirty = P.lblDirty = true });
+  /* the place's lower edge (at most a third of the open map below its centre) must clear the panel too, not only its centre */
+  const yb = Math.min(y + (f.bb[3] - f.pc[1]) * k, y + s.H * vis / 3), top = (s.top || 0) + s.H * .04;
+  if (x < s.W * .12 || x > s.W * .88 || y < Math.max(s.H * .08, top) || yb > s.H * (vis - .04)) tween(v, { cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, 300).then(() => { if (P) P.dirty = P.lblDirty = true });
 }
 
 /* ---------- Wikipedia (verified, cached on the phone for offline use) ----------
@@ -1380,6 +1650,10 @@ async function wikiGet(f, L) {
   const e = { q: f.wiki, t: j.title, x: j.extract, u: (j.content_urls && j.content_urls.mobile && j.content_urls.mobile.page) || ('https://en.m.wikipedia.org/wiki/' + encodeURIComponent(j.title.replace(/ /g, '_'))), i: j.thumbnail && j.thumbnail.source };
   wikiCache[wkey(L, f)] = e; persistWiki(); return e;
 }
+function fitWords(h) {
+  h.style.fontSize = ''; if (!h.clientWidth) return; let z = parseFloat(getComputedStyle(h).fontSize);
+  while (h.scrollWidth > h.clientWidth + 1 && z > 14) { z -= 1; h.style.fontSize = z + 'px' }
+}
 /* ---------- Learn: the whole map named, every place one tap from its card ---------- */
 function learn(finished) {
   if (!P || busy) return; const k = P.key, L = P.L;
@@ -1393,7 +1667,7 @@ function learn(finished) {
     $('#dhint').textContent = `${TAP} any ${L.unit} to see its name and facts.`; $('#dnext').textContent = 'Play this map'; $('#dnext').dataset.k = '';
     $('#dnext').dataset.play = '1';
   }
-  Object.assign(P.view, homeView(L)); P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
+  { const h = homeView(L); P.home = Object.assign({}, h); Object.assign(P.view, h) } P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
@@ -1404,20 +1678,32 @@ const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', '
 const longDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const FACT_LABEL = { capital: 'Capital', pop: 'Population', area: 'Area', lang: 'Languages', cur: 'Currency', region: 'Region', statehood: 'Statehood', state: 'State', boro: 'Borough', lines: 'Lines', ada: 'Accessible', grp: 'Area', island: 'Island group', district: 'District' };
+/* the fact rows of a card. The group a place belongs to (borough, island group, district, region of the state) is in the
+   kicker above the title, so it is not repeated as a row; every text row passes the spoiler guard (answers of this game
+   and of the games next to it that are still to name are left out, or the row is shortened: "Region II (Cagayan Valley)"
+   shows as "Region II" until Cagayan is named) */
 function factRows(f, L, d) {
   const rows = (d && d.r ? d.r.slice() : []);
   if (L.key === 'usc' && f.st) rows.unshift({ k: 'state', v: f.st });
-  if ((L.key === 'nyc' || L.key === 'nyhd') && (f.boro || f.grp)) rows.unshift({ k: 'boro', v: f.boro || f.grp });
-  if (L.key === 'nysub') { if (f.lines) rows.push({ k: 'lines', lines: f.lines }); if (f.boro) rows.push({ k: 'boro', v: BORO[f.boro] || f.boro }); if (f.ada !== undefined) rows.push({ k: 'ada', v: f.ada ? 'Yes' : 'No' }) }
+  if (L.key === 'nysub') { if (f.lines) rows.push({ k: 'lines', lines: f.lines }); if (f.boro) rows.push({ k: 'boro', v: BORO[f.boro] || f.boro }); if (f.ada !== undefined) rows.push({ k: 'ada', v: +f.ada === 2 ? 'Partly' : +f.ada ? 'Yes' : 'No' })   /* MTA ADA codes (strings in the data): 0 no, 1 yes, 2 partly (one direction or some platforms only) */ }
   if (L.key === 'php' && f.reg) rows.unshift({ k: 'region', v: f.reg });
-  if ((L.key === 'php' || L.key === 'phi') && f.grp) rows.push({ k: 'island', v: f.grp });
-  if (L.key === 'mnl' && f.grp) rows.push({ k: 'district', v: f.grp });
-  if (L.key === 'ny' && f.grp) rows.push({ k: 'region', v: f.grp });
-  return rows;
+  const out = [];
+  for (const r of rows) {
+    if (typeof r.v === 'string') { const v = guardText(r.v, L, f, true); if (v) out.push(v === r.v ? r : { ...r, v }) }
+    else if (Array.isArray(r.l) && r.l.every(x => typeof x === 'string')) { const l = r.l.map(x => guardText(x, L, f, true)).filter(Boolean); if (l.length) out.push(l.length === r.l.length && l.every((x, i) => x === r.l[i]) ? r : { ...r, l }) }
+    else out.push(r);
+  }
+  return out;
+}
+/* the line above a card's title: "<group> · <unit>", the group as the "named" panel shows it. Groups that would name an
+   answer (Luzon, an island to name) have neutral names there, so while playing the kicker leaves them out; Learn shows them */
+function kicker(f, L) {
+  const g = f.grp && L.key !== 'nysub' && !(GROUP_NAME[L.key] && !P.learn) ? f.grp : '';
+  return (g ? g + ' · ' : '') + L.unit;
 }
 function factHTML(r) {
   const lab = FACT_LABEL[r.k] || r.k; let v = '', sub = '';
-  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b === 'census' ? 'census' : 'estimate'}${r.s === 'wb' ? ' · World Bank' : r.s === 'city' ? ' · city' : ''}` }
+  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b || 'estimate'}${r.s === 'wb' ? ' · World Bank' : r.s === 'city' ? ' · city' : r.src ? ' · ' + r.src : ''}` }
   else if (r.k === 'area') { const km = r.u === 'km2' ? r.n : r.n * 2.589988, mi = r.mi || km / 2.589988; v = esc(`${an(mi)} sq mi`); sub = `${an(km)} km²` }
   else if (r.k === 'statehood') { v = esc(longDate(r.d)); sub = `${ord(r.o)} state` }
   else if (r.lines) v = r.lines.map(ln => typeof lineBullet === 'function' ? lineBullet(ln) : esc(ln)).join(' ');
@@ -1427,7 +1713,7 @@ function factHTML(r) {
 }
 async function openWiki(f) {
   const L = P.L; P.wcard = f;
-  $('#wkick').textContent = (f.grp && GROUP_NAME[L.key] && !P.learn ? '' : (L.key === 'nysub' ? '' : (f.grp || '') + (f.grp ? ' · ' : ''))) + L.unit;
+  $('#wkick').textContent = kicker(f, L);
   { /* flag (countries, states) or a small badge; a fact table; A-Z neighbours */
     const fl = $('#wflag'), bd = $('#wbadge'), tb = $('#wfacts'); fl.classList.add('hide'); bd.classList.add('hide'); tb.classList.add('hide'); tb.innerHTML = '';
     const az = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), i = az.indexOf(f), pv = az[(i - 1 + az.length) % az.length], nx = az[(i + 1) % az.length];
@@ -1435,13 +1721,13 @@ async function openWiki(f) {
     $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
     loadFacts(L.key).then(F => {
       if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
-      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.onload = () => fitWords($('#wtitle')); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
       else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
-      const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
+      fitWords($('#wtitle')); const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });
   }
   $('#wtitle').textContent = f.name; $('#wabout').classList.add('hide'); $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
-  holdTimer(true); P.wikiHold = true; overlay('wiki', true);
+  holdTimer(true); P.wikiHold = true; overlay('wiki', true); fitWords($('#wtitle'));
   try {
     const e = await wikiGet(f, L);
     $('#wtext').textContent = e.x || 'No summary available.';
@@ -1474,15 +1760,17 @@ $('#plist').addEventListener('click', e => { const b = e.target.closest('.prow')
 for (const id of ['wprev', 'wnext']) $('#' + id).addEventListener('click', e => { const f = e.currentTarget._f; if (!f || !P) return; P.flash = { id: f.id, until: performance.now() + 2600 }; frameOn(f); openWiki(f) });
 for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
-async function downloadWiki(quiet) {
-  if (dlRunning) return; dlRunning = true;
-  const keys = games();
+/* quiet + only: the background prefetch, for the game being played only and only when online (no maps are built for it);
+   the Settings button saves every game */
+async function downloadWiki(quiet, only) {
+  if (dlRunning || (quiet && navigator.onLine === false)) return; dlRunning = true;
+  const keys = only ? [only].filter(k => LV[k] && available(k)) : games(), stat = only ? () => {} : wikiStat;
   const jobs = [];
   for (const k of keys) { try { await prepare(LV[k]) } catch (e) { continue } for (const f of LV[k].req) jobs.push([f, LV[k]]) }
   let done = 0, fail = 0, streak = 0;
   const todo = jobs.filter(([f, L]) => f.wiki && !(window.KM_WIKI && KM_WIKI[L.key] && KM_WIKI[L.key][f.id]) && !(wikiCache[wkey(L, f)] && wikiCache[wkey(L, f)].q === f.wiki));
-  done = jobs.length - todo.length; wikiStat(done, jobs.length);
-  const worker = async () => { while (todo.length && streak < 6) { const [f, L] = todo.shift(); try { await wikiGet(f, L); streak = 0 } catch (e) { fail++; streak++ } done++; wikiStat(done, jobs.length); await sleep(40) } };
+  done = jobs.length - todo.length; stat(done, jobs.length);
+  const worker = async () => { while (todo.length && streak < 6 && navigator.onLine !== false) { const [f, L] = todo.shift(); try { await wikiGet(f, L); streak = 0 } catch (e) { fail++; streak++ } done++; stat(done, jobs.length); await sleep(40) } };
   if (todo.length && navigator.onLine !== false) await Promise.all([worker(), worker(), worker(), worker()]);
   dlRunning = false; persistWiki();
   if (!quiet) toast(fail ? `Saved ${done - fail} summaries (${fail} could not be fetched)` : 'Wikipedia summaries saved for offline');
@@ -1522,7 +1810,7 @@ function showKbd(on) {
   const d = $('#dock'), kb = $('#kbd'); d.style.setProperty('--kbh', kb.offsetHeight + 'px'); d.classList.toggle('kb-on', on);
   document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px'); LAY = null;
   /* labels avoid the zoom buttons, which slide with the dock: relabel once they settle */
-  setTimeout(() => { if (P) { P.lblDirty = true; wake() } }, 260);
+  setTimeout(() => { fitZoom(); if (P) { P.lblDirty = true; wake() } }, 260);
 }
 
 /* ---------- UI wiring ---------- */
@@ -1533,12 +1821,12 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     { const tg = $('#htag'); if (!tg.classList.contains('hide')) { tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } }   /* the name tag follows every move */
     if (hvT) return; hvT = setTimeout(() => { hvT = 0 }, 60);
     let ok = false;
-    if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy); ok = id >= 0 && !!P.L.feats[id] && (P.L.feats[id].req || P.L.key === 'usc') }
+    if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy, true); ok = id >= 0 && !!P.L.feats[id] && (P.L.feats[id].req || P.L.key === 'usc') }
     else if (mode === 'browse') ok = true;   /* the home map plays the game */
     cv.classList.toggle('can-pick', ok);
     /* Learn and finished maps: the place under the mouse shows its name */
     let name = '';
-    if (P && P.L.ready && mode === 'play' && P.done && !paused && !busy && !document.querySelector('.over:not(.hide)')) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy), f = id >= 0 && P.L.feats[id]; if (f && f.req) name = f.name }
+    if (P && P.L.ready && mode === 'play' && P.done && !paused && !busy && !document.querySelector('.over:not(.hide)')) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy, true), f = id >= 0 && P.L.feats[id]; if (f && f.req) name = f.name }
     const tg = $('#htag'); if (name) { tg.textContent = name; tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } tg.classList.toggle('hide', !name); if (name) cv.classList.add('can-pick');
   });
   cv.addEventListener('mouseleave', () => { cv.classList.remove('can-pick'); $('#htag').classList.add('hide') });
@@ -1643,7 +1931,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -1664,7 +1952,7 @@ $('#sfile').addEventListener('change', async e => {
   if (f.size > 2e6) { toast("That file is too big to be a Krisha Mapper backup"); return }
   let data; try { data = JSON.parse(await f.text()) } catch (x) { toast("That file isn't a Krisha Mapper backup"); return }
   const sv = data && data.app === 'krisha-mapper' && data.save; if (!isObj(sv) || !isObj(sv.prog)) { toast("That file isn't a Krisha Mapper backup"); return }
-  const clean = sanitize(sv);
+  let clean; try { clean = sanitize(sv) } catch (x) { toast("That file isn't a Krisha Mapper backup"); return }   /* never a silent failure */
   for (const k of Object.keys(clean.prog)) { const L = LV[k], ok = L && L.req ? new Set(L.req.map(o => o.id)) : null; if (ok) { const p = clean.prog[k]; p.s = p.s.filter(x => ok.has(x)); p.r = p.r.filter(x => ok.has(x) && !p.s.includes(x)); if (p.done && p.s.length + p.r.length < L.req.length) p.done = false } }
   const done = Object.keys(clean.prog || {}).filter(k => clean.prog[k] && clean.prog[k].done && LV[k]).length, named = Object.values(clean.prog || {}).reduce((a, p) => a + ((p && p.s) || []).length, 0);
   const when = data.exported ? new Date(data.exported) : null;
@@ -1679,6 +1967,7 @@ $('#igo').addEventListener('click', () => {
   Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); clearTimeout(saveTimer);
   if (!store.set('save', save)) { renderCard(); toast("The backup couldn't be saved in this browser (private mode or storage full)"); return }
   if (P) { const pr = progOf(P.key); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
+  retheme(); if (window.KM_THEMES) KM_THEMES.render();   /* the backup's theme choices apply at once (a backup without any keeps this device's) */
   renderCard(); toast('Backup loaded');
 });
 
@@ -1700,16 +1989,50 @@ $('#ecancel').addEventListener('click', () => { $('#etext').blur(); overlay('era
 $('#ego').addEventListener('click', () => {
   if (!eraseOk()) return;
   Object.assign(save, { best: {}, prog: {}, cur: null }); persist(true); $('#etext').blur(); overlay('erase', false);
-  if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); P.lblDirty = P.miniDirty = true; hud() } renderCard(); toast('All data erased');
+  /* Learn shows every name and saves nothing: it stays as it is (leaving it starts the map fresh). A game in progress or
+     finished starts over: nothing named, timer at zero, the answer panel back (no longer "finished") */
+  if (P && !P.learn) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); P.lblDirty = P.miniDirty = true; if ($('#main').classList.contains('finished')) doneMode(false); hud() } renderCard(); toast('All data erased');
 });
 
-if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
+/* region themes (js/themes.js): switch at once, no reload; cached rasters that hold theme colours are dropped */
+function retheme() {
+  if (!P) return; theme(P.key); if (P.preview && P.key === 'world') artKey = 'home';
+  P.miniBase = null; P.miniDirty = P.lblDirty = P.redraw = P.dirty = true; LC = null; renderCard(); wake();
+}
+/* `save` is a const that is only ever changed in place, so handing the object over once is safe */
+window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: (k, id) => KM_THEMES.resolve(k, TH[k] || TH.world, { [KM_THEMES.groupOf(k)]: id }),
+  land: BIOME[3], busy: () => busy,
+  /* bare T may switch themes only where no answer can be typed: the home screen, Learn and a finished map */
+  answering: () => mode === 'play' && !!P && !P.learn && !P.done };
+if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() },
+  /* sweep test: aim the view at a place (as auto-next does: above the answer panel) at zoom z, then look at what is drawn there */
+  window.__kmAim = (id, z) => { const f = P.L.req.find(q => q.id === id), v = P.view, s = $('#pc')._s; if (!f || !s) return false; tweens.length = 0;
+    if (P.L.kind === 'globe') { if (!f.c) return false; Object.assign(v, { lam: f.c[0], phi: Math.max(-70, Math.min(70, f.c[1])), zoom: z }) }
+    else { const vis = 1 - ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), k = v.s * z; Object.assign(v, { z, cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }) }
+    P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
+  window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i),
+  window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
+    const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
+    let at = null, crowded = false;
+    if (f.sp) { const v = P.view, k = v.s * v.z; at = [cx(Math.round(s.W / 2 + (f.sp[0].x - v.cx) * k - .5)), cy(Math.round(s.H / 2 + (f.sp[0].y - v.cy) * k - .5))] }   /* a station of the subway layer */
+    else if (mk) { const [x, y] = markXY(f, s); at = [cx(Math.round(x)), cy(Math.round(y))] }
+    else if (n) { /* where a person would tap: a pixel of the place deep inside it (most neighbours of its own within 2 px), near the
+         middle of its pixels, not under another place's marker and not under the interface */
+      let mx = 0, my = 0, c = 0; for (let i = 0; i < s.W * s.H; i++) if (s.ids[i] === f.i) { mx += i % s.W; my += i / s.W | 0; c++ } mx /= c; my /= c;
+      const mr = Math.max((s.mkR || 1) + 1, Math.ceil(16 / (s.px || 2) * .55)), cand = [];   /* the marker's ring, or the fingertip margin pick() gives a marker */
+      for (let i = 0; i < s.W * s.H; i++) if (s.ids[i] === f.i) { const x = i % s.W, y = i / s.W | 0; if ((s.mkXY || []).some(([X, Y, j]) => j !== f.i && Math.abs(X - x) <= mr && Math.abs(Y - y) <= mr)) continue; let own = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < s.W && Y < s.H && s.ids[Y * s.W + X] === f.i) own++ } cand.push([own * 4 - Math.hypot(x - mx, y - my), x, y]) }
+      cand.sort((a, b) => b[0] - a[0]); crowded = !cand.length;   /* crowded: every pixel of it is within reach of a marker */
+      const step = Math.max(1, Math.floor(cand.length / 1500));
+      for (let j = 0; j < cand.length; j += j < 300 ? 1 : step) { const [, x, y] = cand[j], p = [cx(x), cy(y)]; if (!at) at = p; if (document.elementFromPoint(p[0], p[1]) === $('#pc')) { at = p; break } } }
+    const top = at && document.elementFromPoint(at[0], at[1]);
+    return { px: n, mk, crowded, tiny: tinyNow(f, L, s), at, covered: !!(at && top !== $('#pc')), sel: P.sel >= 0 ? L.feats[P.sel].id : null } };   /* test hooks, only with ?dbg */
 let swipe = 0;
 gestures($('#pc'), {
   down() { swipe = 0; if (P) P.remX = P.remY = 0 },
-  up() { if (P) P.dirty = true; const cv = $('#pc'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
+  up() { if (P) P.dirty = true; const cv = $('#pc'); cv.classList.remove('dragging'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
   drag(dx, dy) {
     if (!P || busy) return;
+    if (!$('#pc').classList.contains('dragging')) $('#pc').classList.add('dragging');   /* the closed-hand cursor */
     if (mode === 'browse') { swipe += dx; $('#pc').style.transform = `translateX(${Math.max(-60, Math.min(60, swipe * .35))}px)`; return }
     const s = $('#pc')._s, v = P.view;
     if (P.L.kind === 'globe') { v.lam -= dx / s.px / v.R / RAD; v.phi = Math.max(-85, Math.min(85, v.phi + dy / s.px / v.R / RAD)) }
@@ -1727,6 +2050,8 @@ gestures($('#pc'), {
   },
   dbl(x, y) {   /* double tap: zoom in twice as close, keeping the tapped spot under the finger */
     if (!P || !P.L.ready || paused || busy || mode !== 'play') return;
+    /* the first tap of the pair already acted (selection is instant, never delayed): undo it, so a double tap only zooms */
+    { const u = P.tapUndo; P.tapUndo = null; if (u && performance.now() - u.t < 600 && P.sel !== u.sel) { setSel(u.sel, true); if (u.sel >= 0 && u.val) { const g = $('#guess'); g.value = u.val; g.classList.toggle('typing', true) } } }
     const v = P.view, s = $('#pc')._s, [gx, gy] = toGame($('#pc'), x, y), done = () => { if (P) P.dirty = P.lblDirty = true };
     if (P.L.kind === 'globe') {
       const max = P.L.key === 'world' ? 14 : 30, z2 = Math.min(max, v.zoom * 2); if (z2 <= v.zoom * 1.01) { buzz('tap'); return }
@@ -1741,11 +2066,12 @@ gestures($('#pc'), {
     if (!P || !P.L.ready || paused || busy) return;
     if (mode === 'browse') { $('#cplay').click(); return }
     const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
+    P.tapUndo = { t: performance.now(), sel: P.sel, val: $('#guess').value };   /* what a double tap puts back */
     if (id === -2) return;
     if (id < 0) { setSel(-1); return }
     const f = P.L.feats[id];
     if (!f.req && P.L.key === 'usc') { const cap = P.L.req.find(c => c.st === f.name); if (cap) { if (P.solved.has(cap.id) || P.rev.has(cap.id)) { toast(`${cap.name}, ${f.name}`) } else { setSel(cap.i); blip(440, .05); buzz('tap'); focusOn(cap) } return } }
-    if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : spoils(f, P.L) ? 'Not part of this map' : f.name + ' — not part of this map'); return }
+    if (!f.req) { if (P.sel >= 0) { setSel(-1); return } { const nm = ctxLabel(f, P.L); toast(f.sir ? 'Staten Island Railway — not in the subway count' : !nm ? 'Not part of this map' : nm + ' — not part of this map') } return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
       P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true; openWiki(f);   /* one tap: the place's card */
@@ -1760,13 +2086,18 @@ gestures($('#pc'), {
 /* keyboard: shrink the layout to the visible area so the map stays above the keyboard */
 const vv = window.visualViewport;
 let kbOpen = false;
-const uiScale = () => { const m = Math.min(innerWidth, innerHeight), u = m >= 1000 ? 1.5 : m >= 740 ? 1.25 : 1; UI = u; document.documentElement.style.setProperty('--ui', u) };
-const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
+const uiScale = () => { const m = Math.min(innerWidth, innerHeight), u = m >= 1000 ? 1.5 : m >= 740 ? 1.25 : 1; UI = u; const d = u * (devicePixelRatio || 1); document.documentElement.style.setProperty('--ui', u); document.documentElement.style.setProperty('--ico', Math.max(1, Math.round(d)) * 16 / d + 'px') };   /* --ico: 16-px icons on whole device pixels */
+/* a text box in a dialog (game search, place search, the erase phrase) stays in view above the system keyboard: the dialogs are
+   sized to the visible area (--vh), and the box is scrolled into its card if the card had to shrink. The iOS app has page
+   scrolling turned off, so iOS cannot do this by itself */
+const keepFieldInView = () => { const a = document.activeElement; if (a && a.matches && a.matches('input:not(#guess)') && a.closest('.over')) requestAnimationFrame(() => a.scrollIntoView({ block: 'nearest' })) };
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input:not(#guess)') && e.target.closest('.over')) setTimeout(keepFieldInView, 350) });
+const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } fitZoom(); if (mode === 'play') fitTitle(); keepFieldInView(); wake() };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
 /* pause and save when the app is backgrounded or closed */
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); persistWiki() } else wake() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); flushWiki() } else wake() });
 window.addEventListener('pagehide', () => { snapshot(true); store.set('wiki', wikiCache) });
 setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 20000);
 
@@ -1788,34 +2119,38 @@ function frame(t) {
   else if (ms > 0) napT = setTimeout(wake, Math.max(0, ms - 4));
 }
 function update(t) {
+  const tw0 = tweens.length;   /* [framework] a tween that ends in this frame still moved the view: the raster must follow (it used to lag one frame) */
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = (q === 'z' || q === 'zoom') && w.fr[q] > 0 && w.to[q] > 0 ? w.fr[q] * (w.to[q] / w.fr[q]) ** e : w.fr[q] + (w.to[q] - w.fr[q]) * e;   /* zoom eases evenly in scale, so big zooms don't lurch */ if (k >= 1) { tweens.splice(i, 1); w.r() } }
-  const moving = active || tweens.length, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
+  const moving = active || tw0, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
-  if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
+  /* behind a dialog the map sleeps, except one forced repaint (a theme chosen in Settings shows at once behind the sheet) */
+  if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)') && !P.redraw) return moving ? 0 : -1;
   const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2), ly0.pc), v = P.view;
   s.top = Math.max(0, Math.round(ly0.hdr / s.px));
   const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy;
   if (globe) {
     if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
     { const want = mode === 'play' && !P.preview ? -Math.round(visDockG(s) / 2) : 0, cur = v.oy || 0; if (cur !== want) { const nx = cur + (want - cur) * Math.min(1, .3 * dtf); v.oy = Math.abs(want - nx) < 1 ? want : Math.round(nx); P.redraw = true } }
-    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
+    v.R = Math.min(s.W, s.fullH - (P.preview ? 0 : dockG(s))) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
   } else {
     const fit = flatFit(L, s);
     if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
     if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
       v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));
-      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard */
+      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5 - visDockG(s) / 2 / k, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard; - half of it: a place along the top edge can come down to the middle of the open map */
     }
     if (moving) P.dirty = true;
+    { const k = v.s * v.z; v.cx = (Math.round(v.cx * k - s.W / 2) + s.W / 2) / k; v.cy = (Math.round(v.cy * k - s.H / 2) + s.H / 2) / k }   /* [framework] the view sits on the pixel lattice of the canonical raster: a pan is an exact shift */
   }
+  { const pad = window.KM_SCENE ? KM_SCENE.padFor(artNow(), HEAL_MAX) : HEAL_MAX + 2; s0Pad = pad; if (s.PAD !== pad) { padIds(s, pad); P.dirty = true } }   /* [framework] the scene's reach sets the pad */
   const ly = LY(L), marks = ly && ly.draw ? true : !P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5);
   const blink = (P.sel >= 0 ? t / 260 | 0 : 0) + (marks ? (t / 400 | 0) * 1e6 : 0);
   if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= ambient() - 17) {
     P.blink = blink; P.redraw = false;
     if (globe) globeIds(s, L, v, t);   /* returns at once when the view has not changed */
-    else if (P.dirty || (s.fr && s.fr.inc && !moving)) { flatIds(s, L, v, active && !tweens.length); P.dirty = false }   /* a slid raster is redrawn in full once the map settles */
+    else if (P.dirty || !s.fr || s.fr.L !== L) { flatIds(s, L, v); P.dirty = false }   /* [framework] a slid raster equals a full draw: no redraw when the map settles */
     lastPaint = t; paint(s, P, L, t, globe);
     if (ly && ly.draw) ly.draw(s, L, P, t); else if (marks) drawMarks(s, L, v, P, t);
     const c = s.ctx;
@@ -1824,6 +2159,7 @@ function update(t) {
     else if (moving) { P.lblDirty = true; labelsFast(); drawMini() }   /* labels and the minimap frame follow the map on every frame */
   }
   if (moving) return 0;
+  if (P.anim) { P.anim = false; return 0 }   /* [framework] a scene is fading something in or out */
   if (spin) return SPIN_MS;
   if (P.parts.length || P.lblDirty) return 33;
   let ms = ambient() - (t - lastPaint);
@@ -1859,8 +2195,11 @@ loadScript('maps/wiki.js').catch(() => {});
   try { await prepare(LV.world); await prepare(LV[start], true); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').innerHTML = 'Could not load the map data. <button id="bootreset" class="btn small">Reset saved data</button>'; const b = $('#bootreset'); if (b) b.onclick = () => { try { localStorage.removeItem('km:save') } catch (x) {} if (HAS_NATIVE) native('kv', { k: 'save', v: '{}' }); location.reload() } }
   for (const k of games()) await prepare(LV[k], true).catch(() => {});   /* one at a time, time-sliced, so the globe keeps spinning */
 })();
-setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);
-window.addEventListener('online', () => downloadWiki(true));
+/* the web app works offline after one visit (web/sw.js, made by pipeline/make_sw.py). Not in the iOS app (its files are built in)
+   and not from file:// (local testing); ?nosw turns it off */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !HAS_NATIVE && !/[?&]nosw\b/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+setTimeout(() => { if (navigator.onLine !== false && P) downloadWiki(true, P.key) }, 6000);
+window.addEventListener('online', () => { if (P) downloadWiki(true, P.key) });
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) {   /* a computer: click, type on the keyboard, Enter */
   const li = document.querySelectorAll('.how li');
   if (li[0]) li[0].innerHTML = '<b>Click</b> a place on the map.'; if (li[1]) li[1].innerHTML = '<b>Type</b> its name and press Enter.';

@@ -178,6 +178,8 @@ html.kb #toast{bottom:150px}
 .close{background:var(--deep)!important;border-color:var(--line)!important}
 .card .time{font-size:48px}
 .zoom .ic{opacity:.88}
+.zoom.row{grid-auto-flow:column}
+.zoom.off{display:none}
 .wtext{font-size:19px}
 .how{font-size:20px}
 
@@ -396,6 +398,32 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 #main.finished #dock{transform:none}
 #main .lchip{color:#120c08}
 
+/* region themes (js/themes.js): a row of choices in Settings and a palette button on the game card */
+.thbox{padding:4px 0 10px;border-bottom:1px solid var(--line);text-align:left}
+.thhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 0 8px}
+.thhead span{font-size:15px;color:var(--dim)}
+.thlist{display:grid;gap:6px}
+.thopt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;background:color-mix(in srgb,var(--deep) 70%,#000);border:2px solid var(--line);border-radius:4px;color:var(--ink);text-align:left;font:18px "Jersey 10",sans-serif}
+.thopt[aria-checked=true]{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.thopt small{display:block;font-size:14px;color:var(--dim);line-height:1.15}
+.thsw{flex:none;display:grid;grid-template-columns:repeat(2,12px);grid-auto-rows:12px;border:2px solid #000}
+.thsw i{display:block}
+.thkey{margin:8px 0 0;font-size:14px;color:var(--dim)}
+/* the palette is drawn on a 16-pixel grid; --ico (set in app.js) is the size that maps it to whole device pixels at any UI zoom and DPR */
+.thmbtn svg{width:var(--ico,16px);height:var(--ico,16px);fill:currentColor;shape-rendering:crispEdges}
+#hthm.wait{opacity:.6}
+#hthm.wait.queued{opacity:1;border-color:var(--acc)}
+#hthm{position:relative}
+#hthm.hide{display:none}
+/* the theme button's tooltip (mouse only): the current theme and the shortcut */
+.thtip{position:absolute;top:calc(100% + 8px);right:-4px;z-index:20;width:max-content;max-width:260px;padding:6px 9px;border:2px solid var(--line);border-radius:4px;background:var(--deep);color:var(--ink);font:15px/1.2 "Jersey 10",sans-serif;text-align:left;white-space:normal;pointer-events:none;opacity:0;visibility:hidden;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.thtip b{display:block;font-size:17px;color:var(--acc)}
+@media (hover:hover) and (pointer:fine){#hthm:hover .thtip,#hthm:focus-visible .thtip{opacity:1;visibility:visible}}
+/* phones 360 px wide or less: during a game the header has no room for a fourth button without squeezing the
+   map name and the count, so the palette shows on the home screen and in Learn there (Settings and Alt+T still work in a game) */
+@media (max-width:360px){#main.playing:not(.learning) #hthm{display:none}}
+.thico svg{width:var(--ico,16px);height:var(--ico,16px);vertical-align:-2px;margin-right:6px}
+.thopt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 /* Learn: find a place (A-Z list with search) and the name tag that follows the mouse */
 #psearch{width:100%;min-height:46px;margin:6px 0 4px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:17px "Jersey 10",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
 #plist{overflow:auto;min-height:0;flex:1;-webkit-overflow-scrolling:touch}
@@ -407,3 +435,96 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 .htag{position:fixed;z-index:30;pointer-events:none;padding:3px 8px 4px;background:#0b0f18;color:#fff;border:2px solid #fff;box-shadow:3px 3px 0 rgba(0,0,0,.55);font:calc(16px*var(--ui,1))/1 "Jersey 10",sans-serif;white-space:nowrap;transform:translate(14px,-130%)}
 
 #wabout{margin:14px 0 6px;color:var(--gold);font:15px/1.3 "Jersey 10",sans-serif;letter-spacing:.02em}#wabout b{color:var(--ink);font-weight:inherit}   /* whose article this is, when it is not the place's own */
+
+/* ---------- layout bug bash (QA 2026-12-04) ---------- */
+/* S3-6: the header never changes height in play: one line for the count and the clock, steady digit widths */
+.hrow{flex-wrap:nowrap;white-space:nowrap}
+.prog,.ltime{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ltime{display:inline-block;min-width:4.2ch}
+.prog .pn{white-space:pre}
+.ttl{min-width:0}
+@media (max-width:360px){.hrow{gap:8px}.prog .pn{display:none}}
+/* S3-15: a closed pixel hand while the map is dragged */
+@media (hover:hover) and (pointer:fine){canvas.px.dragging,canvas.px.dragging.can-pick{cursor:url(../cursors/grab.png) 16 14,grabbing}}
+/* S3-13: a clear pixel focus ring for keyboard users, everywhere */
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn:focus-visible,.ic:focus-visible,.key:focus-visible{outline-color:#fff;box-shadow:0 0 0 4px #000}
+#guess:focus-visible,#gsearch:focus-visible,#psearch:focus-visible,#etext:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.card:focus{outline:none}
+/* S3-12: dialogs keep clear of the notch, the home indicator and the iOS keyboard (--vh is the visible height) */
+.over{bottom:auto;height:var(--vh);padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.over>.card{max-height:calc((var(--vh) - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom))) / var(--ui,1))}
+#win{padding-bottom:max(20px,env(safe-area-inset-bottom))}#win .card{margin-bottom:0}
+#erase,#import{padding-top:calc(env(safe-area-inset-top) + 20px)}
+/* S3-8: the games list (and the place finder) end above the bottom of the screen */
+#games{padding-top:calc(env(safe-area-inset-top) + 50px)}
+#games>.listcard{max-height:calc((var(--vh) - env(safe-area-inset-top) - 50px - max(20px,env(safe-area-inset-bottom))) / var(--ui,1))}
+/* S3-9: a dialog title never runs under the close button */
+.card>.close{z-index:2}
+.card>.close~h2{padding-right:44px}
+@media (max-width:360px){.card h2{font-size:20px}}
+/* S3-10: place names wrap between words, never inside one (a long single word shrinks the title, see fitWords) */
+.wnames h2{overflow-wrap:normal;word-break:normal;hyphens:manual}
+@media (max-width:360px){.whead{flex-wrap:wrap;gap:8px 12px}.wnames{flex:1 1 100%}.wflag{width:56px;height:42px}}
+/* S3-11: the home card on a 320-px phone: Keep going, Learn and Start over on one row without wrapping */
+.playbtn,.learnbtn,.restartbtn{white-space:nowrap}
+@media (max-width:360px){.playrow{gap:8px}.learnbtn,.restartbtn{padding:0 10px;font-size:18px}.playbtn{font-size:22px;padding:0 10px}}
+/* S3-18: a message shown while a dialog is open sits at the bottom of the screen, not over the dialog's title and controls */
+body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:30}
+/* S3-7: the game name in the header uses whole-pixel sizes (fitTitle) */
+#lname{line-height:18px}
+
+/* S2-3, S2-4: short landscape screens (phones on their side, 568x320 to 932x430) */
+@media (orientation:landscape) and (max-height:500px){
+  /* a one-line header: name, count and clock side by side, smaller buttons */
+  .bar{padding:4px 10px;gap:8px}
+  #main .bar .ic{width:38px;height:38px}
+  #main.playing .ttl{flex-direction:row;align-items:baseline;gap:10px}
+  #main.playing .ttl #lname{flex:0 1 auto;min-width:0}
+  #main.playing .hrow{flex:none}
+  .prog{min-height:30px;padding:4px 0}
+  /* the zoom buttons and the minimap: the minimap moves to the top left, so the zoom buttons on the right never meet it */
+  .mini{right:auto;left:10px}
+  .zoom .ic{width:38px;height:38px}
+  /* the answer panel on one line: the message (two lines at most), the answer box, then Find one I missed / Show me.
+     The same with the keyboard up or down, so the panel never changes height (the map would rescale) and right/wrong
+     and Show me stay in view above the keyboard */
+  .dock #sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;column-gap:12px;align-items:center;padding:5px 10px}
+  #dock:not(.kb-on) #sheet{padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  .sheet #ask,#main.playing:has(#dock.kb-on) #ask:not(.confirm){display:-webkit-box;grid-column:1;grid-row:1;margin:0;min-height:0;font-size:17px;line-height:1.1;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  #sheet .row:not(.links){grid-column:2;grid-row:1;margin:0}
+  #sheet .links,#main.playing:has(#dock.kb-on) .links{display:flex;grid-column:3;grid-row:1}
+  #sheet .links .link,#sheet #findbtn,#sheet #peek{min-height:38px;padding:4px 0;font-size:17px;white-space:nowrap}
+  #guess{min-height:38px;font-size:20px}
+  .dock .row .btn#gb{min-height:38px}
+  .donebar{padding:6px 12px}.donebar .donet{margin:0 0 2px}.donebar .donehint{margin:0 0 6px}.donebar .row .btn{min-height:40px}
+  /* the dialogs: tighter, so the main buttons fit without scrolling */
+  .card{padding:14px 16px}
+  .card .btn{margin-top:8px;min-height:40px}
+  .card .time{font-size:32px;margin:4px 0 2px}
+  .card h2{font-size:20px}
+  .over{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .over>.card{max-height:calc((var(--vh) - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom))) / var(--ui,1))}
+  #games{padding-top:max(10px,env(safe-area-inset-top))}
+  #games>.listcard{max-height:calc((var(--vh) - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom))) / var(--ui,1))}
+  #erase,#import{padding-top:max(10px,env(safe-area-inset-top))}
+  #win .card{width:min(100%,560px);display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+  #win .card>*{grid-column:1/-1}
+  #win #wlook{grid-column:1}#win #whome{grid-column:2}
+  #win .card p{margin:2px 0}
+  #paused .card{width:min(100%,560px);display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+  #paused .card>*{grid-column:1/-1}
+  #paused #prestart{grid-column:1}#paused #phome{grid-column:2}
+  .erasecard .ewarn{padding:6px 10px;margin:4px 0}.erasecard .ehow{margin:8px 0 4px}
+  /* home: the game card in two columns (title and progress | Play and Learn), the arrows below the header */
+  #card.gamecard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:16px;align-items:center;padding:8px max(16px,calc((100% - 760px) / 2)) calc(6px + env(safe-area-inset-bottom))}
+  #card.gamecard>*{max-width:none;margin-inline:0}
+  #card .cardtext{grid-column:1;grid-row:1}
+  #card .statrow{grid-column:1;grid-row:2;margin-top:6px}
+  #card .playrow{grid-column:2;grid-row:1/3;margin-top:0}
+  #card .playbtn,#card .learnbtn,#card .restartbtn{min-height:48px}
+  #card .dots{grid-column:1/-1;grid-row:3;margin-top:6px}
+  .gamecard h2{font-size:20px}
+  .arrow{top:calc(50% + 24px)}
+}

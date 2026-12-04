@@ -43,20 +43,55 @@ C = json.load(open(os.path.join(RAW, "census.json"), encoding="utf-8"))   # coun
 countries = {c["cca2"]: c for c in json.load(open(os.path.join(RAW, "mledoze_countries.json"), encoding="utf-8"))}
 pop = {r["iso3"]: (int(r["year"]), int(r["population"])) for r in csv.DictReader(open(os.path.join(RAW, "wb_population_latest.csv")))}
 OMIT_POP_AREA = {"PS"}   # the map draws Israel's area as Palestine (owner's rule): published figures describe a different area
+
+# Corrections to mledoze/countries (QA bug bash 2026-12-04, S2-9). Each entry names its source.
+LANG_FIX = {   # official / national languages as the country's constitution or law states them (main language first)
+    "AT": ["German"],                      # Federal Constitutional Law, Art. 8
+    "MD": ["Romanian"],                    # Constitutional Court ruling 2013; Law no. 52/2023 ("Moldovan" -> "Romanian")
+    "CZ": ["Czech"],                       # Czech has no rival official language (Slovak is only accepted in official dealings)
+    "TJ": ["Tajik", "Russian"],            # Constitution Art. 2: Tajik state language, Russian language of interethnic communication
+    "TM": ["Turkmen"],                     # Constitution Art. 21
+    "UZ": ["Uzbek"],                       # Constitution Art. 4
+    "AR": ["Spanish"],                     # de facto national language (Guaraní is official only in Corrientes province)
+    "IN": ["Hindi", "English"],            # Constitution Art. 343; Official Languages Act 1963 (Tamil is one of 22 scheduled languages)
+    "NA": ["English"],                     # Constitution Art. 3
+    "IQ": ["Arabic", "Kurdish"],           # Constitution 2005 Art. 4
+    "AF": ["Pashto", "Dari"],              # Constitution 2004 Art. 16
+}
+CUR_FIX = {   # currency names in one style ("<adjective> <unit>", capitalised) and fixed symbols
+    "GE": ["Georgian lari (₾)"], "GM": ["Gambian dalasi (D)"], "MK": ["Macedonian denar (den)"],
+    "SD": ["Sudanese pound (LS)"],         # Central Bank of Sudan; "PT" (piastre) was the subunit
+    "FM": ["United States dollar ($)"],    # Compact of Free Association: the US dollar is the currency of the FSM
+    "ZW": ["Zimbabwe Gold (ZiG)", "United States dollar ($)"],   # Reserve Bank of Zimbabwe, April 2024: ZiG, with the US dollar also legal tender
+}
+CAPITAL_FIX = {"MN": ["Ulaanbaatar"]}      # the city's official romanisation (Ulan Bator is the old Russian-based form)
+REGION_FIX = {   # UN M49 sub-regions where mledoze differs
+    "SS": "Eastern Africa",                # UN M49 places South Sudan in Eastern Africa
+    "CY": "Western Asia",                  # UN M49: Cyprus is in Western Asia (the map groups it with Asia too)
+}
+POP_FIX = {   # countries the World Bank does not list
+    "TW": {"k": "pop", "n": 23299132, "y": 2025, "b": "household register", "src": "Ministry of the Interior"},   # MOI year-end 2025 (Taipei Times, 2026-01-09)
+    "XK": {"k": "pop", "n": 1602515, "y": 2024, "b": "census", "src": "Kosovo Agency of Statistics"},           # final census results presented 2024-12-19 (Office of the Prime Minister)
+    "VA": {"k": "pop", "n": 882, "y": 2024, "b": "residents", "src": "Vatican City State"},                     # vaticanstate.va, residents at 31 Dec 2024
+}
+def tidy_currency(name):
+    return name[:1].upper() + name[1:]
 out = {}
 for f in feats("world"):
     iso = f["id"]; c = countries.get(iso)
     r = []
     if not c:
         problems.append("world: no country record for %s %s" % (iso, f["name"])); out[iso] = {"r": r}; continue
-    if c.get("capital"): r.append({"k": "capital", "l": c["capital"]})
+    if c.get("capital") or iso in CAPITAL_FIX: r.append({"k": "capital", "l": CAPITAL_FIX.get(iso) or c["capital"]})
     if iso not in OMIT_POP_AREA:
         p = pop.get(c.get("cca3"))
         if p and p[1] > 0: r.append({"k": "pop", "n": p[1], "y": p[0], "b": "estimate", "s": "wb"})
+        elif iso in POP_FIX: r.append(POP_FIX[iso])
         if c.get("area", 0) > 0: r.append({"k": "area", "n": c["area"], "u": "km2"})
-    if c.get("languages"): r.append({"k": "lang", "l": list(c["languages"].values())})
-    if c.get("currencies"): r.append({"k": "cur", "l": ["%s%s" % (v.get("name", k), " (%s)" % v["symbol"] if v.get("symbol") else "") for k, v in c["currencies"].items()]})
-    if c.get("subregion") or c.get("region"): r.append({"k": "region", "v": c.get("subregion") or c.get("region")})
+    if c.get("languages") or iso in LANG_FIX: r.append({"k": "lang", "l": LANG_FIX.get(iso) or list(c["languages"].values())})
+    curs = CUR_FIX.get(iso) or [tidy_currency("%s%s" % (v.get("name", k), " (%s)" % v["symbol"] if v.get("symbol") else "")) for k, v in (c.get("currencies") or {}).items()]
+    if curs: r.append({"k": "cur", "l": curs})
+    if c.get("subregion") or c.get("region"): r.append({"k": "region", "v": REGION_FIX.get(iso) or c.get("subregion") or c.get("region")})
     src = os.path.join(FLAG_ICONS, iso.lower() + ".svg"); dst = os.path.join(FLAGS, iso.lower() + ".svg")
     if os.path.exists(src): shutil.copyfile(src, dst)
     flag = iso.lower() if os.path.exists(dst) and svg_ok(dst) else None
@@ -119,7 +154,9 @@ for f in feats("php"):
     if n in C["php_prov"]:
         r.append({"k": "pop", "n": C["php_prov"][n] + sum(C["php_cities"].get(n, {}).values()), "y": 2024, "b": "census"})
     else: problems.append("php: no population for %s" % n)
-    if n in C["php_area_km"]: r.append({"k": "area", "n": C["php_area_km"][n], "u": "km2"})
+    if n == "Metro Manila":   # one figure for the region everywhere: the sum of its 17 cities' land areas, as the Metro Manila cards show them
+        r.append({"k": "area", "n": round(sum(a for _, a in C["mnl"].values()), 2), "u": "km2"})
+    elif n in C["php_area_km"]: r.append({"k": "area", "n": C["php_area_km"][n], "u": "km2"})
     out[f["id"]] = {"r": r}
 write("php", {"v": 1, "src": {}, "f": out})
 out = {}

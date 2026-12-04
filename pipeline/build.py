@@ -360,8 +360,13 @@ def admin1_items(countries, keep=None):
             code = pr.get("iso_3166_2") or pr.get("adm1_code") or pr.get("name")
             if keep and code not in keep and pr.get("postal") not in keep:
                 continue
-            out.append((code, pr.get("name") or code, G.parts(f["geometry"])))
+            name = pr.get("name") or code
+            out.append((code, ADMIN1_NAMES.get(name, name), G.parts(f["geometry"])))
     return out
+
+
+# Natural Earth spellings that differ from the official names used by the games (PSGC: "Occidental Mindoro")
+ADMIN1_NAMES = {"Mindoro Occidental": "Occidental Mindoro", "Mindoro Oriental": "Oriental Mindoro"}
 
 
 

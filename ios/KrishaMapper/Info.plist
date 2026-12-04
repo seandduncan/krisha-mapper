@@ -19,6 +19,7 @@
 	<dict><key>UIColorName</key><string>LaunchBackground</string></dict>
 	<key>UIRequiresFullScreen</key><true/>
 	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key><false/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array><string>UIInterfaceOrientationPortrait</string></array>
 	<key>UIUserInterfaceStyle</key><string>Dark</string>
