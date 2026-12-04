@@ -55,7 +55,7 @@ let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
 let wikiTimer = 0;
-const persistWiki = () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() => store.set('wiki', wikiCache), 2500) };
+const persistWiki = () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() => { wikiTimer = 0; store.set('wiki', wikiCache) }, 2500) };
 
 /* ---------- levels ---------- */
 const LV = {
@@ -141,7 +141,32 @@ const blip = (f, d = .09, f2, kind) => { if (!sfxOn(kind || 'tap')) return; try 
 const buzz = k => { if (save.haptic && HAS_NATIVE) native('haptic', k) };   /* in a browser there is no bridge: skip the throw/catch on every key */
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 /* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
-const overlay = (id, on) => { const el = $('#' + id); if ((id === 'settings' || id === 'wiki') && !on && !el.classList.contains('hide') && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
+const overlay = (id, on) => { const el = $('#' + id), was = !el.classList.contains('hide'); if ((id === 'settings' || id === 'wiki') && !on && was && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } dlgFocus(el, on, was); wake() };
+/* dialogs take the keyboard focus when they open (the first control in the card), keep Tab inside the card, and give it back on
+   close. Focus goes back only to a control that had a keyboard focus ring: a tapped or clicked game button never keeps focus
+   (Enter would press it again instead of guessing) */
+let kbUser = false; addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') kbUser = true }, true); addEventListener('pointerdown', () => { kbUser = false }, true);
+const FOCUSABLE = 'button:not(:disabled), a[href], input:not([type=hidden]):not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+const canFocus = e => !!(e && e.isConnected && e.getClientRects().length && !e.closest('.hide') && getComputedStyle(e).visibility !== 'hidden');
+const topDialog = () => { const v = [...document.querySelectorAll('.over')].filter(o => !o.classList.contains('hide')); return v[v.length - 1] || null };
+function dlgFocus(el, on, was) {
+  if (on && !was) {
+    const a = document.activeElement; el._ret = a && a !== document.body && !el.contains(a) && a.matches && a.matches(':focus-visible') ? a : null;
+    const c = el.querySelector('.card') || el; if (!c.hasAttribute('tabindex')) c.setAttribute('tabindex', '-1');
+    requestAnimationFrame(() => { if (el.classList.contains('hide') || el.contains(document.activeElement)) return; const f = kbUser && [...c.querySelectorAll(FOCUSABLE)].find(canFocus); try { (f || c).focus({ preventScroll: true }) } catch (x) {} });   /* by touch or mouse: the card itself (no ring), Tab goes on from there */
+  } else if (!on && was) {
+    const r = el._ret; el._ret = null;
+    if (el.contains(document.activeElement)) { if (canFocus(r)) r.focus({ preventScroll: true }); else document.activeElement.blur() }
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return; const o = topDialog(); if (!o) return;
+  const c = o.querySelector('.card') || o, fs = [...c.querySelectorAll(FOCUSABLE)].filter(canFocus); if (!fs.length) { e.preventDefault(); return }
+  const i = fs.indexOf(document.activeElement);
+  if (i < 0) { e.preventDefault(); fs[e.shiftKey ? fs.length - 1 : 0].focus() }
+  else if (!e.shiftKey && i === fs.length - 1) { e.preventDefault(); fs[0].focus() }
+  else if (e.shiftKey && i === 0) { e.preventDefault(); fs[fs.length - 1].focus() }
+});
 const fresh = id => performance.now() - ($('#' + id)._t || 0) < 450;
 
 /* ---------- data ---------- */
@@ -306,11 +331,13 @@ function buildFlat(L, proj) {
     L.db = [Math.min(a, L.b[0]), Math.min(b, L.b[1]), Math.max(c, L.b[2]), Math.max(d, L.b[3])];
   }
 }
-/* keep a flat view inside the data: zoom in just enough that the window is no wider or taller than the data, then slide it in */
+/* keep a flat view inside the data: zoom in just enough that the window is no wider or taller than the data, then slide it in.
+   Never past the fit (z = 1): on wide and landscape screens the whole place must show, so the window may then be wider or
+   taller than the data, and on that axis the view stays where it was asked to be (the margin shows sea) */
 function inData(L, v, s) {
   if (!L.db || !s) return v; const fit = flatFit(L, s), k = fit * v.z, w = s.W / k, h = s.fullH / k, dw = L.db[2] - L.db[0], dh = L.db[3] - L.db[1];
-  const z = Math.max(v.z, v.z * w / dw, v.z * h / dh); if (z !== v.z) return inData(L, Object.assign({}, v, { z }), s);
-  const cx = Math.min(L.db[2] - w / 2, Math.max(L.db[0] + w / 2, v.cx)), cy = Math.min(L.db[3] - h / 2, Math.max(L.db[1] + h / 2, v.cy));
+  const z = Math.max(v.z, Math.min(Math.max(1, v.z), Math.max(v.z * w / dw, v.z * h / dh))); if (z > v.z * 1.0001) return inData(L, Object.assign({}, v, { z }), s);
+  const cx = w >= dw ? v.cx : Math.min(L.db[2] - w / 2, Math.max(L.db[0] + w / 2, v.cx)), cy = h >= dh ? v.cy : Math.min(L.db[3] - h / 2, Math.max(L.db[1] + h / 2, v.cy));
   return Object.assign({}, v, { cx, cy });
 }
 
@@ -935,17 +962,23 @@ function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; wake() }
    zoom). Measured from the panel as it rests, so it never sits under the header at any size. */
 function fitZoom() {
   const z = $('.zoom'); if (!z || mode !== 'play') return;
-  const hb = $('header.bar').getBoundingClientRect().bottom, pt = $('#sheet').getBoundingClientRect().top, room = pt - hb;
-  if (!(room > 0) || $('#dock').classList.contains('kb-on')) return;   /* not laid out yet, or the keyboard is up (it has its own rules) */
+  /* where the panel's top will rest (not where it is mid-slide): the dock is anchored to the stage bottom, and its CSS zoom scales it by UI */
+  const d = $('#dock'), kb = d.classList.contains('kb-on') ? 0 : $('#kbd').offsetHeight, pt = $('#stage').getBoundingClientRect().bottom - (d.offsetHeight - kb) * UI, zr = z.getBoundingClientRect(), mi = $('#mini');
+  let hb = $('header.bar').getBoundingClientRect().bottom;
+  if (!mi.classList.contains('hide')) { const r = mi.getBoundingClientRect(); if (r.width && r.left < zr.right + 8 && r.right > zr.left - 8 - (zr.width ? 0 : 60)) hb = Math.max(hb, r.bottom) }   /* never under the minimap */
+  const room = pt - hb;
+  if (!(room > 0)) return;   /* not laid out yet */
+  document.documentElement.style.setProperty('--dockh', (d.offsetHeight - kb) + 'px');   /* the zoom buttons sit on the panel as it is now (Learn's bar, a taller answer panel) */
   const need = n => (n * 44 + (n - 1) * 8 + 10) * UI + 6, m = room >= need(3) ? '' : room >= need(1) ? 'row' : 'off';
   if (z.classList.contains('row') !== (m === 'row') || z.classList.contains('off') !== (m === 'off')) { z.classList.toggle('row', m === 'row'); z.classList.toggle('off', m === 'off'); LAY = null }
 }
 function lay() {
   if (LAY) return LAY;
   const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
-  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
 }
-if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (LAY) relayout(); else fitZoom() }); for (const q of ['#stage', 'header.bar', '#sheet', '#kbd', '.zoom', '#lbl']) ro.observe($(q)) }
+if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
+  const ro = new ResizeObserver(() => { if (LAY) relayout(); else fitZoom() }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
 const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classList.contains('kb-on') ? lay().kbdH : 0)) / s.px : 0;
 const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
 const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
@@ -1076,7 +1109,20 @@ function play() {
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
 }
 /* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
-function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
+/* the pixel font stays sharp only at whole-pixel sizes: shrink in whole pixels, never below 11 px; a name that would need
+   less than that uses its short form ("NYC Historic Dist."), and only then goes down to 10 px with an ellipsis */
+const SHORT = { 'NYC Historic Districts': 'NYC Historic Dist.', 'NYC Neighborhoods': 'NYC Neighborhds.', 'Philippine Provinces': 'PH Provinces', 'Philippine Islands': 'PH Islands', 'New York State': 'New York', 'State Capitals': 'Capitals' };
+function fitTitle() {
+  const e = $('#lname'); if (e.dataset.full && e.textContent !== e.dataset.full && e.textContent !== SHORT[e.dataset.full]) e.dataset.full = '';
+  const full = e.dataset.full || (e.dataset.full = e.textContent); e.textContent = full; e.style.fontSize = e.style.fontWeight = '';
+  requestAnimationFrame(() => {
+    if (!e.clientWidth) return; const base = parseFloat(getComputedStyle(e).fontSize), size = () => Math.floor(base * e.clientWidth / e.scrollWidth);
+    if (e.scrollWidth <= e.clientWidth) return; let z = size();
+    if (z < 12) { e.style.fontWeight = '400'; z = e.scrollWidth <= e.clientWidth ? base : size() }   /* the regular weight is narrower: tried before shrinking further */
+    if (z < 11 && SHORT[full]) { e.textContent = SHORT[full]; z = e.scrollWidth <= e.clientWidth ? base : size() }
+    e.style.fontSize = Math.min(base, Math.max(10, z)) + 'px';
+  });
+}
 let winT = 0;
 function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
@@ -1118,7 +1164,7 @@ function snapshot(now) {
   persist(now);
 }
 function leave() { snapshot(true) }
-function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named ▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
+function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').innerHTML = `${n} / ${N}<span class="pn"> named</span>&nbsp;▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
 let askNote = '', askT = 0;
 function say(msg, kind, ms) { if (P) P.confirm = null; askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, ms || 2400) }
 /* spelling help: the typed answer struck through, the name it matched beside it. Only while this shows does a second Guess accept it */
@@ -1152,7 +1198,11 @@ function holdTimer(on) {
   if (on && !paused) { P.base = elapsed(); paused = true; P.held = true; $('#guess').blur(); snapshot(true); tickTimer() }
   else if (!on && P.held) { P.held = false; if ($('#paused').classList.contains('hide')) { paused = false; P.t0 = performance.now() } tickTimer() }
 }
-window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true) }, resume: () => {} };
+/* the iOS app calls these: pause on lock/background (and write any fact cards still waiting for their 2.5 s debounce, since iOS
+   may end the page while it is in the background), and a note when a backup waits for another sheet to close */
+const flushWiki = () => { if (wikiTimer) { clearTimeout(wikiTimer); wikiTimer = 0; store.set('wiki', wikiCache) } };
+window.KM = { pause: () => { if (P && !P.preview && !P.done) pause(true); else persist(true); flushWiki() }, resume: () => {},
+  exportQueued: () => toast('Your backup opens when this window closes') };
 
 /* picking: markers first (tiny countries), then pixels near the tap */
 function markXY(f, s) {
@@ -1350,7 +1400,9 @@ function focusOn(f) {
     tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1] - dlat)) }, 380).then(() => P && (P.lblDirty = true)); return;
   }
   const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
-  if (x < s.W * .12 || x > s.W * .88 || y < s.H * .08 || y > s.H * (vis - .06)) tween(v, { cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, 300).then(() => { if (P) P.dirty = P.lblDirty = true });
+  /* the place's lower edge (at most a third of the open map below its centre) must clear the panel too, not only its centre */
+  const yb = Math.min(y + (f.bb[3] - f.pc[1]) * k, y + s.H * vis / 3), top = (s.top || 0) + s.H * .04;
+  if (x < s.W * .12 || x > s.W * .88 || y < Math.max(s.H * .08, top) || yb > s.H * (vis - .04)) tween(v, { cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, 300).then(() => { if (P) P.dirty = P.lblDirty = true });
 }
 
 /* ---------- Wikipedia (verified, cached on the phone for offline use) ----------
@@ -1385,6 +1437,10 @@ async function wikiGet(f, L) {
   if (j.coordinates && geoDist(f.p, j.coordinates.lon, j.coordinates.lat) > (WTOL[L.key] || .1)) throw new Error('unverified');
   const e = { q: f.wiki, t: j.title, x: j.extract, u: (j.content_urls && j.content_urls.mobile && j.content_urls.mobile.page) || ('https://en.m.wikipedia.org/wiki/' + encodeURIComponent(j.title.replace(/ /g, '_'))), i: j.thumbnail && j.thumbnail.source };
   wikiCache[wkey(L, f)] = e; persistWiki(); return e;
+}
+function fitWords(h) {
+  h.style.fontSize = ''; if (!h.clientWidth) return; let z = parseFloat(getComputedStyle(h).fontSize);
+  while (h.scrollWidth > h.clientWidth + 1 && z > 14) { z -= 1; h.style.fontSize = z + 'px' }
 }
 /* ---------- Learn: the whole map named, every place one tap from its card ---------- */
 function learn(finished) {
@@ -1441,13 +1497,13 @@ async function openWiki(f) {
     $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
     loadFacts(L.key).then(F => {
       if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
-      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.onload = () => fitWords($('#wtitle')); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
       else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
-      const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
+      fitWords($('#wtitle')); const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });
   }
   $('#wtitle').textContent = f.name; $('#wabout').classList.add('hide'); $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
-  holdTimer(true); P.wikiHold = true; overlay('wiki', true);
+  holdTimer(true); P.wikiHold = true; overlay('wiki', true); fitWords($('#wtitle'));
   try {
     const e = await wikiGet(f, L);
     $('#wtext').textContent = e.x || 'No summary available.';
@@ -1724,9 +1780,10 @@ if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.v
 let swipe = 0;
 gestures($('#pc'), {
   down() { swipe = 0; if (P) P.remX = P.remY = 0 },
-  up() { if (P) P.dirty = true; const cv = $('#pc'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
+  up() { if (P) P.dirty = true; const cv = $('#pc'); cv.classList.remove('dragging'); cv.style.transition = 'transform .18s'; cv.style.transform = ''; setTimeout(() => cv.style.transition = '', 200); if (mode === 'browse' && Math.abs(swipe) > 50 && !busy) step(swipe < 0 ? 1 : -1); swipe = 0 },
   drag(dx, dy) {
     if (!P || busy) return;
+    if (!$('#pc').classList.contains('dragging')) $('#pc').classList.add('dragging');   /* the closed-hand cursor */
     if (mode === 'browse') { swipe += dx; $('#pc').style.transform = `translateX(${Math.max(-60, Math.min(60, swipe * .35))}px)`; return }
     const s = $('#pc')._s, v = P.view;
     if (P.L.kind === 'globe') { v.lam -= dx / s.px / v.R / RAD; v.phi = Math.max(-85, Math.min(85, v.phi + dy / s.px / v.R / RAD)) }
@@ -1744,6 +1801,8 @@ gestures($('#pc'), {
   },
   dbl(x, y) {   /* double tap: zoom in twice as close, keeping the tapped spot under the finger */
     if (!P || !P.L.ready || paused || busy || mode !== 'play') return;
+    /* the first tap of the pair already acted (selection is instant, never delayed): undo it, so a double tap only zooms */
+    { const u = P.tapUndo; P.tapUndo = null; if (u && performance.now() - u.t < 600 && P.sel !== u.sel) { setSel(u.sel, true); if (u.sel >= 0 && u.val) { const g = $('#guess'); g.value = u.val; g.classList.toggle('typing', true) } } }
     const v = P.view, s = $('#pc')._s, [gx, gy] = toGame($('#pc'), x, y), done = () => { if (P) P.dirty = P.lblDirty = true };
     if (P.L.kind === 'globe') {
       const max = P.L.key === 'world' ? 14 : 30, z2 = Math.min(max, v.zoom * 2); if (z2 <= v.zoom * 1.01) { buzz('tap'); return }
@@ -1758,6 +1817,7 @@ gestures($('#pc'), {
     if (!P || !P.L.ready || paused || busy) return;
     if (mode === 'browse') { $('#cplay').click(); return }
     const [gx, gy] = toGame($('#pc'), x, y), id = pick(gx, gy); P.tap = [gx, gy];
+    P.tapUndo = { t: performance.now(), sel: P.sel, val: $('#guess').value };   /* what a double tap puts back */
     if (id === -2) return;
     if (id < 0) { setSel(-1); return }
     const f = P.L.feats[id];
@@ -1778,12 +1838,17 @@ gestures($('#pc'), {
 const vv = window.visualViewport;
 let kbOpen = false;
 const uiScale = () => { const m = Math.min(innerWidth, innerHeight), u = m >= 1000 ? 1.5 : m >= 740 ? 1.25 : 1; UI = u; const d = u * (devicePixelRatio || 1); document.documentElement.style.setProperty('--ui', u); document.documentElement.style.setProperty('--ico', Math.max(1, Math.round(d)) * 16 / d + 'px') };   /* --ico: 16-px icons on whole device pixels */
-const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } fitZoom(); wake() };
+/* a text box in a dialog (game search, place search, the erase phrase) stays in view above the system keyboard: the dialogs are
+   sized to the visible area (--vh), and the box is scrolled into its card if the card had to shrink. The iOS app has page
+   scrolling turned off, so iOS cannot do this by itself */
+const keepFieldInView = () => { const a = document.activeElement; if (a && a.matches && a.matches('input:not(#guess)') && a.closest('.over')) requestAnimationFrame(() => a.scrollIntoView({ block: 'nearest' })) };
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input:not(#guess)') && e.target.closest('.over')) setTimeout(keepFieldInView, 350) });
+const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } fitZoom(); if (mode === 'play') fitTitle(); keepFieldInView(); wake() };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
 /* pause and save when the app is backgrounded or closed */
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); persistWiki() } else wake() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.preview && !P.done) pause(true); else persist(true); flushWiki() } else wake() });
 window.addEventListener('pagehide', () => { snapshot(true); store.set('wiki', wikiCache) });
 setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 20000);
 
@@ -1817,14 +1882,14 @@ function update(t) {
   if (globe) {
     if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
     { const want = mode === 'play' && !P.preview ? -Math.round(visDockG(s) / 2) : 0, cur = v.oy || 0; if (cur !== want) { const nx = cur + (want - cur) * Math.min(1, .3 * dtf); v.oy = Math.abs(want - nx) < 1 ? want : Math.round(nx); P.redraw = true } }
-    v.R = Math.min(s.W, s.fullH) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
+    v.R = Math.min(s.W, s.fullH - (P.preview ? 0 : dockG(s))) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
   } else {
     const fit = flatFit(L, s);
     if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
     if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
       v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));
-      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard */
+      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5 - visDockG(s) / 2 / k, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard; - half of it: a place along the top edge can come down to the middle of the open map */
     }
     if (moving) P.dirty = true;
   }
