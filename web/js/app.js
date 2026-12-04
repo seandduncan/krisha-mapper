@@ -1375,8 +1375,9 @@ function learn(finished) {
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
-const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
+const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa', 'usc', 'ny', 'php', 'phi', 'mnl'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
 const nf = n => new Intl.NumberFormat('en-US').format(Math.round(n));
+const an = n => n >= 100 ? nf(n) : new Intl.NumberFormat('en-US', { maximumFractionDigits: n >= 10 ? 0 : 1 }).format(n);   /* small areas keep a decimal */
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const longDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1394,8 +1395,8 @@ function factRows(f, L, d) {
 }
 function factHTML(r) {
   const lab = FACT_LABEL[r.k] || r.k; let v = '', sub = '';
-  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b === 'census' ? 'census' : 'estimate'}${r.s === 'wb' ? ' · World Bank' : ''}` }
-  else if (r.k === 'area') { const km = r.u === 'km2' ? r.n : r.n * 2.589988, mi = km / 2.589988; v = esc(`${nf(mi)} sq mi`); sub = `${nf(km)} km²` }
+  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b === 'census' ? 'census' : 'estimate'}${r.s === 'wb' ? ' · World Bank' : r.s === 'city' ? ' · city' : ''}` }
+  else if (r.k === 'area') { const km = r.u === 'km2' ? r.n : r.n * 2.589988, mi = r.mi || km / 2.589988; v = esc(`${an(mi)} sq mi`); sub = `${an(km)} km²` }
   else if (r.k === 'statehood') { v = esc(longDate(r.d)); sub = `${ord(r.o)} state` }
   else if (r.lines) v = r.lines.map(ln => typeof lineBullet === 'function' ? lineBullet(ln) : esc(ln)).join(' ');
   else if (r.l) { v = esc(r.l.slice(0, 3).join(', ')) + (r.l.length > 3 ? ` <small>+${r.l.length - 3} more</small>` : ''); return `<tr><th>${esc(r.l.length > 1 ? lab : lab.replace(/s$/, ''))}</th><td>${v}</td></tr>` }
@@ -1412,7 +1413,7 @@ async function openWiki(f) {
     $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
     loadFacts(L.key).then(F => {
       if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
-      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + '.svg'; fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
       else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
       const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });
@@ -1432,8 +1433,22 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
+/* Learn: every place A-Z with a search box; picking one moves the map there and opens its card */
+function placeList(q) {
+  if (!P) return; const L = P.L; q = norm2(q);
+  const all = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), hit = f => !q || norm2(f.name).includes(q) || norm2(f.st || '').startsWith(q);   /* names (and a capital's state) */
+  let html = '', last = ''; const list = all.filter(hit); if (q) list.sort((a, b) => !norm2(a.name).startsWith(q) - !norm2(b.name).startsWith(q));
+  for (const f of list) { const c = norm2(f.name)[0].toUpperCase(); if (!q && c !== last) { html += `<h3>${esc(c)}</h3>`; last = c } html += `<button type="button" class="prow" data-id="${esc(f.id)}"><span>${esc(f.name)}</span><small>${esc(f.st || f.grp || '')}</small></button>` }
+  $('#plist').innerHTML = html || `<p class="empty">No ${esc(L.unit)} called “${esc(q)}”.</p>`;
+}
+function openPlaces() { if (!P) return; $('#pltitle').textContent = `Find a ${P.L.unit}`; $('#psearch').value = ''; placeList(''); overlay('places', true); if (matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => $('#psearch').focus(), 50) }
+$('#dfind').addEventListener('click', openPlaces);
+$('#plclose').addEventListener('click', () => overlay('places', false));
+$('#psearch').addEventListener('input', e => placeList(e.target.value));
+$('#psearch').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') overlay('places', false); if (e.key === 'Enter') { const b = $('#plist .prow'); if (b) b.click() } });
+$('#plist').addEventListener('click', e => { const b = e.target.closest('.prow'); if (!b || !P) return; const f = P.L.req.find(x => x.id === b.dataset.id); if (!f) return; overlay('places', false); frameOn(f); P.flash = { id: f.id, until: performance.now() + 2600 }; wake(); setTimeout(() => P && openWiki(f), REDUCED ? 0 : 480) });
 for (const id of ['wprev', 'wnext']) $('#' + id).addEventListener('click', e => { const f = e.currentTarget._f; if (!f || !P) return; P.flash = { id: f.id, until: performance.now() + 2600 }; frameOn(f); openWiki(f) });
-for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
+for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
@@ -1491,13 +1506,19 @@ function showKbd(on) {
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   let hvT = 0; const cv = $('#pc');
   cv.addEventListener('mousemove', e => {
+    { const tg = $('#htag'); if (!tg.classList.contains('hide')) { tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } }   /* the name tag follows every move */
     if (hvT) return; hvT = setTimeout(() => { hvT = 0 }, 60);
     let ok = false;
     if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy); ok = id >= 0 && !!P.L.feats[id] && (P.L.feats[id].req || P.L.key === 'usc') }
     else if (mode === 'browse') ok = true;   /* the home map plays the game */
     cv.classList.toggle('can-pick', ok);
+    /* Learn and finished maps: the place under the mouse shows its name */
+    let name = '';
+    if (P && P.L.ready && mode === 'play' && P.done && !paused && !busy && !document.querySelector('.over:not(.hide)')) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy), f = id >= 0 && P.L.feats[id]; if (f && f.req) name = f.name }
+    const tg = $('#htag'); if (name) { tg.textContent = name; tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } tg.classList.toggle('hide', !name); if (name) cv.classList.add('can-pick');
   });
-  cv.addEventListener('mouseleave', () => cv.classList.remove('can-pick'));
+  cv.addEventListener('mouseleave', () => { cv.classList.remove('can-pick'); $('#htag').classList.add('hide') });
+  cv.addEventListener('pointerdown', () => $('#htag').classList.add('hide'));
 }
 /* on a computer, Enter or Space gets past the information pop-ups (welcome, how to play, pause, fact card, map complete) */
 document.addEventListener('keydown', e => {
@@ -1559,7 +1580,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -1665,7 +1686,7 @@ function retheme() {
 }
 window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: (k, id) => KM_THEMES.resolve(k, TH[k] || TH.world, { [KM_THEMES.groupOf(k)]: id }),
   typing: () => mode === 'play' && !!P && !P.learn && !P.done && (P.sel >= 0 || !!$('#guess').value) };
-if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
+if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
 let swipe = 0;
 gestures($('#pc'), {
   down() { swipe = 0; if (P) P.remX = P.remY = 0 },

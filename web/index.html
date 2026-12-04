@@ -45,7 +45,7 @@
   </form>
   <div id="donebar" class="sheet donebar hide">
     <p class="donet"><b id="dtitle">Map complete</b><span id="dtime"></span></p>
-    <p class="donehint" id="dhint">Tap any place to see its name and facts.</p>
+    <p class="donehint"><span id="dhint">Tap any place to see its name and facts.</span> <button type="button" id="dfind" class="link">Find a place</button></p>
     <div class="row"><button type="button" id="dhome" class="btn ghostbtn">All games</button><button type="button" id="dnext" class="btn">Next game</button></div>
   </div>
   <div id="kbd" class="kbd" aria-label="Keyboard">
@@ -62,6 +62,14 @@
    <input id="gsearch" type="search" placeholder="Search games" autocomplete="off" autocorrect="off" spellcheck="false">
   <div id="glist"></div>
 </div></div>
+
+<div id="places" class="over dim hide"><div class="card listcard">
+  <button id="plclose" class="ic ghost close" aria-label="Close">✕</button>
+  <h2 id="pltitle">Find a place</h2>
+  <input id="psearch" type="search" placeholder="Type a name" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search places">
+  <div id="plist"></div>
+</div></div>
+<div id="htag" class="htag hide" aria-hidden="true"></div>
 
 <div id="paused" class="over dim hide"><div class="card">
   <h2>Paused</h2><p id="pstat"></p>
@@ -114,7 +122,7 @@
     <p>Fact cards come from Wikipedia and are saved on the phone automatically whenever you're online.</p>
   </details>
   <details class="about"><summary>Map data and credits</summary>
-    <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Flags: flag-icons (MIT) and Wikimedia Commons (public domain). Country facts: mledoze/countries (ODbL) and World Bank population estimates (CC BY 4.0). Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
+    <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Flags: flag-icons (MIT) and Wikimedia Commons (public domain). Country facts: mledoze/countries (ODbL) and World Bank population estimates (CC BY 4.0). Populations: 2020 U.S. Census and the Philippine Statistics Authority 2024 Census (via Wikidata, CC0, checked against Wikipedia); areas: U.S. Census Bureau, PSA and Wikipedia. Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
   </details>
   <div id="devbox" class="hide">
     <h3>Developer</h3>
