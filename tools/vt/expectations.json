@@ -130,14 +130,6 @@
    "reason": "a label can drop out for one re-layout during a slow drag (Yates, 104 St, Lorimer St, Sunnyside Yards)"
   },
   {
-   "id": "sprites.ui.usa.*.desktop",
-   "reason": "the compass rose on the US globes is validated on the globe only (globeFit) and sits under the answer panel on desktop"
-  },
-  {
-   "id": "sprites.ui.usc.*.desktop",
-   "reason": "as sprites.ui.usa"
-  },
-  {
    "id": "motion.history.nyhd.*",
    "reason": "map-raster jitter (L6): a pan built by strips leaves 7 ids at thin border pixels different from a full raster (a forced full redraw on the same page equals the fresh page), and the border drawn on them makes 15-28 px; no decoration pixel is involved. The same order-dependent coast rasterisation makes nysub (every theme) and nyhd themes fail history on phones in the bthemes agent's runs; the theme suite does not run history"
   },
@@ -170,8 +162,8 @@
    "reason": "the subway map repaints about 20 times a second while idle (budget 10)"
   },
   {
-   "id": "sprites.ui.nyc.*",
-   "reason": "the skyline frame props stand on the screen's bottom edge, under the answer panel (and a few under the zoom buttons on phones): the scene only knows the panel's height (c.dock), not its rect, and on a computer the panel is a centred card, so standing the row on the dock floats it mid-map (tried and reverted; background_framework.md A5)"
+   "id": "sprites.ui.ny[cs]*",
+   "reason": "the skyline frame props (nyc, and nysub since the bthemes merge) stand on the screen's bottom edge, under the answer panel (and a few under the zoom buttons on phones): the scene only knows the panel's height (c.dock), not its rect, and on a computer the panel is a centred card, so standing the row on the dock floats it mid-map (tried and reverted; background_framework.md A5)"
   },
   {
    "id": "sprites.ui.nyhd.*",
