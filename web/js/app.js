@@ -1337,7 +1337,8 @@ async function goTo(k, thenPlay) {
   try {
     const A = P.L, B = LV[k]; await prepare(B);
     const b = ANCH[k], col = [thOf(k).css[1], thOf(k).css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
-    if (A.geo && A.geo === B.geo && A.kind === B.kind) { blip(440, .06, 0, 'move'); await siblingSwap(k) }   /* the same map with other borders: no flight, no wipe */
+    const sib = A.geo && A.geo === B.geo && A.kind === B.kind;
+    if (sib) { blip(440, .06, 0, 'move'); await siblingSwap(k) }   /* the same map with other borders: no flight, no wipe */
     else { blip(deeper ? 520 : 380, .12, deeper ? 700 : 300, 'move');
     if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
       if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 450), sleep(REDUCED ? 0 : 250).then(() => wipe(true, 220, col, pt))]) }
@@ -1361,6 +1362,7 @@ async function goTo(k, thenPlay) {
       else { await wipe(true, 160, col, [.5, .5]); await preview(k, { z: .65 * (homeView(B).z || 1) }); await Promise.all([wipe(false, 200, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: P.home.z }, 320)]); if (REDUCED) P.view.z = P.home.z }
     } }
     if (P.key !== k) await preview(k);
+    else if (!sib && P.home) { stopTweens(P.view); Object.assign(P.view, P.home); if (P.L.kind === 'globe') P.view.oy = 0 }   /* land exactly on the home view: a zoom tween leaves the centre where the per-frame pixel-lattice snap moved it */
     P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
   } catch (e) { toast('That map could not be loaded.', true) }
   card.classList.remove('busy'); busy = false; renderCard(); LAY = null; homeFit();   /* the card may have changed height during the flight */ if (window.KM_THEMES && KM_THEMES.flush) KM_THEMES.flush();   /* a theme tap made during the flight */
@@ -1671,10 +1673,10 @@ function globeLL(gx, gy, s, v) {
 /* size of a place on the globe in degrees (east-west scaled by latitude), cached */
 function globeExt(f) {
   if (f.gx) return f.gx;
-  /* the main body: the biggest part and the parts near it (Michigan's two peninsulas, Hawaii's islands, but not French Guiana) */
+  /* the main body: the biggest part and the parts near it (Michigan's two peninsulas, Hawaii's islands, but not French Guiana or the Azores) */
   const parts = (f.p || []).map(p => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, pl = null; for (let [lo, la] of p[0] || []) { if (pl !== null) { while (lo - pl > 180) lo -= 360; while (lo - pl < -180) lo += 360 } pl = lo; if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (la < y0) y0 = la; if (la > y1) y1 = la } return [x0, y0, x1, y1] }).filter(b => b[0] <= b[2]);
   if (!parts.length) { f.gc = f.c; return f.gx = [1, 1] }
-  const ar = b => (b[2] - b[0]) * Math.cos((b[1] + b[3]) / 2 * RAD) * (b[3] - b[1]), big = parts.reduce((a, b) => ar(b) > ar(a) ? b : a), bc = [(big[0] + big[2]) / 2, (big[1] + big[3]) / 2], reach = 3 * Math.hypot(big[2] - big[0], big[3] - big[1]) + 1;
+  const ar = b => (b[2] - b[0]) * Math.cos((b[1] + b[3]) / 2 * RAD) * (b[3] - b[1]), big = parts.reduce((a, b) => ar(b) > ar(a) ? b : a), bc = [(big[0] + big[2]) / 2, (big[1] + big[3]) / 2], reach = Math.hypot(big[2] - big[0], big[3] - big[1]) + .5;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (let [a, b, c, d] of parts) { let m = (a + c) / 2; while (m - bc[0] > 180) { m -= 360; a -= 360; c -= 360 } while (m - bc[0] < -180) { m += 360; a += 360; c += 360 } if (Math.hypot((m - bc[0]) * Math.cos(bc[1] * RAD), (b + d) / 2 - bc[1]) > reach) continue; x0 = Math.min(x0, a); x1 = Math.max(x1, c); y0 = Math.min(y0, b); y1 = Math.max(y1, d) }
   f.gc = [(x0 + x1) / 2, (y0 + y1) / 2];   /* where frameView centres it */
@@ -1704,7 +1706,8 @@ function frameView(f, z) {
     if (!f.c) return null; const R1 = v.R / Math.max(1e-6, v.zoom), e = globeExt(f);
     if (z === undefined) { const fr = Math.max(e[0] * RAD * v.R / b.w, e[1] * RAD * v.R / b.h); z = Math.max(1, Math.min(P.L.key === 'world' ? 14 : 30, v.zoom * wantZ(fr))) }
     /* turn the globe until the place's centre lands on the middle of the open map (the globe sits lifted above the panel) */
-    const c = f.gc || f.c, g = { lam: c[0], phi: c[1], R: R1 * z, oy: -Math.round(visDockG(s) / 2) };
+    const big = Math.max(e[0] * RAD * R1 * z / b.w, e[1] * RAD * R1 * z / b.h) > .9;   /* bigger than the open map at this zoom (the sweep test's close zooms): its own label point, which is on it */
+    const c = big ? f.c : f.gc || f.c, g = { lam: c[0], phi: c[1], R: R1 * z, oy: -Math.round(visDockG(s) / 2) };
     while (g.lam - v.lam > 180) g.lam -= 360; while (g.lam - v.lam < -180) g.lam += 360;
     for (let it = 0; it < 6; it++) {
       const [x, y] = gproj(g, c[0], c[1], s.W, s.H), cl = Math.max(.2, Math.cos(c[1] * RAD));
@@ -1712,9 +1715,18 @@ function frameView(f, z) {
     }
     return { lam: g.lam, phi: g.phi, zoom: z };
   }
-  const mx = (f.bb[0] + f.bb[2]) / 2, my = (f.bb[1] + f.bb[3]) / 2;
-  if (z === undefined) { const fr = Math.max((f.bb[2] - f.bb[0]) * v.s * v.z / b.w, (f.bb[3] - f.bb[1]) * v.s * v.z / b.h), cap = P.L.findZ ? P.L.findZ * 1.6 : 24; z = Math.max(1, Math.min(Math.max(cap, v.z), v.z * wantZ(fr))) }
-  const k = v.s * z; return { z, cx: mx - (b.cx - s.W / 2) / k, cy: my - (b.cy - s.H / 2) / k };
+  const bb = flatBody(f);
+  if (z === undefined) { const fr = Math.max((bb[2] - bb[0]) * v.s * v.z / b.w, (bb[3] - bb[1]) * v.s * v.z / b.h), cap = P.L.findZ ? P.L.findZ * 1.6 : 24; z = Math.max(1, Math.min(Math.max(cap, v.z), v.z * wantZ(fr))) }
+  const k = v.s * z, big = Math.max((bb[2] - bb[0]) * k / b.w, (bb[3] - bb[1]) * k / b.h) > .9, mx = big ? f.pc[0] : (bb[0] + bb[2]) / 2, my = big ? f.pc[1] : (bb[1] + bb[3]) / 2;
+  return { z, cx: mx - (b.cx - s.W / 2) / k, cy: my - (b.cy - s.H / 2) / k };
+}
+/* a flat place's main body (map units): its biggest part and the parts near it, not a far-off islet group (Tawi-Tawi's Turtle Islands) */
+function flatBody(f) {
+  if (f.bd) return f.bd; const parts = (f.pp || []).map(p => { const r = p[0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let j = 0; j < r.length; j += 2) { x0 = Math.min(x0, r[j]); x1 = Math.max(x1, r[j]); y0 = Math.min(y0, r[j + 1]); y1 = Math.max(y1, r[j + 1]) } return [x0, y0, x1, y1] }).filter(q => q[0] <= q[2]);
+  if (!parts.length) return (f.bd = f.bb);
+  const ar = q => (q[2] - q[0]) * (q[3] - q[1]), big = parts.reduce((a, q) => ar(q) > ar(a) ? q : a), cx = (big[0] + big[2]) / 2, cy = (big[1] + big[3]) / 2, reach = Math.hypot(big[2] - big[0], big[3] - big[1]);
+  const bd = [1e9, 1e9, -1e9, -1e9]; for (const q of parts) if (Math.hypot((q[0] + q[2]) / 2 - cx, (q[1] + q[3]) / 2 - cy) <= reach) { bd[0] = Math.min(bd[0], q[0]); bd[1] = Math.min(bd[1], q[1]); bd[2] = Math.max(bd[2], q[2]); bd[3] = Math.max(bd[3], q[3]) }
+  return (f.bd = bd);
 }
 /* auto-next (and Find one I missed, Show me): frame the next place in the middle of the open map */
 function frameOn(f) {
