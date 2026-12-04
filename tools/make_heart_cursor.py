@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes web/cursors/heart.png: the pixel heart the mouse turns into over a map spot (docs/easter_egg.md).
-Drawn here by hand, two screen pixels per art pixel like the other cursors; hot spot in the middle (11, 10)."""
+Drawn here by hand, two screen pixels per art pixel like the other cursors; hot spot in the middle (13, 11)."""
 import os
 from PIL import Image
 

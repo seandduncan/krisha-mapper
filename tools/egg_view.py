@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The view from the bench: what the Easter egg scene (web/js/egg.js) has to show, worked out from map data.
+"""The view from a bench on the Queens shore of the East River: what the scene in web/js/egg.js has to show, worked out from map data.
 
 Reads the NYC neighbourhood shapes the game is built from (data/raw/nyc/nta2020.geojson: land polygons, so their
 outer rings are the shorelines) and casts a ray from the bench every half degree. For each bearing it prints which
@@ -15,13 +15,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIN = (-73.9402, 40.7675)           # the dropped pin: lon, lat. Georeferenced from the map screenshot the scene was briefed
                                     # with (scale bar 1.045 m/px, streets of the Manhattan grid upright = 299 deg up, pin measured
                                     # from the north tip of Roosevelt Island in this same data): 40.76748 N 73.94018 W, +-25 m
-PIN_ROUGH = (-73.9397, 40.7665)     # the coordinate first read off the screenshot by eye: 115 m inland of the water's edge
+PIN_ROUGH = (-73.9397, 40.7665)     # the coordinate first read off the screenshot by eye: 127 m inland of the water's edge
 EYE_H = 3.5                         # eye of a seated person above the water, metres (bench on the esplanade)
 R_EARTH = 6371008.8
 # landmarks that are not in the neighbourhood shapes; coordinates from OpenStreetMap / NYC Open Data
 MARKS = {
-    "lighthouse":      (-73.94020, 40.77285),   # Blackwell Island Lighthouse, north tip of Roosevelt Island
+    "lighthouse":      (-73.94020, 40.77285),   # the lighthouse on the north tip of Roosevelt Island
     "octagon":         (-73.94365, 40.76895),   # the Octagon tower
+    "park432":         (-73.97185, 40.76165),   # 432 Park Avenue, the thin tower of the Midtown skyline
+}
+# for the record only (printed, not used by the picture): what is out of the frame
+OUTSIDE = {
     "gracie":          (-73.94310, 40.77610),   # Gracie Mansion, Carl Schurz Park
     "e79_fdr":         (-73.94690, 40.77030),   # E 79 St at the river
     "e87_fdr":         (-73.94330, 40.77540),   # E 87 St at the river
@@ -30,13 +34,13 @@ MARKS = {
     "qboro_island_e":  (-73.95210, 40.75640),   # its east tower on Roosevelt Island
     "qboro_queens":    (-73.94830, 40.75470),   # Queens tower
     "tram_island":     (-73.95420, 40.75740),   # tramway station, Roosevelt Island
-    "park432":         (-73.97185, 40.76165),   # 432 Park Avenue, the thin tower in the reference photo
 }
 AXIS = 300                          # the middle of the picture, degrees: the screenshot's own "up" (299), which is also where the
                                     # Octagon and E 79 St stand (298.7). Straight across the river is 308, the shore's normal 326:
                                     # a bench on that esplanade faces somewhere in between; 300 keeps the April sun in the picture
-# the spring sunset: declination of the sun in mid April (cherry blossom in Astoria), degrees
+# declination of the sun, degrees: mid April (cherry blossom) for the spring picture, mid February for the snowy one
 SUN_DECL = 9.6
+SUN_DECL_WINTER = -12.5
 
 
 def to_xy(lon, lat):
@@ -155,22 +159,22 @@ def spans(rows, pred):
 def view():
     c = compute(); rows = c["rows"]
     isl = spans(rows, lambda h: h[2] == "island")[0]
-    # the far shore behind and beside the island, every 5 degrees: [bearing, metres to the shore, 0 island / 1 Manhattan / 2 other]
+    # every 2.5 degrees: [bearing, metres to the island's shore (0: none), metres to Manhattan's shore (0: none)]
     prof = []
     for az, hits in rows:
         if az % 2.5:
             continue
         i = next((h for h in hits if h[2] == "island"), None); m = next((h for h in hits if h[2] == "Manhattan"), None)
-        o = next((h for h in hits if h[2] not in ("island", "Manhattan")), None)
-        prof.append([az, round(i[0]) if i else 0, round(m[0]) if m else 0, round(o[0]) if o and (not m or o[0] < m[0]) else 0])
+        prof.append([az, round(i[0]) if i else 0, round(m[0]) if m else 0])
     marks = {}
-    for k, ll in MARKS.items():
+    for k, ll in list(MARKS.items()) + list(OUTSIDE.items()):
         x, y = to_xy(*ll); x -= c["eye"][0]; y -= c["eye"][1]
         b = bearing(x, y); marks[k] = [round(b + (360 if b < 180 else 0), 1), round(math.hypot(x, y))]
+    c["allmarks"] = marks; marks = {k: marks[k] for k in MARKS}
     return c, {
         "at": [round(PIN[0] + c["eye"][0] / (math.cos(math.radians(PIN[1])) * math.pi / 180 * R_EARTH), 5), round(PIN[1] + c["eye"][1] / (math.pi / 180 * R_EARTH), 5)],
-        "facing": AXIS, "across": round(c["facing"]), "island": [isl[0], isl[1], round(isl[2])],
-        "sun": [round(sun_az(a), 1) for a in (8, 4, 0, -4)],
+        "facing": AXIS, "island": [isl[0], isl[1], round(isl[2])],
+        "sun": [round(sun_az(a), 1) for a in (8, 4, 0, -4)], "sunWinter": [round(sun_az(a, SUN_DECL_WINTER), 1) for a in (8, 4, 0, -4)],
         "marks": marks, "prof": prof,
     }
 
@@ -189,13 +193,14 @@ def main():
     print(f"(the rough coordinate {PIN_ROUGH[1]} N {-PIN_ROUGH[0]} W is {math.hypot(rx, ry):.0f} m away, {nearest_on(c['home'][3], (rx, ry))[0]:.0f} m inland)")
     print(f"bench (4 m back from the water's edge): {lat:.5f} N {-lon:.5f} W; the shore runs {c['shore']:.0f} deg (normal {c['normal']:.0f}); straight across the river is {c['facing']:.0f} deg")
     print("\nwhat lies across the water, by bearing (first shore met, metres):")
-    print("  bearing  island  Manhattan  other")
-    for az, i, m, o in V["prof"]:
-        print(f"  {az % 360:6.1f}  {i or '-':>6}  {m or '-':>9}  {o or '-':>5}")
+    print("  bearing  island  Manhattan")
+    for az, i, m in V["prof"]:
+        print(f"  {az % 360:6.1f}  {i or '-':>6}  {m or '-':>9}")
     print("\nlandmarks (bearing, metres):")
-    for k, (b, d) in V["marks"].items():
+    for k, (b, d) in c["allmarks"].items():
         print(f"  {k:15s} {b % 360:6.1f}  {d:5d}   apparent height of 10 m there: {math.degrees(math.atan2(10, d)):.2f} deg")
-    print(f"\nsun (declination {SUN_DECL} deg): azimuth {V['sun'][0]} at 8 deg up, {V['sun'][1]} at 4 deg, {V['sun'][2]} on the horizon, {V['sun'][3]} at 4 deg below")
+    print(f"\nwinter sun (declination {SUN_DECL_WINTER} deg): azimuth {V['sunWinter'][0]} at 8 deg up, {V['sunWinter'][2]} on the horizon")
+    print(f"sun (declination {SUN_DECL} deg): azimuth {V['sun'][0]} at 8 deg up, {V['sun'][1]} at 4 deg, {V['sun'][2]} on the horizon, {V['sun'][3]} at 4 deg below")
     print("\n" + js)
 
 
