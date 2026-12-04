@@ -1,0 +1,400 @@
+"""flows: gameplay and the interface around it, scripted with real input and the real clock (docs/visual_testing.md 6.8).
+Folded in from the ad-hoc scripts that found the bugs they test (e2e, kb, kh, touch, confirm, facts, find, clip, gp,
+hover, erase, bagtest, kbnav). Each flow is one row: flows.<flow>.<game>.<theme>.<viewport>.
+
+'_ui' jobs run the interface flows on a small game (Metro Manila: 17 places); per-game jobs run Learn and its cards."""
+import json, os, re
+from suites import cid, tags
+
+UI_GAME = 'mnl'
+
+
+async def ok(C, job, flow, probs, game=None, **m):
+    j = dict(job, game=game or job['game'])
+    if 'skipped' in m and not probs: return C.rep.add(cid('flows', flow, j), 'flows', 'skip', m['skipped'], **tags(j))
+    C.rep.add(cid('flows', flow, j), 'flows', 'fail' if probs else 'pass', '; '.join(probs)[:500], metrics=m, **tags(j))
+
+
+async def vis(g, sel):
+    return await g.ev("s => { const e = document.querySelector(s); if (!e || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 }", sel)
+
+
+async def text(g, sel): return (await g.ev("s => { const e = document.querySelector(s); return e ? e.textContent : '' }", sel)) or ''
+
+
+async def saved(g): return await g.ev("JSON.parse(localStorage.getItem('km:save') || '{}')")
+
+
+async def wait_card(g):
+    await g.pg.wait_for_function("!document.querySelector('#card').classList.contains('busy')", timeout=20000); await g.pg.wait_for_timeout(250)
+
+
+async def run(C, job):
+    if job['game'] == '_ui':
+        flows = [first_run, play_loop, spelling, pause, finish, backup, settings, keyboard, groups]
+        if job['vp'] == 'desktop': flows += [carousel, games_list, hover]
+        else: flows += [wobble_tap]
+        for fl in flows:
+            try: await fl(C, dict(job, game=UI_GAME))
+            except Exception as e:
+                C.rep.add(cid('flows', fl.__name__, dict(job, game=UI_GAME)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, game=UI_GAME)))
+    elif job.get('learn'):
+        await learn(C, job)
+
+
+async def first_run(C, job):
+    g = await C.S.game(job['game'], job['vp'], mode='browse', fresh=True, lazy=False); p = []
+    try:
+        await g.pg.wait_for_timeout(500)
+        if not await vis(g, '#hello'): p.append('the welcome note did not show on the first start')
+        else: await g.pg.click('#hellook'); await g.pg.wait_for_timeout(300)
+        await g.pg.click('#cplay'); await g.pg.wait_for_timeout(700)
+        if not await vis(g, '#tip'): p.append('"How to play" did not show on the first game')
+        else: await g.pg.click('#tipok'); await g.pg.wait_for_timeout(600)
+        await g.pg.reload(); await g.pg.wait_for_function("window.__kmDbg && __kmDbg() && !document.querySelector('#pmsg').textContent"); await g.pg.wait_for_timeout(800)
+        if await vis(g, '#hello'): p.append('the welcome note showed again after a reload')
+        await g.pg.click('#cplay'); await g.pg.wait_for_timeout(700)
+        if await vis(g, '#tip'): p.append('"How to play" showed again')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'first_run', p)
+
+
+async def play_loop(C, job):
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
+    try:
+        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800)
+        s0 = await g.state(); name = s0['sel']
+        if not name: p.append('"Find one I missed" selected nothing')
+        else:
+            if g.is_touch and not s0['kbd']: p.append('the keyboard did not come up on a selection')
+            await g.type('Zzzq Wxy'); await g.pg.wait_for_timeout(250)
+            cls = await g.ev("[document.querySelector('#guess').className, document.querySelector('#ask').className, document.querySelector('#ask').textContent]")
+            if 'stale' not in cls[0]: p.append('a wrong answer is not marked to be replaced')
+            if 'bad' not in cls[1] or not cls[2].strip(): p.append(f'no hint after a wrong answer ({cls[2]!r})')
+            await g.type('Q', enter=False); v = await g.ev("document.querySelector('#guess').value")
+            if v.upper() != 'Q': p.append(f'typing after a wrong answer did not start fresh ({v!r})')
+            await g.ev("document.querySelector('#guess').value=''")
+            await g.type(name); await g.pg.wait_for_timeout(700)
+            s1 = await g.state(); prog = await text(g, '#lprog')
+            if s1['solved'] != s0['solved'] + 1: p.append(f'the right answer "{name}" was not accepted')
+            if not prog.startswith(f'{s0["solved"] + 1} /'): p.append(f'the counter shows {prog!r}')
+            if not s1['sel'] or s1['sel'] == name: p.append('auto-next did not select the next place')
+            if g.kt:
+                px = await g.ev("""n => { const P = KM_TEST, s = document.querySelector('#pc')._s, r = P.req().find(x => x.name === n), d = s.ctx.getImageData(0, 0, s.W, s.H).data, pal = P.palette(); let hit = 0, all = 0;
+                    for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === r.i) { all++; if (pal.sol.some(c => Math.abs(d[k*4]-c[0]) < 3 && Math.abs(d[k*4+1]-c[1]) < 3 && Math.abs(d[k*4+2]-c[2]) < 3)) hit++ } return [hit, all] }""", name)
+                if px[1] and px[0] < px[1] * .3: p.append(f'the named place is not painted in a named colour ({px[0]} of {px[1]} px)')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'play_loop', p)
+
+
+def typos(n):
+    import unicodedata
+    n = ''.join(c for c in unicodedata.normalize('NFD', n) if not unicodedata.combining(c)); out = []
+    if len(n) > 4: out.append(n[0] + n[2] + n[1] + n[3:])
+    if len(n) > 5: out.append(n[:3] + n[4:])
+    out.append(n + n[-1])
+    return out
+
+
+async def spelling(C, job):
+    """spelling help: a near miss asks to confirm, the question expires, a second Guess while it shows accepts"""
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
+    try:
+        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800); name = (await g.state())['sel']
+        typo = None
+        if g.kt:
+            res = await g.ev("p => KM_TEST.answers(p)", [[t, name] for t in typos(name)])
+            typo = next((r[0] for r in res if r[2] == 'typo'), None)
+        if not typo:
+            return await ok(C, job, 'spelling', [], skipped=f'no near miss of {name} counts as a typo')
+        await g.type(typo); await g.pg.wait_for_timeout(300)
+        a = await g.ev("document.querySelector('#ask').innerHTML")
+        if '<s>' not in a: p.append(f'a near miss ({typo!r}) did not ask to confirm: {a[:80]!r}')
+        await g.pg.wait_for_timeout(6400)
+        a2 = await g.ev("document.querySelector('#ask').innerHTML")
+        if '<s>' in a2: p.append('the confirm question did not expire after 6 s')
+        n0 = (await g.state())['solved']
+        await g.type('', enter=True); await g.pg.wait_for_timeout(300)
+        if (await g.state())['solved'] != n0: p.append('Guess after the question expired accepted the near miss without asking again')
+        await g.type('', enter=True); await g.pg.wait_for_timeout(400)
+        if (await g.state())['solved'] != n0 + 1: p.append('a second Guess while the question showed did not accept')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'spelling', p)
+
+
+async def pause(C, job):
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
+    try:
+        if g.kt: await g.ev("KM_TEST.solve(2)")
+        await g.pg.wait_for_timeout(2100); t1 = await text(g, '#ltime')
+        await g.pg.click('#pause'); await g.pg.wait_for_timeout(300)
+        if not await vis(g, '#paused'): p.append('the pause screen did not open')
+        await g.pg.wait_for_timeout(2100); t2 = await text(g, '#ltime')
+        if t1 != t2: p.append(f'the timer ran while paused ({t1} -> {t2})')
+        await g.pg.click('#presume'); await g.pg.wait_for_timeout(2200); t3 = await text(g, '#ltime')
+        if await vis(g, '#paused'): p.append('Resume did not close the pause screen')
+        if t3 == t2: p.append('the timer did not continue after Resume')
+        await g.pg.click('#pause'); await g.pg.wait_for_timeout(300); await g.pg.click('#prestart'); await g.pg.wait_for_timeout(200)
+        if not (await text(g, '#lprog')).startswith('2 /') and g.kt: p.append('one tap on "Start this map over" already erased the map')
+        await g.pg.click('#prestart'); await g.pg.wait_for_timeout(400)
+        if not (await text(g, '#lprog')).startswith('0 /'): p.append(f'two taps on "Start this map over" did not erase it ({await text(g, "#lprog")})')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'pause', p)
+
+
+async def open_settings(g):
+    await g.pg.click('#gear'); await g.pg.wait_for_timeout(350)
+
+
+async def close_settings(g):
+    await g.pg.click('#sclose'); await g.pg.wait_for_timeout(300)
+
+
+async def finish(C, job):
+    """developer "almost finish", name the last place: win dialog, time, next game, "see my map" """
+    g = await C.S.game(job['game'], job['vp'], mode='browse', lazy=False); p = []
+    try:
+        await open_settings(g)
+        for _ in range(7): await g.pg.click('#ver')
+        await g.pg.wait_for_timeout(200)
+        if not await vis(g, '#devbox'): p.append('7 taps on the version did not show the developer options')
+        await g.pg.click('#dsolve'); await g.pg.wait_for_timeout(400)
+        if await vis(g, '#settings'): await close_settings(g)
+        await g.pg.click('#cplay'); await g.pg.wait_for_timeout(700)
+        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(900); name = (await g.state())['sel']
+        await g.type(name or 'x'); await g.pg.wait_for_timeout(2200)
+        if not await vis(g, '#win'): p.append('naming the last place did not show the win dialog')
+        else:
+            if not re.match(r'^\d+:\d\d', (await text(g, '#wtime')).strip()): p.append(f'the win dialog shows no time ({await text(g, "#wtime")!r})')
+            if 'Next' not in await text(g, '#wkids'): p.append('the win dialog offers no next game')
+            await g.pg.click('#wlook'); await g.pg.wait_for_timeout(900)
+            if not await vis(g, '#donebar'): p.append('"See my map" did not show the finished map')
+        sv = await saved(g)
+        if not (sv.get('prog', {}).get(job['game'], {}).get('done') and sv.get('best', {}).get(job['game'])): p.append('the finished map and its best time were not saved')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'finish', p)
+
+
+async def backup(C, job):
+    """export gives valid JSON; erase needs the phrase; import of the export restores progress"""
+    g = await C.S.game(job['game'], job['vp'], mode='browse', save={'prog': {job['game']: {'s': [], 'r': [], 't': 1234}}}, lazy=False); p = []
+    try:
+        await g.pg.click('#cplay'); await g.pg.wait_for_timeout(500)
+        if g.kt: await g.ev("KM_TEST.solve(3)")
+        await g.pg.click('#back'); await g.pg.wait_for_timeout(700)
+        await open_settings(g)
+        async with g.pg.expect_download() as d: await g.pg.click('#sexport')
+        path = await (await d.value).path()
+        try: data = json.load(open(path)); got = len(data['save']['prog'][job['game']]['s'])
+        except Exception as e: data = None; got = 0; p.append(f'the export is not valid JSON with the progress ({e})')
+        if data is not None and g.kt and got != 3: p.append(f'the export holds {got} named places, not 3')
+        await g.pg.click('#sreset'); await g.pg.wait_for_timeout(300)
+        await g.pg.fill('#etext', 'delete'); dis = await g.ev("document.querySelector('#ego').disabled")
+        if not dis: p.append('erase is possible without the phrase')
+        await g.pg.fill('#etext', 'yes, delete all my data'); await g.pg.wait_for_timeout(100); await g.pg.click('#ego'); await g.pg.wait_for_timeout(500)
+        if (await saved(g)).get('prog', {}).get(job['game'], {}).get('s'): p.append('erase with the phrase did not erase the progress')
+        if data is not None:
+            if await vis(g, '#settings') is False: await open_settings(g)
+            await g.pg.set_input_files('#sfile', path); await g.pg.wait_for_timeout(500)
+            if not await vis(g, '#import'): p.append('choosing a backup file did not open the import dialog')
+            else:
+                await g.pg.click('#igo'); await g.pg.wait_for_timeout(500)
+                n = len((await saved(g)).get('prog', {}).get(job['game'], {}).get('s', []))
+                if n != got: p.append(f'import restored {n} named places, not {got}')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'backup', p)
+
+
+async def settings(C, job):
+    """each toggle changes its saved value and survives a reload; sound sub-toggles follow the master; themes switch"""
+    g = await C.S.game(job['game'], job['vp'], mode='browse', lazy=False); p = []
+    try:
+        await open_settings(g)
+        keys = {'sspell': 'spell', 'stimer': 'timer', 'sauto': 'auto'}
+        before = {k: await g.ev("id => document.querySelector('#' + id).checked", k) for k in keys}
+        for k in keys: await g.pg.click(f'label:has(#{k})'); await g.pg.wait_for_timeout(120)
+        await g.pg.wait_for_timeout(700); sv = await saved(g)
+        for k, f in keys.items():
+            if sv.get(f, True) == before[k]: p.append(f'turning {k} {"off" if before[k] else "on"} was not saved')
+        await g.pg.click('#sounds summary'); await g.pg.wait_for_timeout(200)
+        await g.pg.click('label:has(#ssound)'); await g.pg.wait_for_timeout(300)
+        sub = await g.ev("[...document.querySelectorAll('[data-sfx]')].map(b => b.checked)")
+        if any(sub): p.append('sound effects still on after the master sound switch was turned off')
+        if await g.ev("!!document.querySelector('#thlist .thopt')"):
+            t0 = (await g.state()).get('theme'); await g.pg.click('#thlist .thopt:nth-child(2)'); await g.pg.wait_for_timeout(300)
+            if (await g.state()).get('theme') == t0: p.append('choosing a theme in Settings did not switch it')
+        await g.pg.wait_for_timeout(600)
+        await g.pg.reload(); await g.pg.wait_for_function("window.__kmDbg && __kmDbg() && !document.querySelector('#pmsg').textContent"); await g.pg.wait_for_timeout(600)
+        await open_settings(g)
+        for k in keys:
+            if await g.ev("id => document.querySelector('#' + id).checked", k) == before[k]: p.append(f'{k} did not survive a reload')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'settings', p)
+
+
+async def keyboard(C, job):
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
+    try:
+        if not g.is_touch:   # computer keyboard (kbnav, e2e)
+            v0 = await g.view(); await g.pg.keyboard.press('ArrowLeft'); await g.pg.wait_for_timeout(500)
+            if await g.view() == v0: p.append('an arrow key did not move the map')
+            await g.pg.keyboard.press('a'); await g.pg.wait_for_timeout(200)
+            if 'first' not in (await text(g, '#ask')): p.append('typing with nothing selected does not ask to pick a place first')
+            await g.pg.keyboard.press('Escape'); await g.pg.wait_for_timeout(300)
+            if not await vis(g, '#paused'): p.append('Escape does not pause')
+            await g.pg.keyboard.press('Escape'); await g.pg.wait_for_timeout(300)
+            if await vis(g, '#paused'): p.append('a second Escape does not resume')
+            await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(700); await g.pg.keyboard.type('ab'); v = await g.ev("document.querySelector('#guess').value")
+            if v.lower() != 'ab': p.append(f'typing did not reach the answer box ({v!r})')
+        else:                # on-screen keyboard (kb, kh)
+            await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800)
+            if not (await g.state())['kbd']: p.append('the on-screen keyboard did not come up')
+            await g.type('AB', enter=False); v = await g.ev("document.querySelector('#guess').value")
+            if v.lower() != 'ab': p.append(f'the on-screen keys did not type ({v!r})')
+            if g.kt:
+                cover = await g.ev("""() => { const st = KM_TEST.state(), r = KM_TEST.req().find(x => x.name === st.sel), s = document.querySelector('#pc')._s, u = KM_TEST.ui(); let n = 0, vis = 0;
+                    for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === r.i) { n++; const [, y] = KM_TEST.toPage(k % s.W, k / s.W | 0); if (y < (u.kbd ? Math.min(u.kbd[1], u.sheet[1]) : u.sheet[1])) vis++ }
+                    const m = KM_TEST.marks().find(m => m.id === r.id); return n ? vis > 0 : !!m }""")
+                if not cover: p.append('the keyboard covers the selected place')
+            await g.ev("(()=>{const b=document.querySelector('.khide');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))})()"); await g.pg.wait_for_timeout(400)
+            if (await g.state())['kbd']: p.append('the hide key did not put the keyboard away')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'keyboard', p)
+
+
+async def groups(C, job):
+    """the progress counter opens the group panel (continents on the world map)"""
+    j = dict(job, game='world'); g = await C.S.game('world', job['vp'], lazy=False); p = []
+    try:
+        await g.pg.click('#lprog'); await g.pg.wait_for_timeout(400)
+        n = await g.ev("document.querySelectorAll('#gpanel .grow2').length")
+        if not await vis(g, '#gpanel') or n < 2: p.append(f'the progress panel did not list the groups ({n})')
+        await g.pg.click('#lprog'); await g.pg.wait_for_timeout(300)
+        if await vis(g, '#gpanel'): p.append('a second tap did not close the panel')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, j, 'groups', p)
+
+
+async def carousel(C, job):
+    """the arrows visit every game once and wrap around (e2e)"""
+    g = await C.S.game('world', job['vp'], mode='browse', lazy=False); p = []; seen = []
+    try:
+        n = len(C.info['games'])
+        for _ in range(n + 1):
+            seen.append(await g.ev("__kmDbg().key")); await g.pg.click('#next'); await wait_card(g)
+        if sorted(set(seen[:n])) != sorted(C.info['games']): p.append(f'visited {seen[:n]}')
+        if seen[n] != seen[0]: p.append('the carousel did not wrap around to the first game')
+        await g.pg.click('#prev'); await wait_card(g)
+        if await g.ev("__kmDbg().key") != seen[n]: p.append('the previous arrow did not go back')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, dict(job, game='world'), 'carousel', p, visited=seen)
+
+
+async def games_list(C, job):
+    g = await C.S.game('world', job['vp'], mode='browse', lazy=False); p = []
+    try:
+        await g.pg.click('#listbtn'); await g.pg.wait_for_timeout(400)
+        rows = await g.ev("[...document.querySelectorAll('#glist .grow')].map(b => b.dataset.k)")
+        if sorted(rows) != sorted(C.info['games']): p.append(f'the games list shows {rows}')
+        target = C.info['games'][-1]
+        title = await g.ev("k => document.querySelector(`#glist .grow[data-k=${k}] b`).textContent", target)
+        word = [w for w in re.findall(r'[A-Za-z]{4,}', title)][-1:] or ['zz']
+        await g.pg.fill('#gsearch', word[0].lower()); await g.pg.wait_for_timeout(300)
+        rows2 = await g.ev("[...document.querySelectorAll('#glist .grow')].map(b => b.dataset.k)")
+        if target not in rows2 or len(rows2) >= len(rows): p.append(f'searching "{word[0]}" did not narrow the list to {target} ({rows2})')
+        await g.pg.click(f'#glist .grow[data-k={target}]'); await wait_card(g)
+        if await g.ev("__kmDbg().key") != target: p.append('tapping a row did not open that game')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, dict(job, game='world'), 'games_list', p)
+
+
+async def hover(C, job):
+    """on a computer: moving the mouse over the map never zooms, and in Learn the place under it is named (hover, find)"""
+    g = await C.S.game(job['game'], job['vp'], mode='learn', lazy=False); p = []; seen = set()
+    try:
+        v0 = await g.view(); geo = await g.geom()
+        for fy in (.3, .45, .6):
+            for fx in [i / 12 for i in range(2, 11)]:
+                await g.pg.mouse.move(geo['x'] + geo['w'] * fx, geo['y'] + geo['h'] * fy); await g.pg.wait_for_timeout(60)
+                t = await g.ev("(() => { const e = document.querySelector('#htag'); return e && !e.classList.contains('hide') ? e.textContent : '' })()")
+                if t: seen.add(t)
+        if await g.view() != v0: p.append('moving the mouse changed the view')
+        if not seen: p.append('no name appeared under the mouse in Learn')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'hover', p, names=len(seen))
+
+
+async def wobble_tap(C, job):
+    """a tap whose finger moves a few pixels still counts as a tap (touch)"""
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
+    try:
+        x, y = await g.stage_point(.5, .35)
+        await g.touch('touchStart', [(x, y)]); await g.touch('touchMove', [(x + 4, y - 3)]); await g.touch('touchMove', [(x + 8, y - 6)]); await g.touch('touchEnd', [])
+        await g.pg.wait_for_timeout(500)
+        if not (await g.state())['sel']: p.append('a tap that wobbled 10 px did not select a place')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'wobble_tap', p)
+
+
+async def learn(C, job):
+    """Learn: every place named; a tap opens the place's card (name, facts, flag); previous/next walk A-Z; long
+    names are not cut off; closing returns to the map; nothing is saved"""
+    game = job['game']; g = await C.S.game(game, job['vp'], mode='learn', lazy=False); p = []
+    try:
+        if not g.kt: return await ok(C, job, 'learn', [], skipped='needs the ?test hook')
+        st = await g.state()
+        if not st['learn'] or st['solved'] != st['total']: p.append(f'Learn does not show every place named ({st["solved"]}/{st["total"]})')
+        # tap the biggest place on screen
+        tgt = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}; for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; const req = KM_TEST.req(), ri = new Set(req.map(r => r.i));
+            const u = KM_TEST.ui(), bot = u.dock ? u.dock[1] : innerHeight; let best = -1, bn = 0;
+            for (const k in n) if (ri.has(+k) && n[k] > bn) { best = +k; bn = n[k] }
+            if (best < 0) return null; let sx = 0, sy = 0, c = 0; for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === best) { sx += k % s.W; sy += k / s.W | 0; c++ }
+            let bx = 0, by = 0, bd = 1e9; for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === best) { const x = k % s.W, y = k / s.W | 0, d = (x - sx / c) ** 2 + (y - sy / c) ** 2; const [, Y] = KM_TEST.toPage(x, y); if (d < bd && Y < bot - 4) { bd = d; bx = x; by = y } }
+            return { name: req.find(r => r.i === best).name, pt: KM_TEST.toPage(bx + .5, by + .5) } }""")
+        if not tgt:   # every place is a marker or a station (capitals, subway): open the first card as the place list does
+            az0 = (await g.ev("KM_TEST.req()"))[0]['name']; await g.ev("n => KM_TEST.open('card:' + n)", az0); await g.pg.wait_for_timeout(600)
+            tgt = {'name': az0}
+            if (await text(g, '#wtitle')) != az0: p.append(f'the card of {az0} did not open')
+        else:
+            await g.tap(*tgt['pt']); await g.pg.wait_for_timeout(900)
+            if not await vis(g, '#wiki'): p.append(f'tapping {tgt["name"]} did not open its card')
+            elif (await text(g, '#wtitle')) != tgt['name']: p.append(f'the card shows {await text(g, "#wtitle")!r}, not {tgt["name"]!r}')
+        facts = await g.ev("KM_TEST.facts()")
+        if await vis(g, '#wiki'):
+            f = next((x for x in facts if x['name'] == (tgt or {}).get('name')), None)
+            if f and f['rows'] and not await vis(g, '#wfacts'): p.append('the card has no fact rows although the place has facts')
+            if f and f['flag']:
+                await g.pg.wait_for_timeout(400)
+                if not await g.ev("(() => { const i = document.querySelector('#wflag'); return !i.classList.contains('hide') && i.naturalWidth > 0 })()"): p.append(f'the flag {f["flag"]} did not load')
+            az = sorted(x['name'] for x in facts); i = az.index(await text(g, '#wtitle'))
+            for k in range(1, 4):
+                await g.pg.click('#wnext'); await g.pg.wait_for_timeout(250)
+                if (await text(g, '#wtitle')) != az[(i + k) % len(az)]: p.append('Next does not walk the places A-Z'); break
+            await g.pg.click('#wprev'); await g.pg.wait_for_timeout(250)
+            if (await text(g, '#wtitle')) != az[(i + 2) % len(az)]: p.append('Previous does not walk back')
+            # the longest names: title and neighbour buttons inside the window, not cut off (clip, bagtest)
+            for nm in sorted(az, key=len)[-4:]:
+                await g.ev("n => KM_TEST.open('card:' + n)", nm); await g.pg.wait_for_timeout(200)
+                cut = await g.ev("""() => { const o = []; for (const s of ['#wtitle', '#wprev', '#wnext', '#wkick']) { const e = document.querySelector(s); if (!e || e.closest('.hide')) continue; const r = e.getBoundingClientRect();
+                    if (e.scrollWidth > e.clientWidth + 1 || r.left < 0 || r.right > innerWidth || e.scrollHeight > e.clientHeight + 4) o.push(s) } return o }""")
+                if cut: p.append(f'card of {nm}: {", ".join(cut)} cut off')
+            await g.pg.click('#wclose'); await g.pg.wait_for_timeout(300)
+            if await vis(g, '#wiki'): p.append('the close button did not close the card')
+        sv = await saved(g)
+        if (sv.get('prog', {}).get(game) or {}).get('s'): p.append('Learn saved progress')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'learn', p)

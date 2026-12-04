@@ -1,0 +1,21 @@
+{
+ "BGC -> Taguig": "yes",
+ "Caloocan City -> Caloocan": "yes",
+ "Kalookan -> Caloocan": "typo",
+ "Las Pinas -> Las Piñas": "yes",
+ "Makati City -> Makati": "yes",
+ "Malabon -> Malabon": "yes",
+ "Mandaluyong -> Mandaluyong": "yes",
+ "Manila -> Manila": "yes",
+ "Marikina -> Marikina": "yes",
+ "Muntinglupa -> Muntinlupa": "typo",
+ "Navotas -> Navotas": "yes",
+ "Paranaque -> Parañaque": "yes",
+ "Pasay City -> Pasay": "yes",
+ "Pasig City -> Pasig": "yes",
+ "Pateros -> Pateros": "yes",
+ "QC -> Quezon City": "yes",
+ "Quezon -> Quezon City": "no: Close — the full name has a bit more",
+ "San Juan -> San Juan": "yes",
+ "Valenzuela -> Valenzuela": "yes"
+}

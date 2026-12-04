@@ -2,6 +2,28 @@
    Map data: web/maps/<level>.js (built and verified by pipeline/). Everything runs offline. */
 'use strict';
 (() => {
+/* ===== KM_TEST hook: only with ?test in the URL (tools/vt, docs/TESTING.md); changes nothing otherwise. =====
+   From the first frame: a virtual clock (?t=ms freezes it) and a seeded Math.random (?seed=n). Then it loads
+   web/js/test.js, which builds window.KM_TEST from the internals listed in __KM_IN (read at call time, so the
+   names below may be declared further down). Self-contained on purpose: keep it as one block when merging. */
+if (/[?&]test\b/.test(location.search)) {
+  const q = new URLSearchParams(location.search);
+  if (!window.__clk) {   /* tools/vt/inject.js installs the same clock when the harness drives an older commit */
+    const rn = performance.now.bind(performance), d0 = Date.now() - rn(), raf = window.requestAnimationFrame.bind(window);
+    const c = window.__clk = { mode: 'real', off: 0, vt: 0, real: rn, now() { return this.mode === 'real' ? rn() + this.off : this.vt },
+      freeze(at) { this.vt = at !== undefined ? at : this.now(); this.mode = 'virtual' }, step(ms) { if (this.mode !== 'virtual') this.freeze(); this.vt += ms },
+      unfreeze() { if (this.mode === 'virtual') { this.off = this.vt - rn(); this.mode = 'real' } } };
+    performance.now = () => c.now(); Date.now = () => Math.round(d0 + c.now()); window.requestAnimationFrame = cb => raf(() => cb(c.now()));
+  }
+  if (q.has('t')) window.__clk.freeze(+q.get('t') || 0);
+  if (q.has('seed') || !window.__seed) { let sd = +q.get('seed') || 12345; Math.random = () => (sd = sd * 16807 % 2147483647) / 2147483647; window.__seed = v => { sd = v || 12345 } }
+  /* &lazy: build a game's map only when it is shown, not every game in the background after start (faster test pages) */
+  if (q.has('lazy')) { const p0 = prepare; prepare = (L, bg) => bg && L.key !== 'world' && !(save.cur && L.key === save.cur) ? Promise.resolve() : p0(L, bg) }
+  window.__KM_IN = () => ({ P, mode, busy, paused, th, LC, tweens, LV, TH, save, CAROUSEL, games, play, learn, toBrowse, preview, setSel, frameOn, focusOn, openWiki, openPlaces,
+    overlay, pause, after, check, hint, pick, markXY, tinyNow, lay, homeView, persist, wake, spoils, factRows, loadFacts, lblFont, renderCard, progOf, hud, toGame, snapshot });
+  const ts = document.createElement('script'); ts.src = 'js/test.js'; document.head.appendChild(ts);
+}
+/* ===== end of KM_TEST hook ===== */
 const $ = s => document.querySelector(s), RAD = Math.PI / 180, VERSION = '1.0 (1)';
 const HAS_NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kv);
 const KV = window.__KM_KV || {};

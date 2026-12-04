@@ -1,0 +1,159 @@
+# Testing Krisha Mapper
+
+Most regressions in this game are visual: a decoration that jumps when the map moves, a label under a button, a border that leaks, a theme where two colours look the same. `tools/vt` finds them with one command. It drives the real app in headless Chromium, offline, through real input (mouse, touch, pinch, wheel, the on-screen keyboard). It prints one line per check, writes a contact sheet and a JSON summary, and exits non-zero when something broke.
+
+Design and reasons: [`visual_testing.md`](visual_testing.md). Decoration rules the motion checks enforce: [`background_framework.md`](background_framework.md).
+
+Requirements: Python 3 with `playwright`, `numpy`, `scipy` and `pillow`, plus Playwright's Chromium. No network.
+
+## What to run, and when
+
+| When | Command | Must hold |
+|---|---|---|
+| While you work on a scene, the engine or one game | `python3 tools/vt/run.py --games <game> --suites motion,sprites,errors` | no new `fail` |
+| **Before every commit** | `python3 tools/vt/run.py --changed` | exit 0. Every golden change is reviewed and accepted (see "Accepting baselines") |
+| After rebuilding map data (`pipeline/build.py`) | `python3 pipeline/verify.py && python3 tools/vt/run.py --suites map,golden,errors,data` | exit 0 |
+| Before merging a branch | `python3 tools/vt/run.py -j 2` (quick tier, every game) | exit 0 |
+| **Before a deploy** (a push to `main` deploys the web version) and before an iOS build for the owner | `python3 tools/vt/run.py --full -j 2` | exit 0. Quote the totals line in your hand-off message |
+| A check fails and you don't know why | `python3 tools/vt/run.py --only '<check id>' --against main` | shows whether `main` fails it too |
+
+Rules:
+
+1. Never commit with a failing check. If the check itself is wrong, fix the check in the same commit and say so in the commit message.
+2. Never run `--update` to make a failure go away. Baselines change only through `--accept`, after the review below.
+3. A new game, theme, viewport or decoration needs no new test code. The suites read games and themes from the app. If you add a new *kind* of behaviour, add a case to a suite, not a one-off script.
+4. Report results by quoting the totals line (or `summary.json` totals) and the ids of anything that is not `pass`. Don't paste images into messages. Point to `out/vt/index.html`.
+5. When the owner reports a bug the suite missed, add a check first and watch it fail. Then fix the bug and watch it pass.
+6. A known issue you fix: remove its entry from `tools/vt/expectations.json` in the same commit. The run warns (`expect.stale.*`) when every check an entry covers passes.
+
+## Tiers
+
+| Tier | Command | Scope | Budget | Measured on the 2-vCPU VM (shared) |
+|---|---|---|---|---|
+| changed | `--changed` | the quick tier, restricted to the games the working tree touches since `--base` (default `origin/main`) | 1 to 4 min | about 1 min per game |
+| quick (default) | *(no flag)* | every game, phone and desktop: errors, golden (browse, play), motion (pan, release, guard), sprites, layout (browse, play), map (seams, markers, colours), data, themes changed since base | 15 min (`-j 2`: about 10) | 545 s with `-j 2` (2026-12-04, load average about 14 from other agents' runs) |
+| full | `--full` | 6 viewports; golden in 5 map states plus 6 dialog states (world, nyc, bag); all 13 motion cases; every layout state including dialogs and safe-area insets; all 9 map checks; flows; data; perf; every theme | 60 min with `-j 2` | 6062 s (101 min) with `-j 2` under the same load: motion 39 min, errors 28, layout 26, perf 27, map 20, golden 19 (suite times add up across the two workers) |
+
+`--changed` maps files to games: `web/maps/<game>.js` and `facts_<game>.js` go to that game, `web/js/subway.js` to `nysub`, and docs, pipeline and data files to none. Anything else under `web/` or `tools/vt/` (app.js, art.js, css, index.html) touches every game. The table is `CHANGED_MAP` in `tools/vt/scenarios.py`.
+
+Other flags: `--games a,b`, `--suites a,b`, `--viewports a,b`, `--themes all|changed|none|id,id`, `--only <glob>` (repeatable), `-j N` (pages in parallel; perf always runs alone), `--root <web dir>`, `--list` (print the planned jobs), `--app-clock` (use the app's own `?test` clock instead of `inject.js`'s).
+
+## Reading the results
+
+- `out/vt/index.html` is the contact sheet. The header shows the commit, tier, browser, time and totals. Then come the rows that are not `pass`, each with its images:
+  - golden rows: a triptych of the baseline, this run, and the changed pixels in red;
+  - motion rows: the first frame, the last frame, and the unexplained pixels in red;
+  - layout rows: the page with the offending boxes outlined.
+
+  Filters by suite, game and viewport are plain links to sections further down.
+- `out/vt/summary.json` holds `meta` (commit, tier, browser, platform, games, viewports, suites, seconds per suite), `totals` and `checks` (`id`, `suite`, `status`, `message`, `metrics`, `images`, `game`, `viewport`, `theme`, plus `known_issue` or `layer` where they apply). Read it to decide what to do next. Open images only for rows that are not `pass`.
+
+Check ids are stable: `<suite>.<case>.<game>.<theme>.<viewport>[.<state>]`, for example `motion.pan.phi.classic.phone` or `golden.nyc.classic.desktop.named.buf`.
+
+| Status | Meaning | Fails the run |
+|---|---|---|
+| `pass` | the check holds | no |
+| `fail` | it does not hold, and nothing says that was expected | **yes** |
+| `known` | it fails, and `tools/vt/expectations.json` lists it as a known issue (the row shows the reason) | no |
+| `changed` | a golden or data snapshot differs, and `tools/vt/intent.json` says this change was meant | until reviewed |
+| `new` | no baseline yet (a new game, theme, viewport, state or answer probe) | until reviewed |
+| `warn` | worth a look: touch targets between 40 and 44 px, a stale expectation, a perf median 25 % above its history | no |
+| `skip` | not applicable here (a flat-map check on a globe, no themes in this app, baselines made with another browser) | no |
+
+## The suites
+
+| Suite | What it checks |
+|---|---|
+| `errors` | No page error, console error, unhandled rejection or scene error after a drag, a zoom, "Find one I missed" and a typed answer. No request leaves the app folder (Wikipedia is blocked and counted). The app starts with a damaged save (bad JSON, wrong types, an unknown game, an unknown theme) and with no `localStorage` at all |
+| `golden` | Image regression: `buf` (the game's own pixel buffer, compared exactly) and `page` (a screenshot, compared perceptually), clock frozen at 4000 ms, seed 12345 |
+| `motion` | Decorations while the map moves (detectors D1 to D5 of `background_framework.md`): `pan`, `fastpan`, `release`, `zoomtrip`, `history`, `scatter`, `tween`, `pinch`, `resize`, `idle`, `dock` (keyboard sliding), `rotate` (globes), `guard` |
+| `sprites` | Sprites that belong on water have no land in their box, none sit under the interface at the home view, none pop in or out away from a screen edge, and a game with a scene draws something |
+| `layout` | Every state at every viewport: `inside`, `overlap`, `clipped`, `targets` (touch, 40/44 px), `stage` (map area at least 40 % of the window), `visible` (a selected place stays above the keyboard), `dialog` (each dialog fits, its close control is reachable, it scrolls if taller), `safe` (simulated notch and home-indicator insets) |
+| `map` | `seams` (unhealed borders, with the land-coverage test that tells them from one-pixel rivers), `borders`, `markers` (every place covers 9 px or has a marker, or separates by zoom 8), `pick` (tapping each place selects it), `labels` (inside the stage, off the interface, no overlap, at least 12 px, contrast 4.5), `stable` (labels don't flicker while dragging), `minimap`, `colours` (Lab distances, also under simulated colour blindness), `states` (every place is painted in the colour its state calls for; the selected place blinks) |
+| `flows` | First run, play loop (wrong answer, hint, right answer, counter, colour, auto-next), spelling help (confirm, expiry), pause and start-over, finish (developer "almost finish" to the win dialog and "See my map"), backup (export, the erase phrase, import), settings (each toggle saved and kept after a reload, sound switches, theme list), keyboard (desktop keys; the on-screen keyboard types, hides and never covers the selected place), group panel, carousel (every game once, wraps, back), games list and search, hover, wobbly tap. Per game: Learn (everything named, a tap opens the card, facts and flag, A-Z previous and next, long names not cut off, nothing saved) |
+| `data` | `answers` (outcomes of the probes in `tools/vt/data_probes.py`, kept as a snapshot), `names` (every place accepts its own name, no answer names two places), `spoilers` (no neighbouring place is labelled with a name that is an answer in another game), `facts` (every place has fact rows, no empty values, every flag file exists) |
+| `perf` | Frame time while panning, pinching and tweening (CPU throttled 2x): median 4 ms, 95th percentile 8.3 ms. Scene time. Play to first frame. Paints per second while idle. Memory growth over six drags. Failing runs are repeated twice, and the history is kept in `out/vt/perf_history.json` |
+| `themes` | For every theme of every game: goldens, motion `pan` and `release`, and map `colours`, `states` and `labels` on the themed palette, plus `tools/check_themes.py` when it exists |
+
+## Known issues
+
+`tools/vt/expectations.json` lists the checks that fail on `main` today because of known bugs. The decoration motion bugs are covered in `background_framework.md`, and the layout and palette findings are listed in the file. Each entry is a check-id glob and a reason:
+
+```json
+{ "id": "motion.pan.phi.*", "reason": "decorations are searched on the visible raster (background_framework.md A1-A3)" }
+```
+
+A failing check that matches an entry is reported as `known`, not `fail`, so the run can be green while the bugs are open. Keep entries narrow: a glob that is too wide hides new regressions. When you fix a bug, delete its entry, and the run tells you if you forget (`expect.stale.*`).
+
+## Accepting baselines (golden review)
+
+Baselines live in `tools/vt/baselines/<game>/<theme>/<viewport>/<state>.buf.png|.page.png`, and data snapshots in `tools/vt/baselines/data/`. `baselines/meta.json` records the browser build and platform they were made with. On another browser or platform, the stored images are not compared (`skip`). Use `--against <ref>` instead: it checks out that commit in a temporary `git worktree`, runs the same scenarios on it in this browser, and compares the two runs. A/B mode needs no stored images and works on any machine.
+
+A golden diff is a question, not a verdict: was this change meant?
+
+1. **State the intent before you run.** Write `tools/vt/intent.json` (it is not committed):
+   ```json
+   { "reason": "flag sun becomes map-anchored (background framework, phase 3)",
+     "expect": ["golden.phi.*", "golden.php.*", "golden.mnl.*"] }
+   ```
+2. **Run.** A diff that matches `expect` is `changed`. Any other diff is `fail`. Signals to judge a `fail`:
+   - the game or theme is not touched by your change;
+   - the golden's `layer` is `map` although you only edited a scene, or the reverse;
+   - only `page` changed and `buf` did not, so it is the interface (CSS, labels, fonts), not the map;
+   - the same diff shows in every game, so it is the engine or shared CSS.
+
+   Fix the code, or, if the change is in fact wanted, add the pattern to `expect` with a reason.
+3. **Review every `changed` and `new` image.** If there are more than 20, review the five largest diffs, at least one per game and one per viewport, and no fewer than 20 in all. Write one line per item to `out/vt/review.json`:
+   ```json
+   [ { "id": "golden.phi.classic.phone.play.buf", "ok": true, "note": "sun now sits in open sea east of Palawan" } ]
+   ```
+   An image that shows a defect (something cut off, drawn on top of a place, unreadable) is `"ok": false`, and that blocks the update. A trailing `*` in an id covers a group you checked as a whole.
+4. **Accept.** `python3 tools/vt/run.py --accept` copies exactly the reviewed `changed` and `new` items of the last run into the baselines. It refuses if any `fail` remains or any item is unreviewed.
+5. **Commit** the baselines in the same commit as the code, and put the intent's reason in the commit message.
+
+`--update` writes every golden of the run without review. It exists only to create the baselines the first time (or for a new browser build, together with `meta.json`).
+
+## Adding things
+
+**A game.** Add it to the carousel and the app as usual. The suites pick it up from `KM_TEST.games()`. The first run reports its goldens and answer snapshot as `new`: review them and `--accept`. Optional extras:
+- answer probes (common alternates and misspellings) in `tools/vt/data_probes.py`;
+- if its scene has hero sprites and is not yet on the decoration framework, their signature colours in `tools/vt/sig.py`, and the ones that belong on water in `WATER` in `suites/sprites.py`;
+- if it has its own files outside `web/maps/<game>.js`, a line in `CHANGED_MAP`.
+
+**A theme.** Add it to `web/js/themes.js`. The `themes` suite reads `KM_THEMES.GROUPS` and runs goldens, motion and map checks on it. Run `python3 tools/vt/run.py --suites themes --themes all --games <game>`, review, then `--accept`.
+
+**A golden state.** Add it to `STATES` in `tools/vt/scenarios.py` (how to reach it and which images to keep), and to a tier's `states`.
+
+**A motion case, map check, layout check or flow.** Write one `async def` in the suite module, register it in that module's table (`CASES`, `CHECKS`, the flow list in `run()`), and add its name to the tiers in `scenarios.py`. Use the check id convention. Use `KM_TEST` to reach states and real input to act. Assert a property where you can, and use goldens only for what a property can't express.
+
+**A viewport.** Add it to `VIEWPORTS` in `scenarios.py`.
+
+## The app's test hook
+
+With `?test` in the URL (and only then), the block at the top of `web/js/app.js` installs a virtual clock (`&t=ms` freezes it from the first frame) and a seeded `Math.random` (`&seed=n`). It then loads `web/js/test.js`, which defines `window.KM_TEST`:
+
+`ready()`, `games()`, `themes()`, `state()`, `setView(v)`, `clock.{freeze,step,unfreeze,now}`, `seed(n)`, `settle()`, `browse(game)`, `play(game, {learn})`, `select(x)`, `focus(x)`, `frameOn(x)`, `solve(fraction|count|names)`, `reveal(n)`, `reset()`, `finish()`, `open('settings'|'games'|'places'|'pause'|'tip'|'hello'|'win'|'card:<place>')`, `close()`, `theme(group, id)`, `palette()`, `items()`, `raster()`, `pixels()`, `marks()`, `labels()`, `ui()`, `errors()`, `req()`, `feats()`, `answers(probes)`, `facts()`, `toPage(x, y)`.
+
+`KM_TEST` only reads state and calls the functions the UI itself calls. Keep the hook in `app.js` as one block, because other branches edit that file. If you rename an internal it lists (`__KM_IN`), update the list. `?dbg` (`__kmDbg`, `__kmSet`, `__kmOpen`) still works as before.
+
+The harness also works on commits without the hook. `tools/vt/inject.js` patches the clock, `Math.random`, `requestAnimationFrame` and the canvas from outside, and the suites fall back to the saved game and real clicks. That is how A/B mode tests old commits.
+
+## Files
+
+```
+tools/vt/
+  run.py            the one command (tiers, filters, -j, --against, --accept, report)
+  kmh.py            harness: sessions, viewports, pages, input (mouse, touch, pinch, wheel, keys), frame capture
+  inject.js         instrumentation: virtual clock, seeded random, per-frame capture, label log, paint counter
+  scenarios.py      viewports, states, tiers and budgets, thresholds, CHANGED_MAP (all data)
+  report.py         statuses, expectations, intent, contact sheet, summary.json
+  store.py          baselines, comparison, data snapshots, --accept
+  detect.py         motion detectors D1-D5      imgdiff.py  exact and perceptual image diff
+  color.py          contrast, Lab, colour-vision simulation      sig.py  hero sprite colours (until scenes report items)
+  data_probes.py    answer probes per game
+  expectations.json known issues on main
+  suites/           errors golden motion sprites layout map flows data perf themes
+  baselines/        goldens and data snapshots, meta.json
+  intent.json       (not committed) what the change in progress is meant to alter
+out/vt/             (not committed) index.html, summary.json, img/, cur/ (this run's images), review.json, perf_history.json
+```

@@ -74,3 +74,15 @@ To rebuild: `pip install numpy scipy pillow && python3 pipeline/build.py && pyth
 ## GitHub Actions
 
 `.github/workflows/data.yml` re-runs the checks, bundles Wikipedia and compiles the iOS app on every push. It needs Actions enabled on your account (it was blocked on 2026-12-03 with "account is locked due to a billing issue"; fix under GitHub → Settings → Billing and plans).
+
+## Testing
+
+`tools/vt` is the automated visual and gameplay test suite. It runs the real app in headless Chromium, offline, and checks errors, golden images, decoration motion, sprites, layout at six screen sizes, the map itself, gameplay flows, data, performance and every theme. Full guide: [`docs/TESTING.md`](docs/TESTING.md).
+
+| When | Command |
+|---|---|
+| Before every commit | `python3 tools/vt/run.py --changed` |
+| Before merging a branch | `python3 tools/vt/run.py -j 2` |
+| Before a deploy (a push to `main` deploys) or an iOS build | `python3 tools/vt/run.py --full -j 2` |
+
+Exit 0 means nothing failed and every golden change was reviewed (`out/vt/index.html`, `out/vt/summary.json`). Known bugs that still fail are listed in `tools/vt/expectations.json`.
