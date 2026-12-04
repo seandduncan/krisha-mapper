@@ -37,6 +37,11 @@ function sanitize(sv) {
     const p = sv.prog[k], ids = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string'))] : [];
     out.prog[k] = { s: ids(p.s), r: ids(p.r), t: Number.isFinite(p.t) && p.t >= 0 ? p.t : 0, done: !!p.done };
     if (isObj(p.v) && Object.values(p.v).every(Number.isFinite)) out.prog[k].v = p.v;
+    /* >>> UK split (2026-12-04): the world game's single United Kingdom ('GB') became England, Scotland, Wales and
+       Northern Ireland. A save that named the UK has all four named; one revealed by "Show me" has all four revealed. */
+    if (k === 'world') for (const a of ['s', 'r']) { const L = out.prog[k][a], i = L.indexOf('GB');
+      if (i >= 0) { L.splice(i, 1); for (const id of ['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR']) if (!out.prog[k].s.includes(id) && !out.prog[k].r.includes(id)) L.push(id) } }
+    /* <<< UK split */
   }
   if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
@@ -223,7 +228,7 @@ const EXTRA_ALTS = {
     'Bedford Stuyvesant/Expanded Stuyvesant Heights': ['Bed-Stuy', 'Bedford-Stuyvesant'] }
 };
 /* names that are not answers anywhere but sit right next to one: typo help must never turn them into a place */
-const DECOYS = ['Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City', 'Saint Helena', 'St Helena', 'New York City', 'Papua', 'Bantayan', 'Batan', 'Calayan',
+const DECOYS = ['United Kingdom', 'Great Britain', 'Britain', 'Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City', 'Saint Helena', 'St Helena', 'New York City', 'Papua', 'Bantayan', 'Batan', 'Calayan',
   'Brazilian Island', 'Eastchester', 'Little Neck', 'Rossville', 'Rochdale', 'Ditmas', 'Ditmas Park', 'Blissville', 'Portland', 'Clifton', 'Hallets Point'];
 let DK = null; const DECOY_KEYS = () => DK || (DK = new Set(DECOYS.flatMap(n => [raw(n), normCity(n)])));
 let DKA = null; const DECOY_ALL = () => DKA || (DKA = new Set(DECOYS.flatMap(n => [raw(n), normCity(n), norm(n)])));
@@ -479,11 +484,11 @@ function featColors(L, st, t, globe, bigR) {
 }
 /* [framework] the scene drawn now (a theme brings its own) and what it is told (scene.js, docs/background_framework.md 4.2 E7) */
 const artNow = () => (th.arts && th.arts[artKey]) || artKey;
-function sceneCtx(s, L, t, globe, key, mox, moy) {
+function sceneCtx(s, L, t, globe, key, mox, moy, st) {
   const v = P && P.view, play = !!(P && !P.preview);
   return { d: s.img.data, ids: s.ids, sh: s.sh, W: s.W, H: s.H, t, globe, view: v, theme: th, feats: L.feats, L, key, mox, moy,
     k: !globe && v && v.s ? v.s * v.z : 0, idp: s.idp, PW: s.PW, PH: s.PH, PAD: s.PAD, rv: s.rv, home: P ? (globe ? homeView(L) : P.home || homeView(L)) : null,   /* flat maps: the view the game was opened at (P.home), so the frame props show there */
-    playing: play, preview: !!(P && P.preview),
+    playing: play, preview: !!(P && P.preview), sel: st && st.sel >= 0 ? st.sel : -1,   /* the selected place (index into feats): a veil keeps clear of it */
     animate: () => { if (P) P.redraw = P.anim = true }, css: 1 / s.px,
     top: s.top || 0, right: Math.ceil(((play ? lay().zoomW + 14 : 64) * UI) / s.px), left: play ? 0 : Math.ceil(64 * UI / s.px),
     bottom: Math.ceil(play ? visDockG(s) : 0), dock: Math.ceil(play ? dockG(s) : 0) };   /* bottom: the panel as it shows now, with the keyboard when it is up; dock: without the keyboard */
@@ -511,7 +516,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
-  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy, st)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
 /* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
@@ -1471,7 +1476,7 @@ function hint(v, f) {
   const many = q.length >= 4 ? P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.endsWith(q))) : [];
   if (many.length > 1 && many.includes(f)) return 'Close — can you be more specific?';
   if (q.length >= 4 && f.keys.some(k => k.length > q.length && k.includes(q))) return 'Close — the full name has a bit more';
-  if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
+  if (P.L.key === 'world' && /^(unitedkingdom|uk|gb|britain|greatbritain|unitedkingdomofgreatbritainandnorthernireland)$/.test(r)) return /^GB-/.test(f.id) ? 'Which part of the UK? Name its four countries separately' : 'The UK’s four countries are named separately here';
   /* a real place that is not one of this map's ("Washington DC" for a state, a city of another game): say so instead of "so close" */
   if (DRAW.has(r) || ((ALLKEYS(P.L).includes(r) || ALLKEYS(P.L).includes(q)) && !f.keys.includes(q) && !f.keys.includes(r))) return `${v.trim()} isn’t one of the ${P.L.units} on this map`;
   const ks = f.keys.filter(k => k.length >= 4);   /* not the 2-letter postal codes: nearly anything is "close" to those */
@@ -1669,7 +1674,7 @@ const an = n => n >= 100 ? nf(n) : new Intl.NumberFormat('en-US', { maximumFract
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const longDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const FACT_LABEL = { capital: 'Capital', pop: 'Population', area: 'Area', lang: 'Languages', cur: 'Currency', region: 'Region', statehood: 'Statehood', state: 'State', boro: 'Borough', lines: 'Lines', ada: 'Accessible', grp: 'Area', island: 'Island group', district: 'District' };
+const FACT_LABEL = { capital: 'Capital', pop: 'Population', area: 'Area', lang: 'Languages', cur: 'Currency', region: 'Region', statehood: 'Statehood', state: 'State', boro: 'Borough', lines: 'Lines', ada: 'Accessible', grp: 'Area', island: 'Island group', district: 'District', part: 'Part of', flag: 'Flag' };
 /* the fact rows of a card. The group a place belongs to (borough, island group, district, region of the state) is in the
    kicker above the title, so it is not repeated as a row; every text row passes the spoiler guard (answers of this game
    and of the games next to it that are still to name are left out, or the row is shortened: "Region II (Cagayan Valley)"
@@ -1681,7 +1686,7 @@ function factRows(f, L, d) {
   if (L.key === 'php' && f.reg) rows.unshift({ k: 'region', v: f.reg });
   const out = [];
   for (const r of rows) {
-    if (typeof r.v === 'string') { const v = guardText(r.v, L, f, true); if (v) out.push(v === r.v ? r : { ...r, v }) }
+    if (typeof r.v === 'string' && r.k !== 'part') { const v = guardText(r.v, L, f, true); if (v) out.push(v === r.v ? r : { ...r, v }) }   /* 'part' ("United Kingdom") names no answer: shown as is */
     else if (Array.isArray(r.l) && r.l.every(x => typeof x === 'string')) { const l = r.l.map(x => guardText(x, L, f, true)).filter(Boolean); if (l.length) out.push(l.length === r.l.length && l.every((x, i) => x === r.l[i]) ? r : { ...r, l }) }
     else out.push(r);
   }
@@ -1713,7 +1718,7 @@ async function openWiki(f) {
     $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
     loadFacts(L.key).then(F => {
       if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
-      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.onload = () => fitWords($('#wtitle')); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.onload = () => fitWords($('#wtitle')); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = d.flagAlt || 'Flag of ' + f.name; fl.classList.remove('hide') }
       else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
       fitWords($('#wtitle')); const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });

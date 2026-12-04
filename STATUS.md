@@ -28,6 +28,15 @@ Settings (gear) → tap the version number 7 times → "Almost finish this map" 
   (the two downloads and their checksums are named at the top of that script). Names and 2024 census counts are the PSA's own list.
 - To do on the Mac with internet: `python3 pipeline/wiki_bundle.py` also bundles the five Baguio cards that have a Wikipedia article.
 
+## United Kingdom as four countries (added 2026-12-04)
+- The world game names England, Scotland, Wales and Northern Ireland separately (199 places). Shapes: Natural Earth 10m admin-0
+  map units (`data/raw/naturalearth/ne_10m_admin_0_map_units_gb.geojson`, staged by `pipeline/stage_raw.py --ne-units`); they share
+  the UK shape's vertices, so the coast and the Irish border are unchanged. Isle of Man and the Channel Islands stay unnamed context.
+- Typing "United Kingdom", "UK", "Britain" or "Great Britain" gets a hint to name the four countries separately.
+- Cards: ONS mid-2025 population estimates; ONS Standard Area Measurements (Dec 2024, area to mean high water incl. inland water).
+  Northern Ireland has no official flag of its own: its card shows the Union Flag with a "Flag" row saying so (never the Ulster Banner).
+- Old saves: a named (or revealed) United Kingdom becomes all four named (or revealed) when the save is loaded.
+
 ## Known minor items
 - Very small countries (Monaco, Singapore, Maldives) are simplified at globe scale; they're played via tap squares.
 - Sibutu (island #32) is smaller in the map source than Wikipedia's figure.

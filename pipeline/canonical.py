@@ -3,7 +3,8 @@
 Each list is the reference the verification step checks the map data against.
 Sources:
   countries  - UN member states (un.org/en/about-us/member-states, 193) minus Israel, plus
-               Vatican City, Palestine, Taiwan and Kosovo (owner's decision D1, 2026-12-03).
+               Vatican City, Palestine, Taiwan and Kosovo (owner's decision D1, 2026-12-03); the United
+               Kingdom is split into England, Scotland, Wales and Northern Ireland (owner, 2026-12-04).
   us_states  - the 50 states (U.S. Census Bureau FIPS state codes; DC excluded).
   ny_counties- the 62 counties of New York State (Census FIPS 36001-36123, odd codes).
   ph_provinces - the 82 provinces in the PSA PSGC (3Q 2026), plus Metro Manila (NCR) as the
@@ -80,7 +81,7 @@ COUNTRIES = [
     ("TT", "Trinidad and Tobago", None, ["Trinidad"]), ("TN", "Tunisia", None, []), ("TR", "Türkiye", "Turkey", ["Turkey", "Turkiye"]),
     ("TM", "Turkmenistan", None, []), ("TV", "Tuvalu", None, []), ("UG", "Uganda", None, []),
     ("UA", "Ukraine", None, []), ("AE", "United Arab Emirates", None, ["UAE", "Emirates"]),
-    ("GB", "United Kingdom", None, ["UK", "Britain", "Great Britain"]), ("TZ", "Tanzania", None, []),
+    ("TZ", "Tanzania", None, []),
     ("US", "United States", None, ["USA", "America", "United States of America", "US"]),
     ("UY", "Uruguay", None, []), ("UZ", "Uzbekistan", None, []), ("VU", "Vanuatu", None, []),
     ("VE", "Venezuela", None, []), ("VN", "Vietnam", None, ["Viet Nam"]), ("YE", "Yemen", None, []),
@@ -88,9 +89,18 @@ COUNTRIES = [
     # Owner's additions beyond the UN list
     ("VA", "Vatican City", None, ["Vatican", "Holy See"]), ("PS", "Palestine", "State of Palestine", ["State of Palestine"]),
     ("TW", "Taiwan", None, ["Republic of China"]), ("XK", "Kosovo", None, []),
+    # The United Kingdom is played as its four countries (owner's request, 2026-12-04); ids are ISO 3166-2:GB codes.
+    # "United Kingdom", "UK", "Britain", "Great Britain" are not answers: the game answers them with a hint (web/js/app.js).
+    ("GB-ENG", "England", None, []), ("GB-SCT", "Scotland", None, []), ("GB-WLS", "Wales", None, []),
+    ("GB-NIR", "Northern Ireland", None, ["N Ireland", "N. Ireland"]),
 ]
-UN_MEMBER_COUNT_EXPECTED = 193  # UN membership; the list above omits Israel (owner's decision) -> 192 + 4 = 196
-COUNTRIES_EXPECTED = 196
+UN_MEMBER_COUNT_EXPECTED = 193  # UN membership; the list above omits Israel (owner's decision) -> 192 + 4 = 196,
+COUNTRIES_EXPECTED = 199          # and the United Kingdom is played as England, Scotland, Wales, Northern Ireland: 196 - 1 + 4
+# Natural Earth admin-0 map units (GU_A3) -> world feature id. Drawn instead of the single United Kingdom shape (ADM0_A3 GBR);
+# the four shapes partition the GBR shape exactly (same coast vertices, shared internal borders). The Isle of Man and the
+# Channel Islands are Crown Dependencies, not part of the UK: they stay non-required context as before.
+UK_SPLIT = {"ENG": "GB-ENG", "SCT": "GB-SCT", "WLS": "GB-WLS", "NIR": "GB-NIR"}
+UK_OLD_ID = "GB"   # the old id in players' saves: migrated to the four ids (web/js/app.js, sanitize)
 
 US_STATES = [
     ("AL", "Alabama"), ("AK", "Alaska"), ("AZ", "Arizona"), ("AR", "Arkansas"), ("CA", "California"),
@@ -340,6 +350,14 @@ WORLD_POLICY_POINTS = [
     (34.45, 31.50, "PS", "Gaza"), (35.20, 31.90, "PS", "Ramallah (West Bank)"),
     (20.51, 54.71, "RU", "Kaliningrad"), (45.41, 39.21, "AZ", "Nakhchivan"), (12.19, -5.55, "AO", "Cabinda"),
     (56.25, 26.18, "OM", "Musandam"), (124.33, -9.25, "TL", "Oecusse"),
+    # the United Kingdom as four countries: capitals, islands with the right country, Crown Dependencies left out
+    (-0.13, 51.51, "GB-ENG", "London"), (-3.19, 55.95, "GB-SCT", "Edinburgh"), (-3.18, 51.48, "GB-WLS", "Cardiff"),
+    (-5.93, 54.60, "GB-NIR", "Belfast"), (-1.145, 60.155, "GB-SCT", "Lerwick (Shetland)"), (-2.96, 58.98, "GB-SCT", "Kirkwall (Orkney)"),
+    (-6.39, 58.21, "GB-SCT", "Stornoway (Lewis)"), (-4.31, 53.26, "GB-WLS", "Llangefni (Anglesey)"), (-1.29, 50.70, "GB-ENG", "Newport (Isle of Wight)"),
+    (-2.99, 53.41, "GB-ENG", "Liverpool"), (-2.93, 54.89, "GB-ENG", "Carlisle"), (-2.72, 55.60, "GB-SCT", "Melrose (Borders)"),
+    (-3.00, 53.05, "GB-WLS", "Wrexham"), (-2.71, 51.81, "GB-WLS", "Monmouth"), (-7.31, 55.00, "GB-NIR", "Derry"), (-7.30, 54.60, "GB-NIR", "Omagh"),
+    (-7.73, 54.95, "IE", "Letterkenny (Donegal)"), (-6.40, 54.00, "IE", "Dundalk"), (-4.48, 54.15, "ctx-IM", "Douglas (Isle of Man, Crown Dependency)"),
+    (-2.54, 49.455, "ctx-GG", "St Peter Port (Guernsey, Crown Dependency)"),
 ]
 
 # ------------------------------------------------------------------ progress groups (`grp` field)

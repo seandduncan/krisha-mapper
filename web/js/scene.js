@@ -9,6 +9,8 @@
      flier    a sprite that flies over everything (never clipped, never tested), on a map path or a screen path
      frame    a sprite fixed to the screen's safe box, shown at the home view only (it fades when the view leaves)
      sky      screen-space particles (at most 3 px, masked per pixel by one surface) and tints
+     veil     translucent light laid over the map, playable land included, under a readability contract: alpha capped
+              per surface (def.veil.land, .ctx), screen-blended, never on the selected place and faded around it
    Placement never looks at the visible raster. It reads MASK TILES: the canonical raster of the map at a scale,
    drawn on demand through KM_ENGINE.rasterWin and cached (at most 64 tiles in all, least recently used out). So:
      - a view always shows the same picture, however it was reached (no pinning, no search per frame);
@@ -19,9 +21,9 @@
    searched items are searched once in the cap that faces the viewer at the home view (globeFindOpen), and
    alpha fades towards the limb.
 
-   def = { reach, fields(c, D, T, cache), place(P) -> items, scatter: [specs], sky(c, T, U), cols(th) }
+   def = { reach, fields(c, D, T, cache), place(P) -> items, scatter: [specs], veil: { land, ctx, clear, draw(c, T, V, U) }, sky(c, T, U), cols(th) }
    The engine's context c: d, ids, sh, W, H, t, globe, view, feats, L, key, k, mox, moy, idp, PW, PH, PAD, rv, home
-   (the home view of the current mode), playing, preview, animate(), top, right, left, bottom (panel as shown now,
+   (the home view of the current mode), playing, preview, sel (the selected place, -1 for none), animate(), top, right, left, bottom (panel as shown now,
    with the keyboard), dock (panel without the keyboard), css.
    Rules for a new scene: see the end of docs/background_framework.md. */
 (() => {
@@ -255,6 +257,55 @@ function fadeTo(id, target, from) {
   return v;
 }
 
+/* ---------- veil: light over the map, playable land included (docs/background_framework.md, section 10) ----------
+   The only kind that may touch a place to be named. The contract, enforced here and checked by tools/check_themes.py
+   (rule "scene glow over playable land", from cols(th).veil):
+     - on water the light is blended as the scene asks (alpha up to 1): water is not a place to name; but water
+       touching land is capped at def.veil.coast (default half the land cap) and screen-blended, so a bright line
+       never runs into a coastline;
+     - on playable land alpha is capped at def.veil.land (at most .25), on surrounding land at def.veil.ctx; there
+       the light is SCREEN-blended (it only brightens), so every fill keeps its hue order and its borders;
+     - a thin line may be brighter on land: V(i, col, a, true) is capped at def.veil.line (at most .4) instead, for
+       pixels of a 1-px line lit on every other pixel at most (a checkerboard on the scene's own grid), so the
+       line's mean over an area stays within the land cap and a fill still reads as its colour between the dots;
+     - never on the selected place (its fill and outline are left exactly as the engine drew them), and faded to 0
+       within def.veil.clear px of it, so the selection keeps a dark margin;
+     - never on space or the atmosphere rim (light in space is a sky or field matter);
+     - labels and markers are drawn by the engine afterwards, on top: they stay crisp.
+   draw(c, T, V, U) calls V(i, col, a, line) for buffer pixel i. Like a field, it must be a function of the map position
+   (and time), never of the screen position alone. */
+let VL = null;
+function veilPrep(vd) {
+  const { ids, W, H } = C, sel = C.sel === undefined ? -1 : C.sel, clr = Math.max(0, vd.clear || 0);
+  VL = { land: Math.min(.25, vd.land || 0), coast: Math.min(.25, vd.coast === undefined ? (vd.land || 0) / 2 : vd.coast), ctx: Math.min(.4, vd.ctx === undefined ? vd.land || 0 : vd.ctx), line: Math.min(.4, vd.line || 0), sel, clr, D: null, n: 0 };
+  if (sel < 0 || !clr) return;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (ids[i] === sel) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  if (x1 < 0) return;
+  const m = Math.ceil(clr) + 1; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, g = G.sh, D = g.vD && g.vD.length >= w * h ? g.vD : (g.vD = new Uint8Array(w * h));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) D[y * w + x] = ids[(y + y0) * W + x + x0] === sel ? 0 : 255;
+  chamfer(D, w, h); VL.D = D; VL.x0 = x0; VL.y0 = y0; VL.w = w; VL.h = h;
+}
+function veilPx(i, col, a, line) {
+  if (!(a > 0)) return;
+  let id = C.ids[i]; if (id === -2) return;
+  const v = VL; if (id === v.sel && id >= 0) return;
+  if (v.D) { const x = i % C.W - v.x0, y = (i / C.W | 0) - v.y0; if (x >= 0 && y >= 0 && x < v.w && y < v.h) { a *= smooth(v.D[y * v.w + x] / 3, 1, v.clr); if (!(a > 0)) return } }
+  const d = C.d, o = i * 4;
+  if (id === -1) {
+    const W = C.W, ids = C.ids; if (a > v.coast && ((i % W > 0 && ids[i - 1] >= 0) || (i % W < W - 1 && ids[i + 1] >= 0) || (i >= W && ids[i - W] >= 0) || (i + W < ids.length && ids[i + W] >= 0))) { a = v.coast; id = -3 }   /* water touching land: a dim gap (capped at def.veil.coast, screen-blended), so the coastline stays */
+    if (id === -3) { /* falls through to the screen blend below */ } else if (a >= 1) { d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2] } else { d[o] += (col[0] - d[o]) * a; d[o + 1] += (col[1] - d[o + 1]) * a; d[o + 2] += (col[2] - d[o + 2]) * a } return }
+  const f = id >= 0 ? C.feats[id] : null, cap = id < 0 ? v.coast : line ? Math.max(v.line, f && f.req ? v.land : v.ctx) : f && f.req ? v.land : v.ctx; if (a > cap) a = cap;
+  if (f && f.req) v.n++;
+  d[o] += (255 - d[o]) * col[0] / 255 * a; d[o + 1] += (255 - d[o + 1]) * col[1] / 255 * a; d[o + 2] += (255 - d[o + 2]) * col[2] / 255 * a;   /* screen blend */
+}
+/* the screen blend a veil applies to a fill (the same formula as veilPx; tools/check_themes.py mirrors it) */
+const veilMix = (c, col, a) => [c[0] + (255 - c[0]) * col[0] / 255 * a, c[1] + (255 - c[1]) * col[1] / 255 * a, c[2] + (255 - c[2]) * col[2] / 255 * a];
+function runVeil(def, T0) {
+  if (!def.veil || !def.veil.draw) return;
+  CUR = 'veil'; veilPrep(def.veil); surf = SURF.any; def.veil.draw(C, T0, veilPx, U); S.stats.veil = VL.n;
+}
 function run(key, c) {
   const def = S.defs[key]; if (!def) return;
   C = c; G = state(key); S.guard = 0; if (S.record) S.items = [];
@@ -313,6 +364,7 @@ function runFlat(def, c, T0) {
     if (sp.p.length) blitWith(P, sp, it.x, it.y, a, false, it.lut); note(it.id, 'frame', it.x, it.y, sp.w, sp.h, a);
     if (it.extra) it.extra(it.x, it.y, a, T0, false, P, blit, U);
   }
+  runVeil(def, T0);
   surf = SURF.any; if (def.sky) def.sky(c, T0, U);
 }
 /* a flier: drawn over everything. pos(T) -> [x, y, flip] in map units, or in screen pixels with screen: true */
@@ -478,6 +530,7 @@ function runGlobe(def, c, T0) {
     note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
+  runVeil(def, T0);
   surf = SURF.any; if (def.sky) def.sky(c, T0, U);
 }
 
@@ -615,7 +668,7 @@ function tint(col, sf, a) {
 }
 
 /* the helpers a scene gets (also as KM_SCENE.util) */
-const U = { SP, SPL, hash, rng, bay, clamp, smooth, BY, still, fsin, mix, blend, toX, toY, zoomA, dist, openMask, speckle, idAt, dAt, omAt, note, px, pxm, blit, blitm, setSurf, withSurf, ctx: () => C, st: () => G,
+const U = { veilMix, SP, SPL, hash, rng, bay, clamp, smooth, BY, still, fsin, mix, blend, toX, toY, zoomA, dist, openMask, speckle, idAt, dAt, omAt, note, px, pxm, blit, blitm, setSurf, withSurf, ctx: () => C, st: () => G,
   gproj, gunproj, globeFit, spBox, starfield, moon, shootingStar, satellite, globeOcean, snowfall, rain, birds, tint, GP, RAD };
 S.util = U;
 /* a scene is installed as KM_ART[key] (deco + cols), so app.js and themes.js keep working unchanged */

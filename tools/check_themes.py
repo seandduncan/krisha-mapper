@@ -101,6 +101,7 @@ def checks(e):
     chk('scene boats~named', dmin(sol, sc['boat'], 'normal'), 8); chk('scene boats~outline', dmin([t['sel2']], sc['boat'], 'normal'), 12)
     chk('scene boats~blink', dmin([t['sel'], selb(t)], sc['boat'], 'normal'), 8)
   if sc.get('fly') and not sub: chk('scene fliers~outline', dmin([t['sel2']], sc['fly'], 'normal'), 12)   # birds cross everything, a selected place too
+  if sc.get('veil') and not sub: veil_checks(t, lands, sea, sol, ctx, sc, chk, ctx_shown)
   chk('scene colours declared', 0 if e.get('undeclared') else 1, 1)   # every theme scene lists what it draws in cols(), so every rule above sees it
   f = t['bord']; chk('border', min(cr(c, [x*f for x in c]) for c in lands+([] if sub else sol)), 1.3)
   css = [hx(c) for c in t['css']]; deep = css[1]
@@ -108,6 +109,39 @@ def checks(e):
   chk('ui text', cr([0xee,0xf5,0xff], deep), 4.5); chk('ui dim text', cr([0x9d,0xb3,0xd1], deep), 4.5)
   chk('ui heading', cr(css[3], deep), 3); chk('button text', cr([255,255,255] if hw else [0x1a,0x07,0x05], css[4]), 4.5)
   return out
+def vmix(c, col, a): return [c[i] + (255 - c[i]) * col[i] / 255 * a for i in range(3)]   # the veil's screen blend (scene.js veilPx)
+def veil_checks(t, lands, sea, sol, ctx, sc, chk, ctx_shown):
+  """scene glow over playable land (a scene `veil`, scene.js): light laid translucently over the places to be named.
+  Every fill under the glow, at half and at the full alpha cap, must keep the separations the fills have without it,
+  against the fills with and without glow (a country half under the ring), also under each colour-vision deficiency.
+  The selected place is never veiled (scene.js), so its blink fills and outline are compared as drawn."""
+  V = sc['veil']; sa, sb, so = t['sel'], selb(t), t['sel2']
+  def under(C, key): return [vmix(c, v['col'], v[key] * f) for v in V for c in C for f in (.5, 1)]
+  VL, VN, VC, VR = under(lands, 'land'), under(sol, 'land'), under(ctx, 'ctx'), under([t['rev']], 'land')
+  VS = [vmix(c, v['col'], v.get('coast', v['land'] / 2) * f) for v in V for c in sea for f in (.5, 1)]   # water touching land: capped at `coast`
+  chk('glow alpha cap', max(v['land'] for v in V), .25, upper=True)   # low alpha only: a veil is a tint, not paint
+  for m in MODES:
+    chk(f'glow land~named[{m}]', min(dmin(VL, sol + VN, m), dmin(lands, VN, m)), 20 if m == 'normal' else 12)
+    chk(f'glow named~sea[{m}]', min(dmin(sea + VS, VN, m), dmin(VS, sol, m)), 15 if m == 'normal' else 10)   # VS: water touching land, capped like the land
+    chk(f'glow outline~named[{m}]', dmin([so], VN, m), 25 if m == 'normal' else 12)
+  pairs = [de(VN[a], x) for a in range(len(VN)) for j, x in enumerate(sol) if j != (a // 2) % len(sol)]
+  vn = [VN[a] for a in range(len(VN))]; pairs += [de(vn[a], vn[b]) for a in range(len(vn)) for b in range(a + 1, len(vn)) if (a // 2) % len(sol) != (b // 2) % len(sol)]
+  chk('glow named~named', min(pairs), 15)
+  chk('glow outline~land', dmin(VL, [so], 'normal'), 25)
+  chk('glow selected~land', max(dmin(VL, [sa], 'normal'), dmin(VL, [sb], 'normal')), 30)
+  chk('glow blink A~named', dmin([sa], VN, 'normal'), 20); chk('glow blink B~named', dmin([sb], VN, 'normal'), 20)
+  chk('glow sea~land', min(dmin(VL, sea + VS, 'normal'), dmin(lands, VS, 'normal')), 20)
+  chk('glow shown~land', min(dmin(VL, [t['rev']], 'normal'), dmin(lands, VR, 'normal')), 10)
+  chk('glow shown~named', min(dmin(VR, sol + VN, 'normal'), dmin([t['rev']], VN, 'normal')), 15)
+  if ctx_shown:
+    for m in MODES: chk(f'glow surrounding~named[{m}]', min(dmin(VC, sol + VN, m), dmin(ctx, VN, m)), 15 if m == 'normal' else 10)
+    chk('glow surrounding~land', min(dmin(VC, lands + VL, 'normal'), dmin(ctx, VL, 'normal')), 10)
+  f = t['bord']; chk('glow border', min(cr(c, [x * f for x in c]) for c in VL + VN), 1.3)
+  LN = [v for v in V if v.get('line')]
+  if LN:   # a thin dotted line may be brighter (every other pixel of a 1-px line): its mean stays within the land cap, and a dot never looks like the selection
+    chk('glow line mean / cap', max(v['line'] / 2 / v['land'] for v in LN), 1, upper=True)
+    dots = [vmix(c, v['col'], v['line']) for v in LN for c in lands + sol + ctx]
+    chk('glow line~outline', dmin([so], dots, 'normal'), 15); chk('glow line~blink', dmin([sa, sb], dots, 'normal'), 15)   # border pixels are fill x bord, both under the same glow
 def distinct(e, f):
   """between two themes of the same game: sea, land, surrounding land and the named colours (mean of the closest pairs)"""
   a, b = e['th'], f['th']
@@ -190,6 +224,7 @@ but exempt. Every rule below is hard (a new theme must pass it) unless marked ad
 | scene boats~named, ~outline, ~blink | boats (`boat`) ΔE ≥ 8 from every named colour, ≥ 12 from the outline, ≥ 8 from both blink fills | a boat never looks like a named or selected place |
 | scene on surrounding~named, ~outline, ~land | shapes on the surrounding land (`ctx`: pines, lying snow) ΔE ≥ 15 from named, ≥ 15 from the outline, ≥ 10 from land | |
 | scene fliers~outline | birds (`fly`) ΔE ≥ 12 from the outline | they cross a selected place too |
+| scene glow over playable land (`glow …`) | a scene `veil` (light over the places to be named, screen-blended, `cols().veil`): alpha cap ≤ .25; every fill under the glow at half and full cap vs the fills with and without glow: land~named ≥ 20 (≥ 12 under each deficiency), named~named ≥ 15, named~sea and coast water under the glow (capped like the land) ≥ 15 (≥ 10), outline~named ≥ 25 (≥ 12), outline~land ≥ 25, one blink fill ≥ 30 from glowing land, blink fills ≥ 20 from glowing named, sea~land ≥ 20, shown~land ≥ 10, shown~named ≥ 15, surrounding~named ≥ 15 (≥ 10), surrounding~land ≥ 10, borders ≥ 1.3:1; a dotted 1-px line (`line`, every other pixel) may reach `line` alpha if `line / 2` ≤ the land cap and each dot is ΔE ≥ 15 from the outline and both blink fills | the aurora may cross countries without making a country look named, unnamed, selected or like the sea; the selected place itself is never veiled |
 | scene colours declared | every theme scene returns a non-empty `cols()` | nothing a scene draws escapes the rules above |
 | border | ≥ 1.3:1 against every fill | |
 | UI | text 4.5:1 on panels, headings 3:1, button text 4.5:1 | |

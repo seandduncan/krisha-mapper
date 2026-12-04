@@ -232,6 +232,9 @@ def build_world():
         p = f["properties"]
         a3, iso = p["ADM0_A3"], ne_iso(p)
         reg = G.parts(f["geometry"])
+        if a3 == "GBR":   # drawn as its four countries (map units below)
+            notes.append("United Kingdom drawn as England, Scotland, Wales and Northern Ireland (Natural Earth map units; policy)")
+            continue
         if a3 in C.WORLD_MERGE:
             req_parts[C.WORLD_MERGE[a3]].append(reg)
             cont.setdefault(C.WORLD_MERGE[a3], continent(p))
@@ -242,6 +245,13 @@ def build_world():
         else:
             cid = "ctx-" + (iso if iso and iso not in req_iso else a3)
             ctx[cid] = [p["ADMIN"], reg]
+    # the United Kingdom's four countries: Natural Earth 10m admin-0 map units (same vertices as the GBR shape)
+    for f in load("naturalearth/ne_10m_admin_0_map_units_gb.geojson")["features"]:
+        uid = C.UK_SPLIT[f["properties"]["GU_A3"]]
+        req_parts[uid].append(G.parts(f["geometry"]))
+        cont[uid] = continent(f["properties"])
+    if sorted(k for k in req_parts if k in C.UK_SPLIT.values()) != sorted(C.UK_SPLIT.values()):
+        raise SystemExit("World: the UK map units file does not have the four countries")
     regions = {}
     for iso, regs in req_parts.items():
         regions[iso] = G.dissolve(regs) if len(regs) > 1 else regs[0]
