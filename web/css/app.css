@@ -372,7 +372,7 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 @media (hover:hover) and (pointer:fine){
   html,body,canvas.px{cursor:url(../cursors/arrow.png) 0 0,default}
   button,a,summary,label.tog,input[type=checkbox],.key,.gfind,[data-k],[data-g],.grow,#brand,canvas.px.can-pick{cursor:url(../cursors/hand.png) 11 1,pointer}
-  input[type=text],input[type=search],#guess,#etext,#gsearch{cursor:url(../cursors/text.png) 7 14,text}
+  input[type=text],input[type=search],#guess,#etext,#gsearch,#psearch{cursor:url(../cursors/text.png) 7 14,text}
   button:disabled{cursor:url(../cursors/arrow.png) 0 0,default}
 }
 
@@ -395,3 +395,13 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 .wnav{display:flex;gap:10px;margin-top:10px}.wnav .btn{flex:1;min-height:44px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main.finished #dock{transform:none}
 #main .lchip{color:#120c08}
+
+/* Learn: find a place (A-Z list with search) and the name tag that follows the mouse */
+#psearch{width:100%;min-height:46px;margin:6px 0 4px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:17px "Jersey 10",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+#plist{overflow:auto;min-height:0;flex:1;-webkit-overflow-scrolling:touch}
+#plist h3{margin:14px 0 4px;font-size:13px;color:var(--gold)}
+.prow{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;min-height:44px;padding:6px 12px;margin:4px 0;background:color-mix(in srgb,var(--deep) 70%,#000);border:2px solid var(--line);border-radius:4px;text-align:left;font:18px "Jersey 10",sans-serif;color:var(--ink)}
+.prow small{color:var(--dim);font-size:14px;white-space:nowrap}
+.prow:hover,.prow:focus-visible{border-color:var(--acc)}
+#dfind{font:inherit;color:var(--acc);text-decoration:underline;background:none;border:0;padding:0 2px;cursor:pointer}
+.htag{position:fixed;z-index:30;pointer-events:none;padding:3px 8px 4px;background:#0b0f18;color:#fff;border:2px solid #fff;box-shadow:3px 3px 0 rgba(0,0,0,.55);font:calc(16px*var(--ui,1))/1 "Jersey 10",sans-serif;white-space:nowrap;transform:translate(14px,-130%)}

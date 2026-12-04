@@ -1423,8 +1423,22 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
+/* Learn: every place A-Z with a search box; picking one moves the map there and opens its card */
+function placeList(q) {
+  if (!P) return; const L = P.L; q = norm2(q);
+  const all = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), hit = f => !q || norm2(f.name).includes(q) || norm2(f.st || '').startsWith(q);   /* names (and a capital's state) */
+  let html = '', last = ''; const list = all.filter(hit); if (q) list.sort((a, b) => !norm2(a.name).startsWith(q) - !norm2(b.name).startsWith(q));
+  for (const f of list) { const c = norm2(f.name)[0].toUpperCase(); if (!q && c !== last) { html += `<h3>${esc(c)}</h3>`; last = c } html += `<button type="button" class="prow" data-id="${esc(f.id)}"><span>${esc(f.name)}</span><small>${esc(f.st || f.grp || '')}</small></button>` }
+  $('#plist').innerHTML = html || `<p class="empty">No ${esc(L.unit)} called “${esc(q)}”.</p>`;
+}
+function openPlaces() { if (!P) return; $('#pltitle').textContent = `Find a ${P.L.unit}`; $('#psearch').value = ''; placeList(''); overlay('places', true); if (matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => $('#psearch').focus(), 50) }
+$('#dfind').addEventListener('click', openPlaces);
+$('#plclose').addEventListener('click', () => overlay('places', false));
+$('#psearch').addEventListener('input', e => placeList(e.target.value));
+$('#psearch').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') overlay('places', false); if (e.key === 'Enter') { const b = $('#plist .prow'); if (b) b.click() } });
+$('#plist').addEventListener('click', e => { const b = e.target.closest('.prow'); if (!b || !P) return; const f = P.L.req.find(x => x.id === b.dataset.id); if (!f) return; overlay('places', false); frameOn(f); P.flash = { id: f.id, until: performance.now() + 2600 }; wake(); setTimeout(() => P && openWiki(f), REDUCED ? 0 : 480) });
 for (const id of ['wprev', 'wnext']) $('#' + id).addEventListener('click', e => { const f = e.currentTarget._f; if (!f || !P) return; P.flash = { id: f.id, until: performance.now() + 2600 }; frameOn(f); openWiki(f) });
-for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
+for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
@@ -1482,13 +1496,19 @@ function showKbd(on) {
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   let hvT = 0; const cv = $('#pc');
   cv.addEventListener('mousemove', e => {
+    { const tg = $('#htag'); if (!tg.classList.contains('hide')) { tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } }   /* the name tag follows every move */
     if (hvT) return; hvT = setTimeout(() => { hvT = 0 }, 60);
     let ok = false;
     if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy); ok = id >= 0 && !!P.L.feats[id] && (P.L.feats[id].req || P.L.key === 'usc') }
     else if (mode === 'browse') ok = true;   /* the home map plays the game */
     cv.classList.toggle('can-pick', ok);
+    /* Learn and finished maps: the place under the mouse shows its name */
+    let name = '';
+    if (P && P.L.ready && mode === 'play' && P.done && !paused && !busy && !document.querySelector('.over:not(.hide)')) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy), f = id >= 0 && P.L.feats[id]; if (f && f.req) name = f.name }
+    const tg = $('#htag'); if (name) { tg.textContent = name; tg.style.left = e.clientX + 'px'; tg.style.top = e.clientY + 'px' } tg.classList.toggle('hide', !name); if (name) cv.classList.add('can-pick');
   });
-  cv.addEventListener('mouseleave', () => cv.classList.remove('can-pick'));
+  cv.addEventListener('mouseleave', () => { cv.classList.remove('can-pick'); $('#htag').classList.add('hide') });
+  cv.addEventListener('pointerdown', () => $('#htag').classList.add('hide'));
 }
 /* on a computer, Enter or Space gets past the information pop-ups (welcome, how to play, pause, fact card, map complete) */
 document.addEventListener('keydown', e => {
@@ -1550,7 +1570,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {

@@ -45,7 +45,7 @@
   </form>
   <div id="donebar" class="sheet donebar hide">
     <p class="donet"><b id="dtitle">Map complete</b><span id="dtime"></span></p>
-    <p class="donehint" id="dhint">Tap any place to see its name and facts.</p>
+    <p class="donehint"><span id="dhint">Tap any place to see its name and facts.</span> <button type="button" id="dfind" class="link">Find a place</button></p>
     <div class="row"><button type="button" id="dhome" class="btn ghostbtn">All games</button><button type="button" id="dnext" class="btn">Next game</button></div>
   </div>
   <div id="kbd" class="kbd" aria-label="Keyboard">
@@ -62,6 +62,14 @@
    <input id="gsearch" type="search" placeholder="Search games" autocomplete="off" autocorrect="off" spellcheck="false">
   <div id="glist"></div>
 </div></div>
+
+<div id="places" class="over dim hide"><div class="card listcard">
+  <button id="plclose" class="ic ghost close" aria-label="Close">✕</button>
+  <h2 id="pltitle">Find a place</h2>
+  <input id="psearch" type="search" placeholder="Type a name" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search places">
+  <div id="plist"></div>
+</div></div>
+<div id="htag" class="htag hide" aria-hidden="true"></div>
 
 <div id="paused" class="over dim hide"><div class="card">
   <h2>Paused</h2><p id="pstat"></p>
