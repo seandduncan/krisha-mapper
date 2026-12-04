@@ -16,10 +16,35 @@ const store = {
   set(k, v) {
     const s = JSON.stringify(v);
     if (HAS_NATIVE) native('kv', { k, v: s });
-    try { localStorage.setItem('km:' + k, s) } catch (e) {}
+    try { localStorage.setItem('km:' + k, s); return true }
+    catch (e) {
+      if (k === 'wiki' && v && typeof v === 'object') {   /* the saved game always wins: drop half of the fact cards and retry */
+        const ks = Object.keys(v); for (const x of ks.slice(0, Math.ceil(ks.length / 2))) delete v[x];
+        try { localStorage.setItem('km:wiki', JSON.stringify(v)); return true } catch (e2) {}
+      }
+      if (HAS_NATIVE) return true;
+      if (k === 'save' && !store.warned) { store.warned = true; setTimeout(() => { try { toast("Progress can't be saved in this browser (private mode or storage full)", true) } catch (x) {} }, 1500) }
+      return false;
+    }
   }
 };
-const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false }, store.get('save', {}));
+/* saved data is checked before use: a damaged save or backup must never stop the game from starting */
+const GAME_KEYS = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), isGame = k => GAME_KEYS.includes(k);
+function sanitize(sv) {
+  sv = isObj(sv) ? sv : {}; const out = { prog: {}, best: {} };
+  if (isObj(sv.prog)) for (const k of Object.keys(sv.prog)) if (isGame(k) && isObj(sv.prog[k])) {
+    const p = sv.prog[k], ids = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string'))] : [];
+    out.prog[k] = { s: ids(p.s), r: ids(p.r), t: Number.isFinite(p.t) && p.t >= 0 ? p.t : 0, done: !!p.done };
+    if (isObj(p.v) && Object.values(p.v).every(Number.isFinite)) out.prog[k].v = p.v;
+  }
+  if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
+  out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
+  if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
+  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
+  return out;
+}
+const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false }, sanitize(store.get('save', {})));
 let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
@@ -47,20 +72,20 @@ const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
 /* Colour rules: unnamed = plain land, named = the level's palette, selected = blinking white with a
    bright outline in a colour that no named region uses. Borders are always drawn darker. */
 const TH = {
-  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [255, 0, 255], bord: .4,
+  world: { oc: [[24, 62, 110], [16, 44, 84], [9, 27, 56]], land: [226, 194, 130], ctx: [120, 112, 96], rev: [150, 140, 178], sel: [255, 255, 255], sel2: [0, 255, 120], bord: .4,
     sol: [[47, 211, 224], [255, 226, 70], [255, 105, 180], [165, 135, 255], [255, 140, 50], [235, 55, 70]], deco: 'stars', dc: [[200, 220, 255], [255, 240, 200]], css: ['#050a14', '#0b1a33', '#1f3b66', '#2fd3e0', '#ff6b5a'], lab: '#0b1a33' },
-  usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [240, 226, 190], ctx: [214, 206, 186], rev: [176, 170, 160], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
+  usa: { oc: [[150, 196, 214], [134, 182, 203], [120, 168, 192]], land: [240, 226, 190], ctx: [214, 206, 186], rev: [150, 160, 200], sel: [255, 255, 255], sel2: [20, 200, 90], bord: .62,
     sol: [[196, 58, 48], [44, 72, 128], [226, 170, 58], [200, 96, 150], [150, 84, 60], [128, 78, 140]], deco: 'clouds', dc: [[255, 255, 255], [236, 246, 250]], css: ['#1b1410', '#2c2018', '#5a4330', '#e2aa3a', '#c43a30'], lab: '#2c2018' },
-  ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [150, 140, 130], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
-    sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [120, 140, 60], [180, 100, 50]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
-  nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [112, 118, 150], ctx: [44, 46, 62], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
+  ny: { oc: [[52, 92, 128], [40, 74, 108], [30, 58, 90]], land: [216, 206, 154], ctx: [132, 128, 104], rev: [110, 130, 170], sel: [255, 255, 255], sel2: [40, 170, 255], bord: .55,
+    sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [60, 110, 60], [60, 150, 150]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
+  nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [112, 118, 150], ctx: [38, 70, 56], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [226, 214, 190], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
+  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [140, 150, 190], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
     sol: [[240, 150, 170], [96, 132, 56], [212, 158, 36], [116, 70, 146], [90, 200, 170], [196, 64, 120]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
-  phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [150, 140, 110], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [150, 40, 220], bord: .55,
-    sol: [[255, 110, 90], [255, 200, 60], [60, 170, 100], [240, 110, 170], [120, 60, 140], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
-  php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [170, 150, 170], sel: [255, 255, 255], sel2: [30, 220, 200], bord: .55,
-    sol: [[230, 50, 60], [255, 204, 40], [90, 170, 255], [176, 96, 220], [40, 160, 90], [255, 130, 40]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
+  phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [150, 140, 110], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
+    sol: [[206, 17, 38], [252, 209, 22], [0, 56, 168], [60, 170, 100], [240, 110, 170], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
+  php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [110, 110, 150], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
+    sol: [[252, 209, 22], [90, 170, 255], [176, 96, 220], [40, 160, 90], [0, 150, 160], [170, 220, 60]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
   mnl: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [222, 208, 178], ctx: [120, 108, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
     sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' }
 };
@@ -102,7 +127,7 @@ const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new
 const buzz = k => { if (save.haptic && HAS_NATIVE) native('haptic', k) };   /* in a browser there is no bridge: skip the throw/catch on every key */
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 /* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
-const overlay = (id, on) => { const el = $('#' + id); if (id === 'settings' && !on && !el.classList.contains('hide') && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
+const overlay = (id, on) => { const el = $('#' + id); if ((id === 'settings' || id === 'wiki') && !on && !el.classList.contains('hide') && typeof holdTimer === 'function') holdTimer(false); el.classList.toggle('hide', !on); if (on) { el._t = performance.now(); $('#toast').className = '' } wake() };
 const fresh = id => performance.now() - ($('#' + id)._t || 0) < 450;
 
 /* ---------- data ---------- */
@@ -135,19 +160,28 @@ function keysFor(f, L) {
 }
 /* everyday names people type (independent audit, round 5) */
 const EXTRA_ALTS = {
-  world: { CO: ['Columbia'], SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'], NZ: ['NZ'], CZ: ['Czech'], AE: ['Emirates'], BA: ['Bosnia'], TT: ['Trinidad'], AG: ['Antigua'], KN: ['St Kitts'], VC: ['St Vincent'], ST: ['Sao Tome'] },
+  world: { BY: ['Belorussia', 'Byelorussia'], PS: ['Gaza', 'Gaza Strip', 'West Bank'], CO: ['Columbia'], SA: ['Saudi'], LA: ['Lao PDR'], SK: ['Slovak Republic'], KG: ['Kyrgyz Republic'], NZ: ['NZ'], CZ: ['Czech'], AE: ['Emirates'], BA: ['Bosnia'], TT: ['Trinidad'], AG: ['Antigua'], KN: ['St Kitts'], VC: ['St Vincent'], ST: ['Sao Tome'] },
   usc: { 'CAP-MO': ['Jeff City'] },
-  php: { 'PH-NCR': ['Quezon City', 'Manila'], 'PH-405600000': ['Quezon Province'], 'PH-501700000': ['CamSur'], 'PH-1804500000': ['Negros Occ'], 'PH-1804600000': ['Negros Or'] },
-  nysub: { cx461: ['Queensboro'] },
-  mnl: { 'MM-1381500000': ['BGC', 'Bonifacio Global City'] },
+  php: { 'PH-NCR': ['Quezon City', 'Manila'], 'PH-405600000': ['Quezon Province'], 'PH-501700000': ['CamSur'], 'PH-1804500000': ['Negros Occ'], 'PH-1804600000': ['Negros Or'],
+    'PH-501600000': ['CamNorte'], 'PH-802600000': ['East Samar'], 'PH-804800000': ['North Samar'], 'PH-806400000': ['South Leyte'], 'PH-1705100000': ['Mindoro Occidental'], 'PH-1705200000': ['Mindoro Oriental'] },
+  nysub: { cx461: ['Queensboro'], cx612: ['Lex 53'], cx323: ['Stonewall'], cx464: ['Vernon-Jackson'] },
+  /* the everyday "X City" names used on signs in Metro Manila (Pateros is a municipality) */
+  mnl: { 'MM-1381500000': ['BGC', 'Bonifacio Global City', 'Fort Bonifacio', 'Taguig City'], 'MM-1380100000': ['Caloocan City'], 'MM-1380200000': ['Las Piñas City'], 'MM-1380300000': ['Makati City'],
+    'MM-1380400000': ['Malabon City'], 'MM-1380500000': ['Mandaluyong City'], 'MM-1380600000': ['Manila City', 'City of Manila'], 'MM-1380700000': ['Marikina City'], 'MM-1380800000': ['Muntinlupa City'],
+    'MM-1380900000': ['Navotas City'], 'MM-1381000000': ['Parañaque City'], 'MM-1381200000': ['Pasig City'], 'MM-1381400000': ['San Juan City'], 'MM-1381600000': ['Valenzuela City'] },
   nyc: { MN0302: ['LES'], MN0602: ['Gramercy Park'], MN0201: ['Nolita'], MN0203: ['Meatpacking District', 'Meatpacking'], MN0202: ['NoHo', 'The Village'],
-    MN0501: ['NoMad', 'Koreatown'], MN0502: ['Theater District', 'Garment District'], MN0604: ['Sutton Place'], BK0202: ['Vinegar Hill'],
+    MN0501: ['NoMad', 'Koreatown', 'K-Town', 'Ktown'], MN0502: ['Theater District', 'Garment District', 'Midtown West'], MN0402: ['Midtown West'], MN1201: ['Wash Heights'], MN1202: ['Hudson Heights', 'Wash Heights'],
+    QN0402: ['Corona Heights'], QN1003: ['Rockwood Park'], SI0301: ['Oakwood Heights'], SI0104: ['Ward Hill', 'West Brighton'], QN0202: ['Blissville'], QN1204: ['Rochdale'], MN0604: ['Sutton Place'], BK0202: ['Vinegar Hill'],
     BK0902: ['Lefferts Gardens'], BX0803: ['Fieldston'], BK1202: ['Boro Park'], QN0102: ['Astoria'], QN0105: ['Long Island City', 'LIC'], BX0503: ['Fordham'] },
   nyhd: { 'Brooklyn Academy of Music': ['BAM'], 'New York City Farm Colony-Seaview Hospital': ['Farm Colony', 'Seaview Hospital', 'Farm Colony-Seaview Hospital'],
     'Bedford Stuyvesant/Expanded Stuyvesant Heights': ['Bed-Stuy', 'Bedford-Stuyvesant'] }
 };
 /* names that are not answers anywhere but sit right next to one: typo help must never turn them into a place */
-const DECOYS = ['Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City'];
+const DECOYS = ['Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City', 'Saint Helena', 'St Helena', 'New York City', 'Papua', 'Bantayan', 'Batan', 'Calayan',
+  'Brazilian Island', 'Eastchester', 'Little Neck', 'Rossville', 'Rochdale', 'Ditmas', 'Ditmas Park', 'Blissville', 'Portland', 'Clifton', 'Hallets Point'];
+let DK = null; const DECOY_KEYS = () => DK || (DK = new Set(DECOYS.flatMap(n => [raw(n), normCity(n)])));
+/* single generic words never count as an answer on their own */
+const STOPK = new Set(['north', 'south', 'east', 'west', 'upper', 'lower', 'new', 'old', 'city', 'village', 'downtown', 'mount', 'mountain', 'metro', 'national', 'king', 'central', 'park', 'centralpark', 'newyorkcity', 'heights', 'hill', 'island', 'beach', 'point', 'gardens']);
 /* the name exactly as typed, letters and digits only: "City Island" must not shrink to nothing */
 const raw = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 
@@ -164,15 +198,16 @@ async function build(L, bg) {
   { const own = new Map(); for (const f of L.feats) if (f.req) for (const k of f.keys) own.set(k, (own.get(k) || new Set()).add(f));
     for (const f of L.feats) if (f.req && f.short) { for (const k of f.short) { const o = own.get(k); if (!o || (o.size === 1 && o.has(f))) f.keys.includes(k) || f.keys.push(k) } delete f.short } }
   { /* the first word(s) of a long name count when no other place here starts that way and it names nothing else anywhere */
-    const starts = f => [f.name, ...(f.alts || [])].flatMap(n => { const w = String(n).replace(/\s*\(.*?\)/g, '').split(/[\s\-\/]+/).filter(Boolean); return w.slice(0, -1).map((_, i) => normCity(w.slice(0, i + 1).join(' '))).filter(k => k.length >= 5) });
+    const starts = f => [f.name, ...(f.alts || [])].flatMap(n => { const w = String(n).replace(/\s*\(.*?\)/g, '').split(/[\s\-\/]+/).filter(Boolean); return w.slice(0, -1).map((_, i) => (LY(L) && LY(L).norm || normCity)(w.slice(0, i + 1).join(' '))).filter(k => k.length >= 5 && !STOPK.has(k) && !DECOY_KEYS().has(k)) });
     const cnt = new Map(); for (const f of L.feats) if (f.req) for (const k of new Set([...starts(f), ...f.keys])) cnt.set(k, (cnt.get(k) || 0) + 1);
     const other = new Set((window.KM_ANSWERS || []).map(n => normCity(n)));
     for (const f of L.feats) if (f.req) for (const k of starts(f)) if (cnt.get(k) === 1 && !f.keys.includes(k) && !other.has(k) && !/^\d+$/.test(k)) f.keys.push(k);
   }
+  for (const f of L.feats) if (f.req) { const own = raw(f.name); f.keys = f.keys.filter(k => !STOPK.has(k) || k === own) }
   if (L.key === 'nyhd') { /* a part counts only when no other district uses it ("Hamilton Heights" stays its own) */
     const parts = f => f.name.split(/\s*[\/–&]\s*|\s+-\s+|-/).map(x => x.trim()).filter(x => x.replace(/[^a-z]/gi, '').length >= 4 && !/\d/.test(x) && x !== f.name);
     const cnt = new Map(); for (const f of L.feats) if (f.req) for (const k of new Set([...parts(f).map(normCity), ...f.keys])) cnt.set(k, (cnt.get(k) || 0) + 1);
-    for (const f of L.feats) if (f.req) for (const p of parts(f)) { const k = normCity(p); if (cnt.get(k) === 1 && !f.keys.includes(k)) f.keys.push(k, raw(p)) }
+    for (const f of L.feats) if (f.req) for (const p of parts(f)) { const k = normCity(p); if (cnt.get(k) === 1 && !f.keys.includes(k) && !STOPK.has(k)) f.keys.push(k, raw(p)) }
   }
   L.req = L.feats.filter(f => f.req);
   L.water = d.water || [];
@@ -249,7 +284,7 @@ function buildFlat(L, proj) {
     if (f.req || f.inb) { if (bx0 < x0) x0 = bx0; if (bx1 > x1) x1 = bx1; if (by0 < y0) y0 = by0; if (by1 > y1) y1 = by1 }
   }
   L.wp = L.water.map(w => pr({ id: '' }, w.p));
-  L.marks = L.req.filter(f => f.small && f.c);
+  L.marks = L.req.filter(f => f.c && (f.small || landPx(f) < .2 * (f.bb[2] - f.bb[0]) * (f.bb[3] - f.bb[1])));
   const padx = (x1 - x0) * .04, pady = (y1 - y0) * .04;
   L.b = [x0 - padx, y0 - pady, x1 + padx, y1 + pady];
 }
@@ -489,7 +524,14 @@ function tinyNow(f, L, s) {
        judge them by their land, so they keep a marker until the land itself is easy to see */
     const a = landDeg(f), px = a * (RAD * R) ** 2; return a < .12 * Math.max(1e-6, (f.wdeg || 0) * Math.cos((f.c ? f.c[1] : 0) * RAD) * (f.hdeg || 0)) && px < 60;
   }
-  const k = P.view.s * P.view.z; return (f.bb[2] - f.bb[0]) * k * (f.bb[3] - f.bb[1]) * k < 9;
+  const k = P.view.s * P.view.z, bba = (f.bb[2] - f.bb[0]) * (f.bb[3] - f.bb[1]); if (bba * k * k < 9) return true;
+  const a = landPx(f); return a < .2 * bba && a * k * k < 60;   /* island provinces spread over sea (Sulu, Tawi-Tawi): judge by land */
+}
+/* land area of a flat-map place in map units (projected), cached */
+function landPx(f) {
+  if (f.lp !== undefined) return f.lp; let a = 0;
+  for (const p of f.pp || []) { const r = p[0]; if (!r || r.length < 6) continue; let t = 0; for (let j = 0, n = r.length; j < n; j += 2) { const k2 = (j + 2) % n; t += r[j] * r[k2 + 1] - r[k2] * r[j + 1] } a += Math.abs(t) / 2 }
+  return f.lp = a;
 }
 function drawMarks(s, L, g, st, t) {
   const c = s.ctx, left = L.req.length - st.solved.size - st.rev.size, few = left > 0 && left <= 5;
@@ -499,13 +541,13 @@ function drawMarks(s, L, g, st, t) {
   /* markers never pile up into ladders: a marker that would overlap one already drawn is skipped
      (its place stays tappable, and "Find one I missed" still finds it); zooming in separates them */
   const boxes = [], hit = (x0, y0, x1, y1) => boxes.some(b => x0 <= b[2] && x1 >= b[0] && y0 <= b[3] && y1 >= b[1]);
-  const R0 = L.kind === 'globe' ? 1 : 2;
+  const R0 = L.kind === 'globe' && L.key !== 'usc' ? 1 : 2;   /* capitals are all markers: a bit bigger */
   for (const f of list.slice().sort((a, b) => rank(a) - rank(b))) {
     const [x, y, z] = markXY(f, s); if (z < .1) continue;
     const X = Math.round(x), Y = Math.round(y), done = isDone(f), sel = st.sel === f.i, r = sel ? R0 + 1 + ((t / 260 | 0) % 2) : R0;
     if (!sel && hit(X - r - 1, Y - r - 1, X + r + 1, Y + r + 1)) continue;
     boxes.push([X - r - 1, Y - r - 1, X + r + 1, Y + r + 1]);
-    if (done) { /* a named tiny place stays a visible coloured square (the payoff), with a dark outline */ const col = st.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : th.rev; c.fillStyle = 'rgb(30,20,15)'; c.fillRect(X - r, Y - r, 2 * r + 1, 2 * r + 1); c.fillStyle = `rgb(${col})`; c.fillRect(X - r + 1, Y - r + 1, 2 * r - 1, 2 * r - 1); continue }
+    if (done) { /* a named tiny place stays a coloured square as big as its marker was (the payoff), with a dark outline */ const col = st.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : th.rev; c.fillStyle = 'rgb(30,20,15)'; c.fillRect(X - r - 1, Y - r - 1, 2 * r + 3, 2 * r + 3); c.fillStyle = `rgb(${col})`; c.fillRect(X - r, Y - r, 2 * r + 1, 2 * r + 1); continue }
     c.fillStyle = 'rgba(20,14,24,.85)'; /* dark ring so the marker reads on any background */
     c.fillRect(X - r - 1, Y - r - 1, 2 * r + 3, 1); c.fillRect(X - r - 1, Y + r + 1, 2 * r + 3, 1); c.fillRect(X - r - 1, Y - r - 1, 1, 2 * r + 3); c.fillRect(X + r + 1, Y - r - 1, 1, 2 * r + 3);
     c.fillStyle = sel ? `rgb(${th.sel2})` : 'rgba(255,240,200,.95)';
@@ -556,7 +598,7 @@ const OFF_GAMES = { usa: 1, usc: 1 };
 function offArrows(s, L, globe, sx, sy) {
   const pool = window.__offPool || (window.__offPool = []);
   const groups = new Map();
-  if (globe && OFF_GAMES[L.key] && !P.preview && mode === 'play') {
+  if (globe && OFF_GAMES[L.key] && !P.preview && mode === 'play' && P.sel < 0) {
     const g = P.view, W = s.W, H = s.H - visDockG(s), cx = W / 2, cy = s.H / 2 + (g.oy || 0);
     for (const f of L.req) {
       if (!f.c || P.solved.has(f.id) || P.rev.has(f.id)) continue;
@@ -573,15 +615,19 @@ function offArrows(s, L, globe, sx, sy) {
     b.addEventListener('click', () => { if (P && b._f) { setSel(b._f.i); focusOn(b._f); blip(440, .05) } }); $('#stage').appendChild(b); pool.push(b);
   }
   const st = $('#stage').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), dock = visDockG(s) * sy;
+  const placed = [];
   pool.forEach((b, i) => {
     const it = items[i]; b.classList.toggle('hide', !it); if (!it) return; b._f = it.f;
     const w = lb.width, h = lb.height - dock, ca = Math.cos(it.a), sa = Math.sin(it.a), k = Math.min((w / 2 - 34) / Math.max(1e-6, Math.abs(ca)), (h / 2 - 34) / Math.max(1e-6, Math.abs(sa)));
     const x = w / 2 + ca * k, y = h / 2 + sa * k;
     let bx = lb.left - st.left + x - 20, by = lb.top - st.top + y - 20;
-    const mn = $('#mini'); if (!mn.classList.contains('hide')) {   /* slide along the edge so it never sits on the overview map */
-      const r = mn.getBoundingClientRect(), mx0 = r.left - st.left - 44, mx1 = r.right - st.left + 4, my0 = r.top - st.top - 44, my1 = r.bottom - st.top + 4;
-      if (r.width && bx > mx0 && bx < mx1 && by > my0 && by < my1) { if (Math.abs(ca) > Math.abs(sa)) by = my1; else bx = mx0 }
+    for (const ob of [$('#mini'), $('.zoom')]) {   /* slide along the edge so it never sits on the overview map or the zoom buttons */
+      if (!ob || ob.classList.contains('hide')) continue;
+      const r = ob.getBoundingClientRect(), mx0 = r.left - st.left - 44, mx1 = r.right - st.left + 4, my0 = r.top - st.top - 44, my1 = r.bottom - st.top + 4;
+      if (r.width && bx > mx0 && bx < mx1 && by > my0 && by < my1) { if (Math.abs(ca) > Math.abs(sa)) by = by - my0 < my1 - by ? my0 : my1; else bx = mx0 }
     }
+    for (let tries = 0; tries < 6 && placed.some(q => Math.abs(q[0] - bx) < 46 && Math.abs(q[1] - by) < 46); tries++) { if (Math.abs(ca) > Math.abs(sa)) by += by > h / 2 ? -48 : 48; else bx += bx > w / 2 ? -48 : 48 }
+    placed.push([bx, by]);
     b.style.left = bx + 'px'; b.style.top = by + 'px';
     b.style.transform = `rotate(${it.a * 180 / Math.PI + 90}deg)`; b.setAttribute('aria-label', 'A place to name lies ' + ['to the right', 'below', 'to the left', 'above'][((Math.round(it.a / (Math.PI / 2)) % 4) + 4) % 4]);
   });
@@ -713,7 +759,7 @@ function drawMini() {
   const m = 10; if (w < m) { x -= (m - w) / 2; w = m } if (h < m) { y -= (m - h) / 2; h = m }   /* never smaller than a fingertip dot */
   c.fillStyle = 'rgba(8,10,20,.45)'; c.beginPath(); c.rect(0, 0, cv.width, cv.height); c.rect(x, y, w, h); c.fill('evenodd');
   c.lineJoin = 'miter'; c.strokeStyle = 'rgba(10,10,18,.95)'; c.lineWidth = 6; c.strokeRect(x, y, w, h);
-  c.strokeStyle = '#ffd84a'; c.lineWidth = 3; c.strokeRect(x, y, w, h);
+  c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(x, y, w, h);
 }
 
 /* ---------- gestures ---------- */
@@ -873,8 +919,10 @@ function wipe(on, ms, col, from) {
 }
 const inFlat = (A, lon, lat) => { if (A.kind === 'globe') return false; const [x, y] = A.P('', lon, lat); return x >= A.b[0] && x <= A.b[2] && y >= A.b[1] && y <= A.b[3] };
 const screenOf = (A, lon, lat) => { const s = $('#pc')._s, v = P.view; if (!s) return [.5, .5]; if (A.kind === 'globe') { const [x, y] = gproj(v, lon, lat, s.W, s.H); return [x / s.W, y / s.H] } const [ux, uy] = A.P('', lon, lat), k = v.s * v.z; return [(s.W / 2 + (ux - v.cx) * k) / s.W, (s.H / 2 + (uy - v.cy) * k) / s.H] };
+let pendGo = null;
 async function goTo(k, thenPlay) {
-  if (busy || !P || k === P.key) return; busy = true;
+  if (busy) { pendGo = [k, thenPlay]; return }   /* chosen during a transition: go there once it ends */
+  if (!P || k === P.key) { if (thenPlay && P && k === P.key) play(); return } busy = true;
   const card = $('#card'), list = games(), dir = list.indexOf(k) >= list.indexOf(P.key) ? 1 : -1;
   card.classList.remove('slide-l', 'slide-r'); void card.offsetWidth; card.classList.add(dir > 0 ? 'slide-l' : 'slide-r', 'busy');
   renderCard(k);
@@ -906,9 +954,10 @@ async function goTo(k, thenPlay) {
     P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
   } catch (e) { toast('That map could not be loaded.', true) }
   card.classList.remove('busy'); busy = false; renderCard(); if (thenPlay && P && P.key === k) play();
+  if (pendGo) { const [k2, p2] = pendGo; pendGo = null; if (k2 !== k || p2) setTimeout(() => goTo(k2, p2), 0) }
 }
 let pendStep = 0;
-const step = d => { const list = games(); if (!P) return; if (busy) { pendStep = d; return } const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]).then(() => { const n = pendStep; pendStep = 0; if (n) step(n) }) };
+const step = d => { const list = games(); if (!P) return; if (busy) { pendStep += d; return } const i = list.indexOf(P.key); goTo(list[(i + d + list.length) % list.length]).then(() => { const n = pendStep; pendStep = 0; if (n) step(n) }) };
 
 function play() {
   if (!P || busy) return; const k = P.key, L = P.L;
@@ -927,7 +976,8 @@ function play() {
 }
 /* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
 function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
-function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
+let winT = 0;
+function toBrowse() { if (!P) return; clearTimeout(winT); snapshot(true); P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
 /* the game list is grouped by place, with cities nested inside their state or country */
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
@@ -975,7 +1025,7 @@ function setSel(i, keep) {
   if (!keep) { askNote = ''; clearTimeout(askT) }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
   $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); showKbd(on);
-  setAsk(); $('#findbtn').classList.toggle('hide', on);
+  setAsk(); $('#findbtn').classList.toggle('hide', on); $('#peek').classList.toggle('hide', !on); $('#peek').textContent = save.timer ? 'Stuck? Show me (+30 s)' : 'Stuck? Show me';
   if (P) P.lblDirty = true;
 }
 function pause(on) {
@@ -1026,17 +1076,27 @@ function pick(gx, gy) {
 const ph = x => x.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/y/g, 'i').replace(/x/g, 'ks').replace(/([^aeiou])h/g, '$1').replace(/(.)\1+/g, '$1');
 const typoTol = (g, q) => { const lenT = q.length >= 12 ? 3 : q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0, words = String(g).trim().split(/[\s\-\/]+/).filter(w => normCity(w).length >= 4).length; return Math.min(Math.floor(q.length / 4), Math.max(lenT, words)) };
 const near = (k, q) => Math.min(lev(k, q), lev(ph(k), ph(q)));
-let ALLK = null; const ALLKEYS = () => ALLK || (ALLK = [...new Set([...(window.KM_ANSWERS || []), ...DECOYS].flatMap(n => [normCity(n), norm(n)]).filter(k => k.length >= 3))]);
+const ALLK = {}, guardNames = () => { const a = [...(window.KM_ANSWERS || []), ...DECOYS, ...Object.values(EXTRA_ALTS).flatMap(o => Object.values(o).flat())];
+  return a.concat(a.flatMap(n => String(n).replace(/\s*\(.*?\)/g, '').split(/\s*-\s*/).filter(x => x.length > 2 && x !== n))) };
+const ALLKEYS = L => ALLK[L.key] || (ALLK[L.key] = [...new Set(guardNames().flatMap(n => [nz(L)(n), normCity(n), norm(n)]).filter(k => k && k.length >= 3))]);
+/* a typo only counts when each word is close to the same word of the name ("Hudson Heights" is not "Jackson Heights") */
+const wordsOK = (g, f) => { const gw = norm2(g).split(' ').filter(Boolean); if (gw.length < 2) return true;
+  return [f.name, ...(f.alts || []), ...((EXTRA_ALTS[P.L.key] || {})[f.id] || [])].some(n => { const nw = norm2(String(n).replace(/\s*\(.*?\)/g, '')).split(' ').filter(Boolean);
+    return nw.length !== gw.length || nw.every((w, i) => near(w, gw[i]) <= Math.max(1, Math.floor(w.length / 3))) }) };
+const DRAW = new Set(DECOYS.map(raw));
 function check(g, f) {
   const r = raw(g); if (r && f.keys.includes(r)) return true;
+  if (DRAW.has(r)) return false;   /* "District of Columbia", "Saint Helena": real names that are not this place */
   const q = nz(P.L)(g) || r; if (!q) return false; if (f.keys.includes(q)) return true;
   if (!save.spell) return false;
   /* numbers are never 'typos': 145 St is not 148 St */
   const dg = x => (x.match(/\d+/g) || []).join(' '), qd = dg(q), same = f.keys.filter(k => dg(k) === qd); if (!same.length) return false;
-  const tol = typoTol(g, q); if (!tol) return same.some(k => ph(k) === ph(q));
+  const tol = typoTol(g, q); if (!tol) return same.some(k => k.length > 2 && ph(k) === ph(q));
   const mine = Math.min(...same.map(k => near(k, q))); if (mine > tol) return false;
+  if (!wordsOK(g, f)) return false;
+  { const gw = norm2(g); if (gw && P.L.req.filter(o => [o.name, ...(o.alts || [])].some(n => norm2(n).startsWith(gw + ' '))).length > 1) return false }   /* "Camarines": Norte or Sur? */
   for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && near(k, q) <= mine))) return false }
-  for (const k of ALLKEYS()) if (!f.keys.includes(k) && Math.abs(k.length - q.length) <= mine + 1 && dg(k) === qd && near(k, q) <= mine) return false;  /* another game's place, or a decoy */
+  for (const k of ALLKEYS(P.L)) if (!f.keys.includes(k) && Math.abs(k.length - q.length) <= mine + 1 && dg(k) === qd && near(k, q) <= mine) return false;  /* another game's place, or a decoy */
   return true;
 }
 /* a helpful message for a wrong answer */
@@ -1044,10 +1104,12 @@ function hint(v, f) {
   const r = raw(v), q = nz(P.L)(v) || r; if (!q) return 'Type a name first';
   const other = P.L.req.find(o => o !== f && (o.keys.includes(q) || o.keys.includes(r)));
   if (other) return (P.solved.has(other.id) ? `You already named ${v.trim()} — this is another one` : `${v.trim()} is somewhere else on this map`);
-  if (P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.endsWith(q))).length > 1 && q.length >= 4) return 'Close — can you be more specific?';
+  const many = q.length >= 4 ? P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.endsWith(q))) : [];
+  if (many.length > 1 && many.includes(f)) return 'Close — can you be more specific?';
   if (q.length >= 4 && f.keys.some(k => k.length > q.length && k.includes(q))) return 'Close — the full name has a bit more';
   if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
-  if (save.spell && Math.min(...f.keys.map(k => near(k, q))) <= typoTol(v, q) + 2) return 'So close — check the spelling';
+  const ks = f.keys.filter(k => k.length >= 4);   /* not the 2-letter postal codes: nearly anything is "close" to those */
+  if (save.spell && q.length >= 3 && ks.length && Math.min(...ks.map(k => near(k, q))) <= Math.min(typoTol(v, q) + 2, Math.floor(q.length / 2))) return 'So close — check the spelling';
   return 'Not quite — try again';
 }
 /* after a correct answer, keep typing: select the nearest place still unnamed */
@@ -1061,7 +1123,8 @@ function nextNear(f) {
 /* ---------- expandable progress: totals by borough / continent / subway line / region ---------- */
 const GROUP_LABEL = { world: 'By continent', usa: 'By region', usc: 'By region', ny: 'By region', nyc: 'By borough', nyhd: 'By borough', nysub: 'By line', phi: 'By island group', php: 'By island group', mnl: 'By district' };
 /* group labels that would name an answer get a neutral name (Luzon and Mindanao are islands to name) */
-const GROUP_NAME = { phi: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' }, php: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' } };
+const GROUP_NAME = { phi: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' }, php: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' },
+  mnl: { 'Capital District': 'Centre', 'Northern Manila District (CAMANAVA)': 'North', 'Eastern Manila District': 'East', 'Southern Manila District': 'South' } };
 const groupsOf = (f, L) => L.key === 'nysub' ? (f.lines || []) : f.grp ? [f.grp] : f.boro ? [f.boro] : [];
 function groupTable(L) {
   const m = new Map(); for (const f of L.req) for (const g of groupsOf(f, L)) { if (!m.has(g)) m.set(g, []); m.get(g).push(f) }
@@ -1110,7 +1173,7 @@ function win() {
   $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next: ${LIST_NAME[k] || LV[k].name} · ${CARD[k] ? CARD[k][0] : ''} ›</button>`).join('');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
-  setTimeout(() => overlay('win', true), 900);
+  const wk = P.key; clearTimeout(winT); winT = setTimeout(() => { if (P && P.key === wk && mode === 'play' && P.done) overlay('win', true) }, 900);
 }
 /* lon/lat under a game pixel on the globe (null off the globe) */
 function globeLL(gx, gy, s, v) {
@@ -1176,6 +1239,8 @@ async function fetchSummary(title) {
   const r = await fetch(WIKI + encodeURIComponent(title.replace(/ /g, '_')), { headers: { 'Api-User-Agent': 'KrishaMapper/1.0' } });
   if (!r.ok) return null; return r.json();
 }
+/* a fact card can be shown: bundled, already saved on the phone, or fetchable now */
+const wikiReady = f => !!((window.KM_WIKI && KM_WIKI[P.L.key] && KM_WIKI[P.L.key][f.id]) || (f.wiki && (wikiCache[wkey(P.L, f)] || navigator.onLine)));
 async function wikiGet(f, L) {
   const b = window.KM_WIKI && KM_WIKI[L.key] && KM_WIKI[L.key][f.id]; if (b) return b;
   // Only curated titles are ever used (no searching): a cached entry must match the current title.
@@ -1191,14 +1256,15 @@ async function openWiki(f) {
   const L = P.L;
   $('#wkick').textContent = (P.solved.has(f.id) ? 'Named' : 'Revealed') + ' · ' + L.name;
   $('#wtitle').textContent = f.name; $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
-  overlay('wiki', true);
+  holdTimer(true); P.wikiHold = true; overlay('wiki', true);
   try {
     const e = await wikiGet(f, L);
     $('#wtext').textContent = e.x || 'No summary available.';
+    if (e.t && !norm2(f.name).includes(norm2(e.t.replace(/\s*\(.*?\)/g, '').split(',')[0])) && !norm2(e.t).includes(norm2(f.name.replace(/\s*\(.*?\)/g, '')))) $('#wtext').textContent = `From the Wikipedia article “${e.t}”: ` + $('#wtext').textContent;   /* a broader article: say so */
     if (e.u) { $('#wlink').href = e.u; $('#wlink').classList.remove('hide') }
     if (e.i && navigator.onLine) { const im = $('#wimg'); im.onload = () => im.classList.remove('hide'); im.onerror = () => im.classList.add('hide'); im.src = e.i }
   } catch (x) {
-    $('#wtext').textContent = String(x.message) === 'unverified' ? 'There’s no Wikipedia article for this exact place yet.' : 'No signal right now — this page will be saved the next time you’re online.';
+    $('#wtext').textContent = String(x.message) === 'unverified' ? 'No fact card for this place yet.' : 'No signal right now — this page will be saved the next time you’re online.';
     $('#wfine').classList.add('hide');
   }
 }
@@ -1239,6 +1305,11 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#kbd').addEv
 document.addEventListener('keydown', e => {
   if (mode !== 'play' || !P || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button:not(.key), a, summary')) return;
+  if (P.sel < 0 && !$('#guess').value) {   /* nothing to type into: + / − zoom, arrows move the map, 0 fits it */
+    const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (e.key === '+' || e.key === '=') { zoomBy(1.4); e.preventDefault(); return } if (e.key === '-' || e.key === '_') { zoomBy(1 / 1.4); e.preventDefault(); return } if (e.key === '0') { $('#zfit').click(); e.preventDefault(); return }
+    if (pan) { const s = $('#pc')._s, v = P.view; if (P.L.kind === 'globe') tween(v, { lam: v.lam - pan[0] * 25 / v.zoom, phi: Math.max(-80, Math.min(80, v.phi + pan[1] * 18 / v.zoom)) }, 200).then(() => P && (P.lblDirty = true)); else { const k = v.s * v.z; tween(v, { cx: v.cx - pan[0] * s.W * .25 / k, cy: v.cy - pan[1] * s.H * .25 / k }, 200).then(() => { if (P) P.dirty = P.lblDirty = true }) } e.preventDefault(); return }
+  }
   if (e.key === 'Enter') { typeKey('⏎'); e.preventDefault() } else if (e.key === 'Backspace') { typeKey('⌫'); e.preventDefault() }
   else if (/^[a-zA-Z0-9 '.\-]$/.test(e.key)) { typeKey(e.key); e.preventDefault() }
 });
@@ -1252,6 +1323,9 @@ function showKbd(on) {
 }
 
 /* ---------- UI wiring ---------- */
+/* a mouse click must not leave focus on a game button: Space/Enter would press it again instead of typing */
+for (const b of document.querySelectorAll('#main button:not(.key), .offarrow')) b.addEventListener('mousedown', e => e.preventDefault());
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#main button'); if (b && mode === 'play' && e.detail > 0) b.blur() });
 for (const e of document.querySelectorAll('.zoom, #mini')) e.addEventListener('transitionend', () => { if (P) { P.lblDirty = true; wake() } });
 $('#sheet').addEventListener('submit', e => {
   if (!$('#guess').value.trim()) { e.preventDefault(); return }
@@ -1259,7 +1333,7 @@ $('#sheet').addEventListener('submit', e => {
   if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0) return; const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else setSel(-1) });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
 $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEventListener('click', () => findLeft());
@@ -1269,6 +1343,8 @@ $('#presume').addEventListener('click', () => pause(false));
 $('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); Object.assign(P.view, homeView(P.L)); P.dirty = P.lblDirty = P.miniDirty = true; hud(); persist(true) });
 $('#phome').addEventListener('click', toBrowse);
 $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
+/* stay on the finished map to look at it (back or the ← button goes home) */
+$('#wlook').addEventListener('click', () => { overlay('win', false); setSel(-1); showKbd(false); toast('Your finished map · tap a place to see its name') });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
@@ -1285,7 +1361,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -1323,6 +1399,7 @@ $('#sexport').addEventListener('click', async () => {
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
   const d = new Date(), name = `krisha-mapper-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   const text = JSON.stringify(data, null, 2), file = new File([text], name, { type: 'application/json' });
+  if (HAS_NATIVE) { native('export', { name, text }); return }   /* the app shows the iOS share sheet itself */
   const touch = matchMedia('(pointer: coarse)').matches;
   if ((touch || HAS_NATIVE) && navigator.canShare && navigator.canShare({ files: [file] })) {   /* phones: the share sheet offers "Save to Files" */
     try { await navigator.share({ files: [file], title: 'Krisha Mapper backup' }); toast('Backup saved'); return } catch (e) { if (e && e.name === 'AbortError') return }
@@ -1334,9 +1411,11 @@ let pendingImport = null;
 $('#simport').addEventListener('click', () => { $('#sfile').value = ''; $('#sfile').click() });
 $('#sfile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (f.size > 2e6) { toast("That file is too big to be a Krisha Mapper backup"); return }
   let data; try { data = JSON.parse(await f.text()) } catch (x) { toast("That file isn't a Krisha Mapper backup"); return }
-  const sv = data && data.app === 'krisha-mapper' && data.save; if (!sv || typeof sv !== 'object' || typeof sv.prog !== 'object') { toast("That file isn't a Krisha Mapper backup"); return }
-  const clean = {}; for (const k of SAVE_KEYS) if (k in sv) clean[k] = sv[k];
+  const sv = data && data.app === 'krisha-mapper' && data.save; if (!isObj(sv) || !isObj(sv.prog)) { toast("That file isn't a Krisha Mapper backup"); return }
+  const clean = sanitize(sv);
+  for (const k of Object.keys(clean.prog)) { const L = LV[k], ok = L && L.req ? new Set(L.req.map(o => o.id)) : null; if (ok) { const p = clean.prog[k]; p.s = p.s.filter(x => ok.has(x)); p.r = p.r.filter(x => ok.has(x) && !p.s.includes(x)); if (p.done && p.s.length + p.r.length < L.req.length) p.done = false } }
   const done = Object.keys(clean.prog || {}).filter(k => clean.prog[k] && clean.prog[k].done && LV[k]).length, named = Object.values(clean.prog || {}).reduce((a, p) => a + ((p && p.s) || []).length, 0);
   const when = data.exported ? new Date(data.exported) : null;
   $('#iinfo').textContent = `Backup${when && !isNaN(when) ? ' from ' + when.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : ''}: ${named} place${named === 1 ? '' : 's'} named, ${done} map${done === 1 ? '' : 's'} finished.`;
@@ -1347,23 +1426,24 @@ $('#igo').addEventListener('click', () => {
   if (!pendingImport) return; const clean = pendingImport; pendingImport = null;
   overlay('import', false); overlay('settings', false);
   if (P && !P.preview) toBrowse();   /* first, so the game in progress is not saved over the backup */
-  Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); persist(true);
+  Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); clearTimeout(saveTimer);
+  if (!store.set('save', save)) { renderCard(); toast("The backup couldn't be saved in this browser (private mode or storage full)"); return }
   if (P) { const pr = progOf(P.key); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
   renderCard(); toast('Backup loaded');
 });
 
 /* home card: start a map over (asks first) */
 $('#crestart').addEventListener('click', () => {
-  if (!P || busy) return; const k = P.key, pr = progOf(k), n = pr.s.length + pr.r.length, t = CARD[k] ? CARD[k][0] : P.L.name;
-  $('#rhead').textContent = `Start ${t} over?`; $('#rinfo').textContent = `The ${n} ${n === 1 ? P.L.unit || 'place' : P.L.units} you've named on this map and its timer will be cleared. Your best time stays.`;
+  if (!P || busy) return; const k = P.key, pr = progOf(k), n = pr.s.length + pr.r.length, t = CARD[k] ? CARD[k][0] : P.L.name, u = c => c === 1 ? P.L.unit || 'place' : P.L.units;
+  $('#rhead').textContent = `Start ${t} over?`; $('#rinfo').textContent = `${pr.s.length ? `The ${pr.s.length} ${u(pr.s.length)} you've named` : 'Your progress'}${pr.r.length ? ` (and ${pr.r.length} shown with “Show me”)` : ''} on this map and its timer will be cleared. Your best time stays.`;
   overlay('restart', true);
 });
 $('#rcancel').addEventListener('click', () => overlay('restart', false));
 $('#rgo').addEventListener('click', () => { overlay('restart', false); if (!P) return; save.prog[P.key] = { s: [], r: [], t: 0 }; persist(true); P.done = false; play() });
 
 /* erasing everything needs the phrase typed out in a confirmation box */
-const ERASE_PHRASE = 'yes, delete all my data', eraseOk = () => $('#etext').value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '') === ERASE_PHRASE;
-$('#sreset').addEventListener('click', () => { $('#etext').value = ''; $('#etext').classList.remove('ok'); $('#ego').disabled = true; overlay('erase', true); setTimeout(() => $('#etext').focus(), 60) });
+const ERASE_PHRASE = 'yes, delete all my data', eraseOk = () => $('#etext').value.trim().toLowerCase().replace(/[“”"'‘’]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '') === ERASE_PHRASE;
+$('#sreset').addEventListener('click', () => { $('#etext').value = ''; $('#etext').classList.remove('ok'); $('#ego').disabled = true; overlay('erase', true); $('#etext').focus() });
 $('#etext').addEventListener('input', () => { const ok = eraseOk(); $('#ego').disabled = !ok; $('#etext').classList.toggle('ok', ok) });
 $('#etext').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && eraseOk()) $('#ego').click(); if (e.key === 'Escape') $('#ecancel').click() });
 $('#ecancel').addEventListener('click', () => { $('#etext').blur(); overlay('erase', false) });
@@ -1418,8 +1498,8 @@ gestures($('#pc'), {
     if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : spoils(f, P.L) ? 'Not part of this map' : f.name + ' — not part of this map'); return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
-      if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500) { P.lastTap = null; openWiki(f) }
-      else { P.lastTap = { id: f.id, t: now }; toast(f.name + (f.wiki ? ' · tap again to read more' : '')); P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true }
+      if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500 && wikiReady(f)) { P.lastTap = null; openWiki(f) }
+      else { P.lastTap = { id: f.id, t: now }; toast(f.name + (wikiReady(f) ? ' · tap again to read more' : '')); P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true }
       return;
     }
     if (P.done) return;
@@ -1462,7 +1542,7 @@ function update(t) {
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
   const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, globe ? 3 : 2, ly0.pc), v = P.view;
   s.top = Math.max(0, Math.round(ly0.hdr / s.px));
-  const spin = globe && P.preview && L.key === 'world' && !busy;
+  const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy;
   if (globe) {
     if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
     { const want = mode === 'play' && !P.preview ? -Math.round(visDockG(s) / 2) : 0, cur = v.oy || 0; if (cur !== want) { const nx = cur + (want - cur) * Math.min(1, .3 * dtf); v.oy = Math.abs(want - nx) < 1 ? want : Math.round(nx); P.redraw = true } }
@@ -1523,7 +1603,7 @@ loadScript('maps/wiki.js').catch(() => {});
 (async () => {
   await Promise.all(CAROUSEL.filter(k => LV[k] && LV[k].optional).map(k => loadScript('maps/' + k + '.js').catch(() => {})));
   const start = save.cur && LV[save.cur] && available(save.cur) ? save.cur : 'world';
-  try { await prepare(LV.world); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').textContent = 'Could not load the map data.' }
+  try { await prepare(LV.world); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').innerHTML = 'Could not load the map data. <button id="bootreset" class="btn small">Reset saved data</button>'; const b = $('#bootreset'); if (b) b.onclick = () => { try { localStorage.removeItem('km:save') } catch (x) {} if (HAS_NATIVE) native('kv', { k: 'save', v: '{}' }); location.reload() } }
   for (const k of games()) await prepare(LV[k], true).catch(() => {});   /* one at a time, time-sliced, so the globe keeps spinning */
 })();
 setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);

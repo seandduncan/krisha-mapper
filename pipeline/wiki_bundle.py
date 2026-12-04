@@ -16,9 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS = os.path.join(ROOT, "web", "maps")
 UA = {"User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-mapper) map-quiz build script",
       "Api-User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-mapper)"}
-LEVELS = ["world", "usa", "ny", "nyc", "nyhd", "phi", "php", "mnl"]
+LEVELS = ["world", "usa", "usc", "ny", "nyc", "nysub", "nyhd", "phi", "php", "mnl"]
 # How far (degrees) an article's coordinates may sit outside the drawn shape (coastal capitals, simplified coastlines)
-TOL = {"world": 1.0, "usa": 0.5, "ny": 0.05, "nyc": 0.03, "nyhd": 0.01, "phi": 0.08, "php": 0.08, "mnl": 0.02}
+TOL = {"world": 1.0, "usa": 0.5, "usc": 0.1, "nysub": 0.01, "ny": 0.05, "nyc": 0.03, "nyhd": 0.01, "phi": 0.08, "php": 0.08, "mnl": 0.02}
 
 
 def get(url):
@@ -77,7 +77,7 @@ def search(q):
 
 
 def main():
-    out, problems = {}, []
+    out, problems, notes = {}, [], []
     for k in LEVELS:
         d = level(k)
         if not d:
@@ -87,8 +87,8 @@ def main():
         print(f"{k}: {len(feats)} places")
         for f in feats:
             t = f.get("wiki")
-            if not t:
-                problems.append(f"{k}: {f['name']} has no curated Wikipedia title")
+            if not t:   # no card for this place: a note, not a failure
+                notes.append(f"{k}: {f['name']} has no curated Wikipedia title")
                 continue
             s = summary(t)
             if not s:
@@ -110,9 +110,11 @@ def main():
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
     total = sum(len(v) for v in out.values())
     lines = ["# Wikipedia link verification", "", f"Verified and bundled: {total} places.", ""]
-    lines += ["## Needs a decision", ""] + [f"- {p}" for p in problems] if problems else ["All places verified."]
+    lines += (["## Needs a decision", ""] + [f"- {p}" for p in problems]) if problems else ["All places with a title verified."]
+    if notes:
+        lines += ["", "## No fact card (no curated title)", ""] + [f"- {n}" for n in notes]
     open(os.path.join(ROOT, "reports", "wikipedia.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
-    print(f"Bundled {total}; {len(problems)} problems (see reports/wikipedia.md)")
+    print(f"Bundled {total}; {len(problems)} problems, {len(notes)} places without a title (see reports/wikipedia.md)")
     if problems:
         sys.exit(1)
 

@@ -144,7 +144,7 @@ LAYERS.nysub = {
       }
       for (const sp of f.sp) {
         const X = Math.round(ox + sp.x * k), Y = Math.round(oy + sp.y * k); if (X < -3 || Y < -3 || X > W + 3 || Y > H + 3) continue;
-        if (r === 0) { if (done || rev) plot(d, W, H, X, Y, done ? INK : REV, 1) }
+        if (r === 0) { if (f.req) plot(d, W, H, X, Y, done ? INK : rev ? REV : WHITE, 1) }   /* zoomed out: every station still shows as a dot, white until named */
         else box(d, W, H, X, Y, r, ring, fill);
       }
       if (f.sp.length > 1 && r) for (const sp of f.sp) { const X = Math.round(ox + sp.x * k), Y = Math.round(oy + sp.y * k); box(d, W, H, X, Y, r - 1, fill, fill) }

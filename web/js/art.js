@@ -605,7 +605,7 @@ A.phi = { deco(c) {
     for (let i = 0; i < n; i++) {
       if (ids[i] !== -1) continue; const p = PXD[D[i]], b = i * 3;
       if (p === 2) surf.push(i);
-      else if (p >= 3 && p <= 4 && hash(i, 1) < .012) { const h = hash(i, 2), cc = h < .4 ? [255, 130, 150] : h < .7 ? [255, 176, 96] : [190, 120, 220]; wb[b] = cc[0]; wb[b + 1] = cc[1]; wb[b + 2] = cc[2] }
+      else if (p >= 3 && p <= 4 && hash(i, 1) < .012) { const h = hash(i, 2), cc = h < .4 ? [120, 200, 190] : h < .7 ? [200, 232, 220] : [100, 180, 170];   /* muted, so coral never looks like a named islet */ wb[b] = cc[0]; wb[b + 1] = cc[1]; wb[b + 2] = cc[2] }
       else if (p > 8 && hash(i, 5) < .0125) deep.push(i);
     }
     s.surf = Int32Array.from(surf); s.deep = Int32Array.from(deep);
@@ -626,6 +626,14 @@ A.phi = { deco(c) {
   if (geo('phi', 121.5, 6.5)) { // a vinta with its striped sail in the Sulu Sea (Zamboanga / Sulu)
     const X = GP[0] - 5 + Math.sin(T / 6000) * 3, Y = GP[1] - 8 + Math.round(Math.sin(T / 700) * .6);
     blit(VINTA, X, Y, 1, Math.cos(T / 6000) < 0);
+  }
+  { /* the flag's sun and three stars, in open sea at the upper right (away from the palm and the game arrows) */
+    const sr = Math.round(Math.min(W, H) * .045), need = sr * 2.2 * 2.6, top = (c.top || 0) + sr * 2.4; let sx = -1, sy = -1;
+    for (let y = Math.round(top); y < H * .45 && sx < 0; y += 2) for (let x = Math.round(W - sr * 3.2); x > W * .55; x -= 2) if (D[y * W + x] >= need) { sx = x; sy = y; break }
+    if (sx >= 0) {
+      flagSun(sx, sy, sr);
+      for (let k = 0; k < 3; k++) { const an = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(sx + Math.cos(an) * sr * 3.4) - 3, y = Math.round(sy + Math.sin(an) * sr * 3.4) - 3; if (y > (c.top || 0) && x > 0 && x < W - 7) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) blit(STAR5I, x + dx, y + dy, 1); blit(STAR5, x, y, 1) } }
+    }
   }
   const sway = Math.round(Math.sin(T / 1500) * .8); // palm leaning in from the left edge, below the header
   for (let k = 0; k < PALM.length; k += 3) { const kd = PALM[k + 2], fr = kd === 3 || kd === 5 || kd === 6; px(PALM[k] + (fr ? sway : 0), PALM[k + 1] + PALM_Y, PALM_C[kd], kd === 5 ? .7 : 1) }
@@ -701,7 +709,10 @@ A.mnl = { deco(c) {
   const sr = Math.round(Math.min(W, H) * .06); let sx = Math.round(sr * 2.3) + 2, sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .27));
   { /* set the sun in open water (Manila Bay), never on land: first spot with room for its rays */
     const need = sr * 2.1 * 3; let found = false;
-    for (let y = sy; y < H * .6 && !found; y += 2) for (let x = Math.round(sr * 2.3); x < W * .45; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
+    const arrowBand = y => Math.abs(y - H * .5) < H * .15;   /* the left game arrow and its caption */
+    for (let y = sy; y < H * .6 && !found; y += 2) for (let x = Math.round(Math.max(sr * 2.3, W * .24)); x < W * .5; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
+    for (let y = sy; y < H * .8 && !found; y += 2) if (!arrowBand(y)) for (let x = Math.round(sr * 2.3); x < W * .5; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
+    for (let y = Math.round(sr * 2.3 + (c.top || 0)); y < H * .8 && !found; y += 2) for (let x = Math.round(W * .5); x < W - sr * 2.3; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
   }
   const sun = [sx, sy, sr];
   skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
@@ -721,8 +732,8 @@ A.mnl = { deco(c) {
     if (!geo('mnl', lo, la)) continue; const pw = 5 + (h1 * 10 | 0) % 3, ph = 3 + ((h1 * 100 | 0) & 1), X = Math.round(GP[0]), Y = Math.round(GP[1]);
     if (X < 1 || Y < 1 || X + pw >= W || Y + ph >= H) continue;
     let wet = true; for (const [qx, qy] of [[0, 0], [pw, 0], [0, ph], [pw, ph]]) if (D[(Y + qy) * W + X + qx] < 4) { wet = false; break } if (!wet) continue;
-    for (let q = 0; q <= pw; q += 1) { if ((q & 1) === 0 || q === pw) { px(X + q, Y, PEN); px(X + q, Y + ph, PEN) } else { px(X + q, Y, PEN, .5); px(X + q, Y + ph, PEN, .5) } }
-    for (let q = 1; q < ph; q++) { px(X, Y + q, PEN, q & 1 ? .5 : 1); px(X + pw, Y + q, PEN, q & 1 ? .5 : 1) }
+    if (nearSun(X + pw / 2, Y, sun, 3.2)) continue;
+    for (let q = 0; q <= pw; q += 2) px(X + q, Y + (q & 2 ? 1 : 0), PEN, .85);   /* a broken line of bamboo stakes, never a closed box (boxes mean places to name) */
   }
   // banderitas: fiesta bunting strung over the bay between two points on the shore, near the top of the view
   if (s.bv !== s.dv) {

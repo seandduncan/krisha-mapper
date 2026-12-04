@@ -2,7 +2,7 @@
 #   brew install xcodegen && cd ios && xcodegen
 name: KrishaMapper
 options:
-  deploymentTarget: { iOS: "16.0" }
+  deploymentTarget: { iOS: "16.2" }
 targets:
   KrishaMapper:
     type: application

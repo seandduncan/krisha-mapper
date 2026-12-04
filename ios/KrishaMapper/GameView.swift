@@ -17,16 +17,20 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     /// Keys the game may store. "save" = progress, best times, settings; "wiki" = offline Wikipedia summaries.
     private let storeKeys: Set<String> = ["save", "wiki"]
 
-    override func loadView() {
-        let contentController = WKUserContentController()
+    /// The saved data handed to the page before it starts (read fresh each time, so a reload sees the latest).
+    private func makeKVScript() -> WKUserScript {
         var stored: [String: String] = [:]
         for key in storeKeys {
             if let value = defaults.string(forKey: "km." + key) { stored[key] = value }
         }
         let json = (try? JSONSerialization.data(withJSONObject: stored)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        contentController.addUserScript(WKUserScript(source: "window.__KM_KV = \(json);",
-                                                     injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for name in ["kv", "haptic", "open"] {
+        return WKUserScript(source: "window.__KM_KV = \(json);", injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    }
+
+    override func loadView() {
+        let contentController = WKUserContentController()
+        contentController.addUserScript(makeKVScript())
+        for name in ["kv", "haptic", "open", "export"] {
             contentController.add(WeakMessageHandler(self), name: name)
         }
 
@@ -85,7 +89,19 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
         case "open":
             guard let text = message.body as? String, let url = URL(string: text),
                   ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { return }
+            guard presentedViewController == nil else { return }
             present(SFSafariViewController(url: url), animated: true)
+        case "export":
+            // the backup file: written to a temporary file and offered through the share sheet ("Save to Files")
+            guard let body = message.body as? [String: Any], let name = body["name"] as? String,
+                  let text = body["text"] as? String, presentedViewController == nil else { return }
+            let safe = name.replacingOccurrences(of: "/", with: "-")
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(safe)
+            do { try text.write(to: url, atomically: true, encoding: .utf8) } catch { return }
+            let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            share.popoverPresentationController?.sourceView = view
+            share.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            present(share, animated: true)
         default:
             break
         }
@@ -94,12 +110,23 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKNavi
     /// Keep the game in place: any web link opens in an in-app Safari view instead.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if #available(iOS 14.5, *), action.shouldPerformDownload { decisionHandler(.cancel); return }
+        if let scheme = action.request.url?.scheme?.lowercased(), ["blob", "data"].contains(scheme) { decisionHandler(.cancel); return }
         if let url = action.request.url, ["https", "http"].contains(url.scheme?.lowercased() ?? "") {
-            present(SFSafariViewController(url: url), animated: true)
+            if presentedViewController == nil { present(SFSafariViewController(url: url), animated: true) }
             decisionHandler(.cancel)
             return
         }
         decisionHandler(.allow)
+    }
+
+    /// iOS can end the page's process while the app is in the background (memory pressure): reload it,
+    /// handing over the latest saved progress rather than the copy from when the app was opened.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let cc = webView.configuration.userContentController
+        cc.removeAllUserScripts()
+        cc.addUserScript(makeKVScript())
+        webView.reload()
     }
 }
 

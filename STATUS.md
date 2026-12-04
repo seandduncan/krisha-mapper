@@ -26,7 +26,7 @@ Settings (gear) → tap the version number 7 times → "Almost finish this map" 
 - Very small countries (Monaco, Singapore, Maldives) are simplified at globe scale; they're played via tap squares.
 - Sibutu (island #32) is smaller in the map source than Wikipedia's figure.
 - 127 subway stations have no Wikipedia article, so no fact card.
-- Owner decisions: no Israel — its whole area is drawn and counted as Palestine; de facto lines for Kashmir, Kurils, etc.
+- Owner decisions: no Israel — its whole area is drawn and counted as Palestine; internationally recognized borders elsewhere (Crimea, Northern Cyprus, Golan…), except the de facto lines in Kashmir/Aksai Chin and the Kurils.
 - GitHub Actions is blocked by an account billing lock; the workflow is ready once that's cleared.
 
 ## Free public web version (Cloudflare Pages)
