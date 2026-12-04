@@ -12,13 +12,13 @@
  "Mass -> Massachusetts": "no: Close — the full name has a bit more",
  "Massachusets -> Massachusetts": "typo",
  "Missisippi -> Mississippi": "typo",
- "N Carolina -> North Carolina": "no: So close — check the spelling",
- "N. Dakota -> North Dakota": "no: So close — check the spelling",
+ "N Carolina -> North Carolina": "yes",
+ "N. Dakota -> North Dakota": "yes",
  "NY -> New York": "yes",
  "Pensylvania -> Pennsylvania": "typo",
  "Tennesee -> Tennessee": "typo",
  "Virginia -> West Virginia": "no: Virginia is somewhere else on this map",
  "Viriginia -> Virginia": "typo",
  "Wash -> Washington": "no: Close — the full name has a bit more",
- "Washington DC -> Washington": "no: So close — check the spelling"
+ "Washington DC -> Washington": "no: Washington DC isn’t one of the states on this map"
 }

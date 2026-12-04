@@ -15,8 +15,8 @@ ANSWER_PROBES = {
         ('East Timor', 'Timor-Leste'),
         ('Vatican', 'Vatican City'),
         ('Gambia', 'Gambia'),
-        ('England', 'United Kingdom'),
-        ('Scotland', 'United Kingdom'),
+        ('England', 'England'), ('UK', 'England'), ('Britain', 'Scotland'),   # the UK split (main): four countries
+        ('Scotland', 'Scotland'), ('N Ireland', 'Northern Ireland'),
         ('Turkey', 'Türkiye'),
         ('Macedonia', 'North Macedonia'),
         ('Cape Verde', 'Cabo Verde'),
