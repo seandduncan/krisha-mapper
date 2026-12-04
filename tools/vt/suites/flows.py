@@ -360,7 +360,12 @@ async def learn(C, job):
         if not g.kt: return await ok(C, job, 'learn', [], skipped='needs the ?test hook')
         st = await g.state()
         if not st['learn'] or st['solved'] != st['total']: p.append(f'Learn does not show every place named ({st["solved"]}/{st["total"]})')
-        # tap the biggest place on screen
+        # tap the biggest place on screen, once the view is still (Learn may frame the map after it opens)
+        a = None
+        for _ in range(30):
+            await g.pg.wait_for_timeout(100); b = await g.view()
+            if b == a: break
+            a = b
         tgt = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}; for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; const req = KM_TEST.req(), ri = new Set(req.map(r => r.i));
             const u = KM_TEST.ui(), bot = u.dock ? u.dock[1] : innerHeight; let best = -1, bn = 0;
             for (const k in n) if (ri.has(+k) && n[k] > bn) { best = +k; bn = n[k] }

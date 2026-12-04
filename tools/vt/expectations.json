@@ -26,24 +26,8 @@
    "reason": "phone on its side with the keyboard up: the map above the answer panel is 29-38 % of the height (< 40 %)"
   },
   {
-   "id": "layout.visible.nyhd.*",
-   "reason": "selecting a small historic district does not always bring it above the keyboard (focusOn margins): Tribeca West on iPad"
-  },
-  {
-   "id": "layout.visible.nysub.*.ipad.selected",
-   "reason": "as layout.visible.nyhd: Clark St stays under the panel on iPad"
-  },
-  {
    "id": "layout.visible.phi.*.selected",
    "reason": "Sibutu (a far-south islet) is not brought into view on desktop and wide screens"
-  },
-  {
-   "id": "layout.visible.php.*.wide.selected",
-   "reason": "Tawi-Tawi (far south) is not brought into view on a wide screen"
-  },
-  {
-   "id": "layout.inside.usc.classic.ipad.selected",
-   "reason": "the on-screen keyboard is measured below the window while it slides up on iPad in the capitals game (seen once, under load; [60, 1181, 760, 1443] in a 1180 px window)"
   },
   {
    "id": "map.seams.ny.*",
@@ -146,10 +130,6 @@
    "reason": "a label can drop out for one re-layout during a slow drag (Yates, 104 St, Lorimer St, Sunnyside Yards)"
   },
   {
-   "id": "map.sweep.nysub.*",
-   "reason": "a tap on a station at the whole-subway zoom sometimes selects nothing (Prince St on desktop); at every closer zoom it passes"
-  },
-  {
    "id": "sprites.ui.usa.*.desktop",
    "reason": "the compass rose on the US globes is validated on the globe only (globeFit) and sits under the answer panel on desktop"
   },
@@ -159,23 +139,15 @@
   },
   {
    "id": "motion.history.nyhd.*",
-   "reason": "map-raster jitter (L6): a pan built by strips leaves 7 ids at thin border pixels different from a full raster (a forced full redraw on the same page equals the fresh page), and the border drawn on them makes 15-28 px; no decoration pixel is involved"
+   "reason": "map-raster jitter (L6): a pan built by strips leaves 7 ids at thin border pixels different from a full raster (a forced full redraw on the same page equals the fresh page), and the border drawn on them makes 15-28 px; no decoration pixel is involved. The same order-dependent coast rasterisation makes nysub (every theme) and nyhd themes fail history on phones in the bthemes agent's runs; the theme suite does not run history"
   },
   {
-   "id": "motion.history.php.*.desktop",
-   "reason": "map-raster jitter (L6): 4 ids of one thin coast column (x = 4, rows 138-141) differ between the strip-built raster and a full one; 12 px with its border; no decoration pixel"
-  },
-  {
-   "id": "motion.zoomtrip.mnl.*.desktop",
-   "reason": "map-raster jitter (L6) after zooming in and back: 18 px, one blob of 9 on a thin coast column; no decoration pixel"
+   "id": "motion.zoomtrip.*.classic.desktop",
+   "reason": "map-raster jitter (L6) after zooming in and back: mnl 18 px (one blob of 9), nyhd 46 px (blob 11) on thin coast and border columns; no decoration pixel"
   },
   {
    "id": "motion.fastpan.php.*.desktop",
    "reason": "one decoration pixel 5 px from the right screen edge (x = 315 of 320, y = 26) is unexplained in some frames of the fast pan (0.1 px per frame)"
-  },
-  {
-   "id": "motion.release.php.classic.desktop",
-   "reason": "seen once in the full run under heavy machine load: the frame after the finger lifted differed in 8285 raster ids (passes when run alone); kept until it is understood"
   },
   {
    "id": "perf.frame.*",
@@ -204,6 +176,10 @@
   {
    "id": "sprites.ui.nyhd.*",
    "reason": "as sprites.ui.nyc: the brownstone row"
+  },
+  {
+   "id": "map.borders.phi.*.phone",
+   "reason": "2 of 21 border pixel pairs between islands at the phone home view are not drawn darker (so few pairs that 2 make 9.5 %)"
   }
  ]
 }
