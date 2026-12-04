@@ -36,6 +36,7 @@ def svg_ok(path):
 
 problems = []
 os.makedirs(FLAGS, exist_ok=True)
+C = json.load(open(os.path.join(RAW, "census.json"), encoding="utf-8"))   # counts gathered from Wikidata/Wikipedia (see its _sources)
 
 # ---------- world ----------
 countries = {c["cca2"]: c for c in json.load(open(os.path.join(RAW, "mledoze_countries.json"), encoding="utf-8"))}
@@ -79,12 +80,19 @@ out = {}
 for f in feats("usa"):
     st = f["id"][3:]; r = []
     if f["name"] in caps: r.append({"k": "capital", "v": caps[f["name"]]})
+    r.append({"k": "pop", "n": C["usa_pop"][f["name"]], "y": 2020, "b": "census"})
+    r.append({"k": "area", "n": C["usa_area_km"][f["name"]], "u": "km2", "mi": C["usa_area_mi"][f["name"]]})
     for i, (a, d) in enumerate(ADMIT):
         if a == st: r.append({"k": "statehood", "d": d, "o": i + 1})
     name = f["name"].replace(" ", "_")
     cands = ["Flag_of_%s.svg" % name, "Flag_of_%s_(U.S._state).svg" % name] + (["Flag_of_Colorado_designed_by_Andrew_Carlisle_Carson.svg"] if st == "CO" else [])
     dst = os.path.join(FLAGS, "us-%s.svg" % st.lower()); cur = os.path.join(RAW, "flags_states_current", "us-%s.svg" % st.lower())
+    png = os.path.join(RAW, "flags_states_current", "us-%s.png" % st.lower())
     if os.path.exists(cur): shutil.copyfile(cur, dst)
+    elif os.path.exists(png):   # a raster of the current flag (rendered from the Commons SVG)
+        if os.path.exists(dst): os.remove(dst)
+        shutil.copyfile(png, os.path.join(FLAGS, "us-%s.png" % st.lower()))
+        out[f["id"]] = {"flag": "us-%s.png" % st.lower(), "r": r}; continue
     elif st not in NEW_FLAGS:
         for c in cands:
             p = os.path.join(RAW, "flags_states", c)
@@ -93,6 +101,35 @@ for f in feats("usa"):
     if not flag: problems.append("usa: no current flag for %s" % f["name"])
     out[f["id"]] = {"flag": flag, "r": r} if flag else {"badge": st, "r": r}
 write("usa", {"v": 1, "src": {}, "f": out})
+
+# ---------- state capitals, NY counties, Philippines, Metro Manila ----------
+out = {}
+for f in feats("usc"):
+    out[f["id"]] = {"r": [{"k": "pop", "n": C["cap_pop"][f["st"]], "y": 2020, "b": "census", "s": "city"}]}
+write("usc", {"v": 1, "src": {}, "f": out})
+out = {}
+for f in feats("ny"):
+    mi, km = C["ny_area"][f["name"]]
+    out[f["id"]] = {"r": [{"k": "pop", "n": C["ny_pop"][f["id"]], "y": 2020, "b": "census"}, {"k": "area", "n": km, "u": "km2", "mi": mi}]}
+write("ny", {"v": 1, "src": {}, "f": out})
+out = {}
+for f in feats("php"):
+    n = f["name"]; r = []
+    if n in C["php_prov"]:
+        r.append({"k": "pop", "n": C["php_prov"][n] + sum(C["php_cities"].get(n, {}).values()), "y": 2024, "b": "census"})
+    else: problems.append("php: no population for %s" % n)
+    if n in C["php_area_km"]: r.append({"k": "area", "n": C["php_area_km"][n], "u": "km2"})
+    out[f["id"]] = {"r": r}
+write("php", {"v": 1, "src": {}, "f": out})
+out = {}
+for f in feats("mnl"):
+    p, a = C["mnl"][f["name"]]
+    out[f["id"]] = {"r": [{"k": "pop", "n": p, "y": 2024, "b": "census"}, {"k": "area", "n": a, "u": "km2"}]}
+write("mnl", {"v": 1, "src": {}, "f": out})
+out = {}
+for f in feats("phi"):
+    out[f["id"]] = {"r": [{"k": "area", "n": C["phi_area"][f["name"]], "u": "km2"}]}
+write("phi", {"v": 1, "src": {}, "f": out})
 
 print("\n".join(problems) or "no problems")
 print("flags:", len(os.listdir(FLAGS)))

@@ -1365,8 +1365,9 @@ function learn(finished) {
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
-const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
+const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa', 'usc', 'ny', 'php', 'phi', 'mnl'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
 const nf = n => new Intl.NumberFormat('en-US').format(Math.round(n));
+const an = n => n >= 100 ? nf(n) : new Intl.NumberFormat('en-US', { maximumFractionDigits: n >= 10 ? 0 : 1 }).format(n);   /* small areas keep a decimal */
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const longDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1384,8 +1385,8 @@ function factRows(f, L, d) {
 }
 function factHTML(r) {
   const lab = FACT_LABEL[r.k] || r.k; let v = '', sub = '';
-  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b === 'census' ? 'census' : 'estimate'}${r.s === 'wb' ? ' · World Bank' : ''}` }
-  else if (r.k === 'area') { const km = r.u === 'km2' ? r.n : r.n * 2.589988, mi = km / 2.589988; v = esc(`${nf(mi)} sq mi`); sub = `${nf(km)} km²` }
+  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b === 'census' ? 'census' : 'estimate'}${r.s === 'wb' ? ' · World Bank' : r.s === 'city' ? ' · city' : ''}` }
+  else if (r.k === 'area') { const km = r.u === 'km2' ? r.n : r.n * 2.589988, mi = r.mi || km / 2.589988; v = esc(`${an(mi)} sq mi`); sub = `${an(km)} km²` }
   else if (r.k === 'statehood') { v = esc(longDate(r.d)); sub = `${ord(r.o)} state` }
   else if (r.lines) v = r.lines.map(ln => typeof lineBullet === 'function' ? lineBullet(ln) : esc(ln)).join(' ');
   else if (r.l) { v = esc(r.l.slice(0, 3).join(', ')) + (r.l.length > 3 ? ` <small>+${r.l.length - 3} more</small>` : ''); return `<tr><th>${esc(r.l.length > 1 ? lab : lab.replace(/s$/, ''))}</th><td>${v}</td></tr>` }
@@ -1402,7 +1403,7 @@ async function openWiki(f) {
     $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
     loadFacts(L.key).then(F => {
       if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
-      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + '.svg'; fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
       else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
       const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });
@@ -1648,7 +1649,7 @@ $('#ego').addEventListener('click', () => {
   if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); P.lblDirty = P.miniDirty = true; hud() } renderCard(); toast('All data erased');
 });
 
-if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
+if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
 let swipe = 0;
 gestures($('#pc'), {
   down() { swipe = 0; if (P) P.remX = P.remY = 0 },

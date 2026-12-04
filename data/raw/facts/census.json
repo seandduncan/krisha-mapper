@@ -1,0 +1,874 @@
+{
+ "_sources": {
+  "usa_pop": "2020 U.S. Census (April 1, 2020 counts), via Wikidata P1082 with point-in-time 2020-04-01",
+  "usa_area": "U.S. Census Bureau total area (land + water), via Wikipedia 'List of U.S. states and territories by area'",
+  "usc_pop": "2020 U.S. Census city populations via Wikidata; Honolulu = Urban Honolulu CDP, Nashville = Nashville-Davidson balance (as Indianapolis)",
+  "ny_pop": "2020 U.S. Census county counts via Wikidata (Bronx, Queens filled from the 2020 census release)",
+  "ny_area": "Total area via Wikipedia 'List of counties in New York'",
+  "ph_pop": "PSA 2024 Census of Population (POPCEN, reference date July 1, 2024) via Wikidata; Bohol/Cebu values on Wikidata were swapped and are corrected here (checked against Wikipedia 'Provinces of the Philippines', whose Cebu total equals Cebu province + Cebu City + Lapu-Lapu + Mandaue). Geographic province = province + the independent cities inside it.",
+  "mnl": "PSA 2024 POPCEN and land areas via Wikipedia 'Metro Manila'",
+  "phi_area": "Wikipedia 'List of islands of the Philippines'",
+  "php_area": "Wikipedia 'Provinces of the Philippines' (geographic province, includes independent cities)"
+ },
+ "usa_pop": {
+  "Hawaii": 1455271,
+  "Alaska": 733391,
+  "Florida": 21538187,
+  "Arizona": 7151502,
+  "Oregon": 4237256,
+  "Utah": 3271616,
+  "Michigan": 10077331,
+  "North Dakota": 779094,
+  "Illinois": 12812508,
+  "South Dakota": 886667,
+  "Wyoming": 576851,
+  "Montana": 1084225,
+  "Washington": 7705281,
+  "Idaho": 1839106,
+  "Nevada": 3104614,
+  "Colorado": 5773714,
+  "Virginia": 8631393,
+  "West Virginia": 1793716,
+  "Rhode Island": 1097379,
+  "New York": 20201249,
+  "Maryland": 6177224,
+  "Delaware": 989948,
+  "Ohio": 11799448,
+  "Pennsylvania": 13002700,
+  "New Jersey": 9288994,
+  "Indiana": 6785528,
+  "Georgia": 10711908,
+  "Texas": 29145505,
+  "North Carolina": 10439388,
+  "South Carolina": 5118425,
+  "Mississippi": 2961279,
+  "Tennessee": 6910840,
+  "New Mexico": 2117522,
+  "Minnesota": 5706494,
+  "Wisconsin": 5893718,
+  "Iowa": 3190369,
+  "Nebraska": 1961504,
+  "Kansas": 2937880,
+  "Missouri": 6154913,
+  "Louisiana": 4657757,
+  "Kentucky": 4505836,
+  "Arkansas": 3011524,
+  "Oklahoma": 3959353,
+  "Vermont": 643077,
+  "California": 39538223,
+  "Alabama": 5024279,
+  "Maine": 1362359,
+  "New Hampshire": 1377529,
+  "Massachusetts": 7029917,
+  "Connecticut": 3605944
+ },
+ "usa_area_mi": {
+  "Alaska": 665384,
+  "Texas": 268596,
+  "California": 163695,
+  "Montana": 147040,
+  "New Mexico": 121590,
+  "Arizona": 113990,
+  "Nevada": 110572,
+  "Colorado": 104094,
+  "Oregon": 98379,
+  "Wyoming": 97813,
+  "Michigan": 96714,
+  "Minnesota": 86936,
+  "Utah": 84897,
+  "Idaho": 83569,
+  "Kansas": 82278,
+  "Nebraska": 77348,
+  "South Dakota": 77116,
+  "Washington": 71298,
+  "North Dakota": 70698,
+  "Oklahoma": 69899,
+  "Missouri": 69707,
+  "Florida": 65758,
+  "Wisconsin": 65496,
+  "Georgia": 59425,
+  "Illinois": 57914,
+  "Iowa": 56273,
+  "New York": 54555,
+  "North Carolina": 53819,
+  "Arkansas": 53179,
+  "Alabama": 52420,
+  "Louisiana": 52378,
+  "Mississippi": 48432,
+  "Pennsylvania": 46054,
+  "Ohio": 44826,
+  "Virginia": 42775,
+  "Tennessee": 42144,
+  "Kentucky": 40408,
+  "Indiana": 36420,
+  "Maine": 35380,
+  "South Carolina": 32020,
+  "West Virginia": 24230,
+  "Maryland": 12406,
+  "Hawaii": 10932,
+  "Massachusetts": 10554,
+  "Vermont": 9616,
+  "New Hampshire": 9349,
+  "New Jersey": 8723,
+  "Connecticut": 5543,
+  "Delaware": 2489,
+  "Rhode Island": 1545
+ },
+ "usa_area_km": {
+  "Alaska": 1723337,
+  "Texas": 695662,
+  "California": 423967,
+  "Montana": 380831,
+  "New Mexico": 314917,
+  "Arizona": 295234,
+  "Nevada": 286382,
+  "Colorado": 269601,
+  "Oregon": 254799,
+  "Wyoming": 253335,
+  "Michigan": 250487,
+  "Minnesota": 225163,
+  "Utah": 219882,
+  "Idaho": 216443,
+  "Kansas": 213100,
+  "Nebraska": 200330,
+  "South Dakota": 199729,
+  "Washington": 184661,
+  "North Dakota": 183108,
+  "Oklahoma": 181037,
+  "Missouri": 180540,
+  "Florida": 170312,
+  "Wisconsin": 169635,
+  "Georgia": 153910,
+  "Illinois": 149995,
+  "Iowa": 145746,
+  "New York": 141297,
+  "North Carolina": 139391,
+  "Arkansas": 137732,
+  "Alabama": 135767,
+  "Louisiana": 135659,
+  "Mississippi": 125438,
+  "Pennsylvania": 119280,
+  "Ohio": 116098,
+  "Virginia": 110787,
+  "Tennessee": 109153,
+  "Kentucky": 104656,
+  "Indiana": 94326,
+  "Maine": 91633,
+  "South Carolina": 82933,
+  "West Virginia": 62756,
+  "Maryland": 32131,
+  "Hawaii": 28313,
+  "Massachusetts": 27336,
+  "Vermont": 24906,
+  "New Hampshire": 24214,
+  "New Jersey": 22591,
+  "Connecticut": 14357,
+  "Delaware": 6446,
+  "Rhode Island": 4001
+ },
+ "cap_pop": {
+  "Montana": 32091,
+  "Wyoming": 65132,
+  "Iowa": 214133,
+  "South Dakota": 14091,
+  "Nevada": 58639,
+  "Kansas": 126587,
+  "North Carolina": 467665,
+  "Washington": 55605,
+  "Virginia": 226610,
+  "Wisconsin": 269840,
+  "Oregon": 175535,
+  "West Virginia": 48864,
+  "Indiana": 887642,
+  "Colorado": 715522,
+  "Texas": 961855,
+  "Arizona": 1608139,
+  "Ohio": 905748,
+  "California": 524943,
+  "Rhode Island": 190934,
+  "Utah": 199723,
+  "Georgia": 498715,
+  "New York": 99224,
+  "Pennsylvania": 50099,
+  "Massachusetts": 675647,
+  "New Jersey": 90871,
+  "Vermont": 8074,
+  "Missouri": 43228,
+  "Mississippi": 153701,
+  "Maine": 18899,
+  "Louisiana": 227470,
+  "Michigan": 112644,
+  "New Hampshire": 43976,
+  "Nebraska": 291082,
+  "Maryland": 40812,
+  "Illinois": 114394,
+  "Kentucky": 28602,
+  "Minnesota": 311527,
+  "Alabama": 200603,
+  "Alaska": 32255,
+  "Arkansas": 202591,
+  "Connecticut": 121054,
+  "Delaware": 39403,
+  "Oklahoma": 681054,
+  "Idaho": 235684,
+  "Florida": 196169,
+  "North Dakota": 73622,
+  "South Carolina": 136632,
+  "New Mexico": 87505,
+  "Hawaii": 350964,
+  "Tennessee": 689447
+ },
+ "ny_pop": {
+  "36063": 212666,
+  "36031": 37381,
+  "36037": 58388,
+  "36069": 112458,
+  "36065": 232125,
+  "36013": 127657,
+  "36049": 26582,
+  "36055": 759443,
+  "36073": 40343,
+  "36027": 295911,
+  "36053": 68016,
+  "36011": 76248,
+  "36021": 61570,
+  "36105": 78624,
+  "36101": 93584,
+  "36099": 33814,
+  "36097": 17898,
+  "36095": 29714,
+  "36001": 314848,
+  "36071": 401310,
+  "36087": 338329,
+  "36029": 954236,
+  "36077": 58524,
+  "36019": 79843,
+  "36067": 476516,
+  "36009": 77042,
+  "36041": 5107,
+  "36007": 198683,
+  "36003": 46456,
+  "36119": 1004457,
+  "36059": 1395774,
+  "36103": 1525920,
+  "36117": 91283,
+  "36123": 24774,
+  "36121": 40531,
+  "36113": 65737,
+  "36115": 61302,
+  "36107": 48455,
+  "36111": 181851,
+  "36109": 105740,
+  "36039": 47931,
+  "36045": 116721,
+  "36033": 47555,
+  "36035": 53324,
+  "36079": 97668,
+  "36025": 44308,
+  "36083": 161130,
+  "36043": 60139,
+  "36057": 49532,
+  "36051": 61834,
+  "36075": 117525,
+  "36093": 158061,
+  "36091": 235509,
+  "36023": 46809,
+  "36017": 47220,
+  "36061": 1694251,
+  "36089": 108505,
+  "36015": 84148,
+  "36047": 2736074,
+  "36085": 495747,
+  "36005": 1472654,
+  "36081": 2405464
+ },
+ "ny_area": {
+  "Albany": [
+   533.0,
+   1380.0
+  ],
+  "Allegany": [
+   1034.0,
+   2678.0
+  ],
+  "Bronx": [
+   57.43,
+   149.0
+  ],
+  "Broome": [
+   715.0,
+   1852.0
+  ],
+  "Cattaraugus": [
+   1310.0,
+   3393.0
+  ],
+  "Cayuga": [
+   864.0,
+   2238.0
+  ],
+  "Chautauqua": [
+   1500.0,
+   3885.0
+  ],
+  "Chemung": [
+   410.81,
+   1064.0
+  ],
+  "Chenango": [
+   898.85,
+   2328.0
+  ],
+  "Clinton": [
+   1118.0,
+   2896.0
+  ],
+  "Columbia": [
+   648.0,
+   1678.0
+  ],
+  "Cortland": [
+   502.0,
+   1300.0
+  ],
+  "Delaware": [
+   1468.0,
+   3802.0
+  ],
+  "Dutchess": [
+   825.0,
+   2137.0
+  ],
+  "Erie": [
+   1227.0,
+   3178.0
+  ],
+  "Essex": [
+   1916.0,
+   4962.0
+  ],
+  "Franklin": [
+   1697.0,
+   4395.0
+  ],
+  "Fulton": [
+   533.0,
+   1380.0
+  ],
+  "Genesee": [
+   495.0,
+   1282.0
+  ],
+  "Greene": [
+   658.0,
+   1704.0
+  ],
+  "Hamilton": [
+   1808.0,
+   4683.0
+  ],
+  "Herkimer": [
+   1458.0,
+   3776.0
+  ],
+  "Jefferson": [
+   1857.0,
+   4810.0
+  ],
+  "Kings": [
+   96.9,
+   251.0
+  ],
+  "Lewis": [
+   1290.0,
+   3341.0
+  ],
+  "Livingston": [
+   640.0,
+   1658.0
+  ],
+  "Madison": [
+   662.0,
+   1715.0
+  ],
+  "Monroe": [
+   1366.0,
+   3538.0
+  ],
+  "Montgomery": [
+   410.0,
+   1062.0
+  ],
+  "Nassau": [
+   453.0,
+   1173.0
+  ],
+  "New York": [
+   33.77,
+   87.0
+  ],
+  "Niagara": [
+   1140.0,
+   2953.0
+  ],
+  "Oneida": [
+   1213.0,
+   3142.0
+  ],
+  "Onondaga": [
+   806.0,
+   2088.0
+  ],
+  "Ontario": [
+   662.0,
+   1715.0
+  ],
+  "Orange": [
+   839.0,
+   2173.0
+  ],
+  "Orleans": [
+   817.0,
+   2116.0
+  ],
+  "Oswego": [
+   1312.0,
+   3398.0
+  ],
+  "Otsego": [
+   1003.0,
+   2598.0
+  ],
+  "Putnam": [
+   246.0,
+   637.0
+  ],
+  "Queens": [
+   178.28,
+   462.0
+  ],
+  "Rensselaer": [
+   665.0,
+   1722.0
+  ],
+  "Richmond": [
+   102.5,
+   265.0
+  ],
+  "Rockland": [
+   199.0,
+   515.0
+  ],
+  "St. Lawrence": [
+   2821.0,
+   7306.0
+  ],
+  "Saratoga": [
+   844.0,
+   2186.0
+  ],
+  "Schenectady": [
+   210.0,
+   544.0
+  ],
+  "Schoharie": [
+   626.0,
+   1621.0
+  ],
+  "Schuyler": [
+   342.0,
+   886.0
+  ],
+  "Seneca": [
+   325.0,
+   842.0
+  ],
+  "Steuben": [
+   1404.0,
+   3636.0
+  ],
+  "Suffolk": [
+   2373.0,
+   6146.0
+  ],
+  "Sullivan": [
+   997.0,
+   2582.0
+  ],
+  "Tioga": [
+   523.0,
+   1355.0
+  ],
+  "Tompkins": [
+   476.0,
+   1233.0
+  ],
+  "Ulster": [
+   1161.0,
+   3007.0
+  ],
+  "Warren": [
+   870.0,
+   2253.0
+  ],
+  "Washington": [
+   846.0,
+   2191.0
+  ],
+  "Wayne": [
+   1384.0,
+   3585.0
+  ],
+  "Westchester": [
+   500.0,
+   1295.0
+  ],
+  "Wyoming": [
+   596.0,
+   1544.0
+  ],
+  "Yates": [
+   376.0,
+   974.0
+  ]
+ },
+ "php_prov": {
+  "Ilocos Sur": 709991,
+  "Abra": 246948,
+  "Agusan del Norte": 404100,
+  "Agusan del Sur": 740531,
+  "Aklan": 634422,
+  "Albay": 1379398,
+  "Antique": 643173,
+  "Apayao": 126587,
+  "Aurora": 240824,
+  "Basilan": 541947,
+  "Bataan": 891440,
+  "Batanes": 18937,
+  "Camarines Norte": 604666,
+  "Camarines Sur": 2063314,
+  "Camiguin": 94892,
+  "Capiz": 835098,
+  "Catanduanes": 261169,
+  "Cavite": 4573884,
+  "Cagayan": 1284676,
+  "Batangas": 2994795,
+  "Benguet": 473190,
+  "Biliran": 184095,
+  "Bohol": 1412726,
+  "Bukidnon": 1601902,
+  "Bulacan": 3876806,
+  "Cebu": 3400522,
+  "Davao de Oro": 783775,
+  "Cotabato": 1286142,
+  "Davao del Norte": 1143931,
+  "Davao del Sur": 705129,
+  "Davao Oriental": 590042,
+  "Dinagat Islands": 120533,
+  "Eastern Samar": 472683,
+  "Guimaras": 192874,
+  "Ifugao": 208668,
+  "Ilocos Norte": 618850,
+  "Iloilo": 2082616,
+  "Isabela": 1733048,
+  "Kalinga": 235391,
+  "La Union": 825072,
+  "Laguna": 3687345,
+  "Lanao del Norte": 761725,
+  "Lanao del Sur": 1368137,
+  "Leyte": 1823458,
+  "Marinduque": 226522,
+  "Masbate": 910813,
+  "Misamis Occidental": 621993,
+  "Misamis Oriental": 988065,
+  "Mountain Province": 149775,
+  "Negros Occidental": 2680477,
+  "Negros Oriental": 1492038,
+  "Northern Samar": 645789,
+  "Nueva Ecija": 2395816,
+  "Nueva Vizcaya": 530106,
+  "Occidental Mindoro": 511417,
+  "Oriental Mindoro": 919504,
+  "Palawan": 968795,
+  "Pampanga": 2586446,
+  "Pangasinan": 3188540,
+  "Quezon": 1980338,
+  "Quirino": 210841,
+  "Rizal": 3416541,
+  "Romblon": 302824,
+  "Samar": 806179,
+  "Sarangani": 580915,
+  "Siquijor": 107642,
+  "Sorsogon": 845066,
+  "South Cotabato": 1010009,
+  "Southern Leyte": 434372,
+  "Zamboanga del Norte": 1067067,
+  "Zamboanga del Sur": 1045126,
+  "Zamboanga Sibugay": 661498,
+  "Davao Occidental": 317598,
+  "Maguindanao del Norte": 1124811,
+  "Maguindanao del Sur": 813243,
+  "Zambales": 681225,
+  "Sultan Kudarat": 863651,
+  "Sulu": 1146097,
+  "Surigao del Norte": 565644,
+  "Surigao del Sur": 648858,
+  "Tarlac": 1568162,
+  "Tawi-Tawi": 482645,
+  "Metro Manila": 14001751,
+  "City of Isabela": 151297,
+  "Special Geographic Area": 214703
+ },
+ "php_cities": {
+  "Agusan del Norte": {
+   "Butuan": 385530
+  },
+  "Benguet": {
+   "Baguio": 368426
+  },
+  "Camarines Sur": {
+   "Naga": 210545
+  },
+  "Cebu": {
+   "Cebu City": 965332,
+   "Lapu-Lapu": 497813,
+   "Mandaue": 364482
+  },
+  "Davao del Sur": {
+   "Davao City": 1848947
+  },
+  "Iloilo": {
+   "Iloilo City": 473728
+  },
+  "Isabela": {
+   "Santiago": 150313
+  },
+  "Lanao del Norte": {
+   "Iligan": 368132
+  },
+  "Leyte": {
+   "Tacloban": 259353,
+   "Ormoc": 238545
+  },
+  "Maguindanao del Norte": {
+   "Cotabato City": 383383
+  },
+  "Misamis Oriental": {
+   "Cagayan de Oro": 741617
+  },
+  "Negros Occidental": {
+   "Bacolod": 624787
+  },
+  "Palawan": {
+   "Puerto Princesa": 316384
+  },
+  "Pampanga": {
+   "Angeles": 483452
+  },
+  "Pangasinan": {
+   "Dagupan": 174777
+  },
+  "Quezon": {
+   "Lucena": 280331
+  },
+  "South Cotabato": {
+   "General Santos": 722059
+  },
+  "Zambales": {
+   "Olongapo": 264903
+  },
+  "Zamboanga del Sur": {
+   "Zamboanga City": 1018849
+  }
+ },
+ "mnl": {
+  "Caloocan": [
+   1712945,
+   55.8
+  ],
+  "Las Piñas": [
+   615549,
+   32.69
+  ],
+  "Makati": [
+   309770,
+   18.17
+  ],
+  "Malabon": [
+   389929,
+   15.71
+  ],
+  "Mandaluyong": [
+   465902,
+   11.26
+  ],
+  "Manila": [
+   1902590,
+   42.34
+  ],
+  "Marikina": [
+   471323,
+   21.52
+  ],
+  "Muntinlupa": [
+   552225,
+   39.75
+  ],
+  "Navotas": [
+   252878,
+   8.94
+  ],
+  "Parañaque": [
+   703245,
+   46.57
+  ],
+  "Pasay": [
+   453186,
+   13.97
+  ],
+  "Pasig": [
+   853050,
+   48.46
+  ],
+  "Pateros": [
+   67319,
+   1.66
+  ],
+  "Quezon City": [
+   3084270,
+   171.71
+  ],
+  "San Juan": [
+   134312,
+   5.95
+  ],
+  "Taguig": [
+   1308085,
+   47.28
+  ],
+  "Valenzuela": [
+   725173,
+   47.02
+  ]
+ },
+ "phi_area": {
+  "Luzon": 109965,
+  "Mindanao": 97530,
+  "Samar": 13429,
+  "Negros": 13310,
+  "Palawan": 12189,
+  "Panay": 12011,
+  "Mindoro": 10572,
+  "Leyte": 7368,
+  "Cebu": 4468,
+  "Bohol": 3821,
+  "Masbate": 3268,
+  "Catanduanes": 1523,
+  "Basilan": 1265,
+  "Marinduque": 952,
+  "Busuanga": 890,
+  "Jolo": 869,
+  "Tablas": 839,
+  "Dinagat": 802,
+  "Polillo": 629,
+  "Guimaras": 605,
+  "Tawi-Tawi": 581,
+  "Biliran": 536,
+  "Sibuyan": 465,
+  "Siargao": 437,
+  "Burias": 424,
+  "Culion": 389,
+  "Siquijor": 337,
+  "Ticao": 334,
+  "Dumaran": 322,
+  "Balabac": 319,
+  "Samal": 301,
+  "Sibutu": 285,
+  "Camiguin": 255
+ },
+ "php_area_km": {
+  "Abra": 4165.25,
+  "Agusan del Norte": 3546.86,
+  "Agusan del Sur": 9989.52,
+  "Aklan": 1821.42,
+  "Albay": 2575.77,
+  "Antique": 2729.17,
+  "Apayao": 4413.35,
+  "Aurora": 3147.32,
+  "Bataan": 1373.98,
+  "Batanes": 219.01,
+  "Batangas": 3119.72,
+  "Benguet": 2826.59,
+  "Biliran": 536.01,
+  "Bohol": 4820.95,
+  "Bukidnon": 10498.59,
+  "Bulacan": 2796.1,
+  "Cagayan": 9295.75,
+  "Camarines Norte": 2320.07,
+  "Camarines Sur": 5497.03,
+  "Camiguin": 237.95,
+  "Capiz": 2594.64,
+  "Catanduanes": 1492.16,
+  "Cavite": 1574.17,
+  "Cebu": 5342.0,
+  "Davao de Oro": 4479.77,
+  "Davao del Norte": 3426.97,
+  "Davao del Sur": 4607.59,
+  "Davao Occidental": 2163.45,
+  "Davao Oriental": 5679.64,
+  "Dinagat Islands": 1036.34,
+  "Eastern Samar": 4660.47,
+  "Guimaras": 604.57,
+  "Ifugao": 2628.21,
+  "Ilocos Norte": 3467.89,
+  "Ilocos Sur": 2596.0,
+  "Iloilo": 5079.17,
+  "Isabela": 12414.93,
+  "Kalinga": 3231.25,
+  "La Union": 1497.7,
+  "Laguna": 1917.85,
+  "Lanao del Norte": 4159.94,
+  "Lanao del Sur": 3872.89,
+  "Leyte": 6515.05,
+  "Maguindanao del Norte": 4752.47,
+  "Maguindanao del Sur": 4973.48,
+  "Marinduque": 952.58,
+  "Masbate": 4151.78,
+  "Misamis Occidental": 2055.22,
+  "Misamis Oriental": 3544.32,
+  "Mountain Province": 2157.38,
+  "Negros Occidental": 7965.21,
+  "Negros Oriental": 5385.53,
+  "Northern Samar": 3692.93,
+  "Nueva Ecija": 5751.33,
+  "Nueva Vizcaya": 3975.67,
+  "Occidental Mindoro": 5865.71,
+  "Oriental Mindoro": 4238.38,
+  "Palawan": 17030.75,
+  "Pampanga": 2062.47,
+  "Pangasinan": 5451.01,
+  "Quezon": 9069.6,
+  "Quirino": 2323.47,
+  "Rizal": 1191.94,
+  "Romblon": 1533.45,
+  "Samar": 6048.03,
+  "Sarangani": 3601.25,
+  "Siquijor": 337.49,
+  "Sorsogon": 2119.01,
+  "South Cotabato": 4428.81,
+  "Southern Leyte": 1798.61,
+  "Sultan Kudarat": 5298.34,
+  "Sulu": 1600.4,
+  "Surigao del Norte": 1972.93,
+  "Surigao del Sur": 4932.7,
+  "Tarlac": 3053.6,
+  "Tawi-Tawi": 1087.4,
+  "Zambales": 3830.83,
+  "Zamboanga del Norte": 7301.0,
+  "Zamboanga del Sur": 5914.16,
+  "Zamboanga Sibugay": 3607.75,
+  "Metro Manila": 636.0,
+  "Special Geographic Area": 824.31,
+  "City of Isabela": 223.73
+ }
+}
