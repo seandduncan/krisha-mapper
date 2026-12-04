@@ -54,6 +54,56 @@ function blit(sp, x0, y0, a, flip, lut) {
   for (let k = 0; k < p.length; k += 3) { const c = L[p[k + 2]]; if (c) px(x0 + (flip ? w1 - p[k] : p[k]), y0 + p[k + 1], c, a) }
 }
 
+/* ---------- movers: boats stay on open water, fliers fly over everything ----------
+   Boats are drawn only where the whole sprite (plus a 1 px margin) sits on water, and a route is shown
+   only when every point of it fits at the current view, so a boat never slides under land or pops out mid-way.
+   Things that fly (planes, birds, satellites in front of the globe) are drawn over land too, so they never vanish. */
+function pxAny(x, y, c, a) {
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= C.W || y >= C.H) return;
+  const o = (y * C.W + x) * 4, d = C.d;
+  if (a === undefined || a >= 1) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] }
+  else if (a > 0) { d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a }
+}
+function blitAny(sp, x0, y0, a, flip, lut) {
+  x0 = Math.round(x0); y0 = Math.round(y0);
+  const p = sp.p, L = lut || sp.lut, w1 = sp.w - 1;
+  for (let k = 0; k < p.length; k += 3) { const c = L[p[k + 2]]; if (c) pxAny(x0 + (flip ? w1 - p[k] : p[k]), y0 + p[k + 1], c, a) }
+}
+const onWater = (x, y) => { if (x < 0 || y < 0 || x >= C.W || y >= C.H) return false; const i = y * C.W + x; return C.ids[i] === -1 && (!C.D || C.D[i] >= 3) };
+/* does a sprite placed at (x0, y0) sit wholly on water? (bounding box, 1 px margin from any coast) */
+function fits(sp, x0, y0) {
+  x0 = Math.round(x0); y0 = Math.round(y0);
+  for (let y = y0; y < y0 + sp.h; y++) for (let x = x0; x < x0 + sp.w; x++) if (!onWater(x, y)) return false;
+  return true;
+}
+/* a geographic route (array of [lon, lat] samples): true when the sprite fits at every sample at this view */
+function routeFits(s, name, key, sp, pts, dx, dy) {
+  const v = C.view || {}, sig = s.dv + '|' + C.W + 'x' + C.H + '|' + [v.cx, v.cy, v.z, v.s, v.lam, v.phi, v.zoom, v.R].join(',');
+  const c = s['rt_' + name]; if (c && c.sig === sig) return c.ok;
+  let ok = true; for (const [lo, la] of pts) { if (!geo(key, lo, la) || !fits(sp, GP[0] + dx, GP[1] + dy)) { ok = false; break } }
+  s['rt_' + name] = { sig, ok }; return ok;
+}
+/* a horizontal sailing lane: the longest stretch of open water near row yPref where the sprite fits all the way */
+function lane(s, name, sp, yPref, lo, hi) {
+  const c = s['ln_' + name]; if (c && c.dv === s.dv && c.b === C.bottom) return c.l;
+  const W = C.W, H = C.H; let best = null, score = -1e9;
+  lo = Math.max(1, Math.round(lo)); hi = Math.min(H - sp.h - 1, Math.round(hi));
+  if (C.bottom && H - C.bottom - sp.h - 3 > lo + 8) hi = Math.min(hi, H - C.bottom - sp.h - 3);   /* stay above the answer panel, so it never sails out of sight */
+  for (let y = lo; y <= hi; y += 2) {
+    let run = 0, start = 0;
+    for (let x = 0; x <= W; x++) {
+      let ok = x < W; if (ok) for (let yy = y - 1; yy <= y + sp.h; yy++) if (!onWater(x, yy)) { ok = false; break }
+      if (ok) { if (!run) start = x; run++ } else if (run) { const sc = run - Math.abs(y - yPref) * .6; if (run >= sp.w * 4 && sc > score) { score = sc; best = { y, x0: start, x1: start + run } } run = 0 }
+    }
+  }
+  s['ln_' + name] = { dv: s.dv, b: C.bottom, l: best }; return best;
+}
+/* position on a lane: sails end to end and turns round; returns [x, y, facingLeft] */
+function sail(l, sp, T, speed, phase) {
+  const len = Math.max(1, l.x1 - l.x0 - sp.w), per = len * 2 / speed, f = ((T / 1000 + phase * per) % per) / per, back = f > .5;
+  return [l.x0 + (back ? 2 - f * 2 : f * 2) * len, l.y, back];
+}
+
 /* per key + buffer-size state */
 const ST = {};
 function state(key) {
@@ -66,7 +116,7 @@ function state(key) {
 function dist(s) {
   const { ids, W, H } = C, n = W * H;
   if (!s.df) { s.df = new Uint8Array(n); s.idc = new Int16Array(n); s.dok = false }
-  if (s.dok) { const a = s.idc; let same = true; for (let i = 0; i < n; i++) if (a[i] !== ids[i]) { same = false; break } if (same) return s.df }
+  if (s.dok) { const a = s.idc; let same = true; for (let i = 0; i < n; i++) if (a[i] !== ids[i]) { same = false; break } if (same) return (C.D = s.df) }
   s.idc.set(ids); s.dok = true; s.dv++;
   const D = s.df;
   for (let i = 0; i < n; i++) D[i] = ids[i] >= 0 ? 0 : 255;
@@ -82,7 +132,7 @@ function dist(s) {
     if (y < H - 1) { if (D[i + W] + 3 < v) v = D[i + W] + 3; if (x < W - 1 && D[i + W + 1] + 4 < v) v = D[i + W + 1] + 4; if (x > 0 && D[i + W - 1] + 4 < v) v = D[i + W - 1] + 4 }
     D[i] = v;
   }
-  return D;
+  return (C.D = D);
 }
 /* "open water" mask: water within ~5 px of water that is itself >= 5 px from any land. Separates real
    harbours/rivers from the thin unplayable gaps between NYC neighbourhoods (parks, airports), which are -1 too. */
@@ -187,9 +237,9 @@ const SAT = SP(['bbb...bbb', 'lbl.o.lbl', 'bbbsgsbbb', 'lbl.o.lbl', 'bbb...bbb']
 function satellite(T, R) {
   const a = T / 5200, cx = C.W / 2, cy = C.H / 2, ex = R * 1.32, ey = R * .3, tl = -.42;
   const ox = Math.cos(a) * ex, oy = Math.sin(a) * ey, x = cx + ox * Math.cos(tl) - oy * Math.sin(tl), y = cy + ox * Math.sin(tl) + oy * Math.cos(tl);
-  const p = SAT.p, X = Math.round(x) - 4, Y = Math.round(y) - 2;
-  for (let k = 0; k < p.length; k += 3) pxS(X + p[k], Y + p[k + 1], SAT.lut[p[k + 2]], 1);
-  if ((T / 500 | 0) % 2) pxS(X + 4, Y - 1, [255, 70, 60], 1);
+  const p = SAT.p, X = Math.round(x) - 4, Y = Math.round(y) - 2, front = Math.sin(a) > 0, put = front ? pxAny : pxS;   /* in front of the globe it passes over it; behind, the globe hides it */
+  for (let k = 0; k < p.length; k += 3) put(X + p[k], Y + p[k + 1], SAT.lut[p[k + 2]], 1);
+  if ((T / 500 | 0) % 2) put(X + 4, Y - 1, [255, 70, 60], 1);
 }
 /* realistic ocean on a globe: shallow shelves at coasts and the sun's specular glint */
 function globeOcean(T, shelf, glint) {
@@ -304,7 +354,7 @@ function usaAtlas(c, key, capitals) {
     for (let k = 0; k < COMPASS.length; k += 3) px(X + COMPASS[k], Y + COMPASS[k + 1], CP[COMPASS[k + 2]], .92);
     px(X, Y - 10, ARED); px(X - 1, Y - 11, ARED); px(X + 1, Y - 11, ARED);
   }
-  if (!capitals && geo(key, -90, 25.6)) { // a schooner in the Gulf
+  if (!capitals && routeFits(s, 'sch', key, SCHOONER, [[-90, 25.6]], -12, -7) && routeFits(s, 'sch2', key, SCHOONER, [[-90, 25.6]], 2, -5) && geo(key, -90, 25.6)) { // a schooner in the Gulf
     const dir = Math.cos(T / 9000) < 0, X = GP[0] - 5 + Math.sin(T / 9000) * 6, Y = GP[1] - 6 + Math.round(Math.sin(T / 700));
     blit(SCHOONER, X, Y, 1, dir);
     for (let j = 1; j < 5; j++) px(X + (dir ? 11 + j * 2 : -j * 2), Y + 8, PAPER, .5 - j * .1);
@@ -312,7 +362,7 @@ function usaAtlas(c, key, capitals) {
   if (capitals && geo(key, -90, 25.4)) { // an airmail biplane looping over the Gulf, dashed flight path behind
     const cx = GP[0], cy = GP[1], a = T / 2600, rx = 16, ry = 5, fl = (T / 90 | 0) & 1, back = Math.sin(a) > 0;
     for (let j = 2; j < 26; j += 2) { const q = a - j * .07; if ((j >> 1) & 1) px(cx + Math.cos(q) * rx, cy + Math.sin(q) * ry, INK, .55 - j * .018) }
-    blit(BIPLANE[fl], cx + Math.cos(a) * rx - 4, cy + Math.sin(a) * ry - 2, 1, back);
+    blitAny(BIPLANE[fl], cx + Math.cos(a) * rx - 4, cy + Math.sin(a) * ry - 2, 1, back);   /* a plane flies over land too */
   }
 }
 A.usa = { deco(c) { usaAtlas(c, 'usa', false) } };
@@ -369,13 +419,15 @@ A.ny = { deco(c) {
     pxA(X - 1 + m, Y + 6, MIST, .55); pxA(X + 2, Y + 6 + m, MIST, .5); pxA(X + 5 - m, Y + 6, MIST, .55); pxA(X + 1 - m, Y + 4 - m * 5, MIST, .35); pxA(X + 4 + m, Y + 4 - m * 5, MIST, .35);
   }
   const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2; // a lake freighter crossing Lake Ontario
-  if (geo('ny', -79.1 + lu * 2.7, 43.47 + lu * .12)) { const X = GP[0] - 4, Y = GP[1] - 1; blit(LAKER, X - 1, Y - 2, 1, lf > .5); px(lf > .5 ? X + 10 : X - 2, Y + 2, RIP, .5) }
+  const lkR = [0, .25, .5, .75, 1].map(u => [-79.1 + u * 2.7, 43.47 + u * .12]);
+  if (routeFits(s, 'lak', 'ny', LAKER, lkR, -5, -3) && geo('ny', -79.1 + lu * 2.7, 43.47 + lu * .12)) { const X = GP[0] - 4, Y = GP[1] - 1; blit(LAKER, X - 1, Y - 2, 1, lf > .5); px(lf > .5 ? X + 10 : X - 2, Y + 2, RIP, .5) }
   const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2; // a Hudson River sloop tacking off the coast
-  if (geo('ny', -73.75 + su * 1.5, 40.38 - su * .25)) { const X = GP[0] - 3, Y = GP[1] - 7 + Math.round(Math.sin(T / 800) * .6); blit(SLOOP, X, Y, 1, sf > .5); for (let j = 1; j < 4; j++) px(X + (sf > .5 ? 7 + j * 2 : -j * 2), Y + 7, RIP, .5 - j * .12) }
+  const slR = [0, .25, .5, .75, 1].map(u => [-73.75 + u * 1.5, 40.38 - u * .25]);
+  if (routeFits(s, 'slp', 'ny', SLOOP, slR, -3, -8) && geo('ny', -73.75 + su * 1.5, 40.38 - su * .25)) { const X = GP[0] - 3, Y = GP[1] - 7 + Math.round(Math.sin(T / 800) * .6); blit(SLOOP, X, Y, 1, sf > .5); for (let j = 1; j < 4; j++) px(X + (sf > .5 ? 7 + j * 2 : -j * 2), Y + 7, RIP, .5 - j * .12) }
   const per = 26000, ph = (T % per) / 9000; // a skein of geese migrating south-west every ~26 s
   if (ph < 1 && !still()) {
     const r = rng(Math.floor(T / per) + 5), x0 = W + 10 - ph * (W + 50), y0 = H * (.35 + r() * .4) + ph * H * .12, fl = (T / 260 | 0) & 1;
-    for (let j = 0; j < 7; j++) { const side = j & 1 ? 1 : -1, rank = (j + 1) >> 1; blit(GOOSE[(fl + j) & 1], x0 + rank * 5, y0 + side * rank * 3.2, .95) }
+    for (let j = 0; j < 7; j++) { const side = j & 1 ? 1 : -1, rank = (j + 1) >> 1; blitAny(GOOSE[(fl + j) & 1], x0 + rank * 5, y0 + side * rank * 3.2, .95) }
   }
 } };
 
@@ -479,7 +531,8 @@ A.nyc = { deco(c) {
   // Staten Island Ferry (orange, as in life) shuttling Whitehall <-> St. George
   const f = (T % 36000) / 36000; let u = f < .08 ? 0 : f < .45 ? (f - .08) / .37 : f < .58 ? 1 : f < .95 ? 1 - (f - .58) / .37 : 0;
   u = u * u * (3 - 2 * u);
-  if (geo('nyc', -74.0128 + (-74.0726 + 74.0128) * u, 40.7010 + (40.6437 - 40.7010) * u)) {
+  const frR = [.1, .3, .5, .7, .9].map(q => [-74.0128 + (-74.0726 + 74.0128) * q, 40.7010 + (40.6437 - 40.7010) * q]);   /* the ends are the terminals, where it docks against land */
+  if (routeFits(s, 'fer', 'nyc', FERRY, frR, -6, -4) && geo('nyc', -74.0128 + (-74.0726 + 74.0128) * u, 40.7010 + (40.6437 - 40.7010) * u)) {
     blit(FERRY, GP[0] - 6, GP[1] - 4, 1, f > .5);
     if ((f > .08 && f < .45) || (f > .58 && f < .95)) { const wx = GP[0] + (f > .5 ? -8 : 8); px(wx, GP[1] + 1, [200, 210, 240], .5); px(wx + (f > .5 ? -2 : 2), GP[1] + 1, [200, 210, 240], .3) }
   }
@@ -527,9 +580,10 @@ A.nyhd = { deco(c) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0;
   }
   // paddle steamer puffing smoke, crossing the lower harbour
-  const f = (T % 40000) / 40000, x = -16 + f * (W + 32), y = H - 32 + Math.round(Math.sin(T / 800));
-  blit(STEAMER, x, y, 1);
-  for (let j = 0; j < 4; j++) { const age = ((T / 450) + j) % 4, sx = x + 3 - age * 2.2, sy = y - 1 - age * 1.6; px(sx, sy, SMOKE, .5 - age * .1); px(sx + 1, sy, SMOKE, .4 - age * .1) }
+  const stl = lane(s, 'stm', STEAMER, H - 32, H * .45, H - 12);   /* steams along open harbour water only */
+  if (stl) { const [x, y, back] = sail(stl, STEAMER, T, 14, 0);
+    blit(STEAMER, x, y, 1, back);
+    for (let j = 0; j < 4; j++) { const age = ((T / 450) + j) % 4, sx = x + (back ? STEAMER.w - 4 + age * 2.2 : 3 - age * 2.2), sy = y - 1 - age * 1.6; pxAny(sx, sy, SMOKE, .5 - age * .1); pxAny(sx + 1, sy, SMOKE, .4 - age * .1) } }
   if (!s.sky) s.sky = buildSkyline(W, H, true);
   const { I, K, Hh, G } = s.sky, vis = skyVis(s), fl = (T / 160 | 0) & 3;
   for (let k = 0; k < I.length; k++) {
@@ -620,11 +674,12 @@ A.phi = { deco(c) {
     for (let j = 0; j < 5; j++) { const x = Math.round(cx + Math.cos(a - j * .13) * R + (j & 1)), y = Math.round(cy + Math.sin(a - j * .13) * R * .6 + (j % 3 - 1)); if (x < 0 || y < 0 || x >= W || y >= H || D[y * W + x] < 15) continue; px(x, y, FISH, .8); px(x + dx, y, FISH, .5) }
   }
   const tp = 30000, tf = (T % tp) / tp; // a pawikan (sea turtle) paddling by now and then
-  if (tf < .5) { const r = rng(T / tp | 0), x = W * (.1 + r() * .3) + tf * W * .9, y = H * (.2 + r() * .6) - tf * 30; blit(TURTLE[(T / 500 | 0) & 1], x, y, .9, true) }
-  const bf = (T % 70000) / 70000, bx = -16 + bf * (W + 32), by = H * .64 + Math.round(Math.sin(T / 650) * .8); // the bangka
-  blit(BANGKA, bx, by, 1);
-  for (let j = 1; j < 7; j++) px(bx - j * 1.6, by + 9 + (j & 1), WAKE, .55 - j * .07);
-  if (geo('phi', 121.5, 6.5)) { // a vinta with its striped sail in the Sulu Sea (Zamboanga / Sulu)
+  if (tf < .5) { const r = rng(T / tp | 0), x = W * (.1 + r() * .3) + tf * W * .9, y = H * (.2 + r() * .6) - tf * 30, sp = TURTLE[(T / 500 | 0) & 1]; if (fits(sp, x - 1, y - 1) && fits(sp, x + 1, y + 1)) blit(sp, x, y, .9, true) }   /* surfaces only in open sea */
+  const bl = lane(s, 'bk', BANGKA, H * .64, H * .35, H * .9); // the bangka, on a lane of open sea
+  if (bl) { const [bx, by, back] = sail(bl, BANGKA, T, 9, .2);
+    blit(BANGKA, bx, by, 1, back);
+    for (let j = 1; j < 7; j++) px(back ? bx + BANGKA.w + j * 1.6 : bx - j * 1.6, by + BANGKA.h - 1 + (j & 1), WAKE, .55 - j * .07) }
+  if (routeFits(s, 'vin', 'phi', VINTA, [[121.5, 6.5]], -9, -9) && routeFits(s, 'vin2', 'phi', VINTA, [[121.5, 6.5]], -1, -7) && geo('phi', 121.5, 6.5)) { // a vinta with its striped sail in the Sulu Sea (Zamboanga / Sulu)
     const X = GP[0] - 5 + Math.sin(T / 6000) * 3, Y = GP[1] - 8 + Math.round(Math.sin(T / 700) * .6);
     blit(VINTA, X, Y, 1, Math.cos(T / 6000) < 0);
   }
@@ -704,7 +759,7 @@ A.php = { deco(c) {
     const f = (y - Y0) / Math.max(1, Y1 - Y0), hw = sr * .5 + f * sr * 1.3;
     for (let j = 0; j < 3; j++) { const h = hash(y * 3 + j, tk); if (h > .7 - f * .25) continue; const x = Math.round(sx + (hash(y + j * 999, tk) * 2 - 1) * hw), len = 1 + (h * 3 | 0); let ok = true; for (let q = 0; q < len; q++) { const X = x + q; if (X < 0 || X >= W || D[y * W + X] < 8) { ok = false; break } } if (ok) for (let q = 0; q < len; q++) px(x + q, y, [255, 250, 225], .5 - f * .3) }
   }
-  for (let b = 0; b < 3; b++) { const r = rng(b + 9), sp = .004 + r() * .003, x = W - ((T * sp + r() * W * 2) % (W + 20)), y = H * (.1 + r() * .14) + Math.sin(T / 900 + b) * 2; if (!nearSun(x, y, sun, 2.6)) blit(BIRD[((T / (300 + b * 40)) | 0) & 1], x, y, 1) }
+  for (let b = 0; b < 3; b++) { const r = rng(b + 9), sp = .004 + r() * .003, x = W - ((T * sp + r() * W * 2) % (W + 20)), y = H * (.1 + r() * .14) + Math.sin(T / 900 + b) * 2; if (!nearSun(x, y, sun, 2.6)) blitAny(BIRD[((T / (300 + b * 40)) | 0) & 1], x, y, 1) }
 } };
 
 /* ================= METRO MANILA: Manila Bay sunset + banderitas ================= */
@@ -732,7 +787,7 @@ A.mnl = { deco(c) {
     for (let j = 0; j < 2; j++) { const h = hash(x * 3 + j, tk); if (h > .75 - f * .35) continue; const y = sy + (hash(x + j * 777, tk) * 2 - 1) * hh; px(x, y, GLIT2, .9 - f * .6); px(x + 1, y, GLIT2, .6 - f * .5) }
   }
   const ships = [[120.935, 14.62], [120.92, 14.555], [120.95, 14.505], [120.9, 14.66]]; // ships at anchor, lights on
-  for (let k = 0; k < ships.length; k++) { if (!geo('mnl', ships[k][0], ships[k][1]) || nearSun(GP[0], GP[1], sun, 2.3)) continue; const fl = k & 1, X = GP[0] - 4, Y = GP[1] - 2 + Math.round(Math.sin(T / 900 + k) * .6); blit(SHIP, X, Y, 1, fl); px(fl ? X + 1 : X + 7, Y - 1, ((T / 700 + k) | 0) & 1 ? SHIPL1 : SHIPL2); px(fl ? X + 7 : X + 1, Y + 2, SHIPL3, .8) }
+  for (let k = 0; k < ships.length; k++) { if (!geo('mnl', ships[k][0], ships[k][1]) || nearSun(GP[0], GP[1], sun, 2.3) || !fits(SHIP, GP[0] - 5, GP[1] - 4)) continue; const fl = k & 1, X = GP[0] - 4, Y = GP[1] - 2 + Math.round(Math.sin(T / 900 + k) * .6); blit(SHIP, X, Y, 1, fl); px(fl ? X + 1 : X + 7, Y - 1, ((T / 700 + k) | 0) & 1 ? SHIPL1 : SHIPL2); px(fl ? X + 7 : X + 1, Y + 2, SHIPL3, .8) }
   // Laguna de Bay: the bamboo fish pens (static), on a grid in the western part of the lake
   for (let a = 0; a < 9; a++) for (let b = 0; b < 8; b++) { // staked outlines, jittered and of varied size so they read as pens, not a grid
     const h1 = hash(a, b + 40); if (h1 < .5) continue;
