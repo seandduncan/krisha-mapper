@@ -560,4 +560,6 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 .ic.eggb{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));zoom:var(--ui,1);color:#fff6ee;background:rgba(20,14,34,.42);border-color:rgba(255,246,238,.28);opacity:0;transition:opacity .5s}
 .ic.eggb.on{opacity:.9}
 #eggre{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+#eggmood{top:auto;right:auto;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
+#eggmood .bloom,#eggmood.to-spring .flake{display:none}#eggmood.to-spring .bloom{display:block}
 @media (prefers-reduced-motion:reduce){.ic.eggb{transition:none}}

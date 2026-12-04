@@ -23,6 +23,9 @@ MARKS = {
     "lighthouse":      (-73.94020, 40.77285),   # the lighthouse on the north tip of Roosevelt Island
     "octagon":         (-73.94365, 40.76895),   # the Octagon tower
     "park432":         (-73.97185, 40.76165),   # 432 Park Avenue, the thin tower of the Midtown skyline
+    "citi":            (-73.97030, 40.75840),   # 601 Lexington Avenue (the slanted roof)
+    "empire":          (-73.98570, 40.74840),   # Empire State Building
+    "chrysler":        (-73.97550, 40.75160),   # Chrysler Building
 }
 # for the record only (printed, not used by the picture): what is out of the frame
 OUTSIDE = {
