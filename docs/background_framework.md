@@ -555,3 +555,10 @@ px of motion in place inside the validated margin) and `alpha(T)` (a fade in tim
 `inject.js` also records `KM_SCENE.items` per captured frame, and D1 (`rigid_or_fixed`) does not judge pixels covered
 or uncovered by a screen-path flier (the birds over the Philippine sunset sky): such occlusion is neither rigid nor fixed
 by definition. `run.py` runs the motion suite for every theme (`--themes`) and takes `--motion` cases.
+
+### 9.5 Results (after merging main, 2-vCPU VM, headless Chromium)
+
+- Motion suite (`pan`, `fastpan`, `release`, `zoomtrip`, `history`, `guard`) plus `errors`, every flat game x every theme x phone and desktop: 317 pass, 5 fail. The 5 are map-raster jitter (L6): 5 ids of one thin coast column differ between a raster built by strips and a fresh one (within the 12-id raster limit), and the border drawn on them makes a 9-24 px patch, over the 8 px blob limit of `history`/`zoomtrip` (phi parol and habagat desktop, php desktop history; mnl and mnl night desktop zoomtrip). No decoration pixel is involved. Before: 5 pass, 27 fail (classic only).
+- Pinch / wheel zoom (no scatter item vanishes), double-tap tween and the fit button, resize and back (same picture as a fresh open), keyboard dock (no re-placement, props keep their map places), clock stepped through 150 s: guard 0 everywhere.
+- Memory: under 1 MB growth over six 80-frame drags in every flat game (php and mnl were +84 MB).
+- Scene cost, phone, panning, median: 0.1-1.2 ms in every game and theme; whole frame 1.3-4.7 ms on this VM.
