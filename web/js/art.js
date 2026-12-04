@@ -603,39 +603,95 @@ const GULL = [SP(['x...x', '.x.x.'], { x: [246, 246, 246] }), SP(['.....', 'xx.x
 const GULL_GREY = [SP(['x...x', '.x.x.'], { x: [96, 104, 116] }), SP(['.....', 'xx.xx'], { x: [96, 104, 116] })];   /* on the pale subway-map water */
 
 /* ---------- The World: Aurora (the auroral ovals around both magnetic poles, turning with the globe) ----------
-   Seen from orbit an aurora is a ring of light around each magnetic pole, at about 67 degrees magnetic latitude and
-   100-300 km up. Where a ring crosses open sea it glows on the water; where it reaches the edge of the Earth its
-   rays stand out against space, as in photos from the space station. Land is never touched. */
+   Seen from above, an aurora is a ring of light around each magnetic pole, about 23 degrees from it (67 degrees
+   magnetic latitude) and 100-300 km up. The northern ring runs mostly over land (northern Canada and Alaska,
+   southern Greenland, northern Scandinavia, Siberia), the southern one over the Southern Ocean and the edge of
+   Antarctica. It is drawn whole, as a veil (scene.js): a bright line with a soft glow, as before on the water; over
+   the land the same light, but translucent (alpha capped at AUR_LAND on playable countries, screen-blended), never
+   on the selected country and faded around it. Where a ring reaches the edge of the Earth its rays stand out
+   against space, as in photos from the space station. Every pixel is a function of its point on the globe and of
+   time, so the ring turns with the Earth; with reduced motion it stands still. */
 const AUR_LO = [70, 255, 150], AUR_MID = [40, 255, 226], AUR_HI = [190, 100, 255];
-const OVALS = (() => {   /* unit vectors of points 23 degrees from each geomagnetic pole (80.7 N 72.7 W, and its antipode) */
-  const out = [];
-  for (const [plat, plon] of [[80.7, -72.7], [-80.7, 107.3]]) {
-    const pa = plat * RAD, po = plon * RAD, P = [Math.cos(pa) * Math.cos(po), Math.cos(pa) * Math.sin(po), Math.sin(pa)];
-    const E = [-Math.sin(po), Math.cos(po), 0], N = [P[1] * E[2] - P[2] * E[1], P[2] * E[0] - P[0] * E[2], P[0] * E[1] - P[1] * E[0]], ang = 23 * RAD;
-    for (let q = 0; q < 220; q++) { const b = q / 220 * 6.2832, ca = Math.cos(ang), sa = Math.sin(ang), cb = Math.cos(b), sb = Math.sin(b); out.push(P[0] * ca + (E[0] * cb + N[0] * sb) * sa, P[1] * ca + (E[1] * cb + N[1] * sb) * sa, P[2] * ca + (E[2] * cb + N[2] * sb) * sa) }
+const AUR_LAND = .14, AUR_CTX = .1, AUR_LINE = .28, AUR_CA = Math.cos(23 * RAD), AUR_SA = Math.sin(23 * RAD);
+const AUR_PEN = (() => {   /* the northern geomagnetic pole (80.7 N 72.7 W) and two tangent directions there; the southern one is its antipode */
+  const pa = 80.7 * RAD, po = -72.7 * RAD, P = [Math.cos(pa) * Math.cos(po), Math.cos(pa) * Math.sin(po), Math.sin(pa)];
+  const E = [-Math.sin(po), Math.cos(po), 0], N = [P[1] * E[2] - P[2] * E[1], P[2] * E[0] - P[0] * E[2], P[0] * E[1] - P[1] * E[0]];
+  return [P, E, N];
+})();
+const OVALS = (() => {   /* 2 x 220 points on the two rings, for the rays at the limb */
+  const out = [], [P0, E0, N0] = AUR_PEN;
+  for (const sg of [1, -1]) {
+    const P = P0.map(v => v * sg), E = E0, N = N0.map(v => v * sg);
+    for (let q = 0; q < 220; q++) { const b = q / 220 * 6.2832, cb = Math.cos(b), sb = Math.sin(b); for (let j = 0; j < 3; j++) out.push(P[j] * AUR_CA + (E[j] * cb + N[j] * sb) * AUR_SA) }
   }
   return Float32Array.from(out);
 })();
-function auroraOvals(c, T) {   /* a field on the globe: glow masked to water, rays masked to space (both 1-px particles) */
+/* the view's orthographic frame: for a unit vector Q, Q . p = qe e + qn n + qz cz at the screen point (e, n) of the
+   disc (cz = sqrt(1 - e^2 - n^2)). So the angle to the pole is linear per pixel, no inverse projection needed */
+function onView(Q, sl, cl, sp, cp) { const qm = cl * Q[0] + sl * Q[1]; return [-sl * Q[0] + cl * Q[1], cp * Q[2] - sp * qm, sp * Q[2] + cp * qm] }
+const auroraRows = {};
+function auroraVeil(c, T, V) {
   const v = c.view; if (!v || !v.R) return;
   const tt = still() ? 0 : T, lam = v.lam * RAD, ph = v.phi * RAD, sl = Math.sin(lam), cl = Math.cos(lam), sp = Math.sin(ph), cp = Math.cos(ph);
-  const R = v.R, cx = c.W / 2, cy = c.H / 2 + (v.oy || 0), len = Math.max(4, R * .08), px = U.pxm;
-  for (let q = 0, n = OVALS.length / 3; q < n; q++) {
-    const X = OVALS[q * 3], Y = OVALS[q * 3 + 1], Z = OVALS[q * 3 + 2];
-    const e = -X * sl + Y * cl, m = X * cl + Y * sl;           /* east and toward the viewer's meridian */
-    const cz = sp * Z + cp * m, sx = cx + R * e, sy = cy - R * (cp * Z - sp * m);
-    const k = .55 + .45 * fsin(q * .21 + tt / 1700) * fsin(q * .057 - tt / 2900);   /* the ring brightens and dims in slow waves */
-    if (cz > .02) { const a = k * .5 * Math.min(1, cz * 4); U.setSurf('sea'); px(sx, sy, AUR_LO, a); px(sx + 1, sy, AUR_LO, a * .6); px(sx, sy + 1, AUR_MID, a * .5); px(sx - 1, sy, AUR_LO, a * .4) }
-    if (cz > -.3 && cz < .3) {   /* at the edge of the Earth: rays standing out against space */
-      const dx = sx - cx, dy = sy - cy, r0 = Math.hypot(dx, dy) || 1, ux = dx / r0, uy = dy / r0, w = k * (1 - Math.abs(cz) / .3), h = len * (.6 + .4 * w);
-      U.setSurf('space'); for (let j = 0; j < h; j++) { const f = j / h, col = f < .45 ? AUR_LO : f < .75 ? AUR_MID : AUR_HI; px(cx + ux * (R + 2 + j), cy + uy * (R + 2 + j), col, w * (1 - f) * .85) }
+  const { W, H } = c, R = v.R, cx = W / 2, cy = H / 2 + (v.oy || 0);
+  const [P, E, N] = AUR_PEN.map(Q => onView(Q, sl, cl, sp, cp));
+  const hc = Math.max(.75, R * .004), ge = Math.max(4, R * .05), gp = Math.max(2.5, R * .02);   /* core half-width; glow towards the equator and the pole (px) */
+  const lo = AUR_CA - ge * 1.8 * AUR_SA / R, hi = AUR_CA + gp * 1.8 * AUR_SA / R;               /* |cos| window of the band (the glow is under half a dither step beyond) */
+  const y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(H - 1, Math.ceil(cy + R)), RS = R * AUR_SA;
+  /* rows: only the x span the band can reach, from the projected rings (a screen distance is never more than the
+     distance on the globe, and the points are closer together than the reach) */
+  const rb = Math.ceil(ge * 1.8 + 2), XA = auroraRows.a && auroraRows.a.length >= H ? auroraRows.a : (auroraRows.a = new Int32Array(H)), XB = auroraRows.b && auroraRows.b.length >= H ? auroraRows.b : (auroraRows.b = new Int32Array(H));
+  XA.fill(W, 0, H); XB.fill(-1, 0, H);
+  for (let q = 0, nq = OVALS.length / 3; q < nq; q++) {
+    const X = OVALS[q * 3], Y = OVALS[q * 3 + 1], Z = OVALS[q * 3 + 2], e = -X * sl + Y * cl, m = X * cl + Y * sl;
+    if (sp * Z + cp * m < -.05) continue;
+    const sx = cx + R * e, sy = cy - R * (cp * Z - sp * m), ya = Math.max(0, Math.floor(sy - rb)), yb = Math.min(H - 1, Math.ceil(sy + rb)), xa = Math.floor(sx - rb), xb = Math.ceil(sx + rb);
+    for (let y = ya; y <= yb; y++) { if (xa < XA[y]) XA[y] = xa; if (xb > XB[y]) XB[y] = xb }
+  }
+  for (let y = y0; y <= y1; y++) {
+    const n = -(y - cy) / R, rr = 1 - n * n; if (rr <= 0 || XB[y] < 0) continue;
+    const hw = Math.sqrt(rr) * R, xa = Math.max(0, Math.floor(cx - hw), XA[y]), xb = Math.min(W - 1, Math.ceil(cx + hw), XB[y]);
+    const pn = P[1] * n, en = E[1] * n, nn = N[1] * n;
+    for (let x = xa, i = y * W + xa; x <= xb; x++, i++) {
+      const e = (x - cx) / R, r2 = e * e + n * n; if (r2 >= 1) continue;
+      const cz = Math.sqrt(1 - r2), dp = P[0] * e + pn + P[2] * cz, ad = dp < 0 ? -dp : dp;
+      if (ad < lo || ad > hi) continue;
+      const d = (AUR_CA - ad) / AUR_SA * R, sg = dp < 0 ? -1 : 1;                                 /* px from the ring, + towards the equator */
+      const b = Math.atan2(sg * (N[0] * e + nn + N[2] * cz), E[0] * e + en + E[2] * cz), s = b * RS;   /* along the ring: angle, px */
+      const k = .55 + .45 * fsin(b * 7.35 + tt / 1700) * fsin(b * 2 - tt / 2900);                  /* the ring brightens and dims in slow waves */
+      const ray = .7 + .3 * fsin(s * 1.1 + fsin(s * .17 + tt / 3100) * 2.5);                        /* faint rays across the band */
+      const limb = Math.min(1, cz * 4), ad2 = d < 0 ? -d : d;
+      const g = (d > 0 ? Math.exp(-(d / ge) * (d / ge)) : Math.exp(-(d / gp) * (d / gp))) * .17 * k * ray * limb;
+      /* the glow, dithered between alpha steps of .04 on the ring's own grid (s, d): pixel art that turns with the Earth */
+      const st = g / .04, fl = Math.floor(st), ga = (st - fl > bay(Math.floor(s), Math.floor(d + 64)) ? fl + 1 : fl) * .04;
+      const dot = ((Math.floor(s) + Math.floor(d + 64)) & 1) === 0;   /* the bright line: over land only every other pixel is lit brighter (veil.line) */
+      if (ad2 <= hc) V(i, AUR_LO, Math.max(ga, .5 * k * limb), dot);
+      else if (ad2 <= hc + 1) V(i, d > 0 ? AUR_MID : AUR_LO, Math.max(ga, .3 * k * limb), dot);
+      else if (ga > 0) V(i, d > 0 ? AUR_LO : AUR_MID, ga);
     }
   }
 }
+function auroraRays(c, T) {   /* at the edge of the Earth: rays standing out against space (1-px particles, space only) */
+  const v = c.view; if (!v || !v.R) return;
+  const tt = still() ? 0 : T, lam = v.lam * RAD, ph = v.phi * RAD, sl = Math.sin(lam), cl = Math.cos(lam), sp = Math.sin(ph), cp = Math.cos(ph);
+  const R = v.R, cx = c.W / 2, cy = c.H / 2 + (v.oy || 0), len = Math.max(4, R * .08), px = U.pxm; U.setSurf('space');
+  for (let q = 0, n = OVALS.length / 3; q < n; q++) {
+    const X = OVALS[q * 3], Y = OVALS[q * 3 + 1], Z = OVALS[q * 3 + 2];
+    const e = -X * sl + Y * cl, m = X * cl + Y * sl;           /* east and toward the viewer's meridian */
+    const cz = sp * Z + cp * m; if (cz <= -.3 || cz >= .3) continue;
+    const sx = cx + R * e, sy = cy - R * (cp * Z - sp * m), b = (q % 220) / 220 * 6.2832;
+    const k = .55 + .45 * fsin(b * 7.35 + tt / 1700) * fsin(b * 2 - tt / 2900);
+    const dx = sx - cx, dy = sy - cy, r0 = Math.hypot(dx, dy) || 1, ux = dx / r0, uy = dy / r0, w = k * (1 - Math.abs(cz) / .3), h = len * (.6 + .4 * w);
+    for (let j = 0; j < h; j++) { const f = j / h, col = f < .45 ? AUR_LO : f < .75 ? AUR_MID : AUR_HI; px(cx + ux * (R + 2 + j), cy + uy * (R + 2 + j), col, w * (1 - f) * .85) }
+  }
+}
 S.define('aurora', {
-  fields(c, D, T) { U.globeOcean(T, [26, 74, 92], [60, 96, 120]); auroraOvals(c, T) },   /* a faint moonlit sheen */
-  sky(c, T) { U.starfield(T, { cols: [[210, 255, 236], [230, 240, 255], [180, 220, 255]], seed: 13, density: 95, mw: [60, 150, 130], mwk: .07 }); U.shootingStar(T, 9000, 5, [220, 255, 240]) },
-  cols: th => ({ fx: [mix(th.oc[1], AUR_LO, .5), mix(th.sp[0], AUR_LO, .85), mix(th.sp[0], AUR_MID, .47), mix(th.sp[0], AUR_HI, .21)] })   /* as blended: glow on water, rays over space */
+  fields(c, D, T) { U.globeOcean(T, [26, 74, 92], [60, 96, 120]) },   /* a faint moonlit sheen */
+  veil: { land: AUR_LAND, ctx: AUR_CTX, line: AUR_LINE, clear: 5, draw: auroraVeil },
+  sky(c, T) { auroraRays(c, T); U.starfield(T, { cols: [[210, 255, 236], [230, 240, 255], [180, 220, 255]], seed: 13, density: 95, mw: [60, 150, 130], mwk: .07 }); U.shootingStar(T, 9000, 5, [220, 255, 240]) },
+  /* as blended: glow on water, rays over space; veil: the light over land, checked at its caps (rule "scene glow over playable land") */
+  cols: th => ({ fx: [mix(th.oc[1], AUR_LO, .5), mix(th.sp[0], AUR_LO, .85), mix(th.sp[0], AUR_MID, .47), mix(th.sp[0], AUR_HI, .21)],
+    veil: [{ col: AUR_LO, land: AUR_LAND, ctx: AUR_CTX, line: AUR_LINE }, { col: AUR_MID, land: AUR_LAND, ctx: AUR_CTX, line: AUR_LINE }] })
 });
 
 /* ---------- The World: Desk Globe (wood panelling, a full brass meridian ring through the poles, a stand, graticule) ---------- */
