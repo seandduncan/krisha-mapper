@@ -540,7 +540,11 @@ def main():
     open(os.path.join(ROOT, "reports", "verification.md"), "w", encoding="utf-8").write("\n".join(lines))
     json.dump(R.lv, open(os.path.join(ROOT, "reports", "verification.json"), "w"), indent=1, ensure_ascii=False)
     print("\n".join(l for l in lines if l.startswith("##") or l.startswith("- ❌")))
-    sys.exit(1 if total_hard else 0)
+    # the offline service worker must list the current files, or phones keep an old version (pipeline/make_sw.py)
+    import subprocess
+    sw = subprocess.run([sys.executable, os.path.join(ROOT, "pipeline", "make_sw.py"), "--check"], capture_output=True, text=True)
+    print("## Offline service worker: " + ("PASS" if sw.returncode == 0 else "FAIL - " + sw.stdout.strip()))
+    sys.exit(1 if total_hard or sw.returncode else 0)
 
 
 if __name__ == "__main__":
