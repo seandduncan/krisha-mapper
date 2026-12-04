@@ -394,23 +394,42 @@ function paint(s, st, L, t, globe) {
   }
   s.ctx.putImageData(img, 0, 0);
 }
+/* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
+const ASN = 8192, ASIN_T = (() => { const t = new Float32Array(ASN + 1); for (let i = 0; i <= ASN; i++) t[i] = Math.asin(i / ASN * 2 - 1); return t })();
+const fasin = a => { if (a > .97 || a < -.97) return Math.asin(a > 1 ? 1 : a < -1 ? -1 : a); const f = (a + 1) * ASN / 2, i = f | 0; return ASIN_T[i] + (ASIN_T[i + 1] - ASIN_T[i]) * (f - i) };
+const fatan2 = (y, x) => { const ax = x < 0 ? -x : x, ay = y < 0 ? -y : y, mx = ax > ay ? ax : ay; if (mx === 0) return 0; const a = (ax < ay ? ax : ay) / mx, q = a * a;
+  let r = a * (.9998660 + q * (-.3302995 + q * (.1801410 + q * (-.0851330 + q * .0208351)))); if (ay > ax) r = 1.5707963267948966 - r; if (x < 0) r = 3.141592653589793 - r; return y < 0 ? -r : r };
 function globeIds(s, L, g, t) {
   const { W, H, ids, sh, mi, cl } = s, clouds = g.clouds && t !== undefined, R = g.R, mw = L.mw, mh = L.mh, m = L.idm;
   let c = s.gc;
   const oy = g.oy || 0;
   if (!c || c.R !== R || c.phi !== g.phi || c.mh !== mh || c.oy !== oy) {
-    /* the inverse projection depends only on R and phi, so cache it: spinning (lam) then costs one lookup per pixel */
-    c = s.gc = { R, phi: g.phi, mh, oy, lam: NaN, L: null, cl: true, v: c ? c.v : new Int32Array(W * H), dl: c ? c.dl : new Float32Array(W * H), la: c ? c.la : new Float32Array(W * H) };
-    const cx = W / 2, cy = H / 2 + oy, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD), Lx = -.45, Ly = .5, Lz = .74, rim = (1 + 2.2 / R) ** 2, rim2 = (1 + 1 / R) ** 2;
-    for (let y = 0; y < H; y++) {
-      const dy = -(y + .5 - cy) / R;
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x, dx = (x + .5 - cx) / R, r2 = dx * dx + dy * dy;
-        if (r2 > 1) { c.v[i] = -1; sh[i] = r2 < rim ? (r2 < rim2 ? 1 : .3) : 0; continue }
-        const z = Math.sqrt(1 - r2), la = Math.asin(z * sp + dy * cp);
-        let v = (90 - la / RAD) / 180 * mh | 0; if (v >= mh) v = mh - 1;
-        c.v[i] = v; c.dl[i] = Math.atan2(dx, z * cp - dy * sp) / RAD + 180; c.la[i] = Math.abs(la); sh[i] = dx * Lx + dy * Ly + z * Lz;
+    /* the inverse projection depends only on R and phi, so cache it: spinning (lam) then costs one lookup per pixel.
+       The per-pixel geometry (dx, dy, z and the shading) depends only on R, so a tilt or zoom-free drag reuses it;
+       asin comes from a table and atan2 from a fast polynomial (both far finer than one map texel) */
+    const geo = c && c.R === R && c.oy === oy && c.W === W && c.H === H ? c.geo : null;
+    c = s.gc = { R, phi: g.phi, mh, oy, W, H, lam: NaN, L: null, cl: true, v: c ? c.v : new Int32Array(W * H), dl: c ? c.dl : new Float32Array(W * H), la: c ? c.la : new Float32Array(W * H), geo };
+    const n = W * H;
+    if (!c.geo) {
+      const G = c.geo = { dx: new Float32Array(n), dy: new Float32Array(n), z: new Float32Array(n), sh: new Float32Array(n) };
+      const cx = W / 2, cy = H / 2 + oy, Lx = -.45, Ly = .5, Lz = .74, rim = (1 + 2.2 / R) ** 2, rim2 = (1 + 1 / R) ** 2;
+      for (let y = 0; y < H; y++) {
+        const dy = -(y + .5 - cy) / R;
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x, dx = (x + .5 - cx) / R, r2 = dx * dx + dy * dy;
+          G.dx[i] = dx; G.dy[i] = dy;
+          if (r2 > 1) { G.z[i] = -1; G.sh[i] = r2 < rim ? (r2 < rim2 ? 1 : .3) : 0; continue }
+          const z = Math.sqrt(1 - r2); G.z[i] = z; G.sh[i] = dx * Lx + dy * Ly + z * Lz;
+        }
       }
+    }
+    const G = c.geo, GX = G.dx, GY = G.dy, GZ = G.z, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD), V = c.v, DL = c.dl, LA = c.la, mhm = mh - 1;
+    sh.set(G.sh);
+    for (let i = 0; i < n; i++) {
+      const z = GZ[i]; if (z < 0) { V[i] = -1; continue }
+      const dx = GX[i], dy = GY[i], a = z * sp + dy * cp, la = fasin(a);
+      let v = (90 - la / RAD) / 180 * mh | 0; if (v > mhm) v = mhm; if (v < 0) v = 0;
+      V[i] = v; DL[i] = fatan2(dx, z * cp - dy * sp) / RAD + 180; LA[i] = la < 0 ? -la : la;
     }
   } else if (!clouds && !c.cl && c.lam === g.lam && c.L === L) return;   /* nothing moved: ids are still valid */
   c.lam = g.lam; c.L = L; c.cl = clouds;
