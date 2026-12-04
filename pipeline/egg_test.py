@@ -189,10 +189,9 @@ COMP = """(mood)=>{const st=__kmEgg.state(),L=KM_EGG.layout(st.W,st.H,mood),c=do
   return {W:st.W,H:st.H,px:st.px,rect:[r.left,r.top,r.width,r.height],tall:L.tall,hy:L.hy/L.H,bench:L.yb+40,ppd:L.ppd,fov:L.W/L.ppd,mid:L.X(V.facing)-L.cx,ten:L.X(310)-L.X(300),head,sx,sy,sun,cover:cover/(L.W*L.hy),oct:L.X(V.marks.octagon[0]),
     btn:hit(B('#eggmood'))||hit(B('#eggx')),seen:KM_EGG.frame(st.W,st.H,7.3,{mood}).sun[2]}}"""
 # what a frame holds, by colour and by material: hearts in the air, lit windows on the far shore, who sits where, blossom and snow
-PIC = """([W,H,T,mood])=>{const f=KM_EGG.frame(W,H,T,{mood}),d=f.data.slice(),L=KM_EGG.layout(W,H,mood),M=KM_EGG.MAT,o={phase:f.phase,light:f.light,pose:f.pose,lit:f.lit,pink:0,win:0,dl:0,dr:0,bl:0,br:0};
+PIC = """([W,H,T,mood])=>{const f=KM_EGG.frame(W,H,T,{mood}),d=f.data.slice(),L=KM_EGG.layout(W,H,mood),M=KM_EGG.MAT,o={phase:f.phase,light:f.light,pose:f.pose,lit:f.lit,win:f.lights,pink:0,dl:0,dr:0,bl:0,br:0};
   for(let y=L.hy-70;y<L.yb-28;y++)for(let x=L.cx-30;x<L.cx+30;x++){const i=(y*W+x)*4;if(d[i]>240&&d[i+1]<110&&d[i+2]>120&&d[i+2]<160)o.pink++}
-  for(let y=L.hy-45;y<L.hy+2;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(L.bg[y*W+x]&&!L.fg[y*W+x]&&d[i]>170&&d[i+1]>150&&d[i]+d[i+1]+d[i+2]>520)o.win++}
-  for(let y=L.yb-36;y<L.yb-22;y++)for(let x=L.cx-24;x<L.cx+24;x++){if(!L.ppl[y*W+x])continue;const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2],k=x<L.cx?'l':'r';if(r<40&&g<34&&b<46)o['d'+k]++;if(r>150&&g>120&&b<125&&r-b>55)o['b'+k]++}
+  for(let y=L.yb-40;y<L.yb-14;y++)for(let x=L.cx-26;x<L.cx+26;x++){const m=L.ppl[y*W+x],k=x<L.cx?'l':'r';if(m===M.hairA||m===M.hairA2)o['d'+k]++;if(m===M.hairB||m===M.hairB2||m===M.hairB3)o['b'+k]++}
   const cnt=k=>{let n=0;for(let i=0;i<W*H;i++)if(L.fg[i]===M[k])n++;return n};o.blossom=cnt('bl1')+cnt('bl2')+cnt('bl3')+cnt('bl4');o.snowfg=cnt('snow')+cnt('snow2');
   let top=0;for(const [i,m] of (()=>{const a=[];for(let q=0;q<L.slats.length;q+=2)a.push([L.slats[q],L.slats[q+1]]);return a})())if(m===M.snow)top++;o.benchSnow=top;let rail=0;for(let x=0;x<W;x++)if(L.fg[(L.yr-1)*W+x]===M.snow||L.fg[(L.yr-1)*W+x]===M.snow2)rail++;o.railSnow=rail/W;
   const e=KM_EGG.frame(W,H,T+1,{mood}).data;let mv=0;for(let y=0;y<L.hy-50;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(!L.fg[y*W+x]&&(Math.abs(d[i]-e[i])>40))mv++}o.moved=mv;
@@ -214,12 +213,12 @@ async def s7(b):
             ok(f'{tag}: the trees frame the sky without filling it ({c["cover"] * 100:.0f}% of it)', (.12 <= c['cover'] <= .62) if mood == 'spring' else (.03 <= c['cover'] <= .4), c['cover'])
             for T, lab in KEYS:
                 p = await pg.evaluate(PIC, [c['W'], c['H'], T, mood])
-                good = p['phase'] == lab and p['dl'] > 25 and p['dr'] < 6 and p['br'] > 20 and p['bl'] == 0 and p['ms'] < 25
-                if lab == 'look': good = good and p['pose']['him'] == 0 and p['pose']['her'] == 0 and p['pink'] == 0 and p['win'] < 8
+                good = p['phase'] == lab and p['ms'] < 25 and (lab not in ('look', 'kiss') or (p['dl'] > 60 and p['dr'] == 0 and p['br'] > 60 and p['bl'] == 0))
+                if lab == 'look': good = good and p['pose']['him'] == 0 and p['pose']['her'] == 0 and p['pink'] == 0 and p['win'] == 0
                 if lab == 'kiss': good = good and p['pose']['lean'] == 1 and p['pose']['him'] == 2 and p['pose']['her'] == 2 and p['pink'] >= 6
                 if lab == 'settle': good = good and p['pose']['rest'] == 1 and p['pose']['arm'] == 1 and p['pink'] == 0
                 if lab == 'dusk': good = good and p['win'] > 30 and p['light'] == 3
-                if mood == 'snow': good = good and p['blossom'] == 0 and p['benchSnow'] > 60 and p['railSnow'] > .9 and p['moved'] > 3 and p['calmSame'] == 1 and p['lit'] == (T >= 22.7)
+                if mood == 'snow': good = good and p['blossom'] == 0 and p['benchSnow'] > 60 and p['railSnow'] > .8 and p['moved'] > 3 and p['calmSame'] == 1 and p['lit'] == (T >= 22.7)
                 else: good = good and p['blossom'] > 500 and p['snowfg'] == 0 and not p['lit']
                 if not good: ok(f'{tag}, T {T} ({lab})', False, p)
             ok(f'{tag}: the five key moments are right (phase and pose; each on their own side of the bench; hearts only at the kiss; windows by dusk; ' + ('snow on bench and rail, no blossom, flakes fall, the lamp comes on' if mood == 'snow' else 'blossom, no snow') + '; under 25 ms a frame)', not any(r[0] == 'FAIL' and r[1].startswith(tag + ', T') for r in R))

@@ -456,7 +456,7 @@ function frame(W, H, T, opt) {
     for (let i = 0; i < g.length; i++) { const v = g[i]; if (v) put(i, v === B_MAN ? hz[i / W | 0][0] : v === B_MAN2 ? hz[i / W | 0][1] : cols[v]) }
     if (alt > -3 && seen > 0) for (let x = Math.max(0, Math.round(sx) - 16); x <= Math.min(W - 1, Math.round(sx) + 16); x++) { const y = L.top[x]; if (y <= hy && g[y * W + x] && Math.abs(y - sy) < 14) add(y * W + x, sunC, .5 * (1 - Math.abs(x - sx) / 17)) }   /* the low sun rims the roofs under it */
     const w0 = snow ? .32 : .6;   /* windows come on one by one (earlier on a winter afternoon); the city's are small and cool, the island's few and warm */
-    for (const [i, th, kind, isl] of L.wins) { const on = Lt - (w0 + th * (isl ? 1.6 : 3.3)); if (on <= 0) continue; if (!still && hash(i, Math.floor(T / 7 + th * 9)) < .03) continue; add(i, C_WIN[kind], clamp(on * 4, 0, 1) * (isl ? .95 : .7)) }
+    L.nLit = 0; for (const [i, th, kind, isl] of L.wins) { const on = Lt - (w0 + th * (isl ? 1.6 : 3.3)); if (on <= 0) continue; L.nLit++; if (!still && hash(i, Math.floor(T / 7 + th * 9)) < .03) continue; add(i, C_WIN[kind], clamp(on * 4, 0, 1) * (isl ? .95 : .7)) }
     const la = clamp((Lt - (snow ? .9 : 1.25)) * 2.5, 0, 1); if (la > 0) { for (const x of L.lamps) add((wl - 1) * W + x, C_WIN[2], la); if (L.light >= 0) add(L.light, C_WIN[2], la) }
     if (Lt > 1.1) for (const [x, y, ph] of L.beacons) if (x >= 0 && x < W && y >= 0 && (still || Math.sin(T * 2.1 + ph * 6.3) > .1)) add(y * W + x, [255, 84, 70], clamp((Lt - 1.1) * 2, 0, 1));   /* warning lights on the tallest, blinking */
   }
@@ -512,7 +512,7 @@ function frame(W, H, T, opt) {
       const f = clamp((T - .4) / 1.7, 0, 1), px = Math.round(cx + 36 - (1 - f) * 16 + Math.sin(f * 7) * 3 * (1 - f)), py = Math.round(L.yb - 1 - (1 - f) * (1 - f) * 34); put(py * W + px, pal[M.bl3]); put(py * W + px + 1, pal[f < 1 ? M.bl2 : M.bl4]);
     }
   } else if (snow) for (let j = 0, m = Math.round(n / 1500); j < m; j++) { const x = hash(j, 61) * W | 0, y = hash(j, 62) * H | 0; if (!ppl[y * W + x]) put(y * W + x, pal[M.snow]) }   /* a still scatter of flakes */
-  return { W, H, data: d, phase: phaseAt(T), light: Lt, pose: P, mood: L.mood, sun: [sx, sy, seen], lit: !!L.lit };
+  return { W, H, data: d, phase: phaseAt(T), light: Lt, pose: P, mood: L.mood, sun: [sx, sy, seen], lit: !!L.lit, lights: L.nLit };
 }
 function heart(d, W, H, x, y, big, c, c2, faint) {
   const rows = big ? ['.x.x.', 'xoxxx', 'xxxxx', '.xxx.', '..x..'] : faint ? ['x'] : ['x.x', 'oxx', '.x.'];
