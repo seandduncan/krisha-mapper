@@ -355,12 +355,19 @@ function surf(cv, px, rect) {
     cv.width = W; cv.height = H;
     const prevFull = s && s.fullH;
     const ctx = cv.getContext('2d');
-    s = cv._s = { W, H, ctx, img: ctx.createImageData(W, H), ids: new Int16Array(W * H), sh: new Float32Array(W * H), mi: new Int32Array(W * H), cl: new Uint8Array(W * H), px, fresh: true };
+    s = cv._s = { W, H, ctx, img: ctx.createImageData(W, H), ids: new Int16Array(W * H), sh: new Float32Array(W * H), mi: new Int32Array(W * H), cl: new Uint8Array(W * H), px, fresh: true, rv: 0 };
+    padIds(s, s0Pad);   /* [framework] the padded id buffer (s.idp, PW x PH round the screen); see "the id raster" below */
     s.bg = new Uint8Array(W * H * 3); spaceBg(s, null);
-    s.dots = Array.from({ length: Math.round(W * H / 140) }, () => ({ x: Math.random() * W, y: Math.random() * H, v: .02 + Math.random() * .06, b: Math.random() }));
     s.fullH = kbOpen && prevFull ? prevFull : H;
   }
   return s;
+}
+/* [framework] the id raster is kept PAD pixels wider than the screen on every side (s.idp, PW x PH; s.ids is its
+   W x H centre). PAD = the scene's reach + HEAL_MAX + 2 (scene.js KM_SCENE.padFor), so the coast distance of
+   every screen pixel is the same wherever the window is. A new pad means a new buffer and a full draw. */
+let s0Pad = 8;
+function padIds(s, pad) {
+  s.PAD = pad; s.PW = s.W + 2 * pad; s.PH = s.H + 2 * pad; s.idp = new Int16Array(s.PW * s.PH).fill(-2); s.fr = null; s.gc = null;
 }
 /* the dithered space behind a globe, in the theme's two colours (rebuilt only when the theme changes) */
 const SPACE = [[5, 10, 20], [11, 26, 52]], RIM = [[120, 180, 240], [60, 110, 190]];
@@ -391,15 +398,27 @@ function featColors(L, st, t, globe, bigR) {
     else FKIND[i] = 2;
   }
 }
+/* [framework] the scene drawn now (a theme brings its own) and what it is told (scene.js, docs/background_framework.md 4.2 E7) */
+const artNow = () => (th.arts && th.arts[artKey]) || artKey;
+function sceneCtx(s, L, t, globe, key, mox, moy) {
+  const v = P && P.view, play = !!(P && !P.preview);
+  return { d: s.img.data, ids: s.ids, sh: s.sh, W: s.W, H: s.H, t, globe, view: v, theme: th, feats: L.feats, L, key, mox, moy,
+    k: !globe && v && v.s ? v.s * v.z : 0, idp: s.idp, PW: s.PW, PH: s.PH, PAD: s.PAD, rv: s.rv, home: P ? (globe ? homeView(L) : P.home || homeView(L)) : null,   /* flat maps: the view the game was opened at (P.home), so the frame props show there */
+    playing: play, preview: !!(P && P.preview),
+    animate: () => { if (P) P.redraw = P.anim = true }, css: 1 / s.px,
+    top: s.top || 0, right: Math.ceil(((play ? lay().zoomW + 14 : 64) * UI) / s.px), left: play ? 0 : Math.ceil(64 * UI / s.px),
+    bottom: Math.ceil(play ? visDockG(s) : 0), dock: Math.ceil(play ? dockG(s) : 0) };   /* bottom: the panel as it shows now, with the keyboard when it is up; dock: without the keyboard */
+}
 function paint(s, st, L, t, globe) {
   const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = REDUCED ? 0 : t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
   if ((s.bgSp || null) !== (th.sp || null)) spaceBg(s, th.sp || null);
   const rim = th.rim || RIM, rA = rim[0], rB = rim[1];
   featColors(L, st, t, globe, bigR); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
+  const mox = !globe && s.fr ? s.fr.mox : 0, moy = !globe && s.fr ? s.fr.moy : 0;   /* [framework] map pixel of screen (0, 0) */
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
     if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = rA[0]; d[o + 1] = rA[1]; d[o + 2] = rA[2] } else { d[o] = rB[0]; d[o + 1] = rB[1]; d[o + 2] = rB[2] } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
-    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
+    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else { const X = x + mox, Y = y + moy; band = (((X * 7 + Y * 13 + ft) % 113) + 113) % 113 === 0 ? 0 : bay(X, Y) > .82 ? 2 : 1 }   /* flat maps: the water texture is fixed to the map */
     if (id < 0) c = oc[band];
     else {
       const kd = FK[id]; c = kd === 0 ? FC[id] : kd === 1 ? BIODIM[bio[mi[i]]] : BIOME[bio[mi[i]]]; if (globe) f = kd === 0 ? (band === 0 ? 1.04 : band === 1 ? .96 : .88) : band === 0 ? 1.04 : band === 1 ? .86 : .68;
@@ -412,20 +431,8 @@ function paint(s, st, L, t, globe) {
     if (globe && s.cl[i]) { const a = s.cl[i] === 2 ? .7 : .38; r0 += (250 - r0) * a; g0 += (252 - g0) * a; b0 += (255 - b0) * a }
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
-  const art = window.KM_ART && KM_ART[(th.arts && th.arts[artKey]) || artKey];   /* a theme brings its own scene */
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0, right: Math.ceil(((P && !P.preview ? lay().zoomW + 14 : 64) * UI) / s.px), left: P && !P.preview ? 0 : Math.ceil(64 * UI / s.px), css: 1 / s.px, lbl: lblHit, home: !!(P && P.preview), bottom: Math.ceil(P && !P.preview ? visDockG(s) : 0) })   /* the panel as it shows now, with the keyboard when it is up */ } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
-  const dc = th.dc, mode = globe ? 'stars' : th.deco;
-  for (const p of s.dots) {
-    if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
-    else if (mode === 'clouds') { p.x += p.v * .6; if (p.x >= W) p.x = 0 }
-    const x = p.x | 0, y = p.y | 0; if (x < 0 || y < 0 || x >= W || y >= H) continue;
-    const i = y * W + x; if (ids[i] >= 0 || (ids[i] === -2 && sh[i] > 0)) continue;
-    const tw = Math.sin(t / 600 + p.b * 40), o = i * 4, c = dc[(p.b * dc.length) | 0]; let a;
-    if (mode === 'stars') { if (ids[i] !== -2) continue; a = p.b > .85 ? (tw > .3 ? 1 : .5) : tw > .6 ? .6 : .25 }
-    else if (mode === 'lights') a = tw > .2 ? .9 : .2; else if (mode === 'glints') { if (p.b < .6 || tw < .7) continue; a = 1 } else if (mode === 'clouds') { if (p.b < .5) continue; a = .8 } else a = 1;
-    d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a;
-    if (mode === 'clouds' && x + 2 < W) for (let k = 1; k < 3; k++) { const q = o + k * 4; d[q] += (c[0] - d[q]) * .6; d[q + 1] += (c[1] - d[q + 1]) * .6; d[q + 2] += (c[2] - d[q + 2]) * .6 }
-  }
+  const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
+  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
 /* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
@@ -466,6 +473,7 @@ function globeIds(s, L, g, t) {
       V[i] = v; DL[i] = fatan2(dx, z * cp - dy * sp) / RAD + 180; LA[i] = la < 0 ? -la : la;
     }
   } else if (!clouds && !c.cl && c.lam === g.lam && c.L === L) return;   /* nothing moved: ids are still valid */
+  const moved = c.lam !== g.lam || c.L !== L || !c.pad;
   c.lam = g.lam; c.L = L; c.cl = clouds;
   const V = c.v, DL = c.dl, LA = c.la, lam = g.lam, cw = CLOUD.W, chh = CLOUD.H, drift = (t || 0) / 90000;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
@@ -478,80 +486,122 @@ function globeIds(s, L, g, t) {
       const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08 + (bay(x, y) - .5) * .06;
       cl[i] = q > .74 ? 2 : q > .69 ? 1 : 0 } else cl[i] = 0;
   }
+  if (moved) { globePad(s, L, g); c.pad = true }   /* clouds alone do not change the ids */
 }
-const ringsPath = (polys, path = new Path2D()) => { for (const p of polys) for (const r of p) { path.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j], r[j + 1]); path.closePath() } return path };
-function flatIds(s, L, v, shift) {
-  const { W, H, ids, sh } = s; s.gc = null;
-  if (!s.rc || s.rc.width !== W || s.rc.height !== H) { s.rc = document.createElement('canvas'); s.rc.width = W; s.rc.height = H; s.rx = s.rc.getContext('2d', { willReadFrequently: true }); s.fr = null }
-  const x = s.rx, k = v.s * v.z, ox = W / 2 - v.cx * k, oy = H / 2 - v.cy * k, fr = s.fr;
-  /* while a finger drags the map by whole game pixels, slide the old ids and draw only the strips that
-     came into view (plus a few pixels of margin so seams heal as in a full draw); full draw when it settles */
-  if (shift && fr && fr.L === L && fr.k === k) {
-    const ddx = ox - fr.ox, ddy = oy - fr.oy, dx = Math.round(ddx), dy = Math.round(ddy);
-    if (Math.abs(ddx - dx) < 1e-6 && Math.abs(ddy - dy) < 1e-6 && Math.abs(dx) < W / 3 && Math.abs(dy) < H / 3) {
-      if (dx || dy) { shiftIds(s, L, v, dx, dy, k, ox, oy); fr.ox = ox; fr.oy = oy; fr.inc = true }
-      return;
-    }
+/* [framework] the padded id buffer of a globe: the screen's ids in the middle, the ring of PAD pixels round it
+   projected directly (all space, at once, while the disc is inside the screen) */
+function globePad(s, L, g) {
+  const { W, H, PW, PH, PAD: P, idp, ids } = s, R = g.R, cx = W / 2, cy = H / 2 + (g.oy || 0), mw = L.mw, mh = L.mh, m = L.idm;
+  const inside = cx - R > 1 && cx + R < W - 1 && cy - R > 1 && cy + R < H - 1, sp = Math.sin(g.phi * RAD), cp = Math.cos(g.phi * RAD);
+  for (let y = 0; y < PH; y++) {
+    const sy = y - P, row = y * PW;
+    if (sy >= 0 && sy < H) { idp.set(ids.subarray(sy * W, sy * W + W), row + P); if (inside) { idp.fill(-2, row, row + P); idp.fill(-2, row + P + W, row + PW) } else for (const [a, b] of [[0, P], [P + W, PW]]) for (let x = a; x < b; x++) idp[row + x] = gid(x - P, sy); continue }
+    if (inside) { idp.fill(-2, row, row + PW); continue }
+    for (let x = 0; x < PW; x++) idp[row + x] = gid(x - P, sy);
   }
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
-  x.setTransform(k, 0, 0, k, ox, oy);
-  const vx0 = v.cx - W / 2 / k, vx1 = v.cx + W / 2 / k, vy0 = v.cy - H / 2 / k, vy1 = v.cy + H / 2 / k;
+  s.rv = ++RVN;
+  function gid(x, y) {
+    const dx = (x + .5 - cx) / R, dy = -(y + .5 - cy) / R, r2 = dx * dx + dy * dy; if (r2 > 1) return -2;
+    const z = Math.sqrt(1 - r2), la = fasin(z * sp + dy * cp); let v = (90 - la / RAD) / 180 * mh | 0; if (v > mh - 1) v = mh - 1; if (v < 0) v = 0;
+    let lo = (fatan2(dx, z * cp - dy * sp) / RAD + 180 + g.lam) % 360; if (lo < 0) lo += 360; let u = lo / 360 * mw | 0; if (u >= mw) u = mw - 1;
+    return m[v * mw + u];
+  }
+}
+/* ---------- the id raster (flat maps) ----------   [framework: docs/background_framework.md, section 4.2]
+   CANONICAL RASTER. At scale k (pixels per map unit) the map has one raster: pixel (X, Y) covers the map square
+   [X, X+1) x [Y, Y+1) / k. The screen is always a whole-pixel window onto it: screen (x, y) = canonical
+   (x + mox, y + moy), with mox = round(v.cx * k - W / 2). update() snaps the view to that lattice, so a pan is an
+   exact shift of the raster, and rasterWin() gives the same pixels for any window (screen, strip, mask tile).
+   The buffer is padded by s.PAD on every side (s.idp, PW x PH); s.ids is its W x H centre. The pad is what makes
+   the coast-distance field (and anything else that looks at neighbours) independent of where the window is.
+   Path geometry is kept relative to L.o so that device coordinates stay small (float32 inside the canvas). */
+const ringsPath = (polys, o, path = new Path2D()) => { const ox = o ? o[0] : 0, oy = o ? o[1] : 0; for (const p of polys) for (const r of p) { path.moveTo(r[0] - ox, r[1] - oy); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j] - ox, r[j + 1] - oy); path.closePath() } return path };
+const RSC = { cv: null, x: null };
+/* ids (and optionally alpha) of the canonical raster window [X0, X0+w) x [Y0, Y0+h) at scale k. Pixels within
+   HEAL_MAX of the window edge can differ from a larger window's (healing looks at neighbours); callers that need
+   exact values ask for HEAL_MAX more on every side. cx: an optional context to draw with (the screen's own). */
+function rasterWin(L, k, X0, Y0, w, h, out, alphaOut, cx) {
+  let x = cx;
+  if (!x) { if (!RSC.cv) { RSC.cv = document.createElement('canvas'); RSC.x = RSC.cv.getContext('2d', { willReadFrequently: true }) } if (RSC.cv.width < w || RSC.cv.height < h) { RSC.cv.width = Math.max(RSC.cv.width, w); RSC.cv.height = Math.max(RSC.cv.height, h) } x = RSC.x }
+  const o = L.o || (L.o = [L.b[0], L.b[1]]), tx = o[0] * k - X0, ty = o[1] * k - Y0;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); x.clearRect(0, 0, w, h);
+  x.setTransform(k, 0, 0, k, tx, ty);
+  const vx0 = X0 / k, vx1 = (X0 + w) / k, vy0 = Y0 / k, vy1 = (Y0 + h) / k, e = 1 / k;
   for (const f of L.feats) {
-    const b = f.bb; if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
+    const b = f.bb; if (b[2] < vx0 - e || b[0] > vx1 + e || b[3] < vy0 - e || b[1] > vy1 + e) continue;
     x.fillStyle = code(f.i + 1);
-    x.fill(f.path || (f.path = ringsPath(f.pp)), 'evenodd');   /* Path2D built once per feature, reused on every pan/zoom */
+    x.fill(f.path || (f.path = ringsPath(f.pp, o)), 'evenodd');   /* Path2D built once per feature, reused on every pan/zoom */
   }
   if (L.wp.length) {
-    if (!L.wpath) { L.wpath = new Path2D(); for (const w of L.wp) ringsPath(w, L.wpath) }
+    if (!L.wpath) { L.wpath = new Path2D(); for (const wq of L.wp) ringsPath(wq, o, L.wpath) }
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000';
     x.fill(L.wpath, 'evenodd'); x.globalCompositeOperation = 'source-over';
   }
-  const d = x.getImageData(0, 0, W, H).data, n = L.feats.length;
-  for (let i = 0; i < W * H; i++) { ids[i] = dec(d, i * 4, n); sh[i] = 0 }
-  healSeams(ids, d, W, H);
-  s.fr = { L, k, ox, oy, inc: false };
-}
-function shiftIds(s, L, v, dx, dy, k, ox, oy) {
-  const { W, H, ids } = s, x = s.rx, M = 3, n = L.feats.length;
-  /* 1. slide what is still on screen (copyWithin is overlap-safe; rows in the order that never overwrites a source) */
-  const rows = [], cw = W - Math.abs(dx), sx0 = Math.max(0, -dx), dx0 = Math.max(0, dx);
-  for (let y = 0; y < H; y++) rows.push(y);
-  if (dy > 0) rows.reverse();
-  for (const y of rows) { const sy = y - dy; if (sy < 0 || sy >= H || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) }
-  /* 2. the strips that came into view, with a margin into the old area */
-  const R = [];
-  if (dy > 0) R.push([0, 0, W, Math.min(H, dy + M)]); else if (dy < 0) R.push([0, Math.max(0, H + dy - M), W, H]);
-  if (dx > 0) R.push([0, 0, Math.min(W, dx + M), H]); else if (dx < 0) R.push([Math.max(0, W + dx - M), 0, W, H]);
-  x.setTransform(1, 0, 0, 1, 0, 0); x.save(); x.beginPath();
-  for (const [a, b, c, d] of R) { x.clearRect(a, b, c - a, d - b); x.rect(a, b, c - a, d - b) }
-  x.clip(); x.setTransform(k, 0, 0, k, ox, oy);
-  for (const f of L.feats) {
-    const b = f.bb, bx0 = b[0] * k + ox, bx1 = b[2] * k + ox, by0 = b[1] * k + oy, by1 = b[3] * k + oy;
-    if (!R.some(r => bx1 >= r[0] - 1 && bx0 <= r[2] + 1 && by1 >= r[1] - 1 && by0 <= r[3] + 1)) continue;
-    x.fillStyle = code(f.i + 1); x.fill(f.path || (f.path = ringsPath(f.pp)), 'evenodd');
-  }
-  if (L.wp.length) {
-    if (!L.wpath) { L.wpath = new Path2D(); for (const w of L.wp) ringsPath(w, L.wpath) }
-    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(L.wpath, 'evenodd'); x.globalCompositeOperation = 'source-over';
-  }
   x.restore();
-  /* 3. decode and heal each strip (same rules as healSeams, applied inside the strip) */
-  for (const [a, b, c, e] of R) {
+  const d = x.getImageData(0, 0, w, h).data, n = L.feats.length, m = out || new Int16Array(w * h);
+  for (let i = 0; i < w * h; i++) m[i] = dec(d, i * 4, n);
+  healSeams(m, d, w, h);
+  if (alphaOut) for (let i = 0; i < w * h; i++) alphaOut[i] = d[i * 4 + 3];
+  return m;
+}
+/* the engine as the decoration framework (scene.js) sees it */
+window.KM_ENGINE = { rasterWin, HEAL: () => HEAL_MAX };
+let RVN = 0;   /* raster versions are unique across surfaces: a cache keyed by rv can never match a buffer of another size */
+const cropIds = s => { const { W, H, PW, PAD: P, ids, idp } = s; for (let y = 0; y < H; y++) { const o = (y + P) * PW + P; ids.set(idp.subarray(o, o + W), y * W) } s.rv = ++RVN };
+function flatIds(s, L, v) {
+  const { W, H, PW, PH, PAD: P, idp, sh } = s; s.gc = null;
+  if (!s.rc || s.rc.width !== PW || s.rc.height !== PH) { s.rc = document.createElement('canvas'); s.rc.width = PW; s.rc.height = PH; s.rx = s.rc.getContext('2d', { willReadFrequently: true }); s.fr = null }
+  const k = v.s * v.z, mox = Math.round(v.cx * k - W / 2), moy = Math.round(v.cy * k - H / 2), fr = s.fr;
+  /* same scale: slide the old ids and draw only the strips that came into view. The result is exactly a full draw,
+     so nothing is redrawn when the finger lifts. */
+  if (fr && fr.L === L && fr.k === k) {
+    const dx = fr.mox - mox, dy = fr.moy - moy;
+    if (!dx && !dy) return;
+    if (Math.abs(dx) < W / 3 && Math.abs(dy) < H / 3) { shiftIds(s, L, k, dx, dy, mox, moy); fr.mox = mox; fr.moy = moy; cropIds(s); return }
+  }
+  rasterWin(L, k, mox - P, moy - P, PW, PH, idp, null, s.rx);
+  sh.fill(0); s.fr = { L, k, mox, moy }; cropIds(s);
+}
+function shiftIds(s, L, k, dx, dy, mox, moy) {
+  const W = s.PW, H = s.PH, ids = s.idp, P = s.PAD, HM = HEAL_MAX + 1, M = 2 * HM;
+  /* 1. slide what is still in the buffer (copyWithin is overlap-safe; rows in the order that never overwrites a source) */
+  const cw = W - Math.abs(dx), sx0 = Math.max(0, -dx), dx0 = Math.max(0, dx);
+  if (dy > 0) { for (let y = H - 1; y >= 0; y--) { const sy = y - dy; if (sy < 0 || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) } }
+  else for (let y = 0; y < H; y++) { const sy = y - dy; if (sy >= H || cw <= 0) continue; ids.copyWithin(y * W + dx0, sy * W + sx0, sy * W + sx0 + cw) }
+  /* 2. each strip that came into view is drawn with M extra pixels into the old area and healed exactly like a full
+        draw; the new pixels and the HM old pixels next to them (whose healing saw the old buffer edge) are replaced */
+  const R = [];   /* [x0, y0, x1, y1] to draw, [x0, y0, x1, y1] to keep */
+  if (dy > 0) R.push([0, 0, W, Math.min(H, dy + M), 0, 0, W, Math.min(H, dy + HM)]); else if (dy < 0) R.push([0, Math.max(0, H + dy - M), W, H, 0, Math.max(0, H + dy - HM), W, H]);
+  if (dx > 0) R.push([0, 0, Math.min(W, dx + M), H, 0, 0, Math.min(W, dx + HM), H]); else if (dx < 0) R.push([Math.max(0, W + dx - M), 0, W, H, Math.max(0, W + dx - HM), 0, W, H]);
+  for (const [a, b, c, e, ka, kb, kc, ke] of R) {
     const w = c - a, h = e - b; if (w <= 0 || h <= 0) continue;
-    const d = x.getImageData(a, b, w, h).data;
-    for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) ids[(b + y) * W + a + q] = dec(d, (y * w + q) * 4, n);
-    for (let pass = 0; pass < HEAL_MAX; pass++) for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) {
-      const X = a + q, Y = b + y, i = Y * W + X; if (ids[i] >= 0 || d[(y * w + q) * 4 + 3] < 128) continue;
-      let v = -1, nn = 0;
-      if (X > 0 && ids[i - 1] >= 0) { v = ids[i - 1]; nn++ } if (X < W - 1 && ids[i + 1] >= 0) { v = v < 0 ? ids[i + 1] : v; nn++ }
-      if (Y > 0 && ids[i - W] >= 0) { v = v < 0 ? ids[i - W] : v; nn++ } if (Y < H - 1 && ids[i + W] >= 0) { v = v < 0 ? ids[i + W] : v; nn++ }
-      if (nn >= 2) ids[i] = v;
-    }
+    const t = rasterWin(L, k, mox - P + a, moy - P + b, w, h);
+    for (let y = kb; y < ke; y++) { const o = (y - b) * w + (ka - a); ids.set(t.subarray(o, o + (kc - ka)), y * W + ka) }
   }
 }
 /* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
-function healSeams(m, d, W, H) { for (let pass = 0; pass < HEAL_MAX; pass++) if (!healRows(m, d, 4, W, H, 0, H) && pass) break }
+function healSeams(m, d, W, H) {   /* the same passes as healRows, over the seam candidates only (they never change: water with alpha >= 128) */
+  let cand = [], fix = []; for (let i = 0, n = W * H; i < n; i++) if (m[i] < 0 && d[i * 4 + 3] >= 128) cand.push(i);
+  for (let pass = 0; pass < HEAL_MAX && cand.length; pass++) {
+    fix.length = 0;
+    for (const i of cand) { const v = healPick(m, i, i % W, (i / W) | 0, W, H); if (v >= 0) fix.push(i, v) }
+    for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
+    if (!fix.length && pass) break;
+    if (fix.length) cand = cand.filter(i => m[i] < 0);
+  }
+}
+/* the neighbour a seam pixel takes: the most common of its four (the first of them on a tie), if two or more are land */
+function healPick(m, i, x, y, W, H) {
+  const c0 = x > 0 ? m[i - 1] : -1, c1 = x < W - 1 ? m[i + 1] : -1, c2 = y > 0 ? m[i - W] : -1, c3 = y < H - 1 ? m[i + W] : -1;
+  if ((c0 >= 0) + (c1 >= 0) + (c2 >= 0) + (c3 >= 0) < 2) return -1;
+  let v = -1, best = 1, n;
+  if (c0 >= 0) { n = 1 + (c0 === c1) + (c0 === c2) + (c0 === c3); if (n > best || v < 0) { best = n; v = c0 } }
+  if (c1 >= 0) { n = (c1 === c0) + 1 + (c1 === c2) + (c1 === c3); if (n > best || v < 0) { best = n; v = c1 } }
+  if (c2 >= 0) { n = (c2 === c0) + (c2 === c1) + 1 + (c2 === c3); if (n > best || v < 0) { best = n; v = c2 } }
+  if (c3 >= 0) { n = (c3 === c0) + (c3 === c1) + (c3 === c2) + 1; if (n > best || v < 0) { best = n; v = c3 } }
+  return v;
+}
 /* Two passes close a border line. Where several places smaller than a pixel meet (the middle of Baguio at the
    whole-city view) the blended patch is wider, so healing goes on while it still finds pixels, up to this many passes;
    only pixels that are mostly land (alpha >= 128) are ever filled, so coasts do not grow. */
@@ -562,11 +612,7 @@ function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st by
   const fix = [];
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; if (m[i] >= 0 || a[i * st + st - 1] < 128) continue;
-    const c0 = x > 0 ? m[i - 1] : -1, c1 = x < W - 1 ? m[i + 1] : -1, c2 = y > 0 ? m[i - W] : -1, c3 = y < H - 1 ? m[i + W] : -1;
-    let v = -1, best = 1;
-    for (const c of [c0, c1, c2, c3]) { if (c < 0) continue; const n = (c === c0) + (c === c1) + (c === c2) + (c === c3); if (n > best || (v < 0 && n >= 1)) { best = n; v = c } }
-    const n = (c0 >= 0) + (c1 >= 0) + (c2 >= 0) + (c3 >= 0);
-    if (n >= 2 && v >= 0) fix.push(i, v);
+    const v = healPick(m, i, x, y, W, H); if (v >= 0) fix.push(i, v);
   }
   for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
   return fix.length;
@@ -991,7 +1037,7 @@ function renderCard(k) {
 }
 async function preview(k, v, quiet) {
   const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
-  P = makeState(k, Object.assign(homeView(L), v || {}), false); if (quiet) P.transit = true; else renderCard(k); setMode('browse');
+  const h0 = homeView(L); P = makeState(k, Object.assign({}, h0, v || {}), false); P.home = h0; if (quiet) P.transit = true; else renderCard(k); setMode('browse');
 }
 const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };
 /* zoom out, then pan, then zoom in: never pan while zoomed in */
@@ -1071,7 +1117,7 @@ function play() {
   $('#lname').textContent = shared ? ({ usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
   fitTitle();
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08, 0, 'move');
-  if (!pr.v && L.kind !== 'globe') Object.assign(P.view, homeView(L));   /* refit with room for the answer panel */
+  if (L.kind !== 'globe') { const h = homeView(L); P.home = Object.assign({}, h); if (!pr.v) Object.assign(P.view, h) }   /* refit with room for the answer panel; [framework] P.home: the view this game opens at */
   if (!save.tip) overlay('tip', true);
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
 }
@@ -1296,7 +1342,7 @@ function after() {
   { const left = P.L.req.length - P.solved.size - P.rev.size; if (left > 0 && left <= 5 && P.fewSaid !== left) { const first = P.fewSaid === undefined; P.fewSaid = left; if (first || left === 1) toast(left === 1 ? 'Last one! It has a square on it' : `Only ${left} left: each now has a square on it`) } }   /* explains the squares that appear near the end */
 }
 function win() {
-  setSel(-1); tween(P.view, homeView(P.L), 600).then(() => { if (P) P.dirty = P.lblDirty = true });
+  setSel(-1); const h = homeView(P.L); P.home = Object.assign({}, h); tween(P.view, h, 600).then(() => { if (P) P.dirty = P.lblDirty = true });
   P.base = elapsed(); P.done = true; const t = P.base, pr = progOf(P.key); pr.t = t; pr.done = true; const peeks = P.rev.size;
   const b = save.best[P.key]; const isBest = !b || t < b.t; if (isBest) save.best[P.key] = { t, peeks };
   const list = games(), i0 = list.indexOf(P.key), order = list.slice(i0 + 1).concat(list.slice(0, i0)), fam = placeOf(P.key), undone = g => !(save.prog[g] && save.prog[g].done), nk = order.find(g => placeOf(g) === fam && undone(g)) || order.find(undone) || order[0], kids = nk && nk !== P.key ? [nk] : [];
@@ -1399,7 +1445,7 @@ function learn(finished) {
     $('#dhint').textContent = `${TAP} any ${L.unit} to see its name and facts.`; $('#dnext').textContent = 'Play this map'; $('#dnext').dataset.k = '';
     $('#dnext').dataset.play = '1';
   }
-  Object.assign(P.view, homeView(L)); P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
+  { const h = homeView(L); P.home = Object.assign({}, h); Object.assign(P.view, h) } P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
@@ -1805,8 +1851,9 @@ function frame(t) {
   else if (ms > 0) napT = setTimeout(wake, Math.max(0, ms - 4));
 }
 function update(t) {
+  const tw0 = tweens.length;   /* [framework] a tween that ends in this frame still moved the view: the raster must follow (it used to lag one frame) */
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = (q === 'z' || q === 'zoom') && w.fr[q] > 0 && w.to[q] > 0 ? w.fr[q] * (w.to[q] / w.fr[q]) ** e : w.fr[q] + (w.to[q] - w.fr[q]) * e;   /* zoom eases evenly in scale, so big zooms don't lurch */ if (k >= 1) { tweens.splice(i, 1); w.r() } }
-  const moving = active || tweens.length, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
+  const moving = active || tw0, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
   /* behind a dialog the map sleeps, except one forced repaint (a theme chosen in Settings shows at once behind the sheet) */
@@ -1827,13 +1874,15 @@ function update(t) {
       v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard */
     }
     if (moving) P.dirty = true;
+    { const k = v.s * v.z; v.cx = (Math.round(v.cx * k - s.W / 2) + s.W / 2) / k; v.cy = (Math.round(v.cy * k - s.H / 2) + s.H / 2) / k }   /* [framework] the view sits on the pixel lattice of the canonical raster: a pan is an exact shift */
   }
+  { const pad = window.KM_SCENE ? KM_SCENE.padFor(artNow(), HEAL_MAX) : HEAL_MAX + 2; s0Pad = pad; if (s.PAD !== pad) { padIds(s, pad); P.dirty = true } }   /* [framework] the scene's reach sets the pad */
   const ly = LY(L), marks = ly && ly.draw ? true : !P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5);
   const blink = (P.sel >= 0 ? t / 260 | 0 : 0) + (marks ? (t / 400 | 0) * 1e6 : 0);
   if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= ambient() - 17) {
     P.blink = blink; P.redraw = false;
     if (globe) globeIds(s, L, v, t);   /* returns at once when the view has not changed */
-    else if (P.dirty || (s.fr && s.fr.inc && !moving)) { flatIds(s, L, v, active && !tweens.length); P.dirty = false }   /* a slid raster is redrawn in full once the map settles */
+    else if (P.dirty || !s.fr || s.fr.L !== L) { flatIds(s, L, v); P.dirty = false }   /* [framework] a slid raster equals a full draw: no redraw when the map settles */
     lastPaint = t; paint(s, P, L, t, globe);
     if (ly && ly.draw) ly.draw(s, L, P, t); else if (marks) drawMarks(s, L, v, P, t);
     const c = s.ctx;
@@ -1842,6 +1891,7 @@ function update(t) {
     else if (moving) { P.lblDirty = true; labelsFast(); drawMini() }   /* labels and the minimap frame follow the map on every frame */
   }
   if (moving) return 0;
+  if (P.anim) { P.anim = false; return 0 }   /* [framework] a scene is fading something in or out */
   if (spin) return SPIN_MS;
   if (P.parts.length || P.lblDirty) return 33;
   let ms = ambient() - (t - lastPaint);

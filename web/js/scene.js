@@ -1,0 +1,625 @@
+/* Krisha Mapper - the decoration framework (docs/background_framework.md, section 4).
+
+   A scene is a declaration, not a draw routine: KM_SCENE.define(key, def) installs it as KM_ART[key].deco, which
+   the engine (app.js paint) calls once per painted frame. Everything a scene shows is one of seven kinds:
+     field    per-pixel texture on a surface, a pure function of the map pixel (x + mox, y + moy), coast distance and time
+     prop     a sprite standing at a map position (authored lon/lat, or searched once on the home mask)
+     mover    a sprite travelling a map path (authored route, or a lane searched once on the home mask)
+     scatter  many small sprites from a hash of map cells, finer levels fading in as the map is zoomed
+     flier    a sprite that flies over everything (never clipped, never tested), on a map path or a screen path
+     frame    a sprite fixed to the screen's safe box, shown at the home view only (it fades when the view leaves)
+     sky      screen-space particles (at most 3 px, masked per pixel by one surface) and tints
+   Placement never looks at the visible raster. It reads MASK TILES: the canonical raster of the map at a scale,
+   drawn on demand through KM_ENGINE.rasterWin and cached (at most 64 tiles in all, least recently used out). So:
+     - a view always shows the same picture, however it was reached (no pinning, no search per frame);
+     - a pan moves every map-anchored pixel by exactly the pan (positions are round(m * k) - mox);
+     - a sprite validated at scale k0 is drawn only for k >= 0.9 k0, where it still fits (anchored inside its box);
+     - visibility changes with zoom through an alpha ramp, never a pop.
+   Globes (section 4.5): the same kinds, anchored at lon/lat; validation samples the map's id texture (globeFit),
+   searched items are searched once in the cap that faces the viewer at the home view (globeFindOpen), and
+   alpha fades towards the limb.
+
+   def = { reach, fields(c, D, T, cache), place(P) -> items, scatter: [specs], sky(c, T, U), cols(th) }
+   The engine's context c: d, ids, sh, W, H, t, globe, view, feats, L, key, k, mox, moy, idp, PW, PH, PAD, rv, home
+   (the home view of the current mode), playing, preview, animate(), top, right, left, bottom (panel as shown now,
+   with the keyboard), dock (panel without the keyboard), css.
+   Rules for a new scene: see the end of docs/background_framework.md. */
+(() => {
+'use strict';
+const A = window.KM_ART = window.KM_ART || {};
+const S = window.KM_SCENE = { defs: {}, instant: false, record: false, items: [], guard: 0, stats: { guard: 0, tiles: 0, place: 0 } };
+const RAD = Math.PI / 180;
+const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32);
+const bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
+const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
+const rng = seed => { let s = (seed * 2654435761 >>> 0) % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647 };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
+const SINT = new Float32Array(256); for (let i = 0; i < 256; i++) SINT[i] = Math.sin(i / 256 * 6.2832);
+const fsin = a => SINT[((a * 40.743665) | 0) & 255];   /* table sine (a in radians), plenty for ambience */
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null, still = () => !!(RMQ && RMQ.matches);
+let C = null, G = null, CUR = '';   /* frame context; state of the scene being drawn; what is being drawn (for the guard's report) */
+
+/* ---------- sprites ---------- */
+function SP(rows, pal) {
+  const p = [], lut = [];
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const ch = r[x]; if (ch !== '.') p.push(x, y, ch.charCodeAt(0)) } });
+  for (const k in pal) lut[k.charCodeAt(0)] = pal[k];
+  return { w: rows[0].length, h: rows.length, p: Int16Array.from(p), lut };
+}
+/* a sprite from a list of [x, y, colourIndex] with a palette array; coordinates may be negative: the box is found
+   (ox, oy: where the list's origin landed in the sprite) */
+function SPL(list, pal) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = 0; k < list.length; k += 3) { x0 = Math.min(x0, list[k]); x1 = Math.max(x1, list[k]); y0 = Math.min(y0, list[k + 1]); y1 = Math.max(y1, list[k + 1]) }
+  const p = new Int16Array(list.length), lut = []; for (let k = 0; k < list.length; k += 3) { p[k] = list[k] - x0; p[k + 1] = list[k + 1] - y0; p[k + 2] = list[k + 2] + 1 } pal.forEach((c, i) => { lut[i + 1] = c });
+  return { w: x1 - x0 + 1, h: y1 - y0 + 1, p, lut, ox: -x0, oy: -y0 };
+}
+
+/* ---------- surfaces: the one place where "may this pixel be drawn on" is decided ---------- */
+const isCtx = i => { const id = C.ids[i]; if (id < 0) return false; const f = C.feats[id]; return !!f && !f.req };
+const isSpace = i => C.ids[i] === -2 && !(C.sh[i] > 0);
+const SURF = {
+  water: i => C.ids[i] === -1,                       /* water (flat maps and globes) */
+  ctx: isCtx,                                        /* surrounding land: drawn for orientation, not part of the game */
+  open: i => C.ids[i] === -1 || isCtx(i),            /* water and surrounding land */
+  space: isSpace,                                    /* the plain space round a globe (not its atmosphere rim) */
+  sea: i => C.ids[i] === -1 || isSpace(i),           /* globes: water or plain space */
+  wide: i => C.ids[i] === -1 || isSpace(i) || isCtx(i),
+  any: () => true };
+let surf = SURF.water;
+/* the guarded pixel: a sprite pixel off its surface is not drawn and counted (KM_SCENE.stats.guard). Whole-sprite
+   validation (contract rule 3) means it never fires; the tests check that it stays 0 */
+function px(x, y, c, a) {
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= C.W || y >= C.H) return;
+  const i = y * C.W + x; if (!surf(i)) { S.guard++; const g = S.stats.by || (S.stats.by = {}); g[CUR] = (g[CUR] || 0) + 1; S.stats.last = [x, y, C.ids[i], C.k, C.mox, C.moy]; return }
+  put(i * 4, c, a);
+}
+/* the masked pixel: for particles of at most 3 px, extras of 1 px (wakes, smoke) and tints, which may be masked per
+   pixel by their declared surface (contract rule 6) */
+function pxm(x, y, c, a) {
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= C.W || y >= C.H) return;
+  const i = y * C.W + x; if (surf(i)) put(i * 4, c, a);
+}
+function put(o, c, a) {
+  const d = C.d;
+  if (a === undefined || a >= 1) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] }
+  else if (a > 0) { d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a }
+}
+function blend(o, c, a) { const d = C.d; d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a }
+function blitWith(f, sp, x0, y0, a, flip, lut) {
+  x0 = Math.round(x0); y0 = Math.round(y0);
+  const p = sp.p, L = lut || sp.lut, w1 = sp.w - 1;
+  for (let k = 0; k < p.length; k += 3) { const c = L[p[k + 2]]; if (c) f(x0 + (flip ? w1 - p[k] : p[k]), y0 + p[k + 1], c, a) }
+}
+const blit = (sp, x0, y0, a, flip, lut) => blitWith(px, sp, x0, y0, a, flip, lut);
+const blitm = (sp, x0, y0, a, flip, lut) => blitWith(pxm, sp, x0, y0, a, flip, lut);
+const setSurf = n => { surf = SURF[n] || SURF.any };
+const withSurf = (n, fn) => { const s0 = surf; surf = SURF[n] || SURF.any; try { fn() } finally { surf = s0 } };
+
+/* ---------- coast distance of the screen window, exact for any window position (taken from the padded raster) ----------
+   chamfer 3-4 (px distance ~ D / 3), 0 on land, clamped at 3 * (PAD - HEAL_MAX - 1): a field must saturate by `reach` px */
+function chamfer(a, W, H) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let v = a[i]; if (!v) continue;
+    if (x > 0 && a[i - 1] + 3 < v) v = a[i - 1] + 3;
+    if (y > 0) { if (a[i - W] + 3 < v) v = a[i - W] + 3; if (x > 0 && a[i - W - 1] + 4 < v) v = a[i - W - 1] + 4; if (x < W - 1 && a[i - W + 1] + 4 < v) v = a[i - W + 1] + 4 }
+    a[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = a[i]; if (!v) continue;
+    if (x < W - 1 && a[i + 1] + 3 < v) v = a[i + 1] + 3;
+    if (y < H - 1) { if (a[i + W] + 3 < v) v = a[i + W] + 3; if (x < W - 1 && a[i + W + 1] + 4 < v) v = a[i + W + 1] + 4; if (x > 0 && a[i + W - 1] + 4 < v) v = a[i + W - 1] + 4 }
+    a[i] = v;
+  }
+}
+let HEAL = 6;
+function dist() {
+  const g = G.sh, { PW, PH, PAD, W, H, idp } = C, n = PW * PH;
+  if (g.dv === C.rv && g.D && g.D.length === W * H) return g.D;
+  const Dp = g.Dp && g.Dp.length === n ? g.Dp : (g.Dp = new Uint8Array(n)), D = g.D && g.D.length === W * H ? g.D : (g.D = new Uint8Array(W * H)), mx = 3 * Math.max(1, PAD - HEAL - 1);
+  for (let i = 0; i < n; i++) Dp[i] = idp[i] >= 0 ? 0 : 255;
+  chamfer(Dp, PW, PH);
+  for (let y = 0; y < H; y++) { const o = (y + PAD) * PW + PAD; for (let x = 0; x < W; x++) { const v = Dp[o + x]; D[y * W + x] = v > mx ? mx : v } }
+  g.dv = C.rv; return D;
+}
+/* "open water" of the screen window: water within ~6 px of water that is 5 px or more from land (harbours and rivers,
+   not the thin gaps between neighbourhoods). From the padded distance field, so it does not depend on the window */
+function openMask() {
+  const g = G.sh; dist(); if (g.ov === C.rv && g.om) return g.om;
+  const { PW, PH, PAD, W, H } = C, n = PW * PH, E = g.E && g.E.length === n ? g.E : (g.E = new Uint8Array(n)), Dp = g.Dp, om = g.om && g.om.length === W * H ? g.om : (g.om = new Uint8Array(W * H));
+  for (let i = 0; i < n; i++) E[i] = Dp[i] >= 15 ? 0 : 255;
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; let v = E[i]; if (!v) continue; if (x > 0 && E[i - 1] + 3 < v) v = E[i - 1] + 3; if (y > 0 && E[i - PW] + 3 < v) v = E[i - PW] + 3; E[i] = v }
+  for (let y = PH - 1; y >= 0; y--) for (let x = PW - 1; x >= 0; x--) { const i = y * PW + x; let v = E[i]; if (!v) continue; if (x < PW - 1 && E[i + 1] + 3 < v) v = E[i + 1] + 3; if (y < PH - 1 && E[i + PW] + 3 < v) v = E[i + PW] + 3; E[i] = v }
+  for (let y = 0; y < H; y++) { const o = (y + PAD) * PW + PAD; for (let x = 0; x < W; x++) om[y * W + x] = E[o + x] <= 18 ? 1 : 0 }
+  g.ov = C.rv; return om;
+}
+
+/* ---------- mask tiles: the canonical raster of the whole map at a scale, made on demand ----------
+   tile (tx, ty) covers pixels [tx*T, tx*T+T) x [ty*T, ty*T+T) at the mask's scale, drawn with a TM px margin.
+   wet = no land coverage at all (alpha 0 before healing: thin islets count as land), wd = chamfer distance to the
+   nearest non-wet pixel. All tiles of all masks share one cache of at most TILE_CAP, least recently used out. */
+const T = 128, TM = 32, TW = T + 2 * TM, TILE_CAP = 64, TILES = new Map();
+class Mask {
+  constructor(L, k) { this.L = L; this.k = k; this.key = L.key + '|' + k; this.last = null }
+  tile(tx, ty) {
+    const l = this.last; if (l && l.tx === tx && l.ty === ty && !l.gone) return l;
+    const key = this.key + '|' + tx + ',' + ty; let t = TILES.get(key);
+    if (t) { TILES.delete(key); TILES.set(key, t) }   /* most recently used last */
+    else {
+      const al = new Uint8Array(TW * TW), ids = Int16Array.from(KM_ENGINE.rasterWin(this.L, this.k, tx * T - TM, ty * T - TM, TW, TW, null, al)), wd = new Uint8Array(TW * TW);
+      for (let i = 0; i < TW * TW; i++) wd[i] = al[i] === 0 ? 255 : 0;
+      chamfer(wd, TW, TW);
+      t = { tx, ty, ids, wd, al, items: {}, gone: false }; TILES.set(key, t); S.stats.tiles++; G.made = (G.made || 0) + 1;
+      while (TILES.size > TILE_CAP) { const k0 = TILES.keys().next().value; TILES.get(k0).gone = true; TILES.delete(k0) }
+    }
+    return (this.last = t);
+  }
+  has(tx, ty) { return TILES.has(this.key + '|' + tx + ',' + ty) }
+  id(X, Y) { const tx = Math.floor(X / T), ty = Math.floor(Y / T), t = this.tile(tx, ty); return t.ids[(Y - ty * T + TM) * TW + X - tx * T + TM] }
+  wd(X, Y) { const tx = Math.floor(X / T), ty = Math.floor(Y / T), t = this.tile(tx, ty), v = t.wd[(Y - ty * T + TM) * TW + X - tx * T + TM]; return v > 90 ? 90 : v }   /* exact up to 30 px */
+  /* every pixel of the box, grown by m px, is pure water */
+  boxWater(X0, Y0, w, h, m) { const need = 3 * m + 1; for (let y = Y0; y < Y0 + h; y++) for (let x = X0; x < X0 + w; x++) if (this.wd(x, y) < need) return false; return true }
+  /* fully covered (alpha 255 before healing): no coast, seam or lake too small to show at this scale runs through it */
+  full(X, Y) { const tx = Math.floor(X / T), ty = Math.floor(Y / T), t = this.tile(tx, ty); return t.al[(Y - ty * T + TM) * TW + X - tx * T + TM] === 255 }
+  /* every pixel of the box is surrounding land, fully covered (one: of a single region, so no border runs through it) */
+  boxCtx(X0, Y0, w, h, one, feats) { const id0 = this.id(X0, Y0); for (let y = Y0; y < Y0 + h; y++) for (let x = X0; x < X0 + w; x++) { const id = this.id(x, y); if (id < 0 || (one && id !== id0) || !this.full(x, y)) return false; const f = feats[id]; if (!f || f.req) return false } return true }
+  /* every pixel of the box is water or surrounding land */
+  boxOpen(X0, Y0, w, h, feats) { for (let y = Y0; y < Y0 + h; y++) for (let x = X0; x < X0 + w; x++) { const id = this.id(x, y); if (id === -1) continue; const f = id >= 0 && feats[id]; if (!f || f.req) return false } return true }
+}
+const MASKS = new Map();
+/* the mask of the current game at scale k (pixels per map unit). Absolute levels maskAt(2 ** l) are the same raster
+   on every screen, so what is scattered from them does not depend on the window */
+function maskAt(k) {
+  const key = C.L.key + '|' + k; let m = MASKS.get(key);
+  if (!m) { m = new Mask(C.L, k); MASKS.set(key, m); if (MASKS.size > 40) MASKS.delete(MASKS.keys().next().value) }
+  return m;
+}
+/* the coarsest absolute level at which test(mask, k) holds: the scale from which an authored sprite fits; null if
+   never (up to 2 ** 9 times the scale at which the whole map is 16 px). It depends on the map only, so with an id
+   it is remembered for the session: a new layout (resize, browse to play) does not test again */
+const FITS = new Map();
+function fitLevel(test, id) {
+  const key = id && C.L.key + '|' + id; if (key && FITS.has(key)) return FITS.get(key);
+  let r = null; for (let l = G.lFloor; l <= G.lFloor + 12; l++) { const k = 2 ** l; if (test(maskAt(k), k)) { r = k; break } }
+  if (key) FITS.set(key, r);
+  /* between two levels the home scale itself is tried, so what fits at the home view shows there */
+  if (r && G.kH < r && G.kH > r / 2) { const kk = key + '|' + G.kH; if (!FITS.has(kk)) FITS.set(kk, test(maskAt(G.kH), G.kH) ? G.kH : r); return FITS.get(kk) }
+  return r;
+}
+
+/* ---------- searches on the home mask, in home-scale canonical pixels ---------- */
+/* keep: boxes [x0, y0, x1, y1] already taken by earlier placements; nothing is placed over them */
+const hits = (keep, x0, y0, x1, y1) => !!keep && keep.some(b => x0 <= b[2] && x1 >= b[0] && y0 <= b[3] && y1 >= b[1]);
+/* the open-water point nearest to `prefer` with at least `need` px of pure water all round, inside the region;
+   test(x, y): an extra condition of the caller's */
+function findOpen(M, reg, prefer, need, keep, test) {
+  const R = Math.max(reg.x1 - reg.x0, reg.y1 - reg.y0);
+  for (let r = 0; r < R; r += 2) for (let a = 0, n = r ? Math.max(8, Math.round(r * 1.6)) : 1; a < n; a++) {
+    const x = Math.round(prefer[0] + Math.cos(a / n * 6.2832) * r), y = Math.round(prefer[1] + Math.sin(a / n * 6.2832) * r);
+    if (x < reg.x0 + need || x > reg.x1 - need || y < reg.y0 + need || y > reg.y1 - need) continue;
+    if (M.wd(x, y) >= 3 * need && !hits(keep, x - need, y - need, x + need, y + need) && (!test || test(x, y))) { if (keep) keep.push([x - need, y - need, x + need, y + need]); return [x, y] }
+  }
+  return null;
+}
+/* the point nearest to `prefer` where every pixel of the sprite (anchored at ax, ay; its shape scaled by 1.12 about
+   the anchor, so it still fits at 0.9 of the home scale) has m px of pure water round it: a sun with its stars fits
+   between islands where a disc of its whole size would not */
+function findSprite(M, reg, prefer, sp, ax, ay, m, keep, core) {
+  const R = Math.max(reg.x1 - reg.x0, reg.y1 - reg.y0), need = 3 * (m || 1) + 1, pts = [];
+  for (let k = 0; k < sp.p.length; k += 3) pts.push(Math.round((sp.p[k] - ax) * 1.12), Math.round((sp.p[k + 1] - ay) * 1.12));
+  const x0 = Math.min(...pts.filter((v, i) => !(i & 1))), x1 = Math.max(...pts.filter((v, i) => !(i & 1))), y0 = Math.min(...pts.filter((v, i) => i & 1)), y1 = Math.max(...pts.filter((v, i) => i & 1));
+  for (let r = 0; r < R; r += 2) for (let a = 0, n = r ? Math.max(8, Math.round(r * 1.6)) : 1; a < n; a++) {
+    const x = Math.round(prefer[0] + Math.cos(a / n * 6.2832) * r), y = Math.round(prefer[1] + Math.sin(a / n * 6.2832) * r);
+    if (x + x0 < reg.x0 || x + x1 > reg.x1 || y + y0 < reg.y0 || y + y1 > reg.y1 || (core && M.wd(x, y) < 3 * core) || hits(keep, x + x0, y + y0, x + x1, y + y1)) continue;
+    let ok = true; for (let k = 0; k < pts.length && ok; k += 2) if (M.wd(x + pts[k], y + pts[k + 1]) < need) ok = false;
+    if (ok) { if (keep) keep.push([x + x0, y + y0, x + x1, y + y1]); return [x, y] }
+  }
+  return null;
+}
+/* the longest horizontal run near row yPref where a w x h box fits on water with 2 px to spare (ext: what trails
+   the sprite, a wake or smoke, is kept on water too: the run is shortened by it at both ends) */
+function findLane(M, reg, yPref, w, h, minLen, keep, ext) {
+  let best = null, score = -1e9; const e = ext || 0;
+  for (let y = reg.y0 + 2; y <= reg.y1 - h - 2; y += 2) {
+    let run = 0, start = 0;
+    for (let x = reg.x0; x <= reg.x1; x++) {
+      let ok = x < reg.x1 && !hits(keep, x, y - 2, x, y + h + 2); if (ok) for (let yy = y; yy < y + h; yy += 2) if (M.wd(x, yy) < 7) { ok = false; break } if (ok && M.wd(x, y + h - 1) < 7) ok = false;
+      if (ok) { if (!run) start = x; run++ } else if (run) { const sc = run - Math.abs(y - yPref) * .6; if (run - 2 * e >= minLen && sc > score) { score = sc; best = { y, x0: start + e, x1: start + run - e } } run = 0 }
+    }
+  }
+  if (best && keep) keep.push([best.x0 - e, best.y - 2, best.x1 + e, best.y + h + 2]);
+  return best;
+}
+/* a mover that sails a lane end to end and back (speed in home-scale px per second); its pos is in map units */
+function laneMover(id, sp, ln, kH, speed, phase, extra) {
+  const len = Math.max(1, ln.x1 - ln.x0 - sp.w) / kH, per = len * kH * 2 / speed;
+  return Object.assign({ id, kind: 'mover', sprite: sp, kmin: kH, pos(T) { const f = ((T / 1000 + (phase || 0) * per) % per) / per, back = f > .5; return [ln.x0 / kH + (back ? 2 - f * 2 : f * 2) * len, ln.y / kH, back] } }, extra || {});
+}
+
+/* ---------- the frame ---------- */
+const ST = {};
+function state(key) { return ST[key] || (ST[key] = { sh: {}, fade: {}, late: {}, lists: {} }) }
+const toX = mx => Math.round(mx * C.k) - C.mox, toY = my => Math.round(my * C.k) - C.moy;   /* map units -> screen pixel, rigid under a pan */
+const zoomA = (kmin, kmax) => clamp((C.k / kmin - .9) / .1, 0, 1) * (kmax ? clamp((kmax - C.k) / (kmax * .25), 0, 1) : 1);   /* visibility ramp of something validated at kmin (and gone by kmax) */
+function note(id, kind, x, y, w, h, a) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100 }) }
+/* time fade towards a target (only for things that are not a function of the view: frame props, tiles that arrived
+   late, items after a re-placement). from: where a fade that has no state yet starts */
+function fadeTo(id, target, from) {
+  const f = G.fade; let cur = f[id];
+  if (S.instant || still()) return (f[id] = target);
+  if (cur === undefined) cur = from === undefined ? target : from;
+  if (cur === target) return (f[id] = cur);
+  const dt = Math.min(100, Math.max(0, C.t - (G.lastT === undefined ? C.t : G.lastT))), step = dt / 160, v = cur < target ? Math.min(target, cur + step) : Math.max(target, cur - step);
+  f[id] = v; if (v !== target) C.animate();
+  return v;
+}
+
+function run(key, c) {
+  const def = S.defs[key]; if (!def) return;
+  C = c; G = state(key); S.guard = 0; if (S.record) S.items = [];
+  HEAL = window.KM_ENGINE ? KM_ENGINE.HEAL() : 6;
+  const T0 = still() ? 4000 : c.t;
+  try {
+    if (c.globe) runGlobe(def, c, T0);
+    else if (c.k && c.home) runFlat(def, c, T0);
+    else if (def.sky) { surf = SURF.any; def.sky(c, T0, U) }
+  } finally { G.lastT = c.t; S.stats.guard += S.guard }
+}
+function runFlat(def, c, T0) {
+  const hv = c.home, kH = c.view.s * hv.z;
+  G.lFloor = Math.ceil(Math.log2(16 / Math.max(c.L.b[2] - c.L.b[0], c.L.b[3] - c.L.b[1])));
+  G.kH = kH; G.homeX = Math.round(hv.cx * kH - c.W / 2); G.homeY = Math.round(hv.cy * kH - c.H / 2);
+  const atHome = Math.abs(c.k / kH - 1) < 1e-9 && c.mox === G.homeX && c.moy === G.homeY;
+  /* the layout: everything searched is searched again only when this changes (window size, panels, game). The
+     keyboard is not part of it (c.dock, not c.bottom): typing an answer never moves a decoration */
+  const sig = [c.L.key, c.W, c.H, kH, G.homeX, G.homeY, c.top, c.right, c.dock, c.playing].join(',');
+  if (G.sig !== sig) {
+    const again = G.game === c.L.key && G.placed && G.placed.length;   /* a re-placement in the same game fades its items in */
+    G.sig = sig; G.game = c.L.key; G.fade = {}; G.late = {}; G.made = 0; S.stats.place++;
+    const M = maskAt(kH), safe = { x0: G.homeX + 2, y0: G.homeY + (c.top || 0) + 2, x1: G.homeX + c.W - (c.right || 0) - 2, y1: G.homeY + c.H - (c.dock || 0) - 2 };
+    const t0 = performance.now();
+    G.placed = def.place ? def.place({ M, safe, kH, W: c.W, H: c.H, top: c.top || 0, right: c.right || 0, dock: c.dock || 0, left: c.left || 0, playing: c.playing, feats: c.feats, L: c.L, findOpen, findSprite, findLane, laneMover, maskAt, fitLevel, keep: [], home: { x: G.homeX, y: G.homeY } }) || [] : [];
+    G.again = !!again; S.stats.placeMs = Math.round((performance.now() - t0) * 10) / 10;
+  }
+  /* 1. fields */
+  surf = SURF.water;
+  if (def.fields) def.fields(c, def.reach ? dist() : null, T0, G.sh, U);
+  /* 2. scatter (ground), 3. props and movers, 4. fliers, 5. frame props, 6. sky */
+  if (def.scatter) for (const sc of def.scatter) scatter(sc, T0);
+  for (const it of G.placed) {
+    if (it.kind === 'frame') continue;
+    CUR = it.id; if (it.kind === 'flier') { flier(it, T0); continue }
+    let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0)) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);   /* alpha(T): a fade in time only (a turtle surfacing) */
+    if (G.again) a *= fadeTo(it.id, 1, 0);
+    if (a <= 0) continue;
+    let mx = it.m ? it.m[0] : 0, my = it.m ? it.m[1] : 0, flip = !!it.flip;
+    if (it.pos) { const p = it.pos(T0); mx = p[0]; my = p[1]; flip = !!p[2] }
+    const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, wb = it.wob ? it.wob(T0) : null;   /* wob: a few px of motion in place (inside the validated margin) */
+    const X = toX(mx) - (it.ax || 0) + (wb ? wb[0] : 0), Y = toY(my) - (it.ay || 0) + (it.bob ? it.bob(T0) : 0) + (wb ? wb[1] : 0);
+    if (wb && wb[2] !== undefined) flip = !!wb[2];
+    const e = it.ext || 0;   /* how far its extras (wake, smoke, a circling school) reach beyond the sprite: it leaves the screen only when all of that has */
+    if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
+    surf = SURF[it.surface || 'water'];
+    if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
+    if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
+  }
+  for (const it of G.placed) {
+    if (it.kind !== 'frame') continue;
+    CUR = it.id; const a = fadeTo(it.id, atHome ? 1 : 0, G.again ? 0 : undefined) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
+    /* validated whole at the home view: guarded there; while it fades out after the view left, masked */
+    surf = SURF[it.surface || 'water']; const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, P = atHome ? px : pxm;
+    if (sp.p.length) blitWith(P, sp, it.x, it.y, a, false, it.lut); note(it.id, 'frame', it.x, it.y, sp.w, sp.h, a);
+    if (it.extra) it.extra(it.x, it.y, a, T0, false, P, blit, U);
+  }
+  surf = SURF.any; if (def.sky) def.sky(c, T0, U);
+}
+/* a flier: drawn over everything. pos(T) -> [x, y, flip] in map units, or in screen pixels with screen: true */
+function flier(it, T0) {
+  const p = it.pos(T0); if (!p) return;
+  const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, X = (it.screen ? Math.round(p[0]) : toX(p[0])) - (it.ax || 0), Y = (it.screen ? Math.round(p[1]) : toY(p[1])) - (it.ay || 0);
+  const a = it.screen ? 1 : zoomA(it.kmin || G.kH, it.kmax || 0); if (a <= 0) return;
+  surf = SURF.any; blit(sp, X, Y, a, !!p[2], it.lut); note(it.id, 'flier', X, Y, sp.w, sp.h, a);
+  if (it.extra) it.extra(X, Y, a, T0, !!p[2], pxm, blit, U);
+}
+
+/* ---------- scatter: many small sprites from a hash of map cells ----------
+   Levels are absolute scales (2 ** l pixels per map unit). A level's cells are `cell` pixels at that scale; a cell
+   holds at most one item, kept only if its whole box (+ margin) is on the surface in that level's mask tile. Each
+   item has its own scale from which it shows, k_i = 2 ** (l + u), u in [0, 1) from its hash: as the map is zoomed in,
+   items of the next level come in one by one between the ones already there, which never move. Anchored at the box
+   centre, an item that fits at 2 ** l fits at every closer zoom. Density on screen stays within 0.33..0.42 of
+   p / cell^2 at every zoom. spec: { id, cell, surface, kinds: [{ sp | draw, w, h, cx, cy, m, one }], pick(h) -> kind or -1 } */
+const LEVELS = 5, RAMP = .08, EMPTY = new Float64Array(0);
+function scatter(sc, T0) {
+  CUR = sc.id;
+  const lg = Math.log2(C.k), lTop = Math.floor(lg + 1e-9);
+  let budget = S.instant ? 999 : 2;
+  for (let l = lTop; l > lTop - LEVELS && l >= G.lFloor; l--) {
+    const kl = 2 ** l, M = maskAt(kl), r = kl / C.k;   /* level pixels per screen pixel, <= 1 */
+    const X0 = Math.floor(C.mox * r) - 16, Y0 = Math.floor(C.moy * r) - 16, X1 = Math.ceil((C.mox + C.W) * r) + 16, Y1 = Math.ceil((C.moy + C.H) * r) + 16;
+    for (let ty = Math.floor(Y0 / T); ty <= Math.floor(Y1 / T); ty++) for (let tx = Math.floor(X0 / T); tx <= Math.floor(X1 / T); tx++) {
+      const tid = C.L.key + '|' + sc.id + '|' + l + '|' + tx + ',' + ty;
+      if (!(tid in G.lists) && !M.has(tx, ty) && budget-- <= 0) { G.late[tid] = 1; C.animate(); continue }   /* at most two new tiles a frame; the rest come on the next frames and fade in */
+      let fa = 1; if (G.late[tid]) { fa = fadeTo(tid, 1, 0); if (fa >= 1) { delete G.late[tid]; delete G.fade[tid] } }   /* a tile that came late fades in */
+      const list = scatterTile(sc, l, tx, ty);
+      surf = SURF[sc.surface || 'ctx'];
+      for (let q = 0; q < list.length; q += 5) {
+        const a = clamp((C.k / list[q + 4] - 1) / RAMP, 0, 1) * fa; if (a <= 0) continue;
+        const it = sc.kinds[list[q + 2]], X = Math.round(list[q] / kl * C.k) - C.mox - it.cx, Y = Math.round(list[q + 1] / kl * C.k) - C.moy - it.cy;
+        if (X + it.w < 0 || Y + it.h < 0 || X >= C.W || Y >= C.H) continue;
+        if (it.draw) it.draw(X, Y, a, T0, list[q + 3], px, blit); else blit(it.sp, X, Y, a);
+        if (S.record) note(sc.id + '#' + l + ':' + list[q] + ',' + list[q + 1], 'scatter', X, Y, it.w, it.h, a);
+      }
+    }
+  }
+}
+/* the items of one tile of one level: [X, Y (level pixels, the centre), kind, hash, k_i] x n. Kept per scene (G.lists,
+   bounded) so an evicted mask tile does not lose them */
+function scatterTile(sc, l, tx, ty) {
+  if (l < G.lFloor) return EMPTY;   /* below this level the whole map is a few pixels: nothing fits */
+  const key = C.L.key + '|' + sc.id + '|' + l + '|' + tx + ',' + ty, got = G.lists[key]; if (got) return got;
+  const M = maskAt(2 ** l), out = [], cell = sc.cell, feats = C.feats, x0 = tx * T, y0 = ty * T, kl = 2 ** l;
+  /* items of the two coarser levels around this tile: a finer item never lands on one of them */
+  const coarse = []; for (let up = 1; up <= 2; up++) { const f = 1 << up, pl = scatterTile(sc, l - up, Math.floor(tx / f), Math.floor(ty / f)); for (let q = 0; q < pl.length; q += 5) coarse.push(pl[q] * f, pl[q + 1] * f, pl[q + 2]) }
+  for (let gy = Math.floor(y0 / cell); gy * cell < y0 + T; gy++) for (let gx = Math.floor(x0 / cell); gx * cell < x0 + T; gx++) {
+    const h = hash(gx * 3 + l * 7919, gy * 5 + l * 104729), ki = sc.pick(h); if (ki < 0) continue;
+    const it = sc.kinds[ki], jit = Math.max(1, cell - Math.max(it.w, it.h) - 1);
+    const X = gx * cell + ((hash(gx + 91 + l * 31, gy) * jit) | 0) + it.cx, Y = gy * cell + ((hash(gx, gy + 57 + l * 17) * jit) | 0) + it.cy;   /* the item's centre */
+    if (X < x0 || Y < y0 || X >= x0 + T || Y >= y0 + T) continue;   /* an item belongs to the tile its centre is in */
+    const bx = X - it.cx - it.m, by = Y - it.cy - it.m, bw = it.w + 2 * it.m, bh = it.h + 2 * it.m;
+    if (sc.surface === 'water' ? !M.boxWater(bx, by, bw, bh, 0) : !M.boxCtx(bx, by, bw, bh, it.one, feats)) continue;
+    if (sc.avoid && sc.avoid(X / kl, Y / kl, (Math.max(it.w, it.h) / 2 + it.m) / kl)) continue;
+    let hit = false; for (let q = 0; q < coarse.length && !hit; q += 3) { const p = sc.kinds[coarse[q + 2]]; if (Math.abs(coarse[q] - X) < (p.w + it.w) / 2 + 1 && Math.abs(coarse[q + 1] - Y) < (p.h + it.h) / 2 + 1) hit = true } if (hit) continue;
+    out.push(X, Y, ki, h, kl * 2 ** hash(gx + l * 13, gy * 7 + 5));
+  }
+  const lst = G.lists; lst[key] = Float64Array.from(out); G.nl = (G.nl || 0) + 1;
+  if (G.nl > 600) { G.lists = {}; G.nl = 0 }   /* bounded: lists are cheap to make again and always the same */
+  return lst[key];
+}
+/* single-pixel sparkles from the same kind of cell hash (no tiles: the caller tests the pixel it gets).
+   fn(i, x, y, h, a): screen index and position, the cell's hash, the zoom alpha. pad: a sparkle bigger than a pixel
+   (a ripple, a ring) is also given when its centre is up to pad px off the screen (i = -1; test it with idAt/dAt),
+   so its visible part slides in with the map instead of appearing at the edge */
+function speckle(cell, salt, fn, levels, pad) {
+  const lTop = Math.floor(Math.log2(C.k) + 1e-9), W = C.W, H = C.H, p = pad || 0;
+  for (let l = lTop; l > lTop - (levels || 4); l--) {
+    const kl = 2 ** l, r = kl / C.k, gx0 = Math.floor((C.mox - p) * r / cell) - 1, gx1 = Math.floor((C.mox + W + p) * r / cell), gy0 = Math.floor((C.moy - p) * r / cell) - 1, gy1 = Math.floor((C.moy + H + p) * r / cell);
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+      const h = hash(gx * 3 + salt + l * 7919, gy * 5 + l * 104729), a = clamp((C.k / (kl * 2 ** hash(gx + salt, gy * 7 + l)) - 1) / RAMP, 0, 1); if (a <= 0) continue;
+      const x = Math.round((gx * cell + ((hash(gx + 11 + salt, gy + l) * cell) | 0)) / kl * C.k) - C.mox, y = Math.round((gy * cell + ((hash(gx + salt, gy + 23 + l) * cell) | 0)) / kl * C.k) - C.moy;
+      if (x < -p || y < -p || x >= W + p || y >= H + p) continue;
+      fn(x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x, x, y, h, a);
+    }
+  }
+}
+/* the id and the coast distance of any pixel of the padded window (x, y may be up to PAD - 1 px off the screen) */
+const idAt = (x, y) => C.idp[(y + C.PAD) * C.PW + x + C.PAD];
+const omAt = (x, y) => { openMask(); return G.sh.E[(y + C.PAD) * C.PW + x + C.PAD] <= 18 };
+function dAt(x, y) { const g = G.sh; dist(); const v = g.Dp[(y + C.PAD) * C.PW + x + C.PAD], mx = 3 * Math.max(1, C.PAD - HEAL - 1); return v > mx ? mx : v }
+
+/* ================= globes (section 4.5) ================= */
+const GP = new Float64Array(3);
+/* lon/lat -> buffer pixel for a globe view; writes GP = [x, y, cz] (cz > 0: the side facing the viewer) */
+function gproj(v, lo, la, W, H) {
+  const lam = v.lam * RAD, ph = v.phi * RAD, l = lo * RAD, a = la * RAD, ca = Math.cos(a), sa = Math.sin(a), cd = Math.cos(l - lam);
+  GP[0] = W / 2 + v.R * ca * Math.sin(l - lam);
+  GP[1] = H / 2 + (v.oy || 0) - v.R * (Math.cos(ph) * sa - Math.sin(ph) * ca * cd);
+  GP[2] = Math.sin(ph) * sa + Math.cos(ph) * ca * cd;
+  return GP;
+}
+/* buffer pixel -> [lon, lat] for a globe view, or null off the disc */
+function gunproj(v, x, y, W, H) {
+  const X = (x - W / 2) / v.R, Y = -(y - H / 2 - (v.oy || 0)) / v.R, r2 = X * X + Y * Y; if (r2 >= 1) return null;
+  const Z = Math.sqrt(1 - r2), ph = v.phi * RAD;
+  return [(v.lam * RAD + Math.atan2(X, Z * Math.cos(ph) - Y * Math.sin(ph))) / RAD, Math.asin(Y * Math.cos(ph) + Z * Math.sin(ph)) / RAD];
+}
+/* the map's own id at lon/lat (the globe's id texture) */
+function gid(L, lo, la) {
+  let v = (90 - la) / 180 * L.mh | 0; if (v > L.mh - 1) v = L.mh - 1; if (v < 0) v = 0;
+  let u = (((lo + 180) % 360) + 360) % 360 / 360 * L.mw | 0; if (u >= L.mw) u = L.mw - 1;
+  return L.idm[v * L.mw + u];
+}
+const surfId = (sf, id, feats) => sf === 'ctx' ? id >= 0 && !!feats[id] && !feats[id].req : sf === 'open' ? id === -1 || (id >= 0 && !!feats[id] && !feats[id].req) : id === -1;
+/* does a sprite lie wholly on its surface at globe radius R (pixels)? box = [x0, y0, x1, y1]: its pixels relative to
+   the anchor on lon/lat (or a number: a disc of that radius). The box is grown by `grow` about the anchor for the
+   foreshortening away from the centre of the disc (an item is drawn only where cz >= 1 / grow), and by 1 px */
+const GROW = 1.3;
+function globeFit(lo, la, box, R, sf, grow) {
+  const L = C.L, g = (grow || GROW) * 1.06, cl = Math.max(.05, Math.cos(la * RAD)), b = typeof box === 'number' ? [-box, -box, box, box] : box, st = Math.max(.25, Math.min(1, 180 / L.mh / (57.3 / R)));   /* a texel, between 1/4 and 1 px */
+  for (let dy = b[1] * g - 1; dy <= b[3] * g + 1; dy += st) for (let dx = b[0] * g - 1; dx <= b[2] * g + 1; dx += st) if (!surfId(sf || 'water', gid(L, lo + dx / (R * cl) / RAD, la - dy / R / RAD), C.feats)) return false;
+  return true;
+}
+/* the smallest globe radius, in steps of 2 ** (1/4) round the home radius, from which globeFit holds (null: never) */
+function globeRmin(lo, la, box, sf, grow) { const R0 = G.R0; for (let j = -6; j <= 24; j++) { const R = R0 * 2 ** (j / 4); if (globeFit(lo, la, box, R, sf, grow)) return R } return null }
+/* the box of a sprite relative to its anchor */
+const spBox = (sp, ax, ay) => [-ax, -ay, sp.w - 1 - ax, sp.h - 1 - ay];
+/* a lon/lat in the cap facing the viewer at the home view, nearest to `prefer` (fractions of the home screen), where a
+   disc of `need` px fits on the surface at the home radius, inside the region (screen px at the home view) */
+function globeFindOpen(prefer, need, reg, keep, sf, test) {
+  const hv = G.hv, W = C.W, H = C.H, x0 = prefer[0] * W, y0 = prefer[1] * H, R = Math.max(W, H);
+  for (let r = 0; r < R; r += 3) for (let a = 0, n = r ? Math.max(8, Math.round(r * 1.2)) : 1; a < n; a++) {
+    const x = Math.round(x0 + Math.cos(a / n * 6.2832) * r), y = Math.round(y0 + Math.sin(a / n * 6.2832) * r);
+    if (x - need < reg.x0 || x + need > reg.x1 || y - need < reg.y0 || y + need > reg.y1 || hits(keep, x - need, y - need, x + need, y + need)) continue;
+    const ll = gunproj(hv, x, y, W, H); if (!ll) continue;
+    gproj(hv, ll[0], ll[1], W, H); if (GP[2] < .5) continue;
+    if (!globeFit(ll[0], ll[1], need, hv.R, sf) || (test && !test(ll, x, y))) continue;
+    if (keep) keep.push([x - need, y - need, x + need, y + need]);
+    return ll;
+  }
+  return null;
+}
+const zoomR = Rmin => clamp((C.view.R / Rmin - .94) / .06, 0, 1);   /* globes: validated with 6 % to spare */
+function runGlobe(def, c, T0) {
+  const v = c.view; if (!v || !v.R || !c.home) { if (def.sky) { surf = SURF.any; def.sky(c, T0, U) } return }
+  const hz = c.home.zoom || v.zoom, R0 = v.R / v.zoom * hz, oy0 = c.playing ? -Math.round((c.dock || 0) / 2) : 0;
+  G.R0 = R0; G.hv = { lam: c.home.lam, phi: c.home.phi, R: R0, oy: oy0 };
+  const sig = [c.L.key, c.W, c.H, c.home.lam, c.home.phi, R0, oy0, c.top, c.right, c.dock, c.playing].join(',');
+  if (G.sig !== sig) {
+    G.sig = sig; G.game = c.L.key; G.fade = {}; S.stats.place++;
+    G.placed = def.place ? def.place({ globe: true, L: c.L, R0, home: G.hv, W: c.W, H: c.H, top: c.top || 0, right: c.right || 0, left: c.left || 0, dock: c.dock || 0, feats: c.feats, playing: c.playing, globeFit, globeRmin, globeFindOpen, spBox, keep: [] }) || [] : [];
+  }
+  surf = SURF.water;
+  if (def.fields) def.fields(c, def.reach ? dist() : null, T0, G.sh, U);
+  for (const it of G.placed) {
+    CUR = it.id; if (it.kind === 'flier') { surf = SURF.any; it.draw(T0, U); continue }
+    let lo = it.m ? it.m[0] : 0, la = it.m ? it.m[1] : 0, flip = !!it.flip;
+    if (it.pos) { const p = it.pos(T0); lo = p[0]; la = p[1]; flip = !!p[2] }
+    gproj(v, lo, la, c.W, c.H); const cz = GP[2], c0 = 1 / (it.grow || GROW); if (cz < c0) continue;   /* towards the limb it fades out while it still fits */
+    const a = (it.Rmin ? zoomR(it.Rmin) : 1) * smooth(cz, c0, c0 + .1) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
+    const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, wb = it.wob ? it.wob(T0) : null, e = it.ext || 0;
+    const X = Math.round(GP[0]) - (it.ax || 0) + (wb ? wb[0] : 0), Y = Math.round(GP[1]) - (it.ay || 0) + (it.bob ? it.bob(T0) : 0) + (wb ? wb[1] : 0);
+    if (wb && wb[2] !== undefined) flip = !!wb[2];
+    if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
+    surf = SURF[it.surface || 'water'];
+    if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
+    if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
+  }
+  surf = SURF.any; if (def.sky) def.sky(c, T0, U);
+}
+
+/* ================= sky: screen-space particles and tints ================= */
+/* stars and the Milky Way on plain space (globes) */
+function starfield(T, opt) {
+  const { W, H } = C, s = G.sh, key = W + 'x' + H + '|' + (opt.seed || 11);
+  if (s.stk !== key) {
+    const r = rng(opt.seed || 11), N = Math.round(W * H / (opt.density || 75)), st = new Float32Array(N * 4);
+    const ax = -.1 * W, ay = .9 * H, bx = 1.1 * W, by = .05 * H, lx = bx - ax, ly = by - ay, ll = Math.hypot(lx, ly), hw = Math.min(W, H) * .16;
+    const mi = [], ma = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dd = Math.abs((x - ax) * ly - (y - ay) * lx) / ll, n1 = Math.sin(x * .21 + y * .13) * .5 + Math.sin(x * .07 - y * .19 + 2) * .5;
+      const a = Math.max(0, 1 - dd / (hw * (1 + .35 * n1))), v = a * a * (.75 + .25 * n1);
+      if (v > bay(x, y) * .9 + .05) { mi.push(y * W + x); ma.push(Math.min(255, v * 255)) }
+    }
+    s.mwI = Int32Array.from(mi); s.mwA = Uint8Array.from(ma);
+    for (let i = 0; i < N; i++) {
+      let x = r() * W, y = r() * H;
+      if (i % 3 === 0 && mi.length) { const j = mi[(r() * mi.length) | 0]; x = j % W; y = j / W | 0 }
+      st[i * 4] = x | 0; st[i * 4 + 1] = y | 0; st[i * 4 + 2] = r(); st[i * 4 + 3] = r() * 6.283;
+    }
+    s.st = st; s.stk = key;
+  }
+  const d = C.d, mwI = s.mwI, mwA = s.mwA, mwc = opt.mw || [110, 120, 190], mwk = opt.mwk === undefined ? .16 : opt.mwk;
+  for (let k = 0; k < mwI.length; k++) { const i = mwI[k]; if (!isSpace(i)) continue; blend(i * 4, mwc, mwA[k] / 255 * mwk) }
+  const st = s.st, cols = opt.cols, nc = cols.length; surf = SURF.space;
+  for (let k = 0; k < st.length; k += 4) {
+    const x = st[k], y = st[k + 1], b = st[k + 2], ph = st[k + 3];
+    if (!isSpace(y * W + x)) continue;
+    const tw = Math.sin(T / (500 + b * 900) + ph), c = cols[(ph * 7 | 0) % nc];
+    if (b > .955) { pxm(x, y, c, 1); if (tw > .25) { const a = (tw - .25) * .7; pxm(x - 1, y, c, a); pxm(x + 1, y, c, a); pxm(x, y - 1, c, a); pxm(x, y + 1, c, a) } }
+    else if (b > .7) pxm(x, y, c, .5 + .35 * tw);
+    else pxm(x, y, c, .22 + .14 * tw);
+  }
+}
+/* the moon: a frame prop in space. Its alpha is a function of the globe's size alone (how far its box is from the
+   disc and its rim), so it fades as the globe grows towards it instead of being cut by the limb */
+const MOON_P = [[34, 44, 70], [238, 234, 214], [190, 186, 170], [212, 206, 186]], MOONS = {};
+function moon(x0, y0, r) {
+  const v = C.view; let a = 1;
+  if (v && v.R) { const cx = C.W / 2, cy = C.H / 2 + (v.oy || 0), d = Math.hypot(x0 - cx, y0 - cy) - (v.R + 3 + r + 3); a = clamp(d / 5, 0, 1) }
+  if (a <= 0) return;
+  let M = MOONS[r];
+  if (!M) {
+    const p = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r + r * .6) continue;
+      const sx = dx + r * .95, sy = dy + r * .25, shadow = sx * sx + sy * sy < r * r * 1.02;
+      const cr = !shadow && ((dx === 1 && dy === -1) || (dx === 2 && dy === 1) || (dx === 0 && dy === 2) || (dx === 3 && dy === -2));
+      const rim = dx * dx + dy * dy > (r - 1) * (r - 1) + r * .6;
+      p.push(dx, dy, shadow ? 0 : cr ? 2 : rim ? 3 : 1);
+    }
+    M = MOONS[r] = Int8Array.from(p);
+  }
+  surf = SURF.space;
+  for (let k = 0; k < M.length; k += 3) pxm(x0 + M[k], y0 + M[k + 1], MOON_P[M[k + 2]], (M[k + 2] ? 1 : .8) * a);
+  for (let q = 0; q < 28; q++) { const t = q / 28 * 6.283; pxm(x0 + Math.cos(t) * (r + 2), y0 + Math.sin(t) * (r + 2), [120, 140, 190], .12 * a) }
+  note('moon', 'frame', x0 - r, y0 - r, 2 * r + 1, 2 * r + 1, a);
+}
+function shootingStar(T, period, seed, c) {
+  const k = Math.floor(T / period), ph = (T - k * period) / 650; if (ph > 1.25 || still()) return;
+  const r = rng(k * 31 + seed), W = C.W, H = C.H, x0 = r() * W, y0 = r() * H * .45, dir = r() < .5 ? -1 : 1, L = 16 + r() * 12;
+  const vx = dir * .85, vy = .52, hx = x0 + vx * L * Math.min(1, ph), hy = y0 + vy * L * Math.min(1, ph), fade = ph > 1 ? 1 - (ph - 1) * 4 : 1;
+  surf = SURF.space; for (let j = 0; j < 9; j++) pxm(hx - vx * j, hy - vy * j, c, (j === 0 ? 1 : (1 - j / 9) * .7) * fade);
+}
+/* the satellite: a flier on an orbit round the disc. In front of the globe it passes over it; behind, the disc
+   hides it (by the disc equation, not by the ids, so it is never cut by a coast) */
+const SAT = SP(['bbb...bbb', 'lbl.o.lbl', 'bbbsgsbbb', 'lbl.o.lbl', 'bbb...bbb'], { b: [60, 100, 200], l: [140, 175, 245], o: [210, 210, 220], s: [150, 150, 160], g: [240, 196, 60] });
+function satellite(T, R) {
+  const v = C.view, a = T / 5200, cx = C.W / 2, cy = C.H / 2 + (v && v.oy || 0), ex = R * 1.32, ey = R * .3, tl = -.42;
+  const ox = Math.cos(a) * ex, oy = Math.sin(a) * ey, x = cx + ox * Math.cos(tl) - oy * Math.sin(tl), y = cy + ox * Math.sin(tl) + oy * Math.cos(tl);
+  const X = Math.round(x) - 4, Y = Math.round(y) - 2, front = Math.sin(a) > 0, R2 = (R + 3) * (R + 3);
+  const put1 = (xx, yy, c) => { if (front || (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 > R2) { surf = SURF.any; pxm(xx, yy, c, 1) } };
+  const p = SAT.p; for (let k = 0; k < p.length; k += 3) put1(X + p[k], Y + p[k + 1], SAT.lut[p[k + 2]]);
+  if ((T / 500 | 0) % 2) put1(X + 4, Y - 1, [255, 70, 60]);
+}
+/* realistic ocean on a globe: shallow shelves at coasts (a field on the globe raster) and the sun's specular glint
+   (lighting is fixed to the screen, like the shading) */
+function globeOcean(T, shelf, glint) {
+  const { d, ids, sh, W, H } = C, gk = still() ? 0 : (T / 260 | 0);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; if (ids[i] !== -1) continue;
+    const o = i * 4;
+    if (shelf && (ids[i - 1] >= 0 || ids[i + 1] >= 0 || ids[i - W] >= 0 || ids[i + W] >= 0)) blend(o, shelf, .45);
+    const g = sh[i];
+    if (glint && g > .86) {
+      const a = (g - .86) / .14; if (a > bay(x, y) * 1.15) blend(o, glint, a * .4);
+      if (g > .95 && hash(i, gk) < .012) { d[o] = 255; d[o + 1] = 255; d[o + 2] = 250 }
+    }
+  }
+}
+/* falling snow / rain: particles of at most 3 px. They fall through a field fixed to the map's pixel grid (a tile of
+   TP x TP canonical pixels from a fixed seed, repeated), so a pan carries them with the map and the surface they
+   are masked by moves with them: nothing flickers at a coast while dragging. density: particles per pixel */
+const TP = 256;
+function particles(key, seed, n, per) {
+  const s = G.sh, k = key + seed + '|' + n;
+  if (!s[k]) { const r = rng(seed), f = new Float32Array(n * per); for (let q = 0; q < f.length; q++) f[q] = r(); s[k] = f }
+  return s[k];
+}
+function snowfall(T, density, alpha, seed, col, sf, mask) {
+  const { W, H, mox, moy } = C, n = Math.round(TP * TP * density), f = particles('sn', seed, n, 4), tt = still() ? 0 : T; surf = SURF[sf || 'open'];
+  const tx0 = Math.floor((mox - 3) / TP), tx1 = Math.floor((mox + W) / TP), ty0 = Math.floor((moy - 3) / TP), ty1 = Math.floor((moy + H + 2) / TP);
+  const P = mask ? (xx, yy, cc, aa) => { if (xx >= 0 && yy >= 0 && xx < W && yy < H && mask[yy * W + xx]) pxm(xx, yy, cc, aa) } : pxm;   /* each pixel by itself, so a flake at the edge slides in whole */
+  for (let k = 0; k < f.length; k += 4) {
+    const v = .6 + f[k + 2] * .9, ph = f[k + 3] * 6.28, y = ((f[k + 1] * TP + tt * v / 60) % TP), x = (((f[k] * TP + fsin(tt / 1300 + ph) * 2.2 + tt / 900) % TP) + TP) % TP, big = v > 1.3;
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const sx = Math.round(tx * TP + x) - mox, sy = Math.round(ty * TP + y) - moy; if (sx < -1 || sy < -1 || sx >= W || sy >= H) continue;
+      P(sx, sy, col, alpha * (big ? 1 : .7)); if (big) { P(sx + 1, sy, col, alpha * .55); P(sx, sy + 1, col, alpha * .55) }
+    }
+  }
+}
+function rain(T, density, col, seed, sf) {
+  const { W, H, mox, moy } = C, n = Math.round(TP * TP * density), f = particles('rn', seed, n, 3), tt = still() ? 0 : T; surf = SURF[sf || 'open'];
+  const tx0 = Math.floor((mox - 3) / TP), tx1 = Math.floor((mox + W + 2) / TP), ty0 = Math.floor((moy - 3) / TP), ty1 = Math.floor((moy + H + 3) / TP);
+  for (let k = 0; k < f.length; k += 3) {
+    const y = (f[k + 1] * TP + tt * (.8 + f[k + 2] * .6) / 14) % TP, x = (f[k] * TP + y * .35) % TP;   /* drifting east as it falls */
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const X = tx * TP + x, Y = ty * TP + y, sx = Math.round(X) - mox, sy = Math.round(Y) - moy; if (sx < -2 || sy < -1 || sx >= W + 1 || sy >= H + 3) continue;
+      pxm(sx, sy, col, .28); pxm(Math.round(X - .35) - mox, sy - 1, col, .18); pxm(Math.round(X - .7) - mox, sy - 2, col, .08);
+    }
+  }
+}
+/* high birds: tiny fliers on screen paths, over everything (they never vanish mid-flight) */
+function birds(T, sprites, n, seed, yLo, yHi) {
+  surf = SURF.any;
+  for (let b = 0; b < n; b++) { const r = rng(b + seed), sp = .006 + r() * .004, x = C.W + 10 - ((T * sp + r() * C.W * 3) % (C.W + 30)), y = C.H * (yLo + r() * (yHi - yLo)) + fsin(T / 900 + b) * 2; blitm(sprites[((T / (260 + b * 30)) | 0) & 1], x, y, 1); note('bird' + b, 'flier', Math.round(x), Math.round(y), sprites[0].w, sprites[0].h, 1) }
+}
+/* a tint on one surface: a(x, y) -> alpha. Write it as a function of the map pixel (x + mox, y + moy) and time, so
+   that the tint moves with the surface it is masked by */
+function tint(col, sf, a) {
+  const { W, H } = C; surf = SURF[sf || 'water'];
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { if (!surf(i)) continue; const v = a(x, y); if (v > .01) blend(i * 4, col, v) }
+}
+
+/* the helpers a scene gets (also as KM_SCENE.util) */
+const U = { SP, SPL, hash, rng, bay, clamp, smooth, BY, still, fsin, mix, blend, toX, toY, zoomA, dist, openMask, speckle, idAt, dAt, omAt, note, px, pxm, blit, blitm, setSurf, withSurf, ctx: () => C, st: () => G,
+  gproj, gunproj, globeFit, spBox, starfield, moon, shootingStar, satellite, globeOcean, snowfall, rain, birds, tint, GP, RAD };
+S.util = U;
+/* a scene is installed as KM_ART[key] (deco + cols), so app.js and themes.js keep working unchanged */
+S.define = (key, def) => { S.defs[key] = def; A[key] = { deco(c) { run(key, c) }, cols: def.cols, scene: true } };
+/* the pad of the id raster a scene needs: its reach + what healing can still change at the buffer edge */
+S.padFor = (key, heal) => { const d = S.defs[key]; return d && d.reach ? Math.min(32, d.reach + heal + 2) : heal + 2 };
+S._st = ST; S._tiles = TILES;
+})();

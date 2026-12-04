@@ -4,7 +4,7 @@ const app = fs.readFileSync(path.join(web, 'js/app.js'), 'utf8');
 const a = app.indexOf('const TH = {'), b = app.indexOf('TH.usc = TH.usa;') + 'TH.usc = TH.usa;'.length;
 const TH = new Function(app.slice(a, b) + '; return TH;')();
 global.window = {}; global.matchMedia = () => ({ matches: false }); global.addEventListener = () => {}; global.document = { addEventListener() {} }; global.navigator = { platform: '' };
-eval(fs.readFileSync(path.join(web, 'js/themes.js'), 'utf8')); eval(fs.readFileSync(path.join(web, 'js/art.js'), 'utf8'));
+eval(fs.readFileSync(path.join(web, 'js/themes.js'), 'utf8')); eval(fs.readFileSync(path.join(web, 'js/scene.js'), 'utf8')); eval(fs.readFileSync(path.join(web, 'js/art.js'), 'utf8'));
 const K = window.KM_THEMES, ART = window.KM_ART, out = [];
 for (const g in K.GROUPS) for (const t of K.GROUPS[g].themes) for (const k of K.GROUPS[g].games) {
   const th = K.resolve(k, TH[k], { [g]: t.id });
