@@ -404,7 +404,7 @@ BAGUIO = {
     "Bagong Lipunan": ("Bagong Lipunan", [], None),
     "Bal-Marcoville": ("Bal-Marcoville", ["Marcoville"], None),
     "Brookspoint": ("Brookspoint", ["Brooks Point"], None),
-    "Country Club Village": ("Country Club Village", [], "Camp John Hay"),
+    "Country Club Village": ("Country Club Village", [], None),   # Camp John Hay spans about 14 barangays: its article is not about this one
     "Cabinet Hill-Teacher's Camp": ("Cabinet Hill-Teacher's Camp", ["Cabinet Hill", "Teacher's Camp", "Teachers Camp"], None),
     "Camp 7": ("Camp 7", ["Camp Seven"], None),
     "Camp 8": ("Camp 8", ["Camp Eight"], None),

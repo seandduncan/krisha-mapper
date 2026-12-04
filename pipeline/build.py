@@ -831,7 +831,7 @@ def build_bag():
         game, alts, wiki = C.BAGUIO.get(src, (src, [], None))
         alts = ([src] if src != game else []) + list(alts)
         names[game] = alts
-        L.add("BG-" + str(code), game, reg, True, 0.000003, alts, wiki, min_area=4e-9, extra={"grp": side(reg)})
+        L.add("BG-" + str(code), game, reg, True, 0.000003, alts, wiki, min_area=4e-9, extra={"grp": side(reg), **({"lm": 1} if wiki else {})})   # lm: the link is to a landmark in the barangay, not the barangay itself
     # every accepted name belongs to exactly one barangay (compared the way the game compares them)
     key = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace("ñ", "n"))
     seen = {}
