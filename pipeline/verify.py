@@ -197,6 +197,8 @@ def main():
         p = f["properties"]
         if p.get("adm0cap") in (1, 1.0) and p.get("featurecla", "").startswith("Admin-0 capital"):
             iso = p.get("iso_a2") if p.get("iso_a2") not in (None, "-99") else a3.get(p.get("adm0_a3"))
+            if iso == C.UK_OLD_ID:   # the UK's capital is England's (the four capitals are also policy test points below)
+                iso = C.UK_SPLIT["ENG"]
             if iso in iso_set:
                 x, y = f["geometry"]["coordinates"]
                 caps.append((iso, x, y, f"Capital {p['name']}"))
@@ -217,9 +219,20 @@ def main():
             R.hard("world", f"Disputed-area policy: {desc} ({x}, {y}) should be in {fid}, found in {hit or 'water'}")
     R.ok("world", f"Disputed-area policy (canonical.py): {pol_ok}/{len(C.WORLD_POLICY_POINTS)} test points land in the policy's region "
                   "(Crimea, Western Sahara, Cyprus, Somaliland, Aland, Hong Kong, Macau, Golan, Guantanamo, Bir Tawil, Siachen, ...).")
-    for gone in ("ctx-SOL", "ctx-CYN", "ctx-CNM", "ctx-AX", "ctx-HK", "ctx-MO", "ctx-USG"):
+    for gone in ("ctx-SOL", "ctx-CYN", "ctx-CNM", "ctx-AX", "ctx-HK", "ctx-MO", "ctx-USG", C.UK_OLD_ID, "ctx-" + C.UK_OLD_ID, "ctx-GBR"):
         if gone in by:
             R.hard("world", f"{gone} should be merged into its country (policy) but is still a separate region")
+
+    # the United Kingdom as four countries: together they cover the Natural Earth UK shape; neighbours share their border
+    uk = [by[i] for i in C.UK_SPLIT.values() if i in by]
+    gbr = next(parts(f["geometry"]) for f in raw("naturalearth/ne_10m_admin_0_countries.geojson")["features"] if f["properties"]["ADM0_A3"] == "GBR")
+    a_uk, a_gbr = sum(GG.region_area(f["p"], geo=False) for f in uk), GG.region_area(gbr, geo=False)   # plain degrees: parts add up exactly
+    (R.ok if len(uk) == 4 and abs(a_uk - a_gbr) <= 0.01 * a_gbr else R.hard)("world",
+        f"United Kingdom as four countries ({', '.join(f['name'] for f in uk)}): drawn area {a_uk:.3f} vs Natural Earth UK {a_gbr:.3f} sq deg")
+    vset = {f["id"]: {(x, y) for poly in f["p"] for r in poly for x, y in r} for f in uk}
+    for a, b in (("GB-ENG", "GB-SCT"), ("GB-ENG", "GB-WLS")):
+        n = len(vset.get(a, set()) & vset.get(b, set()))
+        (R.ok if n >= 5 else R.hard)("world", f"{by[a]['name']} and {by[b]['name']} share {n} border vertices (one border, no gap or sliver)")
 
     # ---------------- USA ----------------
     u = level("usa")["feats"]

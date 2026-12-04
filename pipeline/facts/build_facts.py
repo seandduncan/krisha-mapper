@@ -4,6 +4,7 @@ from sources vendored in data/raw/facts/ (see SOURCES there):
   - mledoze/countries (ODbL): capital, area (km²), languages, currencies, region
   - World Bank SP.POP.TOTL via datasets/population (latest year, estimate)
   - flag-icons 4x3 SVGs (MIT) for countries; Wikimedia Commons state flags (public domain) via snpm/us-state-flags-svg
+  - England, Scotland, Wales, Northern Ireland: ONS mid-2025 population estimates and Standard Area Measurements (see UK_FACTS)
   - PSA PSGC 3Q 2026 publication: 2024 census counts of Baguio's barangays
   - statehood dates: U.S. admission dates (public record), order of admission
 Checks: every required place has an entry; populations/areas positive; flags exist and parse.
@@ -74,11 +75,51 @@ POP_FIX = {   # countries the World Bank does not list
     "XK": {"k": "pop", "n": 1602515, "y": 2024, "b": "census", "src": "Kosovo Agency of Statistics"},           # final census results presented 2024-12-19 (Office of the Prime Minister)
     "VA": {"k": "pop", "n": 882, "y": 2024, "b": "residents", "src": "Vatican City State"},                     # vaticanstate.va, residents at 31 Dec 2024
 }
+# The United Kingdom is played as its four countries (canonical.py UK_SPLIT). mledoze/countries and the World Bank only
+# describe the UK as a whole, so each of the four gets its own rows from the official UK sources:
+#   population: ONS, "Population estimates for the UK, England, Wales, Scotland and Northern Ireland: mid-2025"
+#               (released 1 October 2026), Table 1 (rounded to the nearest hundred, as published; ONS with NRS and NISRA)
+#   area:       ONS Standard Area Measurements for the Countries (December 2024) in the UK, AREACHECT: area to mean high
+#               water including inland water (hectares / 100 = km², rounded); the card shows sq mi from it
+#   languages:  England: English (de facto). Wales: Welsh Language (Wales) Measure 2011 (Welsh official), English.
+#               Scotland: English, plus Gaelic and Scots (official status: Scottish Languages Act 2025, asp 10).
+#               Northern Ireland: English, Irish (official status: Identity and Language (Northern Ireland) Act 2022).
+#   flags:      flag-icons gb-eng, gb-sct, gb-wls (St George's Cross, Saltire, Red Dragon). Northern Ireland has had no
+#               official flag of its own since 1972; the Union Flag is the only official flag flown there, so its card shows
+#               the Union Flag (gb) with a "Flag" row saying so. The Ulster Banner is deliberately not used.
+UK_FACTS = {
+    "GB-ENG": {"capital": "London", "pop": 58834800, "km2": 130464, "lang": ["English"], "flag": "gb-eng"},
+    "GB-SCT": {"capital": "Edinburgh", "pop": 5545500, "km2": 78801, "lang": ["English", "Scottish Gaelic", "Scots"], "flag": "gb-sct"},
+    "GB-WLS": {"capital": "Cardiff", "pop": 3175200, "km2": 20783, "lang": ["Welsh", "English"], "flag": "gb-wls"},
+    "GB-NIR": {"capital": "Belfast", "pop": 1928400, "km2": 14330, "lang": ["English", "Irish"], "flag": "gb",
+               "flagAlt": "Union Flag (the flag of the United Kingdom)", "flagNote": "Union Flag (no official flag of its own)"},
+}
+
+
+def uk_entry(iso):
+    u = UK_FACTS[iso]
+    r = [{"k": "part", "v": "United Kingdom"}, {"k": "capital", "l": [u["capital"]]},
+         {"k": "pop", "n": u["pop"], "y": 2025, "b": "mid-year estimate", "src": "ONS"},
+         {"k": "area", "n": u["km2"], "u": "km2"}, {"k": "lang", "l": u["lang"]},
+         {"k": "cur", "l": ["Pound sterling (£)"]}, {"k": "region", "v": "Northern Europe"}]
+    if u.get("flagNote"):
+        r.append({"k": "flag", "v": u["flagNote"]})
+    src = os.path.join(FLAG_ICONS, u["flag"] + ".svg"); dst = os.path.join(FLAGS, u["flag"] + ".svg")
+    if os.path.exists(src): shutil.copyfile(src, dst)
+    if not (os.path.exists(dst) and svg_ok(dst)):
+        problems.append("world: no flag for %s" % iso); return {"r": r}
+    e = {"flag": u["flag"], "r": r}
+    if u.get("flagAlt"): e["flagAlt"] = u["flagAlt"]
+    return e
+
+
 def tidy_currency(name):
     return name[:1].upper() + name[1:]
 out = {}
 for f in feats("world"):
     iso = f["id"]; c = countries.get(iso)
+    if iso in UK_FACTS:
+        out[iso] = uk_entry(iso); continue
     r = []
     if not c:
         problems.append("world: no country record for %s %s" % (iso, f["name"])); out[iso] = {"r": r}; continue

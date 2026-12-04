@@ -7,6 +7,10 @@ Inputs (paths are arguments so nothing is fetched from inside this script):
                  (https://github.com/faeldon/philippines-json-maps/releases/download/v1.1.1/topojson-hires.zip,
                  PSGC 3Q 2026, built from faeldon/philippines-psgc-shapefiles v1.0.1)
   --census DIR   directory with cb_2023_us_county_500k.{shp,dbf} (see import_census.py)
+  --ne-units DIR a checkout of natural-earth-vector (v5.2.0-pre, commit ca96624) with
+                 geojson/ne_10m_admin_0_map_units.geojson: only the United Kingdom's four map units
+                 (England, Scotland, Wales, Northern Ireland) are staged; the world game draws them
+                 instead of the single United Kingdom shape
 
 Writes data/raw/SOURCES.json with the sha256 of every staged file.
 """
@@ -15,6 +19,7 @@ import argparse, hashlib, json, os, subprocess, sys, time, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
 NE_PROPS = ["ADMIN", "NAME", "NAME_EN", "ISO_A2", "ISO_A2_EH", "ADM0_A3", "SOV_A3", "TYPE", "WIKIDATAID", "CONTINENT", "REGION_UN", "SUBREGION"]
+UK_UNITS = {"ENG", "SCT", "WLS", "NIR"}   # Natural Earth GU_A3 of the UK's constituent countries
 DISPUTED_KEEP = {"Crimea", "Golan Heights", "Shebaa Farms", "W. Sahara"}
 
 
@@ -24,7 +29,7 @@ def sha(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ne"); ap.add_argument("--psgc"); ap.add_argument("--census")
+    ap.add_argument("--ne"); ap.add_argument("--psgc"); ap.add_argument("--census"); ap.add_argument("--ne-units")
     a = ap.parse_args()
     src = {}
     if a.ne:
@@ -40,6 +45,17 @@ def main():
         out = os.path.join(RAW, "naturalearth", "ne_10m_admin_0_disputed_areas.geojson")
         json.dump(d, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         src[out] = "Natural Earth 10m admin 0 disputed areas (Crimea, Golan Heights, Shebaa Farms, W. Sahara only)"
+    if a.ne_units:
+        g = json.load(open(os.path.join(a.ne_units, "geojson", "ne_10m_admin_0_map_units.geojson"), encoding="utf-8"))
+        keep = NE_PROPS + ["GU_A3", "GEOUNIT"]
+        g["features"] = [{"type": "Feature", "properties": {k: f["properties"].get(k) for k in keep}, "geometry": f["geometry"]}
+                         for f in g["features"] if f["properties"].get("GU_A3") in UK_UNITS]
+        if len(g["features"]) != len(UK_UNITS):
+            raise SystemExit("map units: expected the UK's 4 units, found %d" % len(g["features"]))
+        out = os.path.join(RAW, "naturalearth", "ne_10m_admin_0_map_units_gb.geojson")
+        json.dump(g, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        src[out] = ("Natural Earth 10m admin 0 map units v" + open(os.path.join(a.ne_units, "VERSION")).read().strip() +
+                    " (commit ca96624): England, Scotland, Wales, Northern Ireland only")
     if a.psgc:
         z = zipfile.ZipFile(a.psgc)
         dst = os.path.join(RAW, "faeldon", "psgc2026q3_hires")
