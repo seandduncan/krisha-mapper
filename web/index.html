@@ -57,14 +57,14 @@
   </div>
 </section>
 
-<div id="games" class="over dim hide"><div class="card listcard">
+<div id="games" class="over dim hide" role="dialog" aria-modal="true" aria-label="All games"><div class="card listcard">
   <button id="gclose" class="ic ghost close" aria-label="Close">✕</button>
   <h2>All games</h2>
    <input id="gsearch" type="search" placeholder="Search games" autocomplete="off" autocorrect="off" spellcheck="false">
   <div id="glist"></div>
 </div></div>
 
-<div id="places" class="over dim hide"><div class="card listcard">
+<div id="places" class="over dim hide" role="dialog" aria-modal="true" aria-label="Find a place"><div class="card listcard">
   <button id="plclose" class="ic ghost close" aria-label="Close">✕</button>
   <h2 id="pltitle">Find a place</h2>
   <input id="psearch" type="search" placeholder="Type a name" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search places">
@@ -72,14 +72,14 @@
 </div></div>
 <div id="htag" class="htag hide" aria-hidden="true"></div>
 
-<div id="paused" class="over dim hide"><div class="card">
+<div id="paused" class="over dim hide" role="dialog" aria-modal="true" aria-label="Paused"><div class="card">
   <h2>Paused</h2><p id="pstat"></p>
   <button id="presume" class="btn">Resume</button>
   <button id="prestart" class="btn ghostbtn">Start this map over</button>
   <button id="phome" class="btn ghostbtn">Back to all games</button>
 </div></div>
 
-<div id="win" class="over hide"><div class="card">
+<div id="win" class="over hide" role="dialog" aria-modal="true" aria-label="Map complete"><div class="card">
   <h2>Map complete!</h2><p id="wname"></p>
   <div class="time" id="wtime">0:00</div><p id="wnote"></p><p id="wmsg" class="wmsg hide"></p>
   <div id="wkids"></div>
@@ -87,7 +87,7 @@
   <button id="whome" class="btn ghostbtn">Back to all games</button>
 </div></div>
 
-<div id="wiki" class="over dim hide"><div class="card wikicard">
+<div id="wiki" class="over dim hide" role="dialog" aria-modal="true" aria-label="Place facts"><div class="card wikicard">
   <button id="wclose" class="ic ghost close" aria-label="Close">✕</button>
   <div class="whead"><img id="wflag" class="wflag hide" alt=""><span id="wbadge" class="wbadge hide"></span><div class="wnames"><p class="kicker" id="wkick"></p><h2 id="wtitle"></h2></div></div>
   <table id="wfacts" class="wfacts hide"></table>
@@ -99,7 +99,7 @@
   <p class="fine" id="wfine">Summary from Wikipedia, available under CC BY-SA 4.0.</p>
 </div></div>
 
-<div id="settings" class="over dim hide"><div class="card setcard">
+<div id="settings" class="over dim hide" role="dialog" aria-modal="true" aria-label="Settings"><div class="card setcard">
   <button id="sclose" class="ic ghost close" aria-label="Close">✕</button>
   <h2>Settings</h2>
   <div class="thbox" id="thbox"><p class="thhead"><b><span class="thmbtn thico"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M5 2h6v1H5zM3 3h10v1H3zM2 4h12v1H2zM1 5h14v1H1zM1 6h15v1H1zM0 7h16v1H0zM0 8h16v1H0zM0 9h3v1H0zM5 9h10v1H5zM0 10h2v1H0zM6 10h8v1H6zM0 11h2v1H0zM6 11h6v1H6zM0 12h3v1H0zM5 12h6v1H5zM1 13h9v1H1zM2 14h6v1H2z"/><path fill="#ffd23f" d="M6 4h2v2h-2z"/><path fill="#3cc4ff" d="M10 5h2v2h-2z"/><path fill="#ff5a5a" d="M2 6h2v2h-2z"/><path fill="#5ad06a" d="M10 8h2v2h-2z"/></svg></span>Theme</b><span id="thregion"></span></p><div id="thlist" class="thlist" role="radiogroup" aria-label="Theme"></div><p id="thkey" class="thkey"></p></div>
@@ -158,13 +158,13 @@
   <button id="ecancel" class="btn ghostbtn">Cancel</button>
 </div></div>
 
-<div id="tip" class="over dim hide"><div class="card">
+<div id="tip" class="over dim hide" role="dialog" aria-modal="true" aria-label="How to play"><div class="card">
   <h2>How to play</h2>
   <ol class="how"><li><b>Tap</b> a place on the map.</li><li><b>Type</b> its name and press Guess.</li><li>Name them all to win! Pinch to zoom; little squares are tiny places.</li></ol>
   <button id="tipok" class="btn">Got it</button>
 </div></div>
 
-<div id="hello" class="over dim hide"><div class="card hellocard">
+<div id="hello" class="over dim hide" role="dialog" aria-modal="true" aria-label="Welcome"><div class="card hellocard">
   <canvas id="cake" width="24" height="24" aria-hidden="true"></canvas>
   <h2>Happy birthday Krisha!</h2><p id="hellomsg" class="wmsg"></p>
   <button id="hellook" class="btn">Let's explore</button>
