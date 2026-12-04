@@ -61,7 +61,7 @@ So the island lies right across the whole view, 200 to 260 m away, and ends at a
 
 | Plane | Looks like | After dark |
 |---|---|---|
-| The city (Manhattan), at the back | one row of pale violet towers on a low base: setbacks, crowns, spires, water tanks, bands or piers on the fronts; taller at the left of a wide picture, where Midtown is, with four towers at their true bearings. It pales towards its foot | many small windows, cool and warm, coming on one by one and flickering now and then; red warning lights blinking on the tallest; their light lying long and broken on the river |
+| The city (Manhattan), at the back | one row of tall pale violet towers on a low base (drawn half again taller than true in a tall picture, a third taller in a wide one, and never above about two thirds of the sky): setbacks, crowns, spires, water tanks, bands or piers on the fronts; taller at the left of a wide picture, where Midtown is, with four towers at their true bearings. It pales towards its foot | many small windows, cool and warm, coming on one by one and flickering now and then; red warning lights blinking on the tallest; their light lying long and broken on the river |
 | The haze, between | a light band along the tops of the island's trees | |
 | Roosevelt Island, in front | a low dark-green canopy on a pale sea wall; brick buildings (apartment slabs at the left, the long low hospital at the right); the Octagon in pale stone with its dome dead ahead; on a wide picture the canopy tapers to the water at about 362° with the lighthouse on the tip, and beyond it the city stands directly on the water | a row of warm lamps along the sea wall, each with a short reflection; few windows |
 
@@ -115,6 +115,8 @@ It runs 24 frames a second while they move, 12 through the sunset and 8 once dus
 | Clothes | a coat, a jacket | a coat with a fur collar, a quilted jacket with a hood |
 
 Both: the lights of the far shore as in section 1, a few birds crossing the evening sky, and after dark the lights of a plane.
+
+**The two figures** are sprites drawn in code (`egg.js`, "the two of them"), each head 19 x 20 game pixels, in three views: from behind, turning (a lost profile, for about a fifth of a second) and in profile. They follow the usual small-sprite conventions: a dark outline round each hair mass with one or two highlight clusters, a ramp of three skin tones and a darker edge tone, the eye at mid-head as 1 to 2 px under a brow or lash line, the nose as a 1-px step in profile, the lips as 1 to 2 px of rose. In the kiss the eyes close to lash lines, the nose tips touch and the lips meet. At the settle the right-hand figure's sleeve runs from the shoulder across the other's back to a hand on the far shoulder; a lock of hair falls over it. The bodies are scaled to the heads (larger than life, like the rest of the foreground), and the tree limbs keep clear of them.
 
 **Two compositions, one geometry.** The picture is laid out for the shape of the screen, not cropped from a master image:
 

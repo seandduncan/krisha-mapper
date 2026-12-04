@@ -67,7 +67,7 @@ const MATS = [null], MAT = {};
   m('slat', '#2c4a3d'); m('slat2', '#3b6350'); m('slatLit', '#7fa77f'); m('iron', '#1f1d27'); m('iron2', '#4a4653');
   /* the figure on the left: hair, skin, a coat (and its winter coat with a fur collar) */
   m('hairA', '#241b26', 'p'); m('hairA2', '#0c090f', 'p'); m('hairA3', '#4c3a46', 'p'); m('hairA4', '#33263a', 'p');
-  m('skinA', '#dca985', 'p'); m('skinA2', '#bb8562', 'p'); m('skinA3', '#eec7a3', 'p'); m('skinAo', '#7e4c38', 'p'); m('eyeA', '#5a3220', 'p'); m('lash', '#1a1016', 'p'); m('white', '#f6f1ea', 'p'); m('lips', '#cc5c70', 'p'); m('lips2', '#a04456', 'p');
+  m('skinA', '#dca985', 'p'); m('skinA2', '#bb8562', 'p'); m('skinA3', '#eec7a3', 'p'); m('skinAo', '#7e4c38', 'p'); m('eyeA', '#5a3220', 'p'); m('lash', '#1a1016', 'p'); m('white', '#f6f1ea', 'p'); m('lips', '#c66474', 'p'); m('lips2', '#9a4a58', 'p');
   m('coat', '#7b5541', 'p'); m('coat2', '#5a3c2f', 'p'); m('coat3', '#a47657', 'p');
   m('wcoat', '#5b3a30', 'p'); m('wcoat2', '#432a24', 'p'); m('wcoat3', '#7a5142', 'p'); m('fur', '#8e6c50', 'p'); m('fur2', '#5a4032', 'p'); m('fur3', '#b89470', 'p');
   /* the figure on the right: hair and beard, skin, a jacket (and its winter puffer) */
@@ -116,11 +116,11 @@ function background(L) {
   /* the city: a lively row of towers on a low continuous base: setbacks, crowns, spires, water tanks on the older
      blocks, bands or piers on the fronts. The sun's way down (274 to 284 degrees) is left low; at the left of a wide
      picture stand Midtown's taller towers, four of them at their true bearings */
-  const beacons = L.beacons = [], kc = k * 1.5, kw = k * 1.15;
+  const beacons = L.beacons = [], kc = k * (L.tall ? 1.5 : 1.3), kw = k * 1.15, hMax = hy * .62 / kc;
   { const r = rng(9); let x = R(L.X(azL)) - 6;
     const base = az => az > 352 ? 4 : az < 262 ? 16 : 13;
-    for (let xx = 0; xx < W; xx++) { const az = L.AZ(xx + .5); if (shore(az, 2)) box(xx, xx, hy - R((base(az) + (hash(xx >> 2, 5) < .4 ? 2 : hash(xx >> 3, 6) < .5 ? 1 : 0)) * kc * (az > 273 && az < 285 ? .5 : 1)), hy + 1, B_MAN) }
-    const tower = (x, w, h, kind, face, lights) => {
+    for (let xx = 0; xx < W; xx++) { const az = L.AZ(xx + .5); if (shore(az, 2)) box(xx, xx, hy - R((base(az) + (hash(xx >> 2, 5) < .4 ? 2 : hash(xx >> 3, 6) < .5 ? 1 : 0)) * kc * (az > 272.5 && az < 285.5 ? .3 : 1)), hy + 1, B_MAN) }
+    const tower = (x, w, h, kind, face, lights) => { h = Math.min(h, hMax);
       const y0 = hy - R(h * kc), x1 = x + w - 1, mid = x + (w >> 1); box(x, x1, y0, hy + 1, B_MAN); let yt = y0;
       if (kind === 1 || kind === 3) { if (w >= 5) { box(x + 1, x1 - 1, y0 - R(3 * kc), y0 - 1, B_MAN); yt = y0 - R(3 * kc) } if (w >= 7) { box(x + 2, x1 - 2, yt - R(2 * kc), yt - 1, B_MAN); yt -= R(2 * kc) } }
       else if (kind === 2) { const sd = r() < .5; box(sd ? x : x + 2, sd ? x1 - 2 : x1, y0 - R(4 * kc), y0 - 1, B_MAN); yt = y0 - R(4 * kc) }
@@ -350,8 +350,8 @@ function people(L, T, out) {
   if (snow) { const c = aC(aTop + 1), hw = aHW(1) + 1; for (let x = c - hw; x <= c + hw; x++) { const b = (x * 7 + 3) % 5 < 2 ? 1 : 0; set(x, aTop - 1 - b, M.fur3); set(x, aTop - b, M.fur3); set(x, aTop + 1, M.fur); set(x, aTop + 2, (x + 1) % 4 === 0 ? M.fur2 : M.fur); if ((x + 2) % 3 !== 0) set(x, aTop + 3, M.fur2) } }   /* a fur collar across her shoulders */
   /* heads: they lean in for the kiss (nose tip to nose tip, lips meeting); afterwards hers comes to rest on his
      shoulder, tipped towards him, and his tips towards hers */
-  const hx = R(-23 + k * 5 + q * 8), hy0 = R(-36 - k + q * 4), mx = R(6 - k * 5 - q * 2) - (P.glance && !k ? 1 : 0), my = R(-39 + k * 2 + q), shA = q * .24, shB = -q * .1;
-  /* her hair down her back: one dark mass with an outline, a sheen down it and a notched hem. Across, from 0 (her
+  const hx = R(-23 + k * 4 + q * 8), hy0 = R(-36 - k + q * 4), mx = R(6 - k * 6 - q * 2) - (P.glance && !k ? 1 : 0), my = R(-39 + k * 2 + q), shA = q * .24, shB = -q * .1;
+  /* her hair down her back: one mass with an outline, a sheen down it and a notched hem. Across, from 0 (her
      left) to 1; in profile it hangs behind her head only */
   const pro = P.her === 2, hTop = hy0 + 13, hEnd = -2;
   const fall = (f0, f1) => { for (let y = hTop; y <= hEnd; y++) { const f = (y - hTop) / (hEnd - hTop), o = R((A_BACK.h - 1 - 13) * shA);
