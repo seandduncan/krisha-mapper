@@ -615,7 +615,7 @@ function spoils(f, L) {
 window.KM_SPOILS = spoils;
 /* places still to name that are out of view on the US globes (Alaska, Hawaii): a small unlabeled arrow at the
    screen edge points at them (no names: that would give answers away); tapping it turns the globe there */
-const OFF_GAMES = { usa: 1, usc: 1 };
+const OFF_GAMES = {};   /* turned off by the owner (distracting): the overview map and "Find one I missed" lead to Alaska and Hawaii */
 function offArrows(s, L, globe, sx, sy) {
   const pool = window.__offPool || (window.__offPool = []);
   const groups = new Map();
