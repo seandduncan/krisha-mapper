@@ -322,7 +322,7 @@ function biomeMap(W, H, tick) {
     /* the noise is constant over 4x4 blocks anyway: compute one value per block (16x less work), then expand */
     const b = new Uint8Array(W * H), w = W >> 2, h4 = H >> 2, lo = new Uint8Array(w * h4);
     const hsh = (a, c) => { let h = (a * 374761393 + c * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
-    for (let y = 0; y < h4; y++) { const la = 90 - (y * 4 + 2) / H * 180; for (let x = 0; x < w; x++) lo[y * w + x] = biomeAt(la + (hsh(x, y) - .5) * 3, (x * 4 + 2) / W * 360 - 180 + (hsh(y, x) - .5) * 3); if (tick && (y & 31) === 31) await tick() }
+    for (let y = 0; y < h4; y++) { const la = 90 - (y * 4 + 2) / H * 180; for (let x = 0; x < w; x++) lo[y * w + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 1.6, (x * 4 + 2) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 1.6); if (tick && (y & 31) === 31) await tick() }
     for (let y = 0; y < H; y++) { const r = lo.subarray((y >> 2) * w, (y >> 2) * w + w), o = y * W; for (let x = 0; x < W; x++) b[o + x] = r[x >> 2] }
     return b;
   })());
@@ -381,7 +381,7 @@ function paint(s, st, L, t, globe) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
     if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = 120; d[o + 1] = 180; d[o + 2] = 240 } else { d[o] = 60; d[o + 1] = 110; d[o + 2] = 190 } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
-    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .3); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
+    let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else band = (x * 7 + y * 13 + ft) % 113 === 0 ? 0 : bay(x, y) > .82 ? 2 : 1;
     if (id < 0) c = oc[band];
     else {
       const kd = FK[id]; c = kd === 0 ? FC[id] : kd === 1 ? BIODIM[bio[mi[i]]] : BIOME[bio[mi[i]]]; if (globe) f = kd === 0 ? (band === 0 ? 1.04 : band === 1 ? .96 : .88) : band === 0 ? 1.04 : band === 1 ? .86 : .68;
@@ -458,7 +458,7 @@ function globeIds(s, L, g, t) {
     if (clouds) { /* bilinear sample + a dithered fringe: soft pixel clouds, never ruler-straight blocks */
       const fx = ((u / mw + drift) % 1) * cw, fy = Math.min(chh - 1.001, v / mh * chh), x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % cw, y1 = y0 + 1, ax = fx - x0, ay = fy - y0, A = CLOUD.a;
       const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08 + (bay(x, y) - .5) * .06;
-      cl[i] = q > .74 ? 2 : q > .67 && ((x + y) & 1) ? 1 : 0 } else cl[i] = 0;
+      cl[i] = q > .74 ? 2 : q > .69 ? 1 : 0 } else cl[i] = 0;
   }
 }
 const ringsPath = (polys, path = new Path2D()) => { for (const p of polys) for (const r of p) { path.moveTo(r[0], r[1]); for (let j = 2; j < r.length; j += 2) path.lineTo(r[j], r[j + 1]); path.closePath() } return path };
@@ -1040,7 +1040,7 @@ function play() {
 /* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
 function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
 let winT = 0;
-function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished'); snapshot(true); P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
+function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
 /* the game list is grouped by place, with cities nested inside their state or country */
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
@@ -1074,7 +1074,7 @@ function renderList(q) {
 const norm2 = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const elapsed = () => P && !P.preview ? P.base + (P.done || paused ? 0 : performance.now() - P.t0) : (P ? P.base : 0);
 function snapshot(now) {
-  if (!P || P.preview || P.transit) return;
+  if (!P || P.preview || P.transit || P.learn) return;
   const pr = progOf(P.key); pr.s = [...P.solved]; pr.r = [...P.rev]; if (!P.done) pr.t = elapsed();
   const v = P.view; pr.v = P.L.kind === 'globe' ? { lam: v.lam, phi: v.phi, zoom: v.zoom } : { z: v.z, cx: v.cx, cy: v.cy };
   persist(now);
@@ -1338,9 +1338,65 @@ async function wikiGet(f, L) {
   const e = { q: f.wiki, t: j.title, x: j.extract, u: (j.content_urls && j.content_urls.mobile && j.content_urls.mobile.page) || ('https://en.m.wikipedia.org/wiki/' + encodeURIComponent(j.title.replace(/ /g, '_'))), i: j.thumbnail && j.thumbnail.source };
   wikiCache[wkey(L, f)] = e; persistWiki(); return e;
 }
+/* ---------- Learn: the whole map named, every place one tap from its card ---------- */
+function learn(finished) {
+  if (!P || busy) return; const k = P.key, L = P.L;
+  if (mode === 'play' && !P.learn) snapshot(true);
+  P.learn = true; P.preview = false; P.done = true; P.sel = -1; P.solved = new Set(L.req.map(f => f.id)); P.rev = new Set(); paused = false;
+  $('#lname').textContent = CARD[k] ? (({ usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' })[k] || CARD[k][0]) : L.name; fitTitle();
+  setMode('play'); $('#main').classList.add('learning'); showKbd(false);
+  if (finished) doneMode(true);
+  else {
+    $('#main').classList.add('finished'); $('#dtitle').textContent = 'Learn'; $('#dtime').textContent = `${L.req.length} ${L.units}`;
+    $('#dhint').textContent = `${TAP} any ${L.unit} to see its name and facts.`; $('#dnext').textContent = 'Play this map'; $('#dnext').dataset.k = '';
+    $('#dnext').dataset.play = '1';
+  }
+  Object.assign(P.view, homeView(L)); P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
+}
+$('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
+const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
+const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
+const nf = n => new Intl.NumberFormat('en-US').format(Math.round(n));
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const longDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const FACT_LABEL = { capital: 'Capital', pop: 'Population', area: 'Area', lang: 'Languages', cur: 'Currency', region: 'Region', statehood: 'Statehood', state: 'State', boro: 'Borough', lines: 'Lines', ada: 'Accessible', grp: 'Area', island: 'Island group', district: 'District' };
+function factRows(f, L, d) {
+  const rows = (d && d.r ? d.r.slice() : []);
+  if (L.key === 'usc' && f.st) rows.unshift({ k: 'state', v: f.st });
+  if ((L.key === 'nyc' || L.key === 'nyhd') && (f.boro || f.grp)) rows.unshift({ k: 'boro', v: f.boro || f.grp });
+  if (L.key === 'nysub') { if (f.lines) rows.push({ k: 'lines', lines: f.lines }); if (f.boro) rows.push({ k: 'boro', v: BORO[f.boro] || f.boro }); if (f.ada !== undefined) rows.push({ k: 'ada', v: f.ada ? 'Yes' : 'No' }) }
+  if (L.key === 'php' && f.reg) rows.unshift({ k: 'region', v: f.reg });
+  if ((L.key === 'php' || L.key === 'phi') && f.grp) rows.push({ k: 'island', v: f.grp });
+  if (L.key === 'mnl' && f.grp) rows.push({ k: 'district', v: f.grp });
+  if (L.key === 'ny' && f.grp) rows.push({ k: 'region', v: f.grp });
+  return rows;
+}
+function factHTML(r) {
+  const lab = FACT_LABEL[r.k] || r.k; let v = '', sub = '';
+  if (r.k === 'pop') { v = esc(nf(r.n)); sub = `${r.y} ${r.b === 'census' ? 'census' : 'estimate'}${r.s === 'wb' ? ' · World Bank' : ''}` }
+  else if (r.k === 'area') { const km = r.u === 'km2' ? r.n : r.n * 2.589988, mi = km / 2.589988; v = esc(`${nf(mi)} sq mi`); sub = `${nf(km)} km²` }
+  else if (r.k === 'statehood') { v = esc(longDate(r.d)); sub = `${ord(r.o)} state` }
+  else if (r.lines) v = r.lines.map(ln => typeof lineBullet === 'function' ? lineBullet(ln) : esc(ln)).join(' ');
+  else if (r.l) { v = esc(r.l.slice(0, 3).join(', ')) + (r.l.length > 3 ? ` <small>+${r.l.length - 3} more</small>` : ''); return `<tr><th>${esc(r.l.length > 1 ? lab : lab.replace(/s$/, ''))}</th><td>${v}</td></tr>` }
+  else v = esc(r.v);
+  return `<tr><th>${esc(lab)}</th><td>${v}${sub ? `<small>${esc(sub)}</small>` : ''}</td></tr>`;
+}
 async function openWiki(f) {
-  const L = P.L;
-  $('#wkick').textContent = (P.solved.has(f.id) ? 'Named' : 'Revealed') + ' · ' + L.name;
+  const L = P.L; P.wcard = f;
+  $('#wkick').textContent = (f.grp && GROUP_NAME[L.key] && !P.learn ? '' : (L.key === 'nysub' ? '' : (f.grp || '') + (f.grp ? ' · ' : ''))) + L.unit;
+  { /* flag (countries, states) or a small badge; a fact table; A-Z neighbours */
+    const fl = $('#wflag'), bd = $('#wbadge'), tb = $('#wfacts'); fl.classList.add('hide'); bd.classList.add('hide'); tb.classList.add('hide'); tb.innerHTML = '';
+    const az = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), i = az.indexOf(f), pv = az[(i - 1 + az.length) % az.length], nx = az[(i + 1) % az.length];
+    const showNav = P.learn || P.done; $('.wnav').classList.toggle('hide', !showNav);
+    $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
+    loadFacts(L.key).then(F => {
+      if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.src = 'flags/' + d.flag + '.svg'; fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
+      const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
+    });
+  }
   $('#wtitle').textContent = f.name; $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
   holdTimer(true); P.wikiHold = true; overlay('wiki', true);
   try {
@@ -1350,12 +1406,13 @@ async function openWiki(f) {
     if (e.u) { $('#wlink').href = e.u; $('#wlink').classList.remove('hide') }
     if (e.i && navigator.onLine) { const im = $('#wimg'); im.onload = () => im.classList.remove('hide'); im.onerror = () => im.classList.add('hide'); im.src = e.i }
   } catch (x) {
-    $('#wtext').textContent = String(x.message) === 'unverified' ? 'No fact card for this place yet.' : 'No signal right now — this page will be saved the next time you’re online.';
+    $('#wtext').textContent = String(x.message) === 'unverified' ? '' : 'The Wikipedia summary will appear here the next time you’re online.';
     $('#wfine').classList.add('hide');
   }
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
+for (const id of ['wprev', 'wnext']) $('#' + id).addEventListener('click', e => { const f = e.currentTarget._f; if (!f || !P) return; P.flash = { id: f.id, until: performance.now() + 2600 }; frameOn(f); openWiki(f) });
 for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
@@ -1389,7 +1446,7 @@ let kRep = 0;
 $('#kbd').addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if (!b) return; e.preventDefault(); b.classList.add('down'); typeKey(b.dataset.k); if (b.dataset.k === '⌫') kRep = setTimeout(function rep() { typeKey('⌫'); kRep = setTimeout(rep, 70) }, 420) });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#kbd').addEventListener(ev, () => { clearTimeout(kRep); for (const b of document.querySelectorAll('.key.down')) b.classList.remove('down') });
 document.addEventListener('keydown', e => {
-  if (mode !== 'play' || !P || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
+  if (mode !== 'play' || !P || P.learn || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button:not(.key), a, summary')) return;
   if (P.sel < 0 && !$('#guess').value) {   /* nothing to type into: + / − zoom, arrows move the map, 0 fits it */
     const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
@@ -1456,15 +1513,15 @@ $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() 
 /* stay on the finished map to look at it (back or the ← button goes home) */
 /* a finished map: no answer box, just the time and the ways on (all games, the next game) */
 function doneMode(on) {
-  $('#main').classList.toggle('finished', !!on); if (!on) return;
+  $('#main').classList.toggle('finished', !!on); $('#dnext').dataset.play = ''; if (!on) return;
   const pr = progOf(P.key); $('#dtitle').textContent = `All ${P.L.req.length} ${P.L.units} named`; $('#dtime').textContent = 'in ' + fmt(pr.t || P.base || 0);
   $('#dhint').textContent = `${TAP} any place to see its name${window.KM_WIKI || navigator.onLine ? ' and facts' : ''}.`;
   const nb = $('#wkids button'); $('#dnext').textContent = nb ? nb.textContent.replace(/\s*›$/, '').replace(/\s*·.*$/, '') : 'Next game'; $('#dnext').dataset.k = nb ? nb.dataset.k : '';
   setSel(-1); showKbd(false); P.lblDirty = true; LAY = null;
 }
-$('#wlook').addEventListener('click', () => { overlay('win', false); doneMode(true) });
+$('#wlook').addEventListener('click', () => { overlay('win', false); learn(true) });
 $('#dhome').addEventListener('click', () => { doneMode(false); toBrowse() });
-$('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k; doneMode(false); toBrowse(); if (k) goTo(k, true) });
+$('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k, pl = $('#dnext').dataset.play; $('#dnext').dataset.play = ''; doneMode(false); toBrowse(); if (pl) $('#cplay').click(); else if (k) goTo(k, true) });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
@@ -1481,7 +1538,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -1625,8 +1682,7 @@ gestures($('#pc'), {
     if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : spoils(f, P.L) ? 'Not part of this map' : f.name + ' — not part of this map'); return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
-      P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true;
-      if (wikiReady(f)) openWiki(f); else toast(f.name);   /* one tap: the fact card (or just the name when none is available) */
+      P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true; openWiki(f);   /* one tap: the place's card */
       return;
     }
     if (P.done) return;

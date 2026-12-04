@@ -372,3 +372,23 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
   input[type=text],input[type=search],#guess,#etext,#gsearch{cursor:url(../cursors/text.png) 7 14,text}
   button:disabled{cursor:url(../cursors/arrow.png) 0 0,default}
 }
+
+/* Learn mode: the header says Learn, no progress, timer or pause */
+.lchip{display:none;font:12px Silkscreen,monospace;color:#120c08;background:var(--acc);padding:3px 6px;border-radius:2px;letter-spacing:.5px}
+#main.learning .lchip{display:inline-block}
+#main.learning #lprog,#main.learning #ltime,#main.learning #pause{display:none!important}
+.learnbtn{flex:none;min-height:56px;padding:0 16px;font:20px "Jersey 10",sans-serif;color:var(--ink)}
+/* the place card: flag or badge beside the name, then a fact table */
+.whead{display:flex;gap:14px;align-items:center;margin-right:46px}
+.wnames{min-width:0}.wnames h2{margin:2px 0 0;overflow-wrap:anywhere}
+.wflag{width:72px;height:54px;object-fit:contain;background:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:3px 3px 0 rgba(0,0,0,.55);flex:none;image-rendering:auto}
+.wbadge{flex:none;width:54px;height:54px;display:grid;place-items:center;font:20px Silkscreen,monospace;color:var(--acc);background:var(--bg);border:2px solid var(--line)}
+.wfacts{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:19px}
+.wfacts th{width:38%;text-align:left;font-weight:400;color:var(--dim);font-size:17px;vertical-align:top;padding:7px 10px 7px 0}
+.wfacts td{padding:7px 0;color:var(--ink);vertical-align:top}
+.wfacts tr+tr th,.wfacts tr+tr td{border-top:1px dashed var(--line)}
+.wfacts small{display:block;color:var(--dim);font-size:15px}
+.wfacts .bul{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:12px Silkscreen,monospace;margin:0 3px 3px 0}
+.wnav{display:flex;gap:10px;margin-top:10px}.wnav .btn{flex:1;min-height:44px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main.finished #dock{transform:none}
+#main .lchip{color:#120c08}

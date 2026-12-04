@@ -16,7 +16,7 @@
   <header class="bar">
     <button id="listbtn" class="ic only-browse" aria-label="All games"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h2v2H2zM6 3h8v2H6zM2 7h2v2H2zM6 7h8v2H6zM2 11h2v2H2zM6 11h8v2H6z"/></svg></button>
     <button id="back" class="ic only-play" aria-label="Back to all games"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h2v2H9zM7 5h2v2H7zM5 7h2v2H5zM7 9h2v2H7zM9 11h2v2H9z"/></svg></button>
-    <div class="ttl"><b id="lname">Krisha Mapper</b><button id="brand" class="only-browse brand" aria-label="All games">Krisha Mapper</button><span class="hrow only-play"><button id="lprog" class="prog" aria-label="Find a place still unnamed"></button><span id="ltime" class="ltime hide" aria-label="Time on this map"></span></span></div>
+    <div class="ttl"><b id="lname">Krisha Mapper</b><button id="brand" class="only-browse brand" aria-label="All games">Krisha Mapper</button><span class="hrow only-play"><span id="lchip" class="lchip">Learn</span><button id="lprog" class="prog" aria-label="Find a place still unnamed"></button><span id="ltime" class="ltime hide" aria-label="Time on this map"></span></span></div>
     <button id="gear" class="ic" aria-label="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 0h2v1H2zM2 1h2v1H2zM0 2h16v1H0zM0 3h16v1H0zM2 4h2v1H2zM2 5h2v1H2zM10 6h2v1H10zM10 7h2v1H10zM0 8h16v1H0zM0 9h16v1H0zM10 10h2v1H10zM10 11h2v1H10zM4 12h2v1H4zM4 13h2v1H4zM0 14h16v1H0zM0 15h16v1H0z"/></svg></button>
     <button id="pause" class="ic only-play" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
   </header>
@@ -34,7 +34,7 @@
   <div id="card" class="gamecard only-browse">
     <div class="cardtext"><p class="kicker" id="cgroup"></p><h2 id="ctitle"></h2></div>
     <div class="statrow"><div class="pbar"><i id="cbar"></i><span id="cnum"></span></div><span id="cbest" class="cbest"></span></div>
-    <div class="playrow"><button id="cplay" class="btn playbtn">Play</button><button id="crestart" class="btn ghostbtn restartbtn hide">Start over</button></div>
+    <div class="playrow"><button id="cplay" class="btn playbtn">Play</button><button id="clearn" class="btn ghostbtn learnbtn" aria-label="Learn: explore this map and its places">Learn</button><button id="crestart" class="btn ghostbtn restartbtn hide">Start over</button></div>
     <div id="dots" class="dots" aria-hidden="true"></div>
   </div>
   <div id="dock" class="dock only-play">
@@ -74,15 +74,17 @@
   <h2>Map complete!</h2><p id="wname"></p>
   <div class="time" id="wtime">0:00</div><p id="wnote"></p><p id="wmsg" class="wmsg hide"></p>
   <div id="wkids"></div>
-  <button id="wlook" class="btn ghostbtn">See my map</button>
+  <button id="wlook" class="btn ghostbtn">Explore my map</button>
   <button id="whome" class="btn ghostbtn">Back to all games</button>
 </div></div>
 
 <div id="wiki" class="over dim hide"><div class="card wikicard">
   <button id="wclose" class="ic ghost close" aria-label="Close">✕</button>
-  <p class="kicker" id="wkick"></p><h2 id="wtitle"></h2>
+  <div class="whead"><img id="wflag" class="wflag hide" alt=""><span id="wbadge" class="wbadge hide"></span><div class="wnames"><p class="kicker" id="wkick"></p><h2 id="wtitle"></h2></div></div>
+  <table id="wfacts" class="wfacts hide"></table>
   <img id="wimg" alt="" class="hide">
   <div id="wtext" class="wtext"></div>
+  <div class="row wnav"><button type="button" id="wprev" class="btn ghostbtn"></button><button type="button" id="wnext" class="btn ghostbtn"></button></div>
   <div class="row wrow"><a id="wlink" class="btn alt" href="#" target="_blank" rel="noopener">Read on Wikipedia</a></div>
   <p class="fine" id="wfine">Summary from Wikipedia, available under CC BY-SA 4.0.</p>
 </div></div>
@@ -111,7 +113,7 @@
     <p>Fact cards come from Wikipedia and are saved on the phone automatically whenever you're online.</p>
   </details>
   <details class="about"><summary>Map data and credits</summary>
-    <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
+    <p>Countries, states, lakes and capitals: Natural Earth (public domain). New York counties: U.S. Census Bureau. NYC neighborhoods: NYC Department of City Planning 2020 Neighborhood Tabulation Areas. Philippine provinces, islands and Metro Manila: PSA PSGC boundaries via faeldon/philippines-json-maps (MIT). Place summaries: Wikipedia (CC BY-SA 4.0). Flags: flag-icons (MIT) and Wikimedia Commons (public domain). Country facts: mledoze/countries (ODbL) and World Bank population estimates (CC BY 4.0). Fonts: Silkscreen and Pixelify Sans (SIL Open Font License).</p>
   </details>
   <div id="devbox" class="hide">
     <h3>Developer</h3>
