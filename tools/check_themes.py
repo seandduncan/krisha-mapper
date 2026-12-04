@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 data = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'dump_themes.js')]))
 BIOME = [[196,212,226],[168,172,146],[64,104,70],[98,146,82],[46,122,62],[214,184,122],[172,164,104],[130,120,96]]
 HOTWHITE = {'usa','usc','ny','php','mnl'}
+MARKER = [255, 240, 200]   # the cream frame of an unselected tiny-place marker (app.js drawMarks); a selected one is framed in sel2
 def hx(h): h = h.lstrip('#'); return [int(h[i:i+2], 16) for i in (0, 2, 4)]
 def lin(c): c = c/255; return c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4
 def unlin(v): v = min(1, max(0, v)); return 255*(v*12.92 if v <= .0031308 else 1.055*v**(1/2.4)-.055)
@@ -60,6 +61,10 @@ def checks(e):
     chk('selected~land', max(dmin(lands, [sa], 'normal'), dmin(lands, [sb], 'normal')), 30)
     chk('outline~land', dmin(lands, [so], 'normal'), 25)
     for m in MODES: chk(f'outline~named[{m}]', dmin([so], sol, m), 25 if m == 'normal' else 12)
+    chk('marker frame selected~unselected', de(so, MARKER), 20)   # tiny places: the selected marker's frame (sel2) vs the cream frame of the others
+    chk('outline~blink B', de(so, sb), 20)   # in the second blink phase the outline must still edge the fill (no flat, edgeless place)
+    if ctx_shown:
+      chk('blink A~surrounding', dmin(ctx, [sa], 'normal'), 15); chk('blink B~surrounding', dmin(ctx, [sb], 'normal'), 15)   # a blinking place never looks like unplayable land
     chk('outline~sea', dmin(sea, [so], 'normal'), 25); chk('blink A~sea', dmin(sea, [sa], 'normal'), 25); chk('blink B~sea', dmin(sea, [sb], 'normal'), 20)
     chk('blink A~named', dmin([sa], sol, 'normal'), 20); chk('blink B~named', dmin([sb], sol, 'normal'), 20)
     chk('shown~land', dmin(lands, [t['rev']], 'normal'), 10); chk('shown~named', dmin([t['rev']], sol, 'normal'), 15)
@@ -73,6 +78,17 @@ def checks(e):
     chk('scene shapes~land', dmin(lands, sc['fx'], 'normal'), 20)
     if not sub: chk('scene shapes~outline', dmin([t['sel2']], sc['fx'], 'normal'), 15)
   if sc.get('spark') and not sub: chk('scene lights~outline', dmin([t['sel2']], sc['spark'], 'normal'), 12)
+  if sc.get('ctx'):   # shapes drawn on the surrounding (unplayable) land: pines, lying snow
+    if not sub: chk('scene on surrounding~named', dmin(sol, sc['ctx'], 'normal'), 15); chk('scene on surrounding~outline', dmin([t['sel2']], sc['ctx'], 'normal'), 15)
+    chk('scene on surrounding~land', dmin(lands, sc['ctx'], 'normal'), 10)
+  if sc.get('sky'):   # the skyline silhouettes that stand on the water along the bottom edge (NYC maps)
+    chk('scene skyline~land', dmin(lands, sc['sky'], 'normal'), 10)
+    if not sub: chk('scene skyline~outline', dmin([t['sel2']], sc['sky'], 'normal'), 12)
+  if sc.get('boat') and not sub:   # boats, ferries, ships: small movers on open water, never mistaken for a named or selected place
+    chk('scene boats~named', dmin(sol, sc['boat'], 'normal'), 8); chk('scene boats~outline', dmin([t['sel2']], sc['boat'], 'normal'), 12)
+    chk('scene boats~blink', dmin([t['sel'], selb(t)], sc['boat'], 'normal'), 8)
+  if sc.get('fly') and not sub: chk('scene fliers~outline', dmin([t['sel2']], sc['fly'], 'normal'), 12)   # birds cross everything, a selected place too
+  chk('scene colours declared', 0 if e.get('undeclared') else 1, 1)   # every theme scene lists what it draws in cols(), so every rule above sees it
   f = t['bord']; chk('border', min(cr(c, [x*f for x in c]) for c in lands+([] if sub else sol)), 1.3)
   css = [hx(c) for c in t['css']]; deep = css[1]
   hw = t['hw'] if 'hw' in t else k in HOTWHITE
@@ -140,6 +156,9 @@ but exempt. Every rule below is hard (a new theme must pass it) unless marked ad
 | outline~named | ΔE ≥ 25 (≥ 12 under each deficiency) | a selected place never looks named |
 | outline~sea, blink A~sea, blink B~sea | ΔE ≥ 25 / 25 / 20 against all three sea shades | the outline at a coast, and tiny-place markers on water, stay visible |
 | blink A/B~named | each blink fill ΔE ≥ 20 from every named colour | |
+| marker frame selected~unselected | the selected tiny-place marker's frame (`sel2`) ΔE ≥ 20 from the cream frame of the others | tiny countries and islands show which one is selected |
+| outline~blink B | the outline ΔE ≥ 20 from the second blink fill | the selected place keeps an edge in both phases, never a flat patch that looks named |
+| blink A/B~surrounding | each blink fill ΔE ≥ 15 from the surrounding land | a blinking place never looks like unplayable land |
 | shown~land, shown~named | “Show me” colour ΔE ≥ 10 from land, ≥ 15 from named | |
 | sea~land | every sea shade ΔE ≥ 20 from the land | |
 | surrounding~land, surrounding~sea | ΔE ≥ 10 | context land (incl. Antarctica on the globes) reads as its own thing |
@@ -147,6 +166,11 @@ but exempt. Every rule below is hard (a new theme must pass it) unless marked ad
 | scene water~land | other recoloured water ΔE ≥ 10 from land | |
 | scene shapes~land, ~outline | suns, lanterns, rain, aurora ΔE ≥ 20 from land, ≥ 15 from the selection outline | nothing drawn on the water looks like an island or a selection |
 | scene lights~outline | small lights ΔE ≥ 12 from the selection outline | |
+| scene skyline~land, ~outline | skyline silhouettes (`sky`) ΔE ≥ 10 from land, ≥ 12 from the outline | |
+| scene boats~named, ~outline, ~blink | boats (`boat`) ΔE ≥ 8 from every named colour, ≥ 12 from the outline, ≥ 8 from both blink fills | a boat never looks like a named or selected place |
+| scene on surrounding~named, ~outline, ~land | shapes on the surrounding land (`ctx`: pines, lying snow) ΔE ≥ 15 from named, ≥ 15 from the outline, ≥ 10 from land | |
+| scene fliers~outline | birds (`fly`) ΔE ≥ 12 from the outline | they cross a selected place too |
+| scene colours declared | every theme scene returns a non-empty `cols()` | nothing a scene draws escapes the rules above |
 | border | ≥ 1.3:1 against every fill | |
 | UI | text 4.5:1 on panels, headings 3:1, button text 4.5:1 | |
 | distinct | against every other theme of the same game, at least two of sea / land / surrounding land / named colours (mean closest-pair) differ by ΔE ≥ 12, and one of them is what fills the screen in play (neighborhoods: land or named; historic districts: surrounding land; others: sea, land or named). The subway map keeps the MTA's light land in every theme, so there its water must differ by ΔE ≥ 15 | themes look clearly different in play, not just on the home screen |

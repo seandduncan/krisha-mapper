@@ -56,8 +56,14 @@ choice of it falls back to the region's original look.
   lake-effect snow bands) is found once and then anchored to the map (map units on flat maps, longitude and
   latitude on the globes: `spot`, `picks`, `keepSpot`), so dragging carries it along instead of making it jump;
   only sky and weather (falling rain and snow, birds, the aurora's rays beside the globe) follow the screen.
-* Each scene lists the colours it puts on the map (`cols(th)` in `art.js`), so the checker can compare them with
-  the land and the selection (below).
+* Each scene lists every colour it puts on the map (`cols(th)` in `art.js`), so the checker can compare them with
+  the land, the named colours and the selection (below): `coast` / `water` (recoloured water), `fx` (shapes on
+  water or sky), `spark` (small lights, falling snow), `sky` (skyline silhouettes), `boat`, `fly` (birds) and `ctx`
+  (shapes on the surrounding land). A theme scene without a non-empty `cols()` fails the checker.
+* Scenes get the screen margins to keep clear of: `top` (header), `bottom` (answer panel), `right` (zoom buttons,
+  or the home screen's arrow), `left` (the home screen's arrow), `home` (the home screen, whose lower part is the
+  game card), `css` (map pixels per CSS pixel) and `lbl(x0, y0, x1, y1)`, which tells whether a box touches a
+  label, so decorations such as the parols stay off the names.
 
 ### Choosing a theme
 
@@ -68,10 +74,13 @@ choice of it falls back to the region's original look.
 * **The palette button in the header**, next to Settings and Pause, the same size and style (44 × 44 px), on the
   home screen and in a game. One tap moves to the next theme of the current region; a short message names it,
   and the region when it covers several maps ("Theme for New York City maps: Harbor Day (2 of 4)"). With a mouse,
-  hovering it shows a tooltip with the current theme ("Theme: Parol Season (2 of 3)") and the keys. Taps while the
-  view is flying to another game are ignored. It is hidden on maps without themes (Baguio). On phones 360 px wide
-  or less it shows on the home screen only: in a game the header has no room for a fourth button without
-  squeezing the map name and the count (Settings and Alt+T still work there). It is not on the map's zoom column
+  hovering it shows a tooltip with the current theme ("Theme: Parol Season (2 of 3)") and the keys. While the
+  view is flying to another game the button already follows the game on the card and is dimmed; a tap then is
+  kept (the button gets an accent border, the tooltip says "Next theme on arrival") and applied when the flight
+  ends. The icon is a painter's palette (thumb hole, four paint dots) on a 16-pixel grid, drawn at whole device
+  pixels at any UI zoom (`--ico`). It is hidden on maps without themes (Baguio). On phones 360 px wide
+  or less it shows on the home screen and in Learn only: in a game the header has no room for a fourth button
+  without squeezing the map name and the count (Settings and Alt+T still work there). It is not on the map's zoom column
   (it pushed the zoom buttons under the header on landscape phones) nor on the game card.
 * **Keyboard (computers)**: **T** switches to the next theme where no answer can be typed: the home screen,
   Learn and a finished map. During a game T always types the letter T (or, with nothing selected, asks you to
@@ -122,7 +131,8 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
    green at the base and violet at the top, as in photographs from the International Space Station. The Earth is
    shown on its night side, so the land is a quiet grey, the sea has only a faint moonlit sheen, and named
    countries glow in bright colours (easier to read than the realistic landscape). The atmosphere rim is the
-   aurora's violet, so green never means "selected"; the selected country blinks white with a white outline.
+   aurora's violet, so green never means "selected"; the selected country blinks white and a muted mauve-grey with
+   a cool white outline (a selected tiny country's marker frame is that cool white, apart from the cream frames).
 3. **Desk Globe**. The classroom globe on a full brass meridian ring through the poles, on its stand, in a
    wood-panelled study: a pale sea with faint printed latitude and longitude lines, cream land, political-map
    colours for named countries, a brass rim, tick marks on the ring and the pivots at the poles (an upright,
@@ -136,17 +146,16 @@ Cultural note: nothing national or regional is shown; both new themes are about 
    airmail biplane (capitals).
 2. **Fourth of July**. Independence Day night, the country's most widely shared public celebration: navy sea,
    moonlit pale land, and fireworks rising and bursting over the oceans, the Gulf, the Great Lakes and the sky.
-   A burst is launched only where its whole sphere fits over open water clear of every coast and above the answer
-   panel, and it stays put on the globe while you drag. With reduced motion, three bursts stand still. The
+   A burst is launched only where its whole sphere fits over open water clear of every coast, above the answer
+   panel and clear of the zoom buttons (and the home screen's arrows), and it stays put on the globe while you drag. With reduced motion, three bursts stand still. The
    selected state blinks white and a teal mid-tone with an electric lime-yellow outline (like a firework) that
    stays visible against the navy sea. Kept to fireworks (no flags, eagles or political symbols) so it reads as a
    summer-night celebration.
 3. **Park Poster**. The flat, bold colours of the late-1930s national-park travel posters (made in 1938-41 under
    the WPA Federal Art Project): a deep teal sea in two flat coast bands, sand-coloured land, rust, forest,
-   mustard, slate, plum and sage for named states, a striped poster sun set in the Pacific, pines across the
-   Canadian boreal forest and saguaros in Sonora around Hermosillo (the saguaro grows in Sonora as well as
-   Arizona; drawn well south of the border so it never points at Arizona or Phoenix, and only on Mexico's land).
-   Birds cross the sky.
+   mustard, slate, plum and sage for named states, a striped poster sun set in the Pacific and spruce-green
+   pines across the Canadian boreal forest. Birds cross the sky. (Saguaros were tried and removed: at play zoom
+   any cactus south of the border sat next to Arizona and Phoenix and hinted at them.)
 
 Cultural note: the poster theme borrows a graphic style (flat colour, simple shapes), not any poster's imagery
 or text; it never adds the stereotyped Native American imagery some period posters used.
@@ -157,12 +166,13 @@ or text; it never adds the stereotyped Native American imagery some period poste
    lake freighter and a sloop, not only the Hudson Valley).
 2. **Lake-Effect Snow**. The snow Lakes Erie and Ontario are famous for: cold west-northwest wind crosses the open
    lakes and drops snow in narrow bands downwind, on western and central New York (the Buffalo Southtowns, Tug
-   Hill, Oswego and Syracuse). Drawn on those two lakes only: shore ice, the parallel snow bands ("cloud streets")
+   Hill, Oswego and Syracuse). Drawn on those two lakes only (the map's own Lake Erie and Lake Ontario outlines, so Lake Huron, Lake Simcoe,
+   Oneida Lake and the Finger Lakes are left alone): shore ice, the parallel snow bands ("cloud streets")
    streaming west-northwest to east-southeast across the water, and heavier snowfall over the lakes than anywhere
    else; no ice on the ocean. The bands are fixed to the lakes; only the snow in them drifts. The land is snow
    white, so the selected county blinks dark with an orange outline.
-3. **Great Lakes Summer**. A sunny day on Lakes Ontario and Erie: bright blue water with sparkles, white-sailed
-   boats on the two lakes (each only where the whole boat fits on open water), gulls, summer-green land. It does
+3. **Great Lakes Summer**. A sunny day on Lakes Ontario and Erie: bright blue water with sparkles, boats with
+   canvas sails and navy hulls on the two lakes (each only where the whole boat fits on open water), gulls, summer-green land. It does
    not draw on the Finger Lakes: at this scale they lie inside counties, and decorating them would point at
    those counties.
 
@@ -179,13 +189,17 @@ or text; it never adds the stereotyped Native American imagery some period poste
    map gets the same deep harbor blue.
 3. **Manhattanhenge**. The few evenings a year (around late May and mid-July) when the setting sun lines up with
    Manhattan's cross streets (the grid is turned about 29° from true north): a rose-and-gold glow rising from the
-   horizon, the skyline as a dark-plum silhouette with gold edges, and the sun itself going down in the west, over
-   New Jersey, at the left of the view, on water and surrounding land only, above the answer panel. Faint rays
+   horizon, the skyline as a dark-plum silhouette with gold edges, and the sun itself going down to the west-northwest: it
+   is placed at the upper-left (west first, then north) of the view, on open water only, never on land of any kind
+   (on the historic-districts map the surrounding land is the city itself), as large as the water there allows,
+   above the answer panel (on the home screen, above the game card). Where no disc fits on open water there is no
+   sun, only the glow. Faint rays
    cross open water at the street grid's angle, as if the light were pouring down the cross streets; they never
    touch land. The subway map gets rose water and warm cream land.
 4. **First Snow**. A snowy winter night: navy water, cool snow-white land, a wintry palette for named places
    (cranberry, spruce, ink blue, lamp gold, plum, frost teal), falling snow, snow on the rooftops and cornices,
-   warm windows and lit street lamps along the brownstones. The selected neighborhood blinks lamp-yellow.
+   warm windows and lit street lamps along the brownstones. The selected neighborhood blinks lamp-yellow and a
+   clear harbor blue (apart from the slate surrounding land) with a peach outline.
 
 The subway map always keeps light land and the MTA's black-and-white stations and line colours, which are the
 game itself; only water, land and the scene change.
@@ -197,9 +211,11 @@ game itself; only water, land and the scene change.
 2. **Parol Season**. The Philippines' long Christmas season (it starts in September, the "ber months") is known
    for the parol, the star lantern hung in windows and streets across the country. The parol recalls the Star of
    Bethlehem and is a Christmas, Christian symbol, which Filipinos of many backgrounds also enjoy as a seasonal
-   decoration. A few parols hang on their strings over a deep indigo night sea: a five-pointed star in a ring (the
+   decoration. A few parols hang over a deep indigo night sea, each on a short string that fades upward (no lines across
+   the map; strings at least 24 px apart sideways, and lanterns kept off every label): a five-pointed star in a ring (the
    common round frame) with two long tasselled tails, slowly changing colour like the lit lanterns of San Fernando,
-   Pampanga; starlight shimmers on the water. No religious figures. It is one optional theme among several: the
+   Pampanga; starlight shimmers on the water. The selected place blinks white and lantern cyan with a silver
+   outline, so it keeps an edge in both phases. No religious figures. It is one optional theme among several: the
    Philippines is home to many faiths, including the Muslim communities of Mindanao, and nothing here suggests the
    country is defined by one.
 3. **Habagat**. The southwest monsoon, the rainy season (roughly June to October) whose name is a household word in
@@ -222,8 +238,11 @@ communities and were not verified), flag elements in new themes, and religious f
    sunrise as a few bright orange streaks of reflection on open water (no sun disc, which looked like an island),
    egrets and the same bamboo fish pens. Pale land, so the selected city blinks dark with a pink outline.
 3. **Bay Lights**. Manila Bay after dark, and its crowded anchorage: a dozen or more ships riding at anchor on the
-   open bay, each with its deck and anchor lights on and their warm reflections; warm lights along the shore and
-   starlight on the water. The ships are spread over open water, never by any one city's shore.
+   open bay, each drawn lying flat (a long, fairly light hull is its widest part, a short deckhouse aft, a row of
+   warm deck lights and anchor lights at bow and stern, and a broken horizontal shimmer on the water below: no
+   vertical reflection, which made the ships read as crosses); a few longer tankers, both headings. They are
+   scattered (random positions in longitude and latitude with a minimum distance, so they keep their places on
+   the map), never by any one city's shore. Warm lights along the shore and starlight on the water.
 
 ## Review status
 
@@ -259,7 +278,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #6c7880 |
 | surrounding land | #4a4f58 |
 | shown with “Show me” | #c9b98f |
-| selected (blink / outline) | #ffffff ↔ #645f6b / #ffffff |
+| selected (blink / outline) | #ffffff ↔ #776977 / #f4f5ff |
 | borders | land × 0.4 |
 | named (6) | #ffd640 #ff6bae #6accff #be92fa #ff923b #ee4854 |
 | label outline (text #ffffff) | #06141a |
@@ -275,9 +294,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0e6c8 |
 | surrounding land | #b8ae94 |
 | shown with “Show me” | #9696aa |
-| selected (blink / outline) | #281e3c ↔ #c70864 / #ac0061 |
+| selected (blink / outline) | #281e3c ↔ #d10b5f / #7c055f |
 | borders | land × 0.55 |
-| named (6) | #e0594f #3d934e #e2aa28 #7668c4 #df75ab #268ea4 |
+| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #df75ab #268ea4 |
 | label outline (text #ffffff) | #2a1d12 |
 | UI bg / panel / line / accent / button | #140d08 / #2a1c12 / #5c4128 / #e8c070 / #c0503a (button text #ffffff) |
 | space / atmosphere | #281b14 #36251b / #d6ac54 #966c2c |
@@ -353,7 +372,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eedaaa |
 | surrounding land | #968c70 |
 | shown with “Show me” | #9696aa |
-| selected (blink / outline) | #e7e3e0 ↔ #5c391c / #1d1207 |
+| selected (blink / outline) | #e7e3e0 ↔ #633c1b / #1d1207 |
 | borders | land × 0.55 |
 | named (6) | #c24420 #526b49 #fd9115 #5d62a5 #b44c97 #769537 |
 | label outline (text #ffffff) | #1e1a12 |
@@ -369,7 +388,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eedaaa |
 | surrounding land | #968c70 |
 | shown with “Show me” | #9696aa |
-| selected (blink / outline) | #e7e3e0 ↔ #5c391c / #1d1207 |
+| selected (blink / outline) | #e7e3e0 ↔ #633c1b / #1d1207 |
 | borders | land × 0.55 |
 | named (6) | #c24420 #526b49 #fd9115 #5d62a5 #b44c97 #769537 |
 | label outline (text #ffffff) | #1e1a12 |
@@ -400,7 +419,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #e4eaf0 |
 | surrounding land | #8c94a0 |
 | shown with “Show me” | #9696be |
-| selected (blink / outline) | #211e32 ↔ #f57c17 / #ff8523 |
+| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8523 |
 | borders | land × 0.6 |
 | named (6) | #bd1542 #1b34ab #0da17f #774a61 #8b7215 #5f3e21 |
 | label outline (text #ffffff) | #101826 |
@@ -415,7 +434,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d4e4aa |
 | surrounding land | #94ac76 |
 | shown with “Show me” | #a0a0be |
-| selected (blink / outline) | #fdfffc ↔ #ff239a / #e003ff |
+| selected (blink / outline) | #fdfffc ↔ #ff2a8f / #e003ff |
 | borders | land × 0.55 |
 | named (6) | #d02d2d #ffb402 #723852 #f8bad2 #e97b2a #1e5a28 |
 | label outline (text #ffffff) | #14301e |
@@ -475,9 +494,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eee2c4 |
 | surrounding land | #a0b094 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1e1e32 ↔ #ff2ba9 / #ff3cb3 |
+| selected (blink / outline) | #1e1e32 ↔ #fe6c74 / #ff3cb3 |
 | borders | land × 0.55 |
-| named (6) | #df1c2a #0a3fb7 #f0ac00 #1c7e36 #8211af #ee945b |
+| named (6) | #d8051f #0a3fb7 #f0ac00 #1c7e36 #8211af #ed955c |
 | label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -490,9 +509,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #fcfbf6 |
 | surrounding land | #ecf0e6 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1e1e32 ↔ #ff2ba9 / #ff288c |
+| selected (blink / outline) | #1e1e32 ↔ #fe6c74 / #ff288c |
 | borders | land × 0.8 |
-| named (6) | #df1c2a #0a3fb7 #f0ac00 #1c7e36 #8211af #ee945b |
+| named (6) | #d8051f #0a3fb7 #f0ac00 #1c7e36 #8211af #ed955c |
 | label outline (text #ffffff) | #151517 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -505,7 +524,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #c8805c |
 | surrounding land | #c8dec4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #f8fff7 ↔ #58545a / #020724 |
+| selected (blink / outline) | #fefffc ↔ #58545a / #020724 |
 | borders | land × 0.55 |
 | named (6) | #ffb9dc #3e6329 #ecdb61 #7e33bb #3bd4cd #bb316f |
 | label outline (text #ffffff) | #1c120c |
@@ -520,7 +539,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f6be96 |
 | surrounding land | #b49a8a |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #3c3b4f / #070827 |
+| selected (blink / outline) | #ffffff ↔ #484856 / #070827 |
 | borders | land × 0.55 |
 | named (6) | #325bb7 #d4089c #11827d #6d1b95 #c20013 #336c2d |
 | label outline (text #ffffff) | #2a1020 |
@@ -535,7 +554,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #fceed4 |
 | surrounding land | #f6e6cc |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #3c3b4f / #ff288c |
+| selected (blink / outline) | #ffffff ↔ #484856 / #ff288c |
 | borders | land × 0.8 |
 | named (6) | #325bb7 #d4089c #11827d #6d1b95 #c20013 #336c2d |
 | label outline (text #ffffff) | #151517 |
@@ -550,7 +569,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #b47e96 |
 | surrounding land | #f4beaa |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #3a3e44 / #001a28 |
+| selected (blink / outline) | #ffffff ↔ #3a3e44 / #2e1c00 |
 | borders | land × 0.55 |
 | named (6) | #ba8bf8 #26570d #ffe470 #6d4aa3 #6bd3c8 #901c3e |
 | label outline (text #ffffff) | #1e0e10 |
@@ -565,7 +584,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #e6ecf5 |
 | surrounding land | #606a7e |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ece687 ↔ #3e688a / #ffa571 |
+| selected (blink / outline) | #ece687 ↔ #0070b0 / #ffab81 |
 | borders | land × 0.6 |
 | named (6) | #a3123a #1f5e4a #360db7 #a78f00 #673978 #3f9ba6 |
 | label outline (text #ffffff) | #0a1022 |
@@ -580,7 +599,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f6f8fc |
 | surrounding land | #e2e6ee |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #3e688a / #ff288c |
+| selected (blink / outline) | #ffffff ↔ #0070b0 / #ff288c |
 | borders | land × 0.8 |
 | named (6) | #a3123a #1f5e4a #360db7 #a78f00 #673978 #3f9ba6 |
 | label outline (text #ffffff) | #151517 |
@@ -595,9 +614,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #b86850 |
 | surrounding land | #dee4ee |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #605057 / #ff9500 |
+| selected (blink / outline) | #fffee9 ↔ #605057 / #be8a00 |
 | borders | land × 0.6 |
-| named (6) | #f5afc2 #235204 #ffe468 #6f51a3 #3ecbb6 #a22269 |
+| named (6) | #f5afc2 #235204 #ffeb6f #6f51a3 #3ecbb6 #a22269 |
 | label outline (text #ffffff) | #160e10 |
 | UI bg / panel / line / accent / button | #060b18 / #101a30 / #2c3e66 / #bfe3ff / #ff8f5a (button text #1a0705) |
 | scene (web/js/art.js) | `hdsnow`, `nycsnow`, `subsnow` |
@@ -640,7 +659,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ead8ac |
 | surrounding land | #625a70 |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #2ab0c4 / #40b7c5 |
+| selected (blink / outline) | #ffffff ↔ #2ab0c4 / #b3bfcd |
 | borders | land × 0.55 |
 | named (6) | #d6283e #1e77db #fc9e00 #1f995b #b249b8 #ea6e1e |
 | label outline (text #ffffff) | #0c0e26 |
@@ -655,7 +674,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ead8ac |
 | surrounding land | #625a70 |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #2ab0c4 / #40b7c5 |
+| selected (blink / outline) | #ffffff ↔ #2ab0c4 / #b3bfcd |
 | borders | land × 0.55 |
 | named (6) | #d6283e #1e77db #fc9e00 #1f995b #b249b8 #ea6e1e |
 | label outline (text #ffffff) | #0c0e26 |
@@ -670,7 +689,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #463e44 / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #544b4f / #100f1b |
 | borders | land × 0.55 |
 | named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
 | label outline (text #ffffff) | #162426 |
@@ -685,7 +704,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #463e44 / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #544b4f / #100f1b |
 | borders | land × 0.55 |
 | named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
 | label outline (text #ffffff) | #162426 |
@@ -715,7 +734,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eee4d0 |
 | surrounding land | #b8b6ac |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #242442 ↔ #f346a3 / #ff53a8 |
+| selected (blink / outline) | #242442 ↔ #c844ff / #ff53a8 |
 | borders | land × 0.55 |
 | named (6) | #b22837 #1459db #e19a03 #2f825c #823e93 #ad602f |
 | label outline (text #ffffff) | #202838 |
@@ -730,7 +749,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #bcb6d0 |
 | surrounding land | #46425c |
 | shown with “Show me” | #827c96 |
-| selected (blink / outline) | #fbfcfd ↔ #1c5aa1 / #f0ff57 |
+| selected (blink / outline) | #fbfcfd ↔ #1c5aa1 / #edff4a |
 | borders | land × 0.55 |
 | named (6) | #ca2053 #0f99fa #ed9e06 #3aa54f #943ecb #e6661e |
 | label outline (text #ffffff) | #0a0e22 |

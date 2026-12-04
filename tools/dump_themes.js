@@ -9,7 +9,13 @@ const K = window.KM_THEMES, ART = window.KM_ART, out = [];
 for (const g in K.GROUPS) for (const t of K.GROUPS[g].themes) for (const k of K.GROUPS[g].games) {
   const th = K.resolve(k, TH[k], { [g]: t.id });
   /* the colours the theme's scene puts on the map (art.js cols()): coast / water / fx / spark */
-  const sc = {}; for (const a of new Set([th.arts && th.arts[k], th.arts && k === 'world' && th.arts.home].filter(Boolean))) { const c = ART[a] && ART[a].cols ? ART[a].cols(th) : {}; for (const x in c) sc[x] = (sc[x] || []).concat(c[x]) }
-  out.push({ group: g, theme: t.id, name: t.name, game: k, scene: sc, th: Object.fromEntries(Object.entries(th).filter(([x]) => x[0] !== '_')) });
+  /* a theme scene must declare what it draws: a scene without cols(), or with an empty one, is listed in `undeclared` */
+  const sc = {}, undeclared = [];
+  for (const a of new Set([th.arts && th.arts[k], th.arts && k === 'world' && th.arts.home].filter(Boolean))) {
+    const c = ART[a] && ART[a].cols ? ART[a].cols(th) : null;
+    if (!c || !Object.values(c).some(v => v && v.length)) { undeclared.push(a); continue }
+    for (const x in c) sc[x] = (sc[x] || []).concat(c[x]);
+  }
+  out.push({ group: g, theme: t.id, name: t.name, game: k, scene: sc, undeclared, th: Object.fromEntries(Object.entries(th).filter(([x]) => x[0] !== '_')) });
 }
 console.log(JSON.stringify(out));

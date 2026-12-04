@@ -1066,19 +1066,19 @@ function burst(x, y, c1, c2, n, R, f, T) {
     if (f > .55 && ((T / 180 + j) | 0) & 1) px(X, Y + 1, FW_SP, fade * .7);
   }
 }
-function fireworks(s, D, T, top, bottom, every, life) {
-  const { W, H } = C, frozen = still(), k0 = Math.floor(T / every), lo = top + 6, hi = H - bottom - 20;
-  if (hi - lo < 30) return;
+function fireworks(s, D, T, top, bottom, every, life, left, right) {
+  const { W, H } = C, frozen = still(), k0 = Math.floor(T / every), lo = top + 6, hi = H - bottom - 20, xl = (left || 0) + 4, xr = W - (right || 0) - 4;   /* clear of the header, the panel, the zoom buttons and the home screen's arrows */
+  if (hi - lo < 30 || xr - xl < 40) return;
   const fw = s.fw || (s.fw = new Map()); for (const kk of fw.keys()) if (!frozen && kk < k0 - Math.ceil(life / every)) fw.delete(kk);
   for (let k = frozen ? 0 : k0 - Math.ceil(life / every); k <= (frozen ? 2 : k0); k++) {
     const age = frozen ? .5 : (T - k * every) / life; if (age < 0 || age > 1) continue;
     const r = rng(k * 13 + 5), at = fw.get(k); let R = 7 + r() * 9, x = 0, y = 0, okp = false;
     /* launched once, then carried with the globe (lon/lat; a burst in the sky beside the globe stays where it is) */
-    if (at && at.R === (C.view && C.view.R)) { if (at.ll ? geo('', at.ll[0], at.ll[1]) : at.xy) { [x, y] = at.ll ? [GP[0], GP[1]] : at.xy; R = at.r; okp = true } }
+    if (at && at.R === (C.view && C.view.R)) { if (at.ll ? geo('', at.ll[0], at.ll[1]) : at.xy) { [x, y] = at.ll ? [GP[0], GP[1]] : at.xy; R = at.r; okp = x - R > xl && x + R < xr && y + R + 5 < hi } }   /* a burst carried under the controls by a drag is not drawn */
     if (!okp && (frozen || !at)) {
       for (let tries = 0; tries < 24 && !okp; tries++) {
-        x = W * (.08 + r() * .84); y = lo + (hi - lo) * (.1 + r() * .75);
-        const xi = x | 0, yi = y | 0, room = Math.min(R, D[yi * W + xi] / 3 - 3); okp = room >= 6 && xi > room && xi < W - room && yi - room > lo && yi + room + 5 < hi && C.ids[yi * W + xi] < 0; if (okp) R = room;   /* smaller bursts where the open water is narrower */
+        x = xl + (xr - xl) * (.04 + r() * .92); y = lo + (hi - lo) * (.1 + r() * .75);
+        const xi = x | 0, yi = y | 0, room = Math.min(R, D[yi * W + xi] / 3 - 3); okp = room >= 6 && xi - room > xl && xi + room < xr && yi - room > lo && yi + room + 5 < hi && C.ids[yi * W + xi] < 0; if (okp) R = room;   /* smaller bursts where the open water is narrower */
       }
       if (age > .3 && !frozen) okp = false;   /* a burst first seen mid-air (just after a zoom) is skipped rather than popping up */
       fw.set(k, okp ? { R: C.view && C.view.R, r: R, ll: C.ids[(y | 0) * W + (x | 0)] === -1 ? unGeo(x, y) : null, xy: [x, y] } : { R: -1 });
@@ -1092,14 +1092,13 @@ function fireworks(s, D, T, top, bottom, every, life) {
 A.july = { deco(c) {
   C = c; const s = state('july'), T = still() ? 4000 : c.t, D = dist(s);
   starfield(s, T, { cols: [[255, 255, 255], [255, 232, 210], [210, 220, 255]], seed: 21, density: 120, mw: [90, 100, 160], mwk: .05 });
-  if (c.view && c.view.R) { fireworks(s, D, T, c.top || 0, c.bottom || 0, 700, 2300); globeOcean(T, [34, 46, 92], null) }
-}, cols: () => ({ spark: FW }) };
+  if (c.view && c.view.R) { fireworks(s, D, T, c.top || 0, c.bottom || 0, 700, 2300, c.left || 0, c.right || 0); globeOcean(T, [34, 46, 92], null) }
+}, cols: () => ({ spark: FW.concat([FW_T1, FW_T2, FW_T3, FW_SP]) }) };
 
-/* ---------- United States: Park Poster (flat-tone coasts, a poster sun, pines in Canada, saguaros in Sonora) ---------- */
-const PPINE = SP(['..g..', '..g..', '.ggg.', '..g..', '.ggg.', 'ggggg', '..t..'], { g: [34, 74, 52], t: [90, 60, 40] });
-const SAGUARO = SP(['..g..', 'g.g..', 'g.g.g', 'ggg.g', '..ggg', '..g..', '..g..'], { g: [70, 110, 60] });
+/* ---------- United States: Park Poster (flat-tone coasts, a poster sun, pines in Canada) ----------
+   No saguaros: at play zoom any cactus south of the border sat next to Arizona and Phoenix and hinted at them. */
+const PPINE = SP(['..g..', '..g..', '.ggg.', '..g..', '.ggg.', 'ggggg', '..t..'], { g: [20, 56, 56], t: [90, 60, 40] });   /* a blue-black spruce green, apart from the named olive */
 const PINES = [[-123, 50.5], [-118, 52], [-110, 54], [-100, 53], [-92, 50.5], [-84, 49.3], [-76, 47.5], [-70, 48.5], [-66, 47], [-128, 54], [-115, 57.5], [-105, 57], [-95, 55.5], [-80, 51.5], [-72, 51]];
-const SAGUAROS = [[-110.95, 29.1], [-110.3, 28.4]];   /* around Hermosillo, well south of the Arizona border */
 const POSTER = [[80, 150, 150], [58, 124, 130]], PSUN = [244, 150, 56], PSUN2 = [236, 140, 70];
 function sprA(sp, X, Y) { const p = sp.p; for (let k = 0; k < p.length; k += 3) pxA(X + p[k], Y + p[k + 1], sp.lut[p[k + 2]], 1) }
 A.park = { deco(c) {
@@ -1110,10 +1109,9 @@ A.park = { deco(c) {
   if (s.sun) { const [sx, sy] = s.sun; for (let y = -sr - 3; y <= sr + 3; y++) for (let x = -sr - 3; x <= sr + 3; x++) { const r2 = x * x + y * y; if (r2 <= sr * sr) { if (!(y > sr * .2 && (y & 3) === 0)) px(sx + x, sy + y, PSUN, 1) } else if (r2 <= (sr + 3) * (sr + 3)) px(sx + x, sy + y, PSUN2, .35) } }
   if (c.view && c.view.R) {
     for (const [lo, la] of PINES) if (geo('usa', lo, la)) sprA(PPINE, GP[0] - 2, GP[1] - 6);
-    for (const [lo, la] of SAGUAROS) if (geo('usa', lo, la)) sprA(SAGUARO, GP[0] - 2, GP[1] - 6);
   }
   birds(T, BIRD, 3, 31, .08, .2);
-}, cols: () => ({ coast: [POSTER[0]], water: [POSTER[1]], fx: [PSUN] }) };
+}, cols: () => ({ coast: [POSTER[0]], water: [POSTER[1]], fx: [PSUN, PSUN2], ctx: [PPINE.lut[103], PPINE.lut[116]], fly: [BIRD[0].lut[120]] }) };   /* pines stand on Canada (surrounding land) */
 
 /* ---------- New York State: Lake-Effect Snow ----------
    Cold wind from the west-northwest picks up moisture over Lakes Erie and Ontario and drops it in narrow bands
@@ -1121,23 +1119,31 @@ A.park = { deco(c) {
    streaming west-northwest to east-southeast, and heavier snowfall; light snow elsewhere. */
 const ICE = [234, 244, 252], ICE2 = [196, 220, 240], BAND = [250, 252, 255];
 const BAND_A = 22.5 * RAD, BAND_C = Math.cos(BAND_A), BAND_S = Math.sin(BAND_A);
-function greatLakes(s, D) {   /* water of Lakes Erie and Ontario at this view: large connected water west of 75.9° W, north of 41.3° N */
+/* water of Lakes Erie and Ontario at this view: the two named lake polygons of the map (maps/ny.js `water`), filled
+   on screen, so Lake Huron, Lake Simcoe, Oneida Lake and the Finger Lakes are never iced or snowed on */
+const LAKES = ['Lake Erie', 'Lake Ontario'];
+function greatLakes(s) {
   if (s.glk === s.dv) return s.lk;
-  s.glk = s.dv; const { ids, W, H } = C, n = W * H, v = C.view, m = s.lk || (s.lk = new Uint8Array(n)); m.fill(0);
-  if (!v || !v.s) return m;
-  const k = v.s * v.z, mid = midOf('ny'), inGate = i => { const x = i % W, y = (i / W) | 0, lo = ((x - W / 2) / k + v.cx) / mid, la = -((y - H / 2) / k + v.cy); return lo < -75.9 && (la > 43.15 || (la > 41.3 && la < 43.05 && lo < -78.85)) };
-  const seen = new Uint8Array(n), q = new Int32Array(n), list = [];
-  for (let i0 = 0; i0 < n; i0++) {
-    if (seen[i0] || ids[i0] !== -1 || !inGate(i0)) continue;
-    let h = 0, t = 0; q[t++] = i0; seen[i0] = 1; list.length = 0;
-    while (h < t) { const i = q[h++]; list.push(i); const x = i % W; for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !seen[j] && ids[j] === -1 && inGate(j)) { seen[j] = 1; q[t++] = j } }
-    if (list.length >= 150) for (const i of list) m[i] = 1;   /* small inland lakes (the Finger Lakes, Chautauqua) are left alone */
+  s.glk = s.dv; const { ids, W, H } = C, n = W * H, m = s.lk || (s.lk = new Uint8Array(n)); m.fill(0);
+  const data = window.KM_DATA && KM_DATA.ny, v = C.view;
+  if (data && data.water && v && v.s) {
+    const xs = [];
+    for (const w of data.water) if (LAKES.includes(w.name)) for (const poly of w.p) {
+      const rings = poly.map(r => r.map(([lo, la]) => (geo('ny', lo, la), [GP[0], GP[1]])));   /* screen pixels (geo() writes them even off screen) */
+      let y0 = H, y1 = 0; for (const r of rings) for (const p of r) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1] }
+      for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++) {   /* even-odd scanline fill at pixel centres */
+        const yc = y + .5; xs.length = 0;
+        for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > yc) !== (b[1] > yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])) }
+        xs.sort((p, q) => p - q);
+        for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.ceil(xs[k] - .5)); x <= Math.min(W - 1, Math.floor(xs[k + 1] - .5)); x++) { const i = y * W + x; if (ids[i] === -1) m[i] = 1 }
+      }
+    }
   }
   const out = []; for (let i = 0; i < n; i++) if (m[i]) out.push(i); s.lkl = Int32Array.from(out);
   return m;
 }
 A.nysnow = { deco(c) {
-  C = c; const s = state('nysnow'), T = still() ? 4000 : c.t, { ids, W, H } = c, n = W * H, D = dist(s), lk = greatLakes(s, D), L = s.lkl || [], tt = still() ? 0 : T, mo = mapOff() || [0, 0];
+  C = c; const s = state('nysnow'), T = still() ? 4000 : c.t, { ids, W, H } = c, n = W * H, D = dist(s), lk = greatLakes(s), L = s.lkl || [], tt = still() ? 0 : T, mo = mapOff() || [0, 0];
   for (let q = 0; q < L.length; q++) {
     const i = L[q], p = PXD[D[i]], o = i * 4;
     if (p === 1) blend(o, ICE, .4); else if (p === 2) blend(o, ICE2, .7); else if (p === 3) blend(o, ICE2, .25);
@@ -1151,10 +1157,10 @@ A.nysnow = { deco(c) {
   }
   snowfall(s, T, Math.round(W * H / 220), .75);
   snowfall(s, T, Math.round(W * H / 45), .9, 'lsn', lk);   /* heavy snow over the lakes */
-}, cols: th => ({ coast: [mix(th.oc[1], ICE, .4)], water: [mix(th.oc[1], ICE2, .7), mix(th.oc[1], BAND, .32)] }) };
+}, cols: th => ({ coast: [mix(th.oc[1], ICE, .4)], water: [mix(th.oc[1], ICE2, .7), mix(th.oc[1], BAND, .32)], ctx: [mix(th.ctx, SNOW, .4)], spark: [SNOW] }) };   /* spark: the falling flakes */
 
 /* ---------- New York State: Great Lakes Summer (sailboats on Lakes Ontario and Erie, sparkling water) ---------- */
-const SAIL = SP(['..w..', '..ww.', '.www.', '.wwww', '..k..', 'hhhhh', '.hhh.'], { w: [252, 252, 246], k: [80, 60, 50], h: [200, 60, 50] });
+const SAIL = SP(['..w..', '..ww.', '.www.', '.wwww', '..k..', 'hhhhh', '.hhh.'], { w: [232, 222, 196], k: [80, 60, 50], h: [28, 44, 92] });   /* canvas sails and a navy hull: white matched the selection, red the named red */
 const SAILS = [[-77.4, 43.62], [-78.9, 43.48], [-76.3, 43.75], [-77.95, 43.42], [-79.55, 42.55], [-79.2, 42.7]];
 const WAKE2 = [230, 246, 255];
 A.nysummer = { deco(c) {
@@ -1167,7 +1173,7 @@ A.nysummer = { deco(c) {
     blit(SAIL, x - 2, y - 5, 1, fl); px(x + (fl ? 4 : -2), y + 1, WAKE2, .5);
   }
   birds(T, GULL, 2, 41, .15, .45);
-}, cols: () => ({}) };
+}, cols: () => ({ boat: [SAIL.lut[119], SAIL.lut[107], SAIL.lut[104]], spark: [WHITE, WAKE2], fly: [GULL[0].lut[120]] }) };
 
 /* ---------- New York City: skylines in other light (same silhouettes as the night harbor and the brownstones) ---------- */
 function skyline(s, hist, pal, T) {
@@ -1197,11 +1203,15 @@ function skyline(s, hist, pal, T) {
   }
 }
 const DAY = { body: [156, 168, 186], edge: [120, 132, 152], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
-const HDDAY = { body: [158, 90, 66], body2: [148, 84, 62], edge: [206, 178, 146], win: [182, 210, 228], dark: [92, 60, 48], lit: 170, top: [206, 178, 146], flame: [[96, 96, 100], [96, 96, 100]], statue: DAY.statue, cable: DAY.cable, crown: DAY.crown, stoop: [176, 120, 92], post: [40, 40, 46] };
+const HDDAY = { body: [158, 90, 66], body2: [148, 84, 62], edge: [206, 178, 146], win: [182, 210, 228], dark: [92, 60, 48], lit: 170, top: [206, 178, 146], flame: [[96, 96, 100], [96, 96, 100]], statue: DAY.statue, cable: DAY.cable, crown: DAY.crown, stoop: [214, 190, 160], post: [40, 40, 46] };   /* limestone stoops: brown ones matched the districts */
 const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
 const HDHENGE = { body: [96, 40, 46], body2: [88, 36, 42], edge: [232, 140, 90], win: [255, 196, 110], dark: [70, 28, 36], lit: 150, top: [232, 140, 90], flame: [[90, 40, 40], [90, 40, 40]], statue: HENGE.statue, cable: HENGE.cable, crown: HENGE.crown, stoop: [120, 52, 54], post: [40, 20, 26] };
 const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
 const HDSNOW = { body: [82, 48, 42], body2: [76, 44, 38], edge: [236, 240, 248], win: [255, 206, 120], dark: [50, 32, 30], lit: 150, top: [236, 240, 248], flame: [[255, 176, 80], [255, 226, 140]], statue: NSNOW.statue, cable: NSNOW.cable, crown: NSNOW.crown, stoop: [220, 226, 238], post: [30, 26, 28] };
+/* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */
+const skyCols = p => [p.body, p.body2, p.dark, p.vedge, p.stoop, p.post].filter(Boolean);   /* the silhouettes */
+const skyLights = p => [p.edge, p.win, p.top, p.flame[0], p.flame[1], p.statue[0], p.statue[1], p.cable, p.crown, BEACON_ON];   /* 1-px roof lines, windows, lamps, the torch */
+const FERRYC = ['w', 'y', 'o', 'd', 'k'].map(ch => FERRY.lut[ch.charCodeAt(0)]), STEAMC = [STEAMER.lut[107], STEAMER.lut[119]];
 /* a warm sunset glow that rises from the bottom of the view (the skyline sits on that "horizon") */
 const HGLOW = [255, 160, 96];
 function hengeGlow(s, T, k) {
@@ -1209,29 +1219,34 @@ function hengeGlow(s, T, k) {
   if (!s.hg || s.hg.length !== H) { s.hg = new Float32Array(H); for (let y = 0; y < H; y++) { const f = y / H; s.hg[y] = f * f * k } }
   for (let y = 0; y < H; y++) { const a = s.hg[y]; if (a < .02) continue; for (let x = 0, i = y * W; x < W; x++, i++) if (ids[i] === -1) blend(i * 4, HGLOW, a) }
 }
-/* Manhattanhenge: the sun goes down in the west-northwest, over New Jersey, straight down the cross streets.
-   It is drawn at the left (west) of the view, on water, sky and surrounding land only, at the spot where most of
-   it shows, above the answer panel; faint rays cross open water at the street grid's angle (29° from east-west). */
+/* Manhattanhenge: the sun goes down in the west-northwest, straight down the cross streets. It is drawn on open
+   water (and sky) only, never on land of any kind, at the most west-northwest spot of the view (upper left) where
+   a disc fits, as large as the water there allows; always above the answer panel. Faint rays cross open water at
+   the street grid's angle (29° from east-west). On the home screen the lower 40 % is kept free for the game card. */
 const HSUN1 = [255, 100, 40], HSUN2 = [236, 84, 44], HSUN3 = [190, 52, 58], HRAY = [255, 200, 130];
 const HRAY_DX = Math.cos(29 * RAD), HRAY_DY = Math.sin(29 * RAD);
-const drawable = i => ok(i) || isCtx(i);
 function hengeSun(s, c, T) {
-  const { W, H } = C, top = c.top || 0, bot = c.bottom || 0, r = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07));
-  const room = (x, y, off) => { let n = 0; for (let q = 0; q < 9; q++) { const a = q * .785, rr = q === 8 ? 0 : r * .75, X = Math.round(x + Math.cos(a) * rr), Y = Math.round(y + Math.sin(a) * rr); if (X >= 0 && Y >= 0 && X < W && Y < H ? drawable(Y * W + X) : off) n++ } return n };
-  s.hs = spot(s, 'hsun', (x, y) => y > top + r * .5 && y < H - bot - r * .5 && x < W * .45 && room(x, y, true) >= 5, () => {   /* parts beyond the screen edge count as room, so it slides off with the map */   /* found once, then pinned to the map */
+  const { W, H } = C, D = dist(s), top = c.top || 0, bot = c.home ? Math.round(H * .4) : c.bottom || 0, rMax = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07)), rMin = Math.max(4, Math.round(rMax * .45));
+  const fit = (x, y) => Math.min(rMax, Math.floor(D[y * W + x] / 3 / .95));   /* a whole disc on water (at most a pixel of rim lost to a shore) */
+  const inside = (x, y, r) => y - r >= top + 2 && y + r <= H - bot - 3 && x + r < W - (c.right || 0) - 2 && (!c.left || x - r - 4 > c.left);   /* clear of the home screen's arrows */
+  s.hs = spot(s, 'hsun', (x, y) => { const r = s.hr || 0; return r >= rMin && fit(x, y) >= r && inside(x, y, r) }, () => {   /* found once, then pinned to the map */
     let best = -1e9, p = null;
-    for (let y = top + r + 4; y <= H - bot - r - 4; y += 3) for (let x = r + 2; x <= W * .3; x += 3) { const n = room(x, y), sc = n * 10 - x * .08 + (y - top) / (H - top - bot) * 4; if (n >= 7 && sc > best) { best = sc; p = [x, y] } }
+    for (let y = top + rMin + 2; y <= H - bot - rMin - 3; y += 2) for (let x = rMin + 2; x <= W * .5; x += 2) {
+      const r = fit(x, y); if (r < rMin || !inside(x, y, r) || !ok(y * W + x)) continue;
+      const sc = r / rMax * 6 - x / W * 10 - (y - top) / (H - top - bot) * 6;   /* west first, then north, then size */
+      if (sc > best) { best = sc; p = [x, y]; s.hr = r }
+    }
     return p;
   });
   if (!s.hs) return;
-  const [cx, cy] = s.hs, tt = still() ? 0 : T, om = openMask(s);
+  const [cx, cy] = s.hs, r = s.hr, tt = still() ? 0 : T, om = openMask(s);
   for (let j = -2; j <= 2; j++) {   /* rays down the cross streets, on open water only */
     const ox = cx - HRAY_DY * j * 9, oy = cy + HRAY_DX * j * 9, a0 = .14 + .05 * fsin(tt / 2200 + j);
     for (let t = r + 2; t < W; t++) { const x = Math.round(ox + HRAY_DX * t), y = Math.round(oy + HRAY_DY * t); if (x >= W || y >= H - bot) break; if (x < 0 || y < 0) continue; const i = y * W + x; if (om[i] && C.ids[i] === -1) { blend(i * 4, HRAY, a0); if (y + 1 < H && om[i + W]) blend((i + W) * 4, HRAY, a0 * .6) } }
   }
   for (let y = -r - 4; y <= r + 4; y++) for (let x = -r - 4; x <= r + 4; x++) {
     const q = x * x + y * y; if (q > (r + 4) * (r + 4)) continue;
-    const X = cx + x, Y = cy + y; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = Y * W + X; if (!drawable(i)) continue;
+    const X = cx + x, Y = cy + y; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = Y * W + X; if (!ok(i)) continue;   /* water and sky only */
     if (q <= r * r) { const band = y > r * .35 && ((y + (tt / 900 | 0)) & 3) === 0; blend(i * 4, band ? HSUN3 : y < 0 ? HSUN1 : HSUN2, 1) } else blend(i * 4, HSUN2, .35);
   }
 }
@@ -1243,16 +1258,18 @@ A.nycday = { deco(c) {
   if (!s.fr) { s.fr = []; for (let q = 0; q <= 10; q++) { const w = q / 10; s.fr.push([-74.0128 + (-74.0726 + 74.0128) * w, 40.7010 + (40.6437 - 40.7010) * w]) } }
   if (routeFits(s, 'ferry', 'nyc', FERRY, s.fr, -6, -4) && geo('nyc', -74.0128 + (-74.0726 + 74.0128) * u, 40.7010 + (40.6437 - 40.7010) * u)) blit(FERRY, GP[0] - 6, GP[1] - 4, 1, f > .5);
   skyline(s, false, DAY, T); birds(T, GULL, 3, 51, .12, .5);
-}, cols: () => ({}) };
+}, cols: () => ({ sky: skyCols(DAY), boat: FERRYC, spark: skyLights(DAY).concat([WHITE, FERRY.lut[102]]), fly: [GULL[0].lut[120]] }) };
+const hengeAll = (pal, th) => Object.assign(henge(th), { sky: skyCols(pal), spark: skyLights(pal).concat([[255, 230, 170]]) });
 A.nychenge = { deco(c) {
   C = c; const s = state('nychenge'), T = still() ? 4000 : c.t, D = dist(s);
   hengeGlow(s, T, .5); glints(s, D, T, .05, [255, 230, 170]); skyline(s, false, HENGE, T); hengeSun(s, c, T);
-}, cols: henge };
+}, cols: th => hengeAll(HENGE, th) };
+const NSHORE = [[255, 206, 120], [255, 226, 160], [255, 240, 200]];
 A.nycsnow = { deco(c) {
   C = c; const s = state('nycsnow'), T = still() ? 4000 : c.t, D = dist(s);
-  shoreLights(s, D, T, .06, [[255, 206, 120], [255, 226, 160], [255, 240, 200]], .6, !(c.view && c.view.z > 2));
+  shoreLights(s, D, T, .06, NSHORE, .6, !(c.view && c.view.z > 2));
   skyline(s, false, NSNOW, T); snowfall(s, T, Math.round(c.W * c.H / 80), .85);
-}, cols: () => ({}) };
+}, cols: () => ({ sky: skyCols(NSNOW), spark: skyLights(NSNOW).concat(NSHORE, [SNOW]) }) };
 const STEAM = [236, 236, 240];
 A.hdday = { deco(c) {
   C = c; const s = state('hdday'), T = still() ? 4000 : c.t, D = dist(s), { H } = c;
@@ -1260,21 +1277,21 @@ A.hdday = { deco(c) {
   const l = lane(s, 'steamer', STEAMER, H * .8, (c.top || 0) + 4, H);   /* the harbor steamer sails the longest open stretch it finds, above the answer panel */
   if (l) { const [x, y, back] = sail(l, STEAMER, T, 5, .2), bob = Math.round(fsin(T / 800) * .5); blit(STEAMER, x, y + bob, 1, back); for (let j = 0; j < 4; j++) { const age = ((T / 450) + j) % 4; px(back ? x + STEAMER.w - 4 + age * 2.2 : x + 3 - age * 2.2, y + bob - 1 - age * 1.6, STEAM, .55 - age * .12) } }
   skyline(s, true, HDDAY, T); birds(T, GULL, 2, 61, .12, .4);
-}, cols: () => ({}) };
+}, cols: () => ({ sky: skyCols(HDDAY), boat: STEAMC, spark: skyLights(HDDAY).concat([WHITE, STEAM]), fly: [GULL[0].lut[120]] }) };
 A.hdhenge = { deco(c) {
   C = c; const s = state('hdhenge'), T = still() ? 4000 : c.t, D = dist(s);
   hengeGlow(s, T, .5); glints(s, D, T, .05, [255, 230, 170]); skyline(s, true, HDHENGE, T); hengeSun(s, c, T);
-}, cols: henge };
+}, cols: th => hengeAll(HDHENGE, th) };
 A.hdsnow = { deco(c) {
   C = c; const s = state('hdsnow'), T = still() ? 4000 : c.t;
   skyline(s, true, HDSNOW, T);
   const { I, K, G } = s.sky, vis = skyVis(s), W = c.W;
   for (let k = 0; k < I.length; k++) if (K[k] === 4 && vis[G[k]]) { const i = I[k], x0 = i % W, y0 = i / W | 0; px(x0 - 1, y0, LAMP, .4); px(x0 + 1, y0, LAMP, .4); px(x0, y0 - 1, LAMP, .4) }
   snowfall(s, T, Math.round(c.W * c.H / 160), .85);
-}, cols: () => ({}) };
-A.subday = { deco(c) { C = c; const s = state('subday'), T = still() ? 4000 : c.t, D = dist(s); glints(s, D, T, .08, WHITE); birds(T, GULL_GREY, 3, 71, .12, .5) }, cols: () => ({}) };
-A.subhenge = { deco(c) { C = c; const s = state('subhenge'), T = still() ? 4000 : c.t, D = dist(s); hengeGlow(s, T, .45); glints(s, D, T, .05, [255, 244, 210]) }, cols: th => ({ water: [mix(th.oc[1], HGLOW, .45)] }) };
-A.subsnow = { deco(c) { C = c; const s = state('subsnow'), T = still() ? 4000 : c.t; snowfall(s, T, Math.round(c.W * c.H / 80), .9) }, cols: () => ({}) };
+}, cols: () => ({ sky: skyCols(HDSNOW), spark: skyLights(HDSNOW).concat([LAMP, SNOW]) }) };
+A.subday = { deco(c) { C = c; const s = state('subday'), T = still() ? 4000 : c.t, D = dist(s); glints(s, D, T, .08, WHITE); birds(T, GULL_GREY, 3, 71, .12, .5) }, cols: () => ({ spark: [WHITE], fly: [GULL_GREY[0].lut[120]] }) };
+A.subhenge = { deco(c) { C = c; const s = state('subhenge'), T = still() ? 4000 : c.t, D = dist(s); hengeGlow(s, T, .45); glints(s, D, T, .05, [255, 244, 210]) }, cols: th => ({ water: [mix(th.oc[1], HGLOW, .45)], spark: [[255, 244, 210]] }) };
+A.subsnow = { deco(c) { C = c; const s = state('subsnow'), T = still() ? 4000 : c.t; snowfall(s, T, Math.round(c.W * c.H / 80), .9) }, cols: () => ({ spark: [SNOW] }) };
 
 /* ---------- Philippines: Parol Season (hanging star lanterns of the Christmas season over a night sea) ----------
    A parol: a five-pointed star in a ring (the common round "bilog" frame), two long tasselled tails, hung on a
@@ -1292,10 +1309,11 @@ const PAROL = (() => {   /* a five-pointed star 13 px across, its outline, a rin
 })();
 const STRING2 = [214, 200, 170], STARLIT = [255, 244, 214], PAROL_MID = [255, 252, 230];
 const PCOL = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];   /* this frame's lantern colour, its dark edge and its pale tassel tips (reused, no allocation) */
-function parol(x, y, col, T, k, top) {
+const PSTR = 22;   /* the string shows for this many pixels above the ring, fading out upward (it hangs from out of view) */
+function parol(x, y, col, T, k) {
   x = Math.round(x); y = Math.round(y);
   const dk = PCOL[1], tip = PCOL[2]; for (let j = 0; j < 3; j++) { dk[j] = col[j] * .45; tip[j] = col[j] + (255 - col[j]) * .5 }
-  for (let yy = top; yy < y - 8; yy++) px(x, yy, STRING2, .45);   /* the string it hangs from */
+  for (let j = 0; j < PSTR; j++) px(x, y - 9 - j, STRING2, .5 * (1 - j / PSTR));   /* the string it hangs from */
   for (let a = 0; a < 26; a++) { const q = a / 26 * 6.2832; px(x + Math.cos(q) * 10, y + Math.sin(q) * 10, col, .14) }   /* soft glow */
   const Rg = PAROL.ring; for (let j = 0; j < Rg.length; j += 2) px(x + Rg[j], y + Rg[j + 1], dk, 1);
   const E = PAROL.edge; for (let j = 0; j < E.length; j += 2) px(x + E[j], y + E[j + 1], dk, 1);
@@ -1306,11 +1324,12 @@ const PAROL_AT = [[.8, .2], [.16, .32], [.72, .62], [.3, .74], [.5, .45]];
 A.parol = { deco(c) {
   C = c; const s = state('parol'), T = still() ? 4000 : c.t, D = dist(s), { W, H } = c, top = c.top || 0;
   /* each lantern: found once in open water, clear of land up to the top (its string) and of the others; then it rides with the map */
-  const sp = s.sp || (s.sp = []); sp.length = 0;
-  const apart = (x, y) => !sp.some(p => Math.hypot(p[0] - x, p[1] - y) < 34);
-  const clear = (x, y) => { for (let yy = top; yy < y - 8; yy++) if (!ok(yy * W + x)) return false; return apart(x, y) };
+  const sp = s.sp || (s.sp = []), gx = Math.max(10, Math.round(24 * (c.css || .5))); sp.length = 0;   /* strings at least 24 css px apart sideways */
+  const apart = (x, y) => !sp.some(p => Math.hypot(p[0] - x, p[1] - y) < 34 || (Math.abs(p[0] - x) < gx && Math.abs(p[1] - y) < 34 + PSTR));
+  const free = (x, y) => !(c.lbl && c.lbl(x - 11, y - 10 - PSTR, x + 11, y + 18));   /* lantern, tails and string clear of every label */
+  const clear = (x, y) => { for (let yy = Math.max(top, y - 9 - PSTR); yy < y - 8; yy++) if (!ok(yy * W + x) || D[yy * W + x] < 3 * 4) return false; return apart(x, y) && free(x, y) };
   for (let k = 0; k < PAROL_AT.length && sp.length < 4; k++) {
-    const p = spot(s, 'p' + k, (x, y) => y > top + 10 && y < H - (c.bottom || 0) - 18 && x < W - (c.right || 0) - 8 && D[y * W + x] >= 3 * 9 && apart(x, y), () => openSpot(D, PAROL_AT[k][0], PAROL_AT[k][1], 3 * 13, top + 8, (c.bottom || 0) + 12, c.right || 0, clear));
+    const p = spot(s, 'p' + k, (x, y) => y > top + 12 + PSTR && y < H - (c.bottom || 0) - 18 && x < W - (c.right || 0) - 8 && D[y * W + x] >= 3 * 9 && apart(x, y) && free(x, y), () => openSpot(D, PAROL_AT[k][0], PAROL_AT[k][1], 3 * 13, top + 10 + PSTR, (c.bottom || 0) + 12, c.right || 0, clear));
     if (p) sp.push([p[0], p[1], k]);   /* k: each lantern keeps its own colour cycle */
   }
   const st = picks(s, 'st', i => D[i] >= 12, .012, 31);   /* starlight on the water */
@@ -1319,9 +1338,9 @@ A.parol = { deco(c) {
   for (let k = 0; k < s.sp.length; k++) {
     const [x, y, id] = s.sp[k], ph = T / 1800 + id * 1.3, ci = (ph | 0) % PAROL_C.length, fr = (ph - (ph | 0)) * 1800, w = fr > 1500 ? (fr - 1500) / 300 : 0, a = PAROL_C[ci], b = PAROL_C[(ci + 1) % PAROL_C.length];
     for (let j = 0; j < 3; j++) col[j] = a[j] + (b[j] - a[j]) * w;   /* a 300 ms cross-fade to the next colour */
-    parol(x, y + Math.round(fsin(T / 1400 + id * 2)), col, T, id, top);
+    parol(x, y + Math.round(fsin(T / 1400 + id * 2)), col, T, id);
   }
-}, cols: () => ({ fx: PAROL_C }) };
+}, cols: () => ({ fx: PAROL_C, spark: [STRING2, STARLIT, PAROL_MID] }) };
 
 /* ---------- Philippines: Habagat (the southwest monsoon: steady rain on the sea) ----------
    The habagat blows from the west and southwest, so the rain drifts east (to the right) as it falls. */
@@ -1360,30 +1379,51 @@ A.mnldawn = { deco(c) {
 }, cols: th => ({ coast: [mix(th.oc[1], MIST2, .29)], fx: [mix(th.oc[1], DSUN, .65)] }) };
 
 /* ---------- Metro Manila: Bay Lights (the crowded anchorage at night: ships riding at anchor, lit) ----------
-   Dozens of ships wait at anchor in Manila Bay with their deck lights on; they are scattered over the open bay,
-   each where the whole ship fits on water, none near any one city's shore. */
-const ANCHOR = SP(['....w..', '..www..', 'hhhhhhh', '.hhhhh.'], { h: [36, 38, 52], w: [170, 160, 140] });
+   Dozens of ships wait at anchor in Manila Bay with their deck lights on. Each one is drawn lying flat: a long,
+   fairly light hull is the widest part, a short deckhouse sits aft, a row of warm deck lights runs along the hull
+   and the anchor lights shine at bow and stern; the reflection is a broken horizontal shimmer under the hull
+   (no vertical stem, so nothing reads as a cross). The anchorage is scattered (Poisson-disc samples in lon/lat,
+   so the ships keep their places on the map), with a few longer tankers and both headings; each ship is drawn only
+   where it sits wholly on open water, none near any one city's shore. */
+const SHIP_H1 = [96, 102, 134], SHIP_H2 = [60, 64, 88], SHIP_SUP = [112, 112, 136];
 const STARL = [220, 226, 255], DECK = [255, 214, 140], ALITE = [255, 248, 230], REFL = [255, 190, 110];
+const BAYSHORE = [[255, 190, 100], [255, 214, 140], [255, 236, 190], [255, 176, 90]];
+const ANCHORAGE = (() => {   /* [lon, lat, length, heading] ships, at least .02° apart, inside the open bay (west of the city) */
+  const r = rng(1571), out = [];
+  for (let t = 0; t < 900 && out.length < 40; t++) {
+    const lo = 120.6 + r() * .37, la = 14.43 + r() * .34;
+    if (out.some(p => Math.hypot((p[0] - lo) * .97, p[1] - la) < .02)) continue;
+    const big = r() < .25; out.push([lo, la, big ? 10 + (r() * 3 | 0) : 7 + (r() * 2 | 0), r() < .5 ? 1 : 0]);
+  }
+  return out;
+})();
+function ship(X, Y, len, fl, T, k) {   /* X, Y: the left end of the hull's top row */
+  const at = q => X + (fl ? len - 1 - q : q);   /* q counted from the bow */
+  for (let q = 0; q < len; q++) { px(X + q, Y, SHIP_H1, .95); if (q > 0 && q < len - 1) px(X + q, Y + 1, SHIP_H2, .95) }
+  const sw = len > 9 ? 3 : 2; for (let q = len - 1 - sw; q < len - 1; q++) px(at(q), Y - 1, SHIP_SUP, .95);   /* the deckhouse, aft and low */
+  for (let q = 2; q < len - sw - 1; q += 2) px(at(q), Y, DECK, .75);   /* deck lights along the hull */
+  const on = hash(k, (T / 1300 | 0) + k) > .15; px(at(0), Y - 1, on ? ALITE : DECK, .9); px(at(len - 2), Y - 2, ALITE, .7);   /* anchor lights, bow and stern */
+  const ph = still() ? 0 : (T / 420 | 0) + k;   /* the shimmer: short broken dashes on the water below, flickering */
+  for (let q = 1; q < len - 1; q++) if (((q + ph) % 3) !== 0) px(X + q + ((ph >> 1) & 1), Y + 3, REFL, .22);
+}
 A.mnlnight = { deco(c) {
   C = c; const s = state('mnlnight'), T = still() ? 4000 : c.t, D = dist(s), { W, H } = c;
   const st = picks(s, 'st', i => C.ids[i] === -1 && D[i] >= 15, .01, 41);
   for (let k = 0; k < st.I.length; k++) blend(st.I[k] * 4, STARL, .2 + .25 * (.5 + .5 * fsin(T / 800 + st.K[k])));
-  shoreLights(s, D, T, .14, [[255, 190, 100], [255, 214, 140], [255, 236, 190], [255, 176, 90]], .85, true);
-  if (s.shv !== s.dv || s.shb !== c.bottom) {   /* the anchorage: up to 16 ships on open bay water, at least 12 px apart */
-    s.shv = s.dv; s.shb = c.bottom; const out = [];
-    for (let a = 0; a < 18 && out.length < 16; a++) for (let b = 0; b < 16 && out.length < 16; b++) {
-      if (hash(a, b + 90) < .45) continue;
-      const lo = 120.76 + a * .011 + (hash(a + 3, b) - .5) * .008, la = 14.74 - b * .018 + (hash(a, b + 5) - .5) * .01;
-      if (!geo('mnl', lo, la)) continue; const X = Math.round(GP[0]) - 3, Y = Math.round(GP[1]) - 2;
-      if (Y + 6 > H - (c.bottom || 0) || D[(Y + 2) * W + X + 3] < 12 || !fits(ANCHOR, X - 1, Y - 1) || out.some(([p, q]) => Math.abs(p - X) < 12 && Math.abs(q - Y) < 8)) continue;
-      out.push([X, Y, (hash(a, b) * 2) | 0]);
+  shoreLights(s, D, T, .14, BAYSHORE, .85, true);
+  const v = c.view || {}, sig = [s.dv, c.bottom, c.right, v.z].join();
+  if (s.shv !== sig) {   /* which ships show at this view: up to 18, wholly on open water, at least 12 px apart on screen */
+    s.shv = sig; const out = [];
+    for (let k = 0; k < ANCHORAGE.length && out.length < 18; k++) {
+      const [lo, la, len, fl] = ANCHORAGE[k]; if (!geo('mnl', lo, la)) continue;
+      const X = Math.round(GP[0]) - (len >> 1), Y = Math.round(GP[1]);
+      if (Y + 5 > H - (c.bottom || 0) || X + len > W - (c.right || 0) || D[(Y + 1) * W + X + (len >> 1)] < 15) continue;
+      let wet = true; for (let yy = Y - 3; yy <= Y + 4 && wet; yy++) for (let xx = X - 2; xx <= X + len + 1; xx++) if (!onWater(xx, yy)) { wet = false; break }
+      if (!wet || out.some(p => Math.hypot(p[3] - X, p[4] - Y) < 12 + (len + p[1]) / 4)) continue;
+      out.push([k, len, fl, X, Y]);
     }
     s.ships = out;
   }
-  for (let k = 0; k < s.ships.length; k++) {
-    const [X, Y, fl] = s.ships[k], on = hash(k, (T / 1300 | 0) + k) > .15;
-    blit(ANCHOR, X, Y, .9, fl); px(X + (fl ? 2 : 4), Y - 1, on ? ALITE : DECK, .95); px(X + 1, Y + 2, DECK, .8); px(X + 5, Y + 2, DECK, .7);
-    for (let j = 0; j < 3; j++) px(X + 3, Y + 4 + j, REFL, .3 - j * .08);   /* the lights' reflection */
-  }
-}, cols: () => ({ spark: [ALITE, DECK] }) };
+  for (const [k, len, fl] of s.ships) { const [lo, la] = ANCHORAGE[k]; if (geo('mnl', lo, la)) ship(Math.round(GP[0]) - (len >> 1), Math.round(GP[1]), len, fl, T, k) }
+}, cols: () => ({ fx: [SHIP_H1, SHIP_H2, SHIP_SUP], spark: [ALITE, DECK, REFL].concat(BAYSHORE), boat: [SHIP_H1, SHIP_SUP] }) };
 })();
