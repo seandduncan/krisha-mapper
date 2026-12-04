@@ -6,7 +6,7 @@ A pixel-art geography game for iPhone, made for Krisha. Swipe through the games,
 
 | Game | What you name |
 |---|---|
-| The World | 196 countries (UN members except Israel, plus Vatican City, Palestine, Taiwan, Kosovo) |
+| The World | 199 countries (UN members except Israel, plus Vatican City, Palestine, Taiwan, Kosovo; the United Kingdom as England, Scotland, Wales and Northern Ireland) |
 | United States | 50 states |
 | State Capitals | 50 capitals |
 | New York State | 62 counties |

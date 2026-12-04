@@ -179,6 +179,12 @@
   "source": "Natural Earth 10m admin 0 disputed areas (Crimea, Golan Heights, Shebaa Farms, W. Sahara only)",
   "staged": "2026-12-03"
  },
+ "naturalearth/ne_10m_admin_0_map_units_gb.geojson": {
+  "bytes": 175750,
+  "sha256": "74e4983fc3a9c8a83c3712a06919bf41e3231e4e4c209172fc5dcf14aa16d621",
+  "source": "Natural Earth 10m admin 0 map units v5.2.0-pre (commit ca96624): England, Scotland, Wales, Northern Ireland only",
+  "staged": "2026-12-04"
+ },
  "psa/psgc_2026q3_baguio.csv": {
   "bytes": 5188,
   "sha256": "a37df2d28c4d7e737fc327f20a23dc0d9899aa6b2332fb0e4a0d6311102a22c5",

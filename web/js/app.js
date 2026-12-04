@@ -59,6 +59,11 @@ function sanitize(sv) {
     const p = sv.prog[k], ids = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string'))] : [];
     out.prog[k] = { s: ids(p.s), r: ids(p.r), t: Number.isFinite(p.t) && p.t >= 0 ? p.t : 0, done: !!p.done };
     if (isObj(p.v) && Object.values(p.v).every(Number.isFinite)) out.prog[k].v = p.v;
+    /* >>> UK split (2026-12-04): the world game's single United Kingdom ('GB') became England, Scotland, Wales and
+       Northern Ireland. A save that named the UK has all four named; one revealed by "Show me" has all four revealed. */
+    if (k === 'world') for (const a of ['s', 'r']) { const L = out.prog[k][a], i = L.indexOf('GB');
+      if (i >= 0) { L.splice(i, 1); for (const id of ['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR']) if (!out.prog[k].s.includes(id) && !out.prog[k].r.includes(id)) L.push(id) } }
+    /* <<< UK split */
   }
   if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
@@ -82,14 +87,14 @@ const persistWiki = () => { clearTimeout(wikiTimer); wikiTimer = setTimeout(() =
 /* ---------- levels ---------- */
 const LV = {
   world: { name: 'The World', sub: 'Every country', lvl: 0, kind: 'globe', unit: 'country', units: 'countries', kids: ['usa', 'phi'], center: [10, 20], zoom: 1.15, idres: 2048 },
-  usa: { name: 'United States', sub: 'All 50 states', lvl: 1, parent: 'world', kids: ['usc', 'ny'], unit: 'state', units: 'states', center: [-98, 39], gid: 'US', kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096 },
-  usc: { name: 'State capitals', sub: 'All 50 capitals', lvl: 2, parent: 'usa', unit: 'capital', units: 'capitals', center: [-98, 39], kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096, optional: true },
+  usa: { name: 'United States', sub: 'All 50 states', lvl: 1, parent: 'world', kids: ['usc', 'ny'], unit: 'state', units: 'states', center: [-98, 39], gid: 'US', kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096, geo: 'us' },
+  usc: { name: 'State capitals', sub: 'All 50 capitals', lvl: 2, parent: 'usa', unit: 'capital', units: 'capitals', center: [-98, 39], kind: 'globe', zoom: 2.7, ctxFrom: 'world', idres: 4096, optional: true, geo: 'us' },
   ny: { name: 'New York', sub: 'All 62 counties', lvl: 2, parent: 'usa', kids: ['nyc', 'nyhd'], unit: 'county', units: 'counties', center: [-75.5, 42.9] },
   nyc: { name: 'New York City', sub: 'Neighborhoods', lvl: 3, parent: 'ny', unit: 'neighborhood', units: 'neighborhoods', center: [-73.95, 40.7] },
   nysub: { name: 'New York City', sub: 'Subway stations', lvl: 3, parent: 'ny', unit: 'station', units: 'stations', center: [-73.95, 40.72], optional: true, findZ: 8 },
   nyhd: { name: 'New York City', sub: 'Historic districts', lvl: 3, parent: 'ny', unit: 'historic district', units: 'historic districts', center: [-73.97, 40.72], optional: true },
-  phi: { name: 'Philippines', sub: 'The major islands', lvl: 1, parent: 'world', kids: ['php'], unit: 'island', units: 'islands', center: [122, 12], gid: 'PH' },
-  php: { name: 'Philippines', sub: 'Every province', lvl: 2, parent: 'phi', kids: ['mnl', 'bag'], unit: 'province', units: 'provinces', center: [122, 12] },
+  phi: { name: 'Philippines', sub: 'The major islands', lvl: 1, parent: 'world', kids: ['php'], unit: 'island', units: 'islands', center: [122, 12], gid: 'PH', geo: 'ph' },
+  php: { name: 'Philippines', sub: 'Every province', lvl: 2, parent: 'phi', kids: ['mnl', 'bag'], unit: 'province', units: 'provinces', center: [122, 12], geo: 'ph' },
   mnl: { name: 'Metro Manila', sub: 'Cities and towns', lvl: 3, parent: 'php', unit: 'city or town', units: 'cities and towns', center: [121.03, 14.6] },
   bag: { name: 'Baguio', sub: 'Every barangay', lvl: 3, parent: 'php', unit: 'barangay', units: 'barangays', center: [120.59, 16.4] }
 };
@@ -238,7 +243,7 @@ const EXTRA_ALTS = {
     'Bedford Stuyvesant/Expanded Stuyvesant Heights': ['Bed-Stuy', 'Bedford-Stuyvesant'] }
 };
 /* names that are not answers anywhere but sit right next to one: typo help must never turn them into a place */
-const DECOYS = ['Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City', 'Saint Helena', 'St Helena', 'New York City', 'Papua', 'Bantayan', 'Batan', 'Calayan',
+const DECOYS = ['United Kingdom', 'Great Britain', 'Britain', 'Washington DC', 'Washington D.C.', 'District of Columbia', 'Greenland', 'Long Island', 'Puerto Rico', 'Columbus', 'Hunts Point', 'Mexico City', 'Panama City', 'Kuwait City', 'Guatemala City', 'Kansas City', 'Cebu City', 'Cotabato City', 'Isabela City', 'Rikers Island', 'Rhode Island', 'Starrett City', 'Grant City', 'Saint Helena', 'St Helena', 'New York City', 'Papua', 'Bantayan', 'Batan', 'Calayan',
   'Brazilian Island', 'Eastchester', 'Little Neck', 'Rossville', 'Rochdale', 'Ditmas', 'Ditmas Park', 'Blissville', 'Portland', 'Clifton', 'Hallets Point'];
 let DK = null; const DECOY_KEYS = () => DK || (DK = new Set(DECOYS.flatMap(n => [raw(n), normCity(n)])));
 let DKA = null; const DECOY_ALL = () => DKA || (DKA = new Set(DECOYS.flatMap(n => [raw(n), normCity(n), norm(n)])));
@@ -279,7 +284,10 @@ async function build(L, bg) {
   L.nb = new Uint8Array(L.feats.length); L.hasFar = false;
   for (const f of L.feats) if (!f.req) { L.nb[f.i] = f.far ? 1 : 2; if (f.far) L.hasFar = true }
   if (L.hasFar) { const near = new Set(); for (const f of L.feats) if (!f.far) { near.add(f.name); near.add(f.name.replace(/ County.*$/, '')) } for (const f of L.feats) if (f.far) f.farDup = near.has(f.name) || near.has(f.name.replace(/ County.*$/, '')) }
-  if (L.kind === 'globe') await buildGlobe(L, bg); else buildFlat(L, d.proj);
+  /* geo: games that are the same map with other borders (docs/siblings.md). A flat one is projected and bounded with its
+     siblings' places too, so every sibling has the same projection, the same bounds and so the same views */
+  let sib = []; if (L.geo && L.kind !== 'globe') for (const o of Object.values(LV)) if (o !== L && o.geo === L.geo) sib = sib.concat((await getData(o)).feats.filter(f => f.req));
+  if (L.kind === 'globe') await buildGlobe(L, bg); else buildFlat(L, d.proj, sib);
   if (LY(L) && LY(L).init) LY(L).init(L, d);
   L.ready = true;
 }
@@ -360,10 +368,10 @@ async function stampSmall(L, x, m, W, H, tick) {
   }
   return cnt;
 }
-function buildFlat(L, proj) {
+function buildFlat(L, proj, sib) {
   let mid = 0, nn = 0;
-  for (const f of L.req) for (const p of f.p) for (const c of p[0]) { mid += c[1]; nn++ }
-  mid = Math.cos(mid / nn * RAD);
+  for (const f of L.req.concat(sib || [])) for (const p of f.p) for (const c of p[0]) { mid += c[1]; nn++ }
+  mid = Math.cos(mid / nn * RAD); if (sib && sib.length) mid = Math.round(mid * 1e9) / 1e9;   /* siblings sum in another order: the same projection to the last bit */
   const P = (id, lo, la) => {
     if (proj !== 'usa') return [lo * mid, -la];
     if (id === 'US-AK') { if (lo > 0) lo -= 360; const [a, b] = AAK(lo, la); return [.35 * a - .307, .35 * b + .201] }
@@ -385,6 +393,7 @@ function buildFlat(L, proj) {
   L.wp = L.water.map(w => pr({ id: '' }, w.p));
   for (const f of L.req) f.mk = !!(f.small || landPx(f) < .2 * (f.bb[2] - f.bb[0]) * (f.bb[3] - f.bb[1]));
   L.marks = L.req.filter(f => f.c);   /* every place can get a marker: tinyNow() counts its pixels per view */
+  for (const f of sib || []) for (const p of f.p) for (const c of p[0]) { const [x, y] = P(f.id, c[0], c[1]).map(Math.fround); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }   /* the siblings' bounds too */
   const padx = (x1 - x0) * .04, pady = (y1 - y0) * .04;
   L.b = [x0 - padx, y0 - pady, x1 + padx, y1 + pady];
   { /* where the surrounding-land data ends (it is clipped to a box): views are kept inside it, so no straight cut shows */
@@ -488,11 +497,11 @@ function featColors(L, st, t, globe, bigR) {
 }
 /* [framework] the scene drawn now (a theme brings its own) and what it is told (scene.js, docs/background_framework.md 4.2 E7) */
 const artNow = () => (th.arts && th.arts[artKey]) || artKey;
-function sceneCtx(s, L, t, globe, key, mox, moy) {
+function sceneCtx(s, L, t, globe, key, mox, moy, st) {
   const v = P && P.view, play = !!(P && !P.preview);
   return { d: s.img.data, ids: s.ids, sh: s.sh, W: s.W, H: s.H, t, globe, view: v, theme: th, feats: L.feats, L, key, mox, moy,
     k: !globe && v && v.s ? v.s * v.z : 0, idp: s.idp, PW: s.PW, PH: s.PH, PAD: s.PAD, rv: s.rv, home: P ? (globe ? homeView(L) : P.home || homeView(L)) : null,   /* flat maps: the view the game was opened at (P.home), so the frame props show there */
-    playing: play, preview: !!(P && P.preview),
+    playing: play, preview: !!(P && P.preview), sel: st && st.sel >= 0 ? st.sel : -1,   /* the selected place (index into feats): a veil keeps clear of it */
     animate: () => { if (P) P.redraw = P.anim = true }, css: 1 / s.px,
     top: s.top || 0, right: Math.ceil(((play ? lay().zoomW + 14 : 64) * UI) / s.px), left: play ? 0 : Math.ceil(64 * UI / s.px),
     bottom: Math.ceil(play ? visDockG(s) : 0), dock: Math.ceil(play ? dockG(s) : 0) };   /* bottom: the panel as it shows now, with the keyboard when it is up; dock: without the keyboard */
@@ -520,7 +529,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
-  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy, st)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
 /* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
@@ -629,6 +638,7 @@ function rasterWin(L, k, X0, Y0, w, h, out, alphaOut, cx) {
   const d = x.getImageData(0, 0, w, h).data, n = L.feats.length, m = out || new Int16Array(w * h);
   for (let i = 0; i < w * h; i++) m[i] = dec(d, i * 4, n);
   healSeams(m, d, w, h);
+  thinLand(L, k, X0, Y0, m, d, w, h, 8); thinLand(L, k, X0, Y0, m, d, w, h, 8);   /* thin land keeps a one-pixel spine (twice: the second pass sees what the first added) */
   if (alphaOut) for (let i = 0; i < w * h; i++) alphaOut[i] = d[i * 4 + 3];
   return m;
 }
@@ -669,9 +679,70 @@ function shiftIds(s, L, k, dx, dy, mox, moy) {
 }
 /* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
+/* Thin land (docs/thin_land.md). Anti-aliasing gives a pixel that a place only partly covers a colour that fails the
+   exact check, so it used to stay water unless it was a seam the heal passes fill. Coast pixels at a point or a bend were
+   lost, and land thinner than a pixel (the Rockaway peninsula, barrier islands, narrow necks) broke into pieces.
+   The colour of such a pixel is still the place's own code, un-premultiplied (off by up to about 255 / alpha per
+   channel): edgeId finds the one place whose code is that close and whose box holds the pixel.
+   lo = 128 (before healing): a pixel at least half covered by one place against water becomes that place, like a pixel
+     covered by two places becomes one of them (the majority rule; coasts neither grow nor erode).
+   lo = 8 (after healing): a pixel 3 to 50 % covered (or less, when the land round it is all one place, which then owns
+     it) becomes land only where it is a bridge: its eight neighbours hold
+     two or more separate runs of pixels that are the same place, a place bordering it in the data, or such part-covered
+     pixels themselves (a stronger one, or as strong and earlier). A one-pixel-wide spine so goes along any strip thinner
+     than a pixel; an ordinary coast (its band of part-covered pixels has land on the inside) never grows; a real channel
+     between two places that do not border each other is never closed.
+   Each step looks one pixel round (HEAL_MAX counts it), so a window, a strip and a mask tile still agree. */
+function edgeId(L, d, o, a, n, mx, my, e) {
+  const r = d[o], g = d[o + 1], b = d[o + 2], t = Math.min(40, Math.ceil(255 / a) + 1), gm = n >> 8; let got = -1;
+  for (let G = Math.max(0, g - t), G1 = Math.min(gm, g + t); G <= G1; G++) for (let R = Math.max(0, r - t), R1 = Math.min(255, r + t); R <= R1; R++) {
+    const c = R + (G << 8); if (c < 1 || c > n) continue;
+    let db = Math.abs(((R * 31 + G * 97 + 11) & 255) - b); if (db > 128) db = 256 - db; if (db > t) continue;
+    const bb = L.feats[c - 1].bb; if (mx < bb[0] - e || mx > bb[2] + e || my < bb[1] - e || my > bb[3] + e) continue;
+    if (got >= 0) return -1; got = c - 1;
+  }
+  return got;
+}
+/* which places share a border (vertices that meet), over every feature of a flat map, built once: a Set of i * 65536 + j */
+function featAdj(L) {
+  if (L.adj) return L.adj; const adj = new Set(), cell = new Map(); let x0 = 1e9, x1 = -1e9;
+  for (const f of L.feats) if (f.bb) { x0 = Math.min(x0, f.bb[0]); x1 = Math.max(x1, f.bb[2]) }
+  const eps = Math.max(1e-6, (x1 - x0 || 1) / 20000);
+  for (const f of L.feats) for (const p of f.pp || []) for (const r of p) for (let j = 0; j < r.length; j += 2) { const q = Math.round(r[j] / eps) + ',' + Math.round(r[j + 1] / eps); let a = cell.get(q); if (!a) cell.set(q, a = new Set()); a.add(f.i) }
+  for (const [q, a] of cell) { const [i, j] = q.split(',').map(Number), here = [...a]; for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1], [1, -1]]) { const b = di || dj ? cell.get((i + di) + ',' + (j + dj)) : a; if (!b) continue; for (const u of here) for (const v of b) if (u !== v) { adj.add(u * 65536 + v); adj.add(v * 65536 + u) } } }
+  return (L.adj = adj);
+}
+function thinLand(L, k, X0, Y0, m, d, W, H, lo) {
+  if (L.kind === 'globe' || !L.feats.length) return;
+  const n = L.feats.length, e = 1.5 / k, own = new Int16Array(W * H).fill(-1); let any = false;
+  for (let i = 0, N = W * H; i < N; i++) { if (m[i] >= 0) continue; const a = d[i * 4 + 3]; if (!a || a === 255) continue;
+    let f = -1;
+    if (a >= lo) f = edgeId(L, d, i * 4, a, n, (X0 + i % W + .5) / k, (Y0 + (i / W | 0) + .5) / k, e);
+    else {   /* too faint to read its colour: the one place on the land round it, if there is just one */
+      const x = i % W, y = i / W | 0; for (let dy = -1; dy <= 1 && f !== -2; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const v = m[yy * W + xx]; if (v < 0 || v === f) continue; if (f >= 0) { f = -2; break } f = v } }
+    if (f >= 0) { own[i] = f; any = true } }
+  if (!any) return;
+  const fix = [];
+  if (lo === 128) {   /* the place must be one of the pixel's eight neighbours, or the pixel has no land round it */
+    for (let i = 0, N = W * H; i < N; i++) { const f = own[i]; if (f < 0) continue; const x = i % W, y = i / W | 0; let land = false, ok = false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const v = m[yy * W + xx]; if (v >= 0) { land = true; if (v === f) ok = true } }
+      if (ok || !land) fix.push(i, f) }
+  } else {
+    const adj = featAdj(L), al = i => d[i * 4 + 3];
+    for (let i = 0, N = W * H; i < N; i++) { const f = own[i]; if (f < 0) continue; const x = i % W, y = i / W | 0, ai = al(i);
+      const on = (xx, yy) => { if (xx < 0 || yy < 0 || xx >= W || yy >= H) return false; const q = yy * W + xx, v = m[q];
+        if (v >= 0) return v === f || adj.has(f * 65536 + v);
+        const g = own[q]; if (g < 0 || (g !== f && !adj.has(f * 65536 + g))) return false; const aq = al(q); return aq > ai || (aq === ai && q < i) };
+      /* runs of present pixels round the eight neighbours: two or more, and this pixel joins them */
+      const ring = [on(x, y - 1), on(x + 1, y - 1), on(x + 1, y), on(x + 1, y + 1), on(x, y + 1), on(x - 1, y + 1), on(x - 1, y), on(x - 1, y - 1)];
+      let runs = 0; for (let s = 0; s < 8; s++) if (ring[s] && !ring[(s + 7) % 8]) runs++;
+      if (runs >= 2) fix.push(i, f) }
+  }
+  for (let q = 0; q < fix.length; q += 2) m[fix[q]] = fix[q + 1];
+}
 function healSeams(m, d, W, H) {   /* the same passes as healRows, over the seam candidates only (they never change: water with alpha >= 128) */
   let cand = [], fix = []; for (let i = 0, n = W * H; i < n; i++) if (m[i] < 0 && d[i * 4 + 3] >= 128) cand.push(i);
-  for (let pass = 0; pass < HEAL_MAX && cand.length; pass++) {
+  for (let pass = 0; pass < HEAL_PASSES && cand.length; pass++) {
     fix.length = 0;
     for (const i of cand) { const v = healPick(m, i, i % W, (i / W) | 0, W, H); if (v >= 0) fix.push(i, v) }
     for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
@@ -693,7 +764,9 @@ function healPick(m, i, x, y, W, H) {
 /* Two passes close a border line. Where several places smaller than a pixel meet (the middle of Baguio at the
    whole-city view) the blended patch is wider, so healing goes on while it still finds pixels, up to this many passes;
    only pixels that are mostly land (alpha >= 128) are ever filled, so coasts do not grow. */
-const HEAL_MAX = 6;
+const HEAL_PASSES = 6;
+/* how far a pixel of the id raster can depend on its neighbours: the heal passes, plus one for each thinLand pass */
+const HEAL_MAX = HEAL_PASSES + 2;
 function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st bytes (st - 1 = its offset) */
   /* a seam pixel takes the most common of its four neighbours as they were before this pass: filling in place let one
      place's colour run along a whole border between two others (Montana's edge leaking down the Dakotas' border) */
@@ -1143,7 +1216,15 @@ function makeState(k, v, playing) {
    (a resize of the stage, header, answer panel, keyboard or zoom buttons, a mode switch, the keyboard
    sliding). Reading them every frame forced a synchronous layout inside requestAnimationFrame. */
 let LAY = null;
-function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; wake() }
+function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; homeFit(); reframe(); wake() }
+/* the answer panel grew or shrank (a longer message wraps to two lines on a narrow phone) while auto-next's framing is
+   still on screen, or on its way: frame the place again in the open map as it is now */
+function reframe() { const fr = P && P.framed; if (!fr || mode !== 'play' || P.sel !== fr.i) return; const v = P.view, w = tweens.find(t => t.o === v);
+  if (!w && !atView(v, fr.to)) { P.framed = null; return } frameOn(P.L.feats[fr.i]) }
+function homeFit() { if (mode === 'browse' && P && P.home && !busy && !P.transit && atView(P.view, P.home)) { LAY = null; resetHome() } }   /* the home screen still at its home view: refit it (the game card grew, the window turned) */
+/* a view is (still) at another: the same zoom and centre (a globe's longitude is free: the world spins on the home screen) */
+const atView = (v, h) => P && P.L.kind === 'globe' ? Math.abs(v.zoom - h.zoom) < 1e-3 && Math.abs(v.phi - h.phi) < 1e-3 && (P.L.key === 'world' || Math.abs(v.lam - h.lam) < 1e-3)
+  : Math.abs(v.z / h.z - 1) < 1e-6 && Math.abs(v.cx - h.cx) * (v.s || 1) * v.z < .51 && Math.abs(v.cy - h.cy) * (v.s || 1) * v.z < .51;   /* within the half pixel the lattice snap moves a view */
 /* the zoom buttons stand between the header and the answer panel: a column where there is room, a row on short
    landscape phones (568×320, 640×360, 667×375), and hidden only if not even one button fits (pinch and the wheel still
    zoom). Measured from the panel as it rests, so it never sits under the header at any size. */
@@ -1165,7 +1246,7 @@ function lay() {
   return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
 }
 if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
-  const ro = new ResizeObserver(() => { if (LAY) relayout(); else fitZoom() }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
+  const ro = new ResizeObserver(() => { if (LAY) relayout(); else { fitZoom(); homeFit() } }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
 const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classList.contains('kb-on') ? lay().kbdH : 0)) / s.px : 0;
 const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
 const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
@@ -1173,7 +1254,7 @@ const flatFit = (L, s) => Math.min((s.W - 4 - zoomG(s)) / (L.b[2] - L.b[0]), (s.
 /* where a flat game opens (lon0, lat0, lon1, lat1); "Show the whole map" still shows everything */
 const HOMEBOX = { nyhd: [-74.025, 40.665, -73.935, 40.81] };
 function homeView(L, whole) {
-  const hb = !whole && HOMEBOX[L.key], s0 = $('#pc')._s;
+  const hb = !whole && HOMEBOX[L.key], s0 = surfFor(L);
   if (hb && s0 && L.kind !== 'globe') {
     const [ax, ay] = L.P('', hb[0], hb[3]), [bx, by] = L.P('', hb[2], hb[1]), fit = flatFit(L, s0);
     const z = Math.max(1, Math.min((s0.W - zoomG(s0)) / ((bx - ax) * fit), (s0.fullH - dockG(s0)) / ((by - ay) * fit)));
@@ -1184,15 +1265,18 @@ function homeView(L, whole) {
     if (wide && (L.key === 'usa' || L.key === 'usc')) return { lam: -114, phi: 45, zoom: 2.2, R: 0 };   /* landscape: Alaska and Hawaii in view too */
     if (!wide && s0 && (L.key === 'usa' || L.key === 'usc') && L.req) {   /* portrait phones: the closest zoom that still shows all 50, Hawaii and Alaska too (no arrows) */
       const v = { lam: -116, phi: 40, zoom: a[2], oy: 0 };
-      for (let z = a[2]; z >= 1.2; z -= .05) { v.zoom = z; v.R = Math.min(s0.W, s0.fullH) * .44 * z; if (L.req.every(f => { if (!f.c) return true; const [x, , c] = gproj(v, f.c[0], f.c[1], s0.W, s0.H); return c > .15 && x > s0.W * .05 && x < s0.W * .95 })) break }
+      const fit = L.feats.filter(f => /^(ctx-)?US-/.test(f.id) && f.id !== 'US-DC' && f.id !== 'ctx-US-DC');   /* the 50 states, which both US games draw: one home view for both */
+      for (let z = a[2]; z >= 1.2; z -= .05) { v.zoom = z; v.R = Math.min(s0.W, s0.fullH) * .44 * z; if ((fit.length ? fit : L.req).every(f => { if (!f.c) return true; const [x, , c] = gproj(v, f.c[0], f.c[1], s0.W, s0.H); return c > .15 && x > s0.W * .05 && x < s0.W * .95 })) break }
       return { lam: v.lam, phi: v.phi, zoom: +v.zoom.toFixed(2), R: 0 };
     }
     return { lam: a[0], phi: a[1], zoom: wide && L.key === 'world' ? 1.0 : L.zoom || a[2], R: 0 };
   }
   /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
-  const s = $('#pc')._s, sh = s && L.kind !== 'globe' ? dockG(s) / 2 / flatFit(L, s) : 0;
+  const s = s0, sh = s && L.kind !== 'globe' ? dockG(s) / 2 / flatFit(L, s) : 0;
   return inData(L, { z: 1, cx: (L.b[0] + L.b[2]) / 2 + (s && L.kind !== 'globe' ? zoomG(s) / 2 / flatFit(L, s) : 0), cy: (L.b[1] + L.b[3]) / 2 + sh + (L.key === 'nysub' && !sh ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 }, s);
 }
+/* the pixel surface a game is drawn on (made now if the first frame has not made it yet), so a home view is measured on it */
+function surfFor(L) { const r = lay().pc; return r.width > 0 && r.height > 0 ? surf($('#pc'), pxScale(L.kind === 'globe' ? 3 : 2), r) : $('#pc')._s }
 function setMode(m) {
   for (const b of window.__offPool || []) b.classList.add('hide');
   if (m !== 'play') showKbd(false); togglePanel(false);
@@ -1244,6 +1328,37 @@ function wipe(on, ms, col, from) {
 const inFlat = (A, lon, lat) => { if (A.kind === 'globe') return false; const [x, y] = A.P('', lon, lat); return x >= A.b[0] && x <= A.b[2] && y >= A.b[1] && y <= A.b[3] };
 const screenOf = (A, lon, lat) => { const s = $('#pc')._s, v = P.view; if (!s) return [.5, .5]; if (A.kind === 'globe') { const [x, y] = gproj(v, lon, lat, s.W, s.H); return [x / s.W, y / s.H] } const [ux, uy] = A.P('', lon, lat), k = v.s * v.z; return [(s.W / 2 + (ux - v.cx) * k) / s.W, (s.H / 2 + (uy - v.cy) * k) / s.H] };
 let pendGo = null;
+/* Sibling games (LV geo: Philippine islands and provinces, US states and capitals) are one map with other borders, drawn
+   with the same projection, bounds and home view, and their scenes share one placement (docs/siblings.md). Switching
+   between them keeps the view exactly and dissolves the old frame into the new one on the pixel grid (an ordered 4x4
+   dither, so every pixel is wholly old or wholly new: crisp pixel art, and pixels that are the same in both, such as the
+   sea and the decorations, never change). The old labels fade out while the new ones fade in. */
+let XF_MS = 360;
+let xfEnd = null;
+async function siblingSwap(k) {
+  const s = $('#pc')._s, old = s && s.W && s.ctx.getImageData(0, 0, s.W, s.H), lb = $('#lbl'), v = {}, o = P.view;
+  for (const q of P.L.kind === 'globe' ? ['lam', 'phi', 'zoom', 'oy'] : ['z', 'cx', 'cy', 's']) if (q in o) v[q] = o[q];
+  stopTweens(o);
+  const lc = document.createElement('canvas'); lc.width = lb.width; lc.height = lb.height; if (lb.width && lb.height) lc.getContext('2d').drawImage(lb, 0, 0);
+  await preview(k, v); P.dirty = P.lblDirty = P.redraw = true; update(performance.now());   /* the new game's first frame, at once, under the old one */
+  if (!old || REDUCED) return;
+  await xfade(old, lc);
+}
+function xfade(old, lc) {
+  if (xfEnd) xfEnd();
+  const cv = $('#xf'), c = cv.getContext('2d'), W = old.width, H = old.height, d = old.data, ll = $('#xfl'), lb = $('#lbl');
+  cv.width = W; cv.height = H; c.putImageData(old, 0, 0); cv.classList.remove('hide');
+  ll.width = lc.width; ll.height = lc.height; ll.getContext('2d').drawImage(lc, 0, 0); ll.classList.remove('hide');
+  for (const [e, a, b] of [[ll, 1, 0], [lb, 0, 1]]) { e.style.transition = 'none'; e.style.opacity = a; void e.offsetWidth; e.style.transition = `opacity ${XF_MS}ms steps(6)`; e.style.opacity = b }
+  return new Promise(done => {
+    let lv = -1, live = true; const t0 = performance.now();
+    const end = xfEnd = () => { if (!live) return; live = false; xfEnd = null; cv.classList.add('hide'); ll.classList.add('hide'); for (const e of [ll, lb]) { e.style.transition = ''; e.style.opacity = '' } done() };
+    const st = t => { if (!live) return; const q = Math.min(1, (t - t0) / XF_MS), L = Math.floor(q * 16);
+      if (L !== lv) { lv = L; for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (bay(x, y) * 16 < L) d[i] = 0; c.putImageData(old, 0, 0) }
+      if (q < 1) requestAnimationFrame(st); else end() };
+    requestAnimationFrame(st);
+  });
+}
 async function goTo(k, thenPlay) {
   if (busy) { pendGo = [k, thenPlay]; return }   /* chosen during a transition: go there once it ends */
   if (!P || k === P.key) { if (thenPlay && P && k === P.key) play(); return } busy = true;
@@ -1253,12 +1368,14 @@ async function goTo(k, thenPlay) {
   try {
     const A = P.L, B = LV[k]; await prepare(B);
     const b = ANCH[k], col = [thOf(k).css[1], thOf(k).css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
-    blip(deeper ? 520 : 380, .12, deeper ? 700 : 300, 'move');
+    const sib = A.geo && A.geo === B.geo && A.kind === B.kind;
+    if (sib) { blip(440, .06, 0, 'move'); await siblingSwap(k) }   /* the same map with other borders: no flight, no wipe */
+    else { blip(deeper ? 520 : 380, .12, deeper ? 700 : 300, 'move');
     if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
       if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 450), sleep(REDUCED ? 0 : 250).then(() => wipe(true, 220, col, pt))]) }
       else await wipe(true, 220, col, pt);
-      await preview(k, deeper ? { z: .7 } : {});
-      await Promise.all([wipe(false, 240, col, [.5, .5]), deeper && !REDUCED ? tween(P.view, { z: 1 }, 320) : 0]);
+      await preview(k, deeper ? { z: .7 * (homeView(B).z || 1) } : {});
+      await Promise.all([wipe(false, 240, col, [.5, .5]), deeper && !REDUCED ? tween(P.view, { z: P.home.z }, 320) : 0]); if (deeper && REDUCED) P.view.z = P.home.z;   /* lands on the game's home view (not z 1: a HOMEBOX game opens closer) */
     } else if (B.kind !== 'globe' && A.kind !== 'globe' && inFlat(B, A.center[0], A.center[1])) {
       await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 250), sleep(80).then(() => wipe(true, 200, col))]);
       const [x, y] = B.P('', A.center[0], A.center[1]);
@@ -1269,15 +1386,17 @@ async function goTo(k, thenPlay) {
         await Promise.all([tween(P.view, { z: Math.max(.5, P.view.z * .6) }, REDUCED ? 1 : 170), wipe(true, 160, sp)]);
         await preview('world', { lam: a[0], phi: a[1], zoom: a[2] }, true); await wipe(false, 170, sp);
       }
-      P.transit = true; theme(P.key); if (P.key === 'world') artKey = 'home'; /* fly in the globe's own colours, not the game we left */ await flyGlobe(b);
+      P.transit = true; theme(P.key); if (P.key === 'world') artKey = 'home'; /* fly in the globe's own colours, not the game we left */
+      if (B.kind === 'globe') { const h = homeView(B); await flyGlobe([h.lam, h.phi, h.zoom]) } else await flyGlobe(b);   /* a globe game: straight to its own home view (portrait phones fit all 50 states) */
       if (B.kind === 'globe' && B.key === P.key) { /* already there */ }
       else if (B.kind === 'globe') { await wipe(true, 160, col, [.5, .5]); await preview(k, { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }); await wipe(false, 200, col, [.5, .5]) }
-      else { await wipe(true, 160, col, [.5, .5]); await preview(k, { z: .65 }); await Promise.all([wipe(false, 200, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: 1 }, 320)]) }
-    }
+      else { await wipe(true, 160, col, [.5, .5]); await preview(k, { z: .65 * (homeView(B).z || 1) }); await Promise.all([wipe(false, 200, col, [.5, .5]), REDUCED ? 0 : tween(P.view, { z: P.home.z }, 320)]); if (REDUCED) P.view.z = P.home.z }
+    } }
     if (P.key !== k) await preview(k);
+    else if (!sib && P.home) { stopTweens(P.view); Object.assign(P.view, P.home); if (P.L.kind === 'globe') P.view.oy = 0 }   /* land exactly on the home view: a zoom tween leaves the centre where the per-frame pixel-lattice snap moved it */
     P.transit = false; P.dirty = P.lblDirty = true; save.cur = k; persist();
   } catch (e) { toast('That map could not be loaded.', true) }
-  card.classList.remove('busy'); busy = false; renderCard(); if (window.KM_THEMES && KM_THEMES.flush) KM_THEMES.flush();   /* a theme tap made during the flight */
+  card.classList.remove('busy'); busy = false; renderCard(); LAY = null; homeFit();   /* the card may have changed height during the flight */ if (window.KM_THEMES && KM_THEMES.flush) KM_THEMES.flush();   /* a theme tap made during the flight */
   if (thenPlay && P && P.key === k) play();
   if (pendGo) { const [k2, p2] = pendGo; pendGo = null; if (k2 !== k || p2) setTimeout(() => goTo(k2, p2), 0) }
 }
@@ -1317,7 +1436,12 @@ function fitTitle() {
   });
 }
 let winT = 0;
-function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
+function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); setMode('browse'); resetHome(); renderCard() }
+/* the home screen always shows the game's own browse framing: no pan, zoom or slide left over from play or Learn, and no
+   camera tween (auto-next, Show me, a double tap) still running. Measured after setMode('browse'): the play framing
+   leaves room for the answer panel and the zoom buttons, the browse one does not */
+function resetHome() { if (!P) return; stopTweens(P.view); const h = homeView(P.L); P.home = Object.assign({}, h); Object.assign(P.view, h); if (P.L.kind === 'globe') P.view.oy = 0; P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; wake() }
+function stopTweens(o) { for (let i = tweens.length - 1; i >= 0; i--) if (tweens[i].o === o) { const w = tweens.splice(i, 1)[0]; w.r() } }
 
 /* the game list is grouped by place, with cities nested inside their state or country */
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
@@ -1375,7 +1499,7 @@ function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >
 function setSel(i, keep) {
   if (!keep) { askNote = ''; clearTimeout(askT); P.confirm = null }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
-  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); showKbd(on);
+  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); kbCaps(); showKbd(on);
   setAsk(); $('#findbtn').classList.toggle('hide', on); $('#peek').classList.toggle('hide', !on); $('#peek').textContent = save.timer ? 'Stuck? Show me (+30 s)' : 'Stuck? Show me';
   if (P) P.lblDirty = true;
 }
@@ -1479,7 +1603,7 @@ function hint(v, f) {
   const many = q.length >= 4 ? P.L.req.filter(o => o.keys.some(k => k.startsWith(q) || k.endsWith(q))) : [];
   if (many.length > 1 && many.includes(f)) return 'Close — can you be more specific?';
   if (q.length >= 4 && f.keys.some(k => k.length > q.length && k.includes(q))) return 'Close — the full name has a bit more';
-  if (P.L.key === 'world' && /^(england|scotland|wales|northernireland)$/.test(r)) return `${v.trim()} is part of the United Kingdom`;
+  if (P.L.key === 'world' && /^(unitedkingdom|uk|gb|britain|greatbritain|unitedkingdomofgreatbritainandnorthernireland)$/.test(r)) return /^GB-/.test(f.id) ? 'Which part of the UK? Name its four countries separately' : 'The UK’s four countries are named separately here';
   /* a real place that is not one of this map's ("Washington DC" for a state, a city of another game): say so instead of "so close" */
   if (DRAW.has(r) || ((ALLKEYS(P.L).includes(r) || ALLKEYS(P.L).includes(q)) && !f.keys.includes(q) && !f.keys.includes(r))) return `${v.trim()} isn’t one of the ${P.L.units} on this map`;
   const ks = f.keys.filter(k => k.length >= 4);   /* not the 2-letter postal codes: nearly anything is "close" to those */
@@ -1548,8 +1672,8 @@ function findLeft(group) {
   if (!P || P.done) return;
   const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c && (!group || groupsOf(o, P.L).includes(group))); if (!rest.length) { toast('All named here!'); return }
   P.findIx = ((P.findIx || 0) + 1) % rest.length; const f = rest[P.findIx];
-  if (P.L.kind !== 'globe') { const v = P.view, s0 = $('#pc')._s, z = Math.max(1, Math.min(P.L.findZ ? P.L.findZ * 1.6 : 24, .33 * Math.min(s0.W / Math.max(1e-9, (f.bb[2] - f.bb[0]) * v.s), (s0.H * .45) / Math.max(1e-9, (f.bb[3] - f.bb[1]) * v.s)))), s = $('#pc')._s, kbG = s ? (($('#sheet').offsetHeight || 0) + ($('#kbd').offsetHeight || 0)) / s.px : 0; tween(v, { z, cx: f.pc[0], cy: f.pc[1] + kbG / 2 / (v.s * z) }, 380).then(() => { if (P) P.dirty = P.lblDirty = true }) } else focusOn(f);
   askNote = ''; setSel(f.i, true); blip(440, .05);
+  frameOn(f);   /* the same framing as auto-next: centred in the open map (the keyboard is up now), comfortably sized */
 }
 function burst(c) { if (!P.tap) return; wake(); for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, v = .4 + Math.random() * 1.8; P.parts.push({ x: P.tap[0], y: P.tap[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - .6, l: 40 + Math.random() * 25, c, z: Math.random() < .4 ? 2 : 1 }) } }
 function after() {
@@ -1579,29 +1703,70 @@ function globeLL(gx, gy, s, v) {
 }
 /* size of a place on the globe in degrees (east-west scaled by latitude), cached */
 function globeExt(f) {
-  if (f.gx) return f.gx; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, a0 = 1e9, a1 = -1e9;
-  for (const p of f.p || []) for (const c of p[0] || []) { const lo = c[0], la = c[1], lw = lo < 0 ? lo + 360 : lo; if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (lw < a0) a0 = lw; if (lw > a1) a1 = lw; if (la < y0) y0 = la; if (la > y1) y1 = la }
-  if (y0 > y1) return f.gx = [1, 1];
-  const w = Math.min(x1 - x0, a1 - a0), mid = f.c ? f.c[1] : (y0 + y1) / 2;
-  return f.gx = [Math.max(.2, w * Math.cos(mid * RAD)), Math.max(.2, y1 - y0)];
+  if (f.gx) return f.gx;
+  /* the main body: the biggest part and the parts near it (Michigan's two peninsulas, Hawaii's islands, but not French Guiana or the Azores) */
+  const parts = (f.p || []).map(p => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, pl = null; for (let [lo, la] of p[0] || []) { if (pl !== null) { while (lo - pl > 180) lo -= 360; while (lo - pl < -180) lo += 360 } pl = lo; if (lo < x0) x0 = lo; if (lo > x1) x1 = lo; if (la < y0) y0 = la; if (la > y1) y1 = la } return [x0, y0, x1, y1] }).filter(b => b[0] <= b[2]);
+  if (!parts.length) { f.gc = f.c; return f.gx = [1, 1] }
+  const ar = b => (b[2] - b[0]) * Math.cos((b[1] + b[3]) / 2 * RAD) * (b[3] - b[1]), big = parts.reduce((a, b) => ar(b) > ar(a) ? b : a), bc = [(big[0] + big[2]) / 2, (big[1] + big[3]) / 2], reach = Math.hypot(big[2] - big[0], big[3] - big[1]) + .5;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let [a, b, c, d] of parts) { let m = (a + c) / 2; while (m - bc[0] > 180) { m -= 360; a -= 360; c -= 360 } while (m - bc[0] < -180) { m += 360; a += 360; c += 360 } if (Math.hypot((m - bc[0]) * Math.cos(bc[1] * RAD), (b + d) / 2 - bc[1]) > reach) continue; x0 = Math.min(x0, a); x1 = Math.max(x1, c); y0 = Math.min(y0, b); y1 = Math.max(y1, d) }
+  f.gc = [(x0 + x1) / 2, (y0 + y1) / 2];   /* where frameView centres it */
+  return f.gx = [Math.max(.2, (x1 - x0) * Math.cos(f.gc[1] * RAD)), Math.max(.2, y1 - y0)];
 }
-/* auto-next: frame the next place, zooming in if it would be tiny and out if it would not fit */
-function frameOn(f) {
-  if (!P) return; const v = P.view, s = $('#pc')._s; if (!s) { focusOn(f); return }
-  const vis = 1 - ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), done = () => { if (P) P.dirty = P.lblDirty = true }, ms = REDUCED ? 1 : 460;
-  const want = fr => fr < .06 ? .15 / Math.max(fr, 1e-6) : fr > .55 ? .4 / fr : 1;   /* zoom factor that brings the place to a comfortable size */
-  if (P.L.kind === 'globe') {
-    if (!f.c) return; const e = globeExt(f), fr = Math.max(e[0], e[1]) * RAD * v.R / Math.min(s.W, s.H * vis);
-    const max = P.L.key === 'world' ? 14 : 30, z = Math.max(1, Math.min(max, v.zoom * want(fr)));
-    let lt = f.c[0]; while (lt - v.lam > 180) lt -= 360; while (lt - v.lam < -180) lt += 360;
-    tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1])), zoom: z }, ms).then(done); return;
+/* the part of the map a person can see, in game pixels: below the header (and the minimap, when it shows), above the
+   answer panel as it will rest (with the keyboard when it is up, not where it is mid-slide), left of the zoom column */
+function visBox(s) {
+  const cv = $('#pc'), r = cv.getBoundingClientRect(), sx = s.W / Math.max(1, r.width), sy = s.H / Math.max(1, r.height), seen = e => e && !e.classList.contains('hide') && e.offsetWidth > 0 && getComputedStyle(e).display !== 'none';
+  let top = $('header.bar').getBoundingClientRect().bottom, bot = r.bottom, right = r.right;
+  if (mode === 'play') {
+    const d = $('#dock'), kb = $('#kbd'), on = d.classList.contains('kb-on');
+    bot = Math.min(bot, $('#stage').getBoundingClientRect().bottom - (d.offsetHeight - (on ? 0 : kb.offsetHeight)) * UI);
+    const z = $('.zoom'); if (seen(z) && !z.classList.contains('row')) right = Math.min(right, z.getBoundingClientRect().left - 4);
+    const mi = $('#mini'); if (seen(mi)) { const m = mi.getBoundingClientRect(); if (m.bottom < (top + bot) / 2) top = Math.max(top, m.bottom) }
   }
-  const w = (f.bb[2] - f.bb[0]) * v.s * v.z, h = (f.bb[3] - f.bb[1]) * v.s * v.z, fr = Math.max(w / s.W, h / (s.H * vis));
-  const cap = P.L.findZ ? P.L.findZ * 1.6 : 24, z = Math.max(1, Math.min(Math.max(cap, v.z), v.z * want(fr)));
-  const k = v.s * z, x = s.W / 2 + (f.pc[0] - v.cx) * v.s * v.z, y = s.H / 2 + (f.pc[1] - v.cy) * v.s * v.z;
-  const off = x < s.W * .15 || x > s.W * .85 || y < s.H * .1 || y > s.H * (vis - .08);
-  if (Math.abs(z / v.z - 1) < .02 && !off) return;   /* already well framed: leave the map still */
-  tween(v, { z, cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, ms).then(done);
+  const x0 = 0, x1 = Math.max(x0 + 8, (right - r.left) * sx), y0 = Math.max(0, (top - r.top) * sy), y1 = Math.max(y0 + 8, Math.min(s.H, (bot - r.top) * sy));
+  return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+}
+/* zoom factor that brings a place filling `fr` of the open map to a comfortable size (6 to 55 %) */
+const wantZ = fr => fr < .08 ? .15 / Math.max(fr, 1e-6) : fr > .5 ? .4 / fr : 1;   /* aims a little inside the range, so a place measured in whole pixels lands in it */
+/* the view that frames place f: centred in the open map (visBox), zoomed so it is comfortably sized (or at zoom z when given).
+   Used by auto-next, Find one I missed, Show me and the place list, and by the sweep test (__kmAim) */
+function frameView(f, z) {
+  const v = P.view, s = $('#pc')._s, b = visBox(s);
+  if (P.L.kind === 'globe') {
+    if (!f.c) return null; const R1 = v.R / Math.max(1e-6, v.zoom), e = globeExt(f);
+    if (z === undefined) { const fr = Math.max(e[0] * RAD * v.R / b.w, e[1] * RAD * v.R / b.h); z = Math.max(1, Math.min(P.L.key === 'world' ? 14 : 30, v.zoom * wantZ(fr))) }
+    /* turn the globe until the place's centre lands on the middle of the open map (the globe sits lifted above the panel) */
+    const big = Math.max(e[0] * RAD * R1 * z / b.w, e[1] * RAD * R1 * z / b.h) > .9;   /* bigger than the open map at this zoom (the sweep test's close zooms): its own label point, which is on it */
+    const c = big ? f.c : f.gc || f.c, g = { lam: c[0], phi: c[1], R: R1 * z, oy: -Math.round(visDockG(s) / 2) };
+    while (g.lam - v.lam > 180) g.lam -= 360; while (g.lam - v.lam < -180) g.lam += 360;
+    for (let it = 0; it < 6; it++) {
+      const [x, y] = gproj(g, c[0], c[1], s.W, s.H), cl = Math.max(.2, Math.cos(c[1] * RAD));
+      g.lam -= Math.max(-.9, Math.min(.9, (b.cx - x) / g.R / cl)) / RAD; g.phi = Math.max(-70, Math.min(70, g.phi + Math.max(-.9, Math.min(.9, (b.cy - y) / g.R)) / RAD));
+    }
+    return { lam: g.lam, phi: g.phi, zoom: z };
+  }
+  const bb = flatBody(f);
+  if (z === undefined) { const fr = Math.max((bb[2] - bb[0]) * v.s * v.z / b.w, (bb[3] - bb[1]) * v.s * v.z / b.h), cap = P.L.findZ ? P.L.findZ * 1.6 : 24; z = Math.max(1, Math.min(Math.max(cap, v.z), v.z * wantZ(fr))) }
+  const k = v.s * z, big = Math.max((bb[2] - bb[0]) * k / b.w, (bb[3] - bb[1]) * k / b.h) > .9, sp = f.sp && f.sp[0], mx = sp ? sp.x : big ? f.pc[0] : (bb[0] + bb[2]) / 2, my = sp ? sp.y : big ? f.pc[1] : (bb[1] + bb[3]) / 2;   /* a subway station: its dot */
+  return { z, cx: mx - (b.cx - s.W / 2) / k, cy: my - (b.cy - s.H / 2) / k };
+}
+/* a flat place's main body (map units): its biggest part and the parts near it, not a far-off islet group (Tawi-Tawi's Turtle Islands) */
+function flatBody(f) {
+  if (f.bd) return f.bd; const parts = (f.pp || []).map(p => { const r = p[0]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let j = 0; j < r.length; j += 2) { x0 = Math.min(x0, r[j]); x1 = Math.max(x1, r[j]); y0 = Math.min(y0, r[j + 1]); y1 = Math.max(y1, r[j + 1]) } return [x0, y0, x1, y1] }).filter(q => q[0] <= q[2]);
+  if (!parts.length) return (f.bd = f.bb);
+  const ar = q => (q[2] - q[0]) * (q[3] - q[1]), big = parts.reduce((a, q) => ar(q) > ar(a) ? q : a), cx = (big[0] + big[2]) / 2, cy = (big[1] + big[3]) / 2, reach = Math.hypot(big[2] - big[0], big[3] - big[1]);
+  const bd = [1e9, 1e9, -1e9, -1e9]; for (const q of parts) if (Math.hypot((q[0] + q[2]) / 2 - cx, (q[1] + q[3]) / 2 - cy) <= reach) { bd[0] = Math.min(bd[0], q[0]); bd[1] = Math.min(bd[1], q[1]); bd[2] = Math.max(bd[2], q[2]); bd[3] = Math.max(bd[3], q[3]) }
+  return (f.bd = bd);
+}
+/* auto-next (and Find one I missed, Show me): frame the next place in the middle of the open map */
+function frameOn(f) {
+  if (!P) return; const v = P.view, s = $('#pc')._s; if (!s || !v.s && P.L.kind !== 'globe') { focusOn(f); return }
+  const to = frameView(f); if (!to) return; const done = () => { if (P) P.dirty = P.lblDirty = true }, ms = REDUCED ? 1 : 460;
+  P.framed = { i: f.i, to };   /* relayout() frames it again if the answer panel changes height while the view is still here */
+  if (P.L.kind === 'globe') { if (Math.abs(to.zoom / v.zoom - 1) < .02 && Math.abs(nearAngle(v.lam, to.lam) - v.lam) < .05 && Math.abs(to.phi - v.phi) < .05) return; tween(v, to, ms).then(done); return }
+  const k = v.s * v.z; if (Math.abs(to.z / v.z - 1) < .02 && Math.abs(to.cx - v.cx) * k < 1 && Math.abs(to.cy - v.cy) * k < 1) return;   /* already framed: leave the map still */
+  tween(v, to, ms).then(done);
 }
 /* keep the selected place visible above the keyboard */
 function focusOn(f) {
@@ -1677,7 +1842,7 @@ const an = n => n >= 100 ? nf(n) : new Intl.NumberFormat('en-US', { maximumFract
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const longDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const FACT_LABEL = { capital: 'Capital', pop: 'Population', area: 'Area', lang: 'Languages', cur: 'Currency', region: 'Region', statehood: 'Statehood', state: 'State', boro: 'Borough', lines: 'Lines', ada: 'Accessible', grp: 'Area', island: 'Island group', district: 'District' };
+const FACT_LABEL = { capital: 'Capital', pop: 'Population', area: 'Area', lang: 'Languages', cur: 'Currency', region: 'Region', statehood: 'Statehood', state: 'State', boro: 'Borough', lines: 'Lines', ada: 'Accessible', grp: 'Area', island: 'Island group', district: 'District', part: 'Part of', flag: 'Flag' };
 /* the fact rows of a card. The group a place belongs to (borough, island group, district, region of the state) is in the
    kicker above the title, so it is not repeated as a row; every text row passes the spoiler guard (answers of this game
    and of the games next to it that are still to name are left out, or the row is shortened: "Region II (Cagayan Valley)"
@@ -1689,7 +1854,7 @@ function factRows(f, L, d) {
   if (L.key === 'php' && f.reg) rows.unshift({ k: 'region', v: f.reg });
   const out = [];
   for (const r of rows) {
-    if (typeof r.v === 'string') { const v = guardText(r.v, L, f, true); if (v) out.push(v === r.v ? r : { ...r, v }) }
+    if (typeof r.v === 'string' && r.k !== 'part') { const v = guardText(r.v, L, f, true); if (v) out.push(v === r.v ? r : { ...r, v }) }   /* 'part' ("United Kingdom") names no answer: shown as is */
     else if (Array.isArray(r.l) && r.l.every(x => typeof x === 'string')) { const l = r.l.map(x => guardText(x, L, f, true)).filter(Boolean); if (l.length) out.push(l.length === r.l.length && l.every((x, i) => x === r.l[i]) ? r : { ...r, l }) }
     else out.push(r);
   }
@@ -1721,7 +1886,7 @@ async function openWiki(f) {
     $('#wprev').textContent = '‹ ' + pv.name; $('#wnext').textContent = nx.name + ' ›'; $('#wprev')._f = pv; $('#wnext')._f = nx;
     loadFacts(L.key).then(F => {
       if (P.wcard !== f) return; const d = F && F.f && F.f[f.id];
-      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.onload = () => fitWords($('#wtitle')); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = 'Flag of ' + f.name; fl.classList.remove('hide') }
+      if (d && d.flag) { fl.onerror = () => fl.classList.add('hide'); fl.onload = () => fitWords($('#wtitle')); fl.src = 'flags/' + d.flag + (/\.\w+$/.test(d.flag) ? '' : '.svg'); fl.alt = d.flagAlt || 'Flag of ' + f.name; fl.classList.remove('hide') }
       else if (d && d.badge) { bd.textContent = d.badge; bd.classList.remove('hide') }
       fitWords($('#wtitle')); const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });
@@ -1778,7 +1943,20 @@ async function downloadWiki(quiet, only) {
 function wikiStat(d, n) { const e = $('#wstat'); if (e) e.textContent = n ? `${Math.min(d, n)} of ${n} places saved` : 'Saved as you play' }
 
 /* ---------- in-game keyboard (pixel style, replaces the phone keyboard so the map never jumps) ---------- */
-for (const r of document.querySelectorAll('.krow:not(.kbot)')) { r.innerHTML = [...r.textContent.trim()].map(ch => `<button type="button" class="key${ch === '⌫' ? ' wide' : ''}" data-k="${ch}" aria-label="${ch === '⌫' ? 'Delete' : ch}">${ch}</button>`).join('') }
+/* The layout and proportions of the iPhone keyboard (docs/keyboard.md): q-p in ten equal cells; a-l nine cells, set in
+   by half a key; then a wide key where iOS has shift, z-m and a wide delete; then hide, apostrophe, a wide space bar,
+   full stop and a wide Guess where iOS has return. The app capitalises every word by itself, so a shift key would do
+   nothing: its place holds the hyphen (Wilkes-Barre, Bedford-Stuyvesant, Lapu-Lapu). Letters show in lower case, and in
+   upper case when the next letter will be a capital, as iOS does. Each button fills its whole cell (gaps included), so
+   a tap between two keys still lands on one, and the visible key is the .cap inside it. Digits, only on maps whose names
+   have them (the subway), are a slim row above the letters, where iOS shows its suggestions. */
+const DEL_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h10v1H5zM5 12h10v1H5zM14 4h1v8h-1zM4 4h1v1H4zM3 5h1v1H3zM2 6h1v1H2zM1 7h1v2H1zM2 9h1v1H2zM3 10h1v1H3zM4 11h1v1H4zM7 5h1v1H7zM8 6h1v1H8zM9 7h2v2H9zM8 9h1v1H8zM7 10h1v1H7zM11 5h1v1h-1zM10 6h1v1h-1zM10 9h1v1h-1zM11 10h1v1h-1z"/></svg>';
+for (const r of document.querySelectorAll('.krow:not(.kbot)')) r.innerHTML = [...r.textContent.trim()].map(ch => {
+  const del = ch === '⌫', hy = ch === '-', cls = del ? ' fn kdel' : hy ? ' fn kshift' : /\d/.test(ch) ? ' kdig' : ' klet';
+  return `<button type="button" class="key${cls}" data-k="${ch}" aria-label="${del ? 'Delete' : hy ? 'Hyphen' : ch}"><span class="cap">${del ? DEL_SVG : hy ? '-' : ch.toLowerCase()}</span></button>`;
+}).join('');
+/* auto-capitals: the letter keys show capitals when the next letter typed will be one (start of the answer or of a word) */
+function kbCaps() { const v = $('#guess').value, st = $('#guess').classList.contains('stale'); $('#kbd').classList.toggle('caps', st || !v || /[\s\-.]$/.test(v)) }
 function typeKey(k) {
   if (!P || P.preview || paused) return; const g = $('#guess');
   if (k === 'hide') { setSel(-1); return }
@@ -1788,11 +1966,17 @@ function typeKey(k) {
   if (g.classList.contains('stale')) { g.classList.remove('stale'); if (k !== '⌫') g.value = '' }
   if (k === '⌫') g.value = g.value.slice(0, -1);
   else if (g.value.length < 40) { const v = g.value, start = !v || /[\s\-.]$/.test(v); g.value = v + (start ? k.toUpperCase() : k.toLowerCase()) }
-  g.classList.toggle('typing', !!g.value); blip(k === '⌫' ? 300 : 820, .02, 0, 'keys'); buzz('tap');
+  g.classList.toggle('typing', !!g.value); kbCaps(); blip(k === '⌫' ? 300 : 820, .02, 0, 'keys'); buzz('tap');
 }
 let kRep = 0;
-$('#kbd').addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if (!b) return; e.preventDefault(); b.classList.add('down'); typeKey(b.dataset.k); if (b.dataset.k === '⌫') kRep = setTimeout(function rep() { typeKey('⌫'); kRep = setTimeout(rep, 70) }, 420) });
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#kbd').addEventListener(ev, () => { clearTimeout(kRep); for (const b of document.querySelectorAll('.key.down')) b.classList.remove('down') });
+$('#kbd').addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if (!b) return; e.preventDefault(); b.classList.add('down'); kPop(b); typeKey(b.dataset.k); if (b.dataset.k === '⌫') kRep = setTimeout(function rep() { typeKey('⌫'); kRep = setTimeout(rep, 70) }, 420) });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#kbd').addEventListener(ev, () => { clearTimeout(kRep); for (const b of document.querySelectorAll('.key.down')) b.classList.remove('down'); $('#kpop').classList.add('hide') });
+/* the iOS key preview: the letter, larger, in a key-coloured bubble above the finger (letters and digits only) */
+function kPop(b) {
+  const p = $('#kpop'); if (!b.matches('.klet, .kdig') || !matchMedia('(pointer:coarse)').matches) { p.classList.add('hide'); return }
+  const c = b.querySelector('.cap').getBoundingClientRect(), k = $('#kbd').getBoundingClientRect(), z = UI || 1;
+  p.textContent = b.querySelector('.cap').textContent; p.style.left = ((c.left + c.width / 2 - k.left) / z) + 'px'; p.style.top = ((c.top - k.top) / z) + 'px'; p.style.setProperty('--kw', (c.width / z) + 'px'); p.classList.remove('hide');
+}
 document.addEventListener('keydown', e => {
   if (mode !== 'play' || !P || P.learn || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button:not(.key), a, summary')) return;
@@ -1851,15 +2035,16 @@ $('#sheet').addEventListener('submit', e => {
     askConfirm(f, g.value); blip(560, .06, 0, 'tap'); return;
   }
   if (P.confirm) endConfirm();
-  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
-  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
+  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { say(`Yes! ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
+  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale'); kbCaps() }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { say(`That one was ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
 $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEventListener('click', () => findLeft());
 $('#gpanel').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; togglePanel(false); findLeft(b.dataset.g || undefined) });
 $('#pc').addEventListener('pointerdown', () => togglePanel(false));
+for (const ev of ['pointerdown', 'wheel']) $('#pc').addEventListener(ev, () => { if (xfEnd) xfEnd() }, { passive: true });   /* a touch during a sibling switch: show the new map at once */
 $('#presume').addEventListener('click', () => pause(false));
 $('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = `${TAP} again to erase this map`; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); Object.assign(P.view, homeView(P.L)); P.dirty = P.lblDirty = P.miniDirty = true; hud(); persist(true) });
 $('#phome').addEventListener('click', toBrowse);
@@ -2007,10 +2192,11 @@ window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: 
 if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() },
   /* sweep test: aim the view at a place (as auto-next does: above the answer panel) at zoom z, then look at what is drawn there */
   window.__kmAim = (id, z) => { const f = P.L.req.find(q => q.id === id), v = P.view, s = $('#pc')._s; if (!f || !s) return false; tweens.length = 0;
-    if (P.L.kind === 'globe') { if (!f.c) return false; Object.assign(v, { lam: f.c[0], phi: Math.max(-70, Math.min(70, f.c[1])), zoom: z }) }
-    else { const vis = 1 - ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), k = v.s * z; Object.assign(v, { z, cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }) }
+    if (P.L.kind === 'globe') { if (!f.c) return false; Object.assign(v, frameView(f, z)) }
+    else Object.assign(v, frameView(f, z));
     P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
   window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i),
+  window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
   window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
     const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
     let at = null, crowded = false;
@@ -2146,8 +2332,9 @@ function update(t) {
     }
     if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
-      v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));
-      v.cy = Math.max(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5 - visDockG(s) / 2 / k, Math.min(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard; - half of it: a place along the top edge can come down to the middle of the open map */
+      const ox = -zoomG(s) / 2 / k, oy = ((s.top || 0) - visDockG(s)) / 2 / k;   /* the middle of the open map, from the middle of the screen: every place, even one on the edge of the data, can be framed there (frameView) */
+      v.cx = Math.max(Math.min(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, L.b[0] - ox), Math.min(Math.max(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, L.b[2] - ox), v.cx));
+      v.cy = Math.max(Math.min(L.b[1] + Math.min(hh, (L.b[3] - L.b[1]) / 2) - hh * .5 - visDockG(s) / 2 / k, L.b[1] - oy), Math.min(Math.max(L.b[3] - Math.min(hh, (L.b[3] - L.b[1]) / 2) + hh * .5 + visDockG(s) / k, L.b[3] - oy), v.cy));  /* + the panel: the bottom can be scrolled up above the keyboard; - half of it: a place along the top edge can come down to the middle of the open map */
     }
     if (moving) P.dirty = true;
     { const k = v.s * v.z; v.cx = (Math.round(v.cx * k - s.W / 2) + s.W / 2) / k; v.cy = (Math.round(v.cy * k - s.H / 2) + s.H / 2) / k }   /* [framework] the view sits on the pixel lattice of the canonical raster: a pan is an exact shift */

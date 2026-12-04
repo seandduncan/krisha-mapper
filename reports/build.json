@@ -3,6 +3,7 @@
   "Israel drawn as part of PS (policy)",
   "Palestine drawn as part of PS (policy)",
   "Somaliland drawn as part of SO (policy)",
+  "United Kingdom drawn as England, Scotland, Wales and Northern Ireland (Natural Earth map units; policy)",
   "US Naval Base Guantanamo Bay drawn as part of CU (policy)",
   "Hong Kong S.A.R. drawn as part of CN (policy)",
   "Northern Cyprus drawn as part of CY (policy)",
@@ -16,11 +17,11 @@
   "Morocco clipped at 27.6667 N; the part south of it (14.49 sq deg) joins Western Sahara"
  ],
  "world": {
-  "required": 196,
+  "required": 199,
   "context": 53,
-  "small": 115,
+  "small": 119,
   "water": 16,
-  "bytes": 727668,
+  "bytes": 728768,
   "view": {
    "globe_R": 65.78
   },

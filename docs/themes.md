@@ -55,7 +55,9 @@ choice of it falls back to the region's original look.
   lanterns, the Manhattanhenge sun, the dawn sun's reflection, fireworks, ships, sparkles, raindrop rings, the
   lake-effect snow bands) is found once and then anchored to the map (map units on flat maps, longitude and
   latitude on the globes: `spot`, `picks`, `keepSpot`), so dragging carries it along instead of making it jump;
-  only sky and weather (falling rain and snow, birds, the aurora's rays beside the globe) follow the screen.
+  only sky and weather (falling rain and snow, birds) follow the screen; the aurora (its ring and its rays beside
+  the globe) is computed from the globe's view, so it turns with the Earth. The one scene light allowed over
+  playable land is a *veil* (`docs/background_framework.md`, section 10): translucent, capped, checked.
 * Each scene lists every colour it puts on the map (`cols(th)` in `art.js`), so the checker can compare them with
   the land, the named colours and the selection (below): `coast` / `water` (recoloured water), `fx` (shapes on
   water or sky), `spark` (small lights, falling snow), `sky` (skyline silhouettes), `boat`, `fly` (birds) and `ctx`
@@ -107,6 +109,11 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
 * Scene colours: water a scene recolours next to the coast (shore ice, poster bands, mist) ΔE ≥ 15 from the land,
   other recoloured water ≥ 10; suns, lanterns, rain and aurora (as blended) ΔE ≥ 20 from the land and ≥ 15 from the
   selection outline; small lights ≥ 12 from the outline.
+* Scene glow over playable land (a scene `veil`, `cols().veil`; today only the aurora): alpha ≤ 0.25; every fill
+  under the glow, at half and full cap, keeps the separations above against fills with and without the glow
+  (land~named ≥ 20, ≥ 12 under each deficiency; named~named ≥ 15; named~sea ≥ 15; outline ≥ 25 from glowing fills;
+  blink fills, "Show me", surrounding land, borders as above); a dotted 1-px line may be brighter if half its
+  alpha is within the cap and each dot is ΔE ≥ 15 from the outline and the blink fills.
 * Borders at least 1.3:1 against every fill; UI text 4.5:1, headings 3:1, button text 4.5:1.
 * Distinct: every theme differs from every other theme of the same game in at least two of sea, land, surrounding
   land and named colours (ΔE ≥ 12), one of them being what fills the screen in play.
@@ -125,14 +132,22 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
 
 1. **Blue Marble** (original). Named after the 1972 Apollo 17 photograph of the whole Earth: realistic landscape
    colours, stars, the Moon, a satellite.
-2. **Aurora**. The northern and southern lights as seen from orbit: a ring of light around each magnetic pole (the
-   auroral ovals, about 67° magnetic latitude), drawn on the globe so it turns with the Earth. Where a ring crosses
-   open sea it glows green on the water; where it reaches the edge of the Earth its rays stand out against space,
-   green at the base and violet at the top, as in photographs from the International Space Station. The Earth is
-   shown on its night side, so the land is a quiet grey, the sea has only a faint moonlit sheen, and named
-   countries glow in bright colours (easier to read than the realistic landscape). The atmosphere rim is the
-   aurora's violet, so green never means "selected"; the selected country blinks white and a muted mauve-grey with
-   a cool white outline (a selected tiny country's marker frame is that cool white, apart from the cream frames).
+2. **Aurora**. The northern and southern lights as they would look from above the night side of the Earth: a ring
+   of light around each magnetic pole (the auroral ovals, about 23° from the geomagnetic poles, i.e. about 67°
+   magnetic latitude), drawn on the globe so it turns with the Earth. The northern ring runs mostly over land, so it
+   is drawn over land too: across Alaska, northern Canada and Hudson Bay, the tip of Greenland, northern
+   Scandinavia and the Siberian coast; the southern ring crosses the Southern Ocean and the edge of Antarctica.
+   On open sea it is a bright green line with a soft dithered glow (as before); over the countries it is the same
+   light, translucent: a soft glow (screen-blended, alpha ≤ 0.14) and the line as every other pixel (≤ 0.28), so
+   every country keeps its colour and the quiz stays readable (checked: rule "scene glow over playable land" in
+   `docs/theme_checks.md`). It never touches the selected country and fades out 5 px around it; labels and
+   markers are drawn on top. Where a ring reaches the edge of the Earth its rays stand out against space, green
+   at the base and violet at the top, as in photographs from the International Space Station. With reduced motion
+   the light stands still. The Earth is shown on its night side, so the land is a quiet grey, the sea has only a
+   faint moonlit sheen, and named countries glow in bright colours (easier to read than the realistic landscape).
+   The atmosphere rim is the aurora's violet, so green never means "selected"; the selected country blinks white
+   and a muted mauve-grey with a cool white outline (a selected tiny country's marker frame is that cool white,
+   apart from the cream frames).
 3. **Desk Globe**. The classroom globe on a full brass meridian ring through the poles, on its stand, in a
    wood-panelled study: a pale sea with faint printed latitude and longitude lines, cream land, political-map
    colours for named countries, a brass rim, tick marks on the ring and the pivots at the poles (an upright,
@@ -280,7 +295,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #c9b98f |
 | selected (blink / outline) | #ffffff ↔ #776977 / #f4f5ff |
 | borders | land × 0.4 |
-| named (6) | #ffd640 #ff6bae #6accff #be92fa #ff923b #ee4854 |
+| named (6) | #ffd640 #ff6eb8 #65cafe #d291fc #ff923b #f04653 |
 | label outline (text #ffffff) | #06141a |
 | UI bg / panel / line / accent / button | #030b0c / #0a1d20 / #21504c / #5cffb0 / #ff7aa8 (button text #1a0705) |
 | space / atmosphere | #02090c #051418 / #a88cff #5a46b4 |

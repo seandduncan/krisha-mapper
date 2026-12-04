@@ -16,7 +16,7 @@ const GROUPS = {
     { id: 'classic', name: 'Blue Marble', note: 'Earth from space, as in the 1972 Apollo photo' },
     { id: 'aurora', name: 'Aurora', note: 'The northern and southern lights ringing the poles of a night-side Earth',
       all: { flat: true, land: [108, 120, 128], ctx: [74, 79, 88], rev: [201, 185, 143], oc: [[22, 58, 92], [14, 42, 72], [8, 26, 50]], sp: [[2, 9, 12], [5, 20, 24]], rim: [[168, 140, 255], [90, 70, 180]], sel: [255, 255, 255], sel2: [244, 245, 255], selb: [119, 105, 119],
-        sol: [[255, 214, 64], [255, 107, 174], [106, 204, 255], [190, 146, 250], [255, 146, 59], [238, 72, 84]], lab: '#06141a',
+        sol: [[255, 214, 64], [255, 110, 184], [101, 202, 254], [210, 145, 252], [255, 146, 59], [240, 70, 83]], lab: '#06141a',   /* tuned so they stay apart under the aurora's glow too */
         css: ['#030b0c', '#0a1d20', '#21504c', '#5cffb0', '#ff7aa8'], hw: false },
       art: { home: 'aurora', world: 'aurora' } },
     { id: 'desk', name: 'Desk Globe', note: 'A classroom globe in a wood-panelled study',

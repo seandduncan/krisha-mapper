@@ -18,24 +18,27 @@
    "Capital København lies 0.007° outside Denmark (coastline simplification)",
    "Capital Abidjan lies 0.010° outside Côte d'Ivoire (coastline simplification)",
    "Capital Cape Town lies 0.007° outside South Africa (coastline simplification)",
-   "115 small countries get a tap marker on the globe: Albania, Andorra, Antigua and Barbuda, Armenia, Austria, Azerbaijan, Bahamas, Bahrain, Bangladesh, Barbados, Belarus, Belgium, Belize, Benin, Bhutan, Bosnia and Herzegovina, Brunei, Bulgaria, Burundi, Cabo Verde, Cambodia, Comoros, Costa Rica, Croatia, Cuba, Cyprus, Czechia, North Korea, Denmark, Djibouti, Dominica, Dominican Republic, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Fiji, Gambia, Georgia, Greece, Grenada, Guatemala, Guinea-Bissau, Guyana, Haiti, Honduras, Hungary, Iceland, Ireland, Jamaica, Jordan, Kiribati, Kuwait, Kyrgyzstan, Laos, Latvia, Lebanon, Lesotho, Liberia, Liechtenstein, Lithuania, Luxembourg, Malawi, Maldives, Malta, Marshall Islands, Mauritius, Micronesia, Monaco, Montenegro, Nauru, Nepal, Netherlands, Nicaragua, North Macedonia, Palau, Panama, Portugal, Qatar, South Korea, Moldova, Rwanda, Saint Kitts and Nevis, Saint Lucia, Saint Vincent and the Grenadines, Samoa, San Marino, São Tomé and Príncipe, Senegal, Serbia, Seychelles, Sierra Leone, Singapore, Slovakia, Slovenia, Solomon Islands, Sri Lanka, Suriname, Switzerland, Syria, Tajikistan, Timor-Leste, Togo, Tonga, Trinidad and Tobago, Tunisia, Tuvalu, United Arab Emirates, Uruguay, Vanuatu, Vatican City, Palestine, Taiwan, Kosovo",
+   "119 small countries get a tap marker on the globe: Albania, Andorra, Antigua and Barbuda, Armenia, Austria, Azerbaijan, Bahamas, Bahrain, Bangladesh, Barbados, Belarus, Belgium, Belize, Benin, Bhutan, Bosnia and Herzegovina, Brunei, Bulgaria, Burundi, Cabo Verde, Cambodia, Comoros, Costa Rica, Croatia, Cuba, Cyprus, Czechia, North Korea, Denmark, Djibouti, Dominica, Dominican Republic, El Salvador, Equatorial Guinea, Eritrea, Estonia, Eswatini, Fiji, Gambia, Georgia, Greece, Grenada, Guatemala, Guinea-Bissau, Guyana, Haiti, Honduras, Hungary, Iceland, Ireland, Jamaica, Jordan, Kiribati, Kuwait, Kyrgyzstan, Laos, Latvia, Lebanon, Lesotho, Liberia, Liechtenstein, Lithuania, Luxembourg, Malawi, Maldives, Malta, Marshall Islands, Mauritius, Micronesia, Monaco, Montenegro, Nauru, Nepal, Netherlands, Nicaragua, North Macedonia, Palau, Panama, Portugal, Qatar, South Korea, Moldova, Rwanda, Saint Kitts and Nevis, Saint Lucia, Saint Vincent and the Grenadines, Samoa, San Marino, São Tomé and Príncipe, Senegal, Serbia, Seychelles, Sierra Leone, Singapore, Slovakia, Slovenia, Solomon Islands, Sri Lanka, Suriname, Switzerland, Syria, Tajikistan, Timor-Leste, Togo, Tonga, Trinidad and Tobago, Tunisia, Tuvalu, United Arab Emirates, Uruguay, Vanuatu, Vatican City, Palestine, Taiwan, Kosovo, England, Scotland, Wales, Northern Ireland",
    "No Israel: its area is drawn as Palestine (owner decision D1).",
    "Coastlines of Norway and Sweden run within 0.002 deg: real narrow water (Iddefjord, the narrow fjord on the Norway-Sweden border).",
    "Coastlines of Iraq and Kuwait run within 0.002 deg: real narrow water (Khor Abdullah / Khor as-Subiyah between Bubiyan and the Iraqi coast)."
   ],
   "pass": [
-   "Region list matches the canonical list exactly (196 regions).",
+   "Region list matches the canonical list exactly (199 regions).",
    "Every required region has geometry.",
    "National capitals (Natural Earth populated places): 197/197 points land in the expected region.",
-   "Disputed-area policy (canonical.py): 47/47 test points land in the policy's region (Crimea, Western Sahara, Cyprus, Somaliland, Aland, Hong Kong, Macau, Golan, Guantanamo, Bir Tawil, Siachen, ...).",
-   "No region has internal seams: every part of all 249 regions is one dissolved outline.",
+   "Disputed-area policy (canonical.py): 67/67 test points land in the policy's region (Crimea, Western Sahara, Cyprus, Somaliland, Aland, Hong Kong, Macau, Golan, Guantanamo, Bir Tawil, Siachen, ...).",
+   "United Kingdom as four countries (England, Scotland, Wales, Northern Ireland): drawn area 33.242 vs Natural Earth UK 33.546 sq deg",
+   "England and Scotland share 7 border vertices (one border, no gap or sliver)",
+   "England and Wales share 20 border vertices (one border, no gap or sliver)",
+   "No region has internal seams: every part of all 252 regions is one dissolved outline.",
    "Every required region is >= 25 px at the default view or has a tap marker (small:true); sphere area x R^2 at R=65.8.",
    "No required region is overlapped by a context region by more than 1% or by another required region by more than 0.5% (raster 0.05 deg; 1 border pixels in total).",
-   "No slivers or gaps: every border that runs within 0.002 deg of a neighbour is exactly shared with it (39786 edges checked).",
+   "No slivers or gaps: every border that runs within 0.002 deg of a neighbour is exactly shared with it (39836 edges checked).",
    "Feature order: context first, then required, small required last.",
    "Every required region's c lies inside its largest part.",
-   "Every required region has a progress group: Africa 54, Asia 48, Europe 45, North America 23, Oceania 14, South America 12",
-   "world.js is 712 KB."
+   "Every required region has a progress group: Africa 54, Asia 48, Europe 48, North America 23, Oceania 14, South America 12",
+   "world.js is 713 KB."
   ]
  },
  "usa": {
