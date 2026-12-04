@@ -3,7 +3,7 @@ game's original look) and suite-specific keys. C is the run context (run.py: Ctx
 golden store, tier cfg, args, discovered info, and helpers. Check ids: <suite>.<case>.<game>.<theme>.<vp>[.<state>]."""
 import numpy as np
 
-SUITES = ['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'flows', 'data', 'perf', 'themes']
+SUITES = ['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'flows', 'data', 'perf', 'themes', 'pipeline']
 
 
 def tname(theme): return theme[1] if theme else 'classic'

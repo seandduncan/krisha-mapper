@@ -86,6 +86,11 @@ def plan(cfg, args, games, info):
         elif su == 'flows':
             jobs += [(su, dict(game='_ui', vp=v)) for v in two]
             jobs += [(su, dict(game=g, vp=v, learn=True)) for g in games for v in two[:1]]
+        elif su == 'pipeline':
+            from suites.pipeline import SCRIPTS, PER_GAME, FLAT_ONLY
+            for case in SCRIPTS:
+                if case in PER_GAME: jobs += [(su, dict(game=g, vp='script', case=case)) for g in games if not (case in FLAT_ONLY and g in kmh.GLOBES)]
+                elif 'phi' in games or 'usa' in games: jobs.append((su, dict(game='_siblings', vp='script', case=case)))
         elif su == 'data':
             jobs += [(su, dict(game=g, vp='desktop')) for g in games]
         elif su == 'perf':
@@ -127,7 +132,7 @@ def only_filter(jobs, pats):
     for su, j in jobs:
         heads = [p.split('.')[0] for p in pats]
         if not any(fnmatch.fnmatchcase(su, h) or h == su for h in heads): continue
-        gs = toks & (set(kmh.FALLBACK_GAMES) | {'_storage', '_ui', '_none', '_check', '_hdr'})
+        gs = toks & (set(kmh.FALLBACK_GAMES) | {'_storage', '_ui', '_none', '_check', '_hdr', '_siblings'})
         if gs and j['game'] not in gs: continue
         vs = toks & set(VIEWPORTS)
         if vs and j['vp'] not in vs: continue

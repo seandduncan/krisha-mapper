@@ -33,7 +33,7 @@ STATES = {
 DIALOG_STATES = ['finished', 'card', 'finder', 'settings', 'pause', 'games']
 DIALOG_GAMES = ['world', 'nyc', 'bag']
 
-ALL_SUITES = ['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'flows', 'data', 'perf', 'themes']
+ALL_SUITES = ['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'flows', 'data', 'perf', 'themes', 'pipeline']
 MOTION_CASES = ['pan', 'fastpan', 'release', 'zoomtrip', 'history', 'scatter', 'tween', 'fit', 'pinch', 'wheel', 'resize', 'idle', 'clock', 'dock', 'rotate', 'sheet', 'guard']
 
 TIERS = {
