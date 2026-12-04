@@ -13,7 +13,7 @@ const SUB = window.KM_DATA.nysub, subKinds = {};
 for (const f of SUB.feats) if (!f.req && f.kind && f.col && !subKinds[f.kind]) subKinds[f.kind] = f.col;
 /* which kinds of surrounding feature each NYC map has (a theme's kc colours them; app.js fcol: nta counts as boro, a
    feature with no kind or rural as outside) */
-const KIND_AS = { nta: 'boro', rural: 'outside' }, mapKinds = {};
+const KIND_AS = (() => { const m = app.match(/const KIND_AS = (\{[^}]*\});/); if (!m) throw new Error('KIND_AS not found in app.js'); return new Function('return ' + m[1])() })(), mapKinds = {};   /* app.js's own mapping, read from it (one place) */
 for (const g of ['nyc', 'nyhd', 'nysub']) { if (g !== 'nysub') eval(fs.readFileSync(path.join(web, 'maps/' + g + '.js'), 'utf8')); mapKinds[g] = [...new Set(window.KM_DATA[g].feats.filter(f => !f.req && f.kind !== 'station').map(f => f.kind ? (KIND_AS[f.kind] || f.kind) : 'outside'))] }
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), subLines = Object.values(SUB.subway.gcol).map(hex);
 for (const g in K.GROUPS) for (const t of K.GROUPS[g].themes) for (const k of K.GROUPS[g].games) {

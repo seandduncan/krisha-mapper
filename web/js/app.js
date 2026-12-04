@@ -462,7 +462,7 @@ const CTXDIM = [0, 0, 0];
 /* A theme's kc colours the surrounding features of the NYC maps by kind, so a theme looks the same on all three maps:
    boro (the subway's boroughs; the neighbourhoods around the historic districts, kind nta), park, cemetery, airport,
    outside (the land outside the city: a feature with no kind, or rural). Without kc, a feature keeps its own colour. */
-const KIND_AS = { nta: 'boro', rural: 'outside' };
+const KIND_AS = { nta: 'boro', rural: 'outside' };   /* tools/dump_themes.js reads this line, so the checker uses the same mapping */
 const fcol = f => { const kc = th.kc; if (kc) { const k = f.kind ? (KIND_AS[f.kind] || f.kind) : 'outside'; if (Object.prototype.hasOwnProperty.call(kc, k)) return kc[k] } return f.col };   /* own keys only: a kind named "constructor" never finds a function */
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
@@ -1291,7 +1291,7 @@ function renderCard(k) {
   const r = document.documentElement.style, [, , ln, a, h] = thOf(k).css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
 }
 async function preview(k, v, quiet) {
-  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
+  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else { th = thOf(k); artKey = k }   /* quiet (the globe during a fly-over): its own palette at once, the page's colours untouched, so no colour of the map left behind (an NYC kind colour) reaches it */
   const h0 = homeView(L); P = makeState(k, Object.assign({}, h0, v || {}), false); P.home = h0; if (quiet) P.transit = true; else renderCard(k); setMode('browse');
 }
 const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };

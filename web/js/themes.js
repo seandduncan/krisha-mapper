@@ -76,12 +76,12 @@ const GROUPS = {
       art: { nyc: 'nycday', nysub: 'subday', nyhd: 'hdday' } },
     { id: 'henge', name: 'Manhattanhenge', note: 'The sunset that lines up with the street grid: the sun going down over New Jersey, its light down the cross streets',
       all: { oc: [[186, 104, 100], [160, 84, 94], [128, 64, 84]], land: [246, 190, 150], ctx: [180, 154, 138], rev: [150, 140, 170], sel: [255, 255, 255], sel2: [7, 8, 39], selb: [71, 71, 83], bord: .55,
-        kc: { boro: [246, 190, 150], park: [166, 160, 118], cemetery: [206, 186, 140], outside: [180, 154, 138], airport: [204, 172, 156] },
+        kc: { boro: [246, 190, 150], park: [166, 160, 118], cemetery: [186, 166, 118], outside: [180, 154, 138], airport: [204, 172, 156] },
         sol: [[39, 94, 211], [212, 8, 156], [17, 130, 125], [118, 0, 180], [194, 0, 19], [51, 108, 45]], lab: '#2a1020',
         css: ['#190b13', '#2e1622', '#6a3442', '#ffb347', '#ff6a4a'], hw: false },
       per: { nysub: { land: [255, 228, 200], sel2: [255, 40, 140], bord: .8, lab: '#151517',
-          kc: { boro: [255, 228, 200], park: [166, 160, 118], cemetery: [206, 186, 140], outside: [180, 154, 138], airport: [232, 198, 172] } },
-        nyhd: { land: [216, 200, 230] } },
+          kc: { boro: [255, 228, 200], park: [166, 160, 118], cemetery: [186, 166, 118], outside: [180, 154, 138], airport: [232, 198, 172] } },
+        nyhd: { land: [212, 194, 230] } },
       art: { nyc: 'nychenge', nysub: 'subhenge', nyhd: 'hdhenge' } },
     { id: 'snow', name: 'First Snow', note: 'A snowy winter night: warm windows, lights along the shore, a little ice on the rivers',
       all: { oc: [[54, 72, 110], [46, 62, 98], [38, 52, 86]], land: [230, 236, 245], ctx: [96, 106, 126], rev: [150, 150, 180], sel: [236, 230, 135], sel2: [255, 171, 129], selb: [5, 120, 187], bord: .6,
@@ -90,7 +90,7 @@ const GROUPS = {
         css: ['#060b18', '#101a30', '#2c3e66', '#bfe3ff', '#ff8f5a'], hw: false },
       per: { nysub: { land: [246, 248, 252], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8, lab: '#151517',
           kc: { boro: [246, 248, 252], park: [164, 186, 216], cemetery: [182, 198, 224], outside: [96, 106, 126], airport: [190, 200, 220] } },
-        nyhd: { land: [210, 200, 230] } },
+        nyhd: { land: [216, 122, 118], sel2: [30, 30, 15] } },   /* a warm rose-brick (warm windows against the snow) and a dark outline: the districts stand off the white city, the icy parks and cemeteries for every player */
       art: { nyc: 'nycsnow', nysub: 'subsnow', nyhd: 'hdsnow' } }
   ] },
   phi: { name: 'Philippines', games: ['phi', 'php'], themes: [
@@ -132,8 +132,8 @@ const GROUPS = {
         css: ['#0b1012', '#162024', '#34484e', '#cfe3e8', '#ff9a52'], hw: false },
       art: { bag: 'bagfog' } },
     { id: 'lights', name: 'Hillside Lights', note: 'Nightfall: the city aglow, house lights across the hills, thickest in La Trinidad',
-      all: { oc: [[20, 40, 44], [16, 34, 38], [12, 28, 32]], land: [176, 130, 100], ctx: [16, 32, 34], rev: [120, 128, 140], sel: [254, 253, 253], sel2: [222, 2, 156], selb: [51, 58, 86], bord: .55,
-        sol: [[252, 232, 110], [255, 166, 193], [111, 206, 254], [120, 232, 160], [255, 167, 26], [40, 110, 220]], lab: '#08181a',
+      all: { oc: [[20, 40, 44], [16, 34, 38], [12, 28, 32]], land: [212, 122, 52], ctx: [16, 32, 34], rev: [120, 128, 140], sel: [254, 253, 253], sel2: [222, 2, 156], selb: [51, 58, 86], bord: .55,
+        sol: [[250, 238, 119], [255, 170, 196], [111, 206, 254], [120, 232, 160], [255, 195, 0], [40, 110, 220]], lab: '#08181a',
         css: ['#061210', '#0c211e', '#25504a', '#ffc46a', '#ff9a5a'], hw: false },
       art: { bag: 'baglights' } }
   ] }

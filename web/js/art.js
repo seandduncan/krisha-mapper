@@ -9,6 +9,7 @@
    (suns, lanterns, rain, aurora), spark = tiny lights, sky / boat / fly / ctx as named. */
 (() => {
 'use strict';
+const EMPTYF = new Float32Array(0);
 const S = window.KM_SCENE, U = S.util, { SP, SPL, hash, rng, bay, clamp, BY, still, fsin, mix, blend, speckle, openMask, gproj, GP, RAD } = U;
 const PXD = new Uint8Array(256); for (let i = 0; i < 256; i++) PXD[i] = Math.round(i / 3);
 const set = (d, o, c) => { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] };
@@ -879,31 +880,40 @@ const HSUN1 = [255, 100, 40], HSUN2 = [236, 84, 44], HSUN3 = [190, 52, 58], HRAY
 const HRAY_DX = Math.cos(29 * RAD), HRAY_DY = Math.sin(29 * RAD);
 /* every NYC map (the same in all three, so the theme looks the same): the sun goes down where it really does, over New Jersey, west-northwest of Midtown (azimuth 299
    degrees, AMNH). The disc may lie on the land outside the city (not an answer) or on water, never on a borough, a
-   park, a line or a station (nor, on the other maps, a neighbourhood or district): searched once on the home mask along bearings 280 to 318 degrees from Midtown, 8 px or
-   more inside the safe box (clear of the header and the zoom buttons) and above the game card on the home screen,
-   largest disc and the bearing nearest 299 first. Where none fits there is no disc, only the glow. */
+   park, a line or a station (nor, on the other maps, a neighbourhood or district), its halo 5 px or more from all of
+   these and from the labels: searched once per layout on the home mask along bearings 280 to 318 degrees from Midtown,
+   8 px or more inside the safe box (clear of the header and the zoom buttons) and above the game card on the home
+   screen, largest disc and the bearing nearest 299 first. Where none fits there is no disc, only the glow. */
 const outsideF = f => !!f && !f.req && (!f.kind || f.kind === 'outside' || f.kind === 'rural');   /* land outside the city (New Jersey, Nassau, Westchester): no answer, no borough, park or line */
+const SUNS_AT = new Map();   /* placements made (layout -> [x, y, r]): choosing the theme again, or a new layout seen before, costs nothing */
 function subSun(P) {
-  const { M, W, H, kH, home, top, right, left, dock, playing, L, feats } = P, bot = playing ? dock : Math.round(H * .4);
-  const rMax = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07)), rMin = Math.max(4, Math.round(rMax * .5)), e = 4;   /* e: the halo round the disc */
-  const x0 = 8, x1 = W - (playing ? right || 0 : 0) - 8, y0 = top + 8, y1 = H - bot - 8, keep = uiKeep(P, 6, false);   /* on the home screen the arrows are kept clear as boxes, not as a whole column */ if (x1 - x0 < 2 * (rMin + e) || y1 - y0 < 2 * (rMin + e)) return [];
-  /* distance (chamfer, 3 per px) from every pixel of the window to the nearest pixel the sun must not cover */
-  const w = x1 - x0, h = y1 - y0, B = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(home.x + x0 + x, home.y + y0 + y), f = id >= 0 && feats[id]; B[y * w + x] = id === -1 || outsideF(f) ? 255 : 0 }
-  chamfer34(B, w, h);
-  const [mx, my] = L.P('', -73.985, 40.758), cx = mx * kH - home.x - x0, cy = my * kH - home.y - y0;   /* Midtown, in window pixels */
-  let best = -1e9, p = null, rr = 0;
-  for (let b = 280; b <= 318; b += 2) {
-    const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az);   /* screen: east is +x, north is -y */
-    for (let d = 20; d < W + H; d += 2) {
-      const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d); if (x < 0 || y < 0 || x >= w || y >= h) { if (d > 40) break; continue }
-      const r = Math.min(rMax, Math.floor(B[y * w + x] / 3 / 1.12) - e - 1); if (r < rMin || x - r - e < 0 || y - r - e < 0 || x + r + e >= w || y + r + e >= h) continue;
-      const X = home.x + x0 + x, Y = home.y + y0 + y, R = r + e; if (keep.some(b => X - R <= b[2] && X + R >= b[0] && Y - R <= b[3] && Y + R >= b[1])) continue;
-      const sc = r / rMax * 6 - Math.abs(b - 299) / 19 * 3 - d / (W + H);
-      if (sc > best) { best = sc; p = [home.x + x0 + x, home.y + y0 + y]; rr = r }
+  const { M, W, H, kH, home, top, right, dock, playing, L, feats } = P, bot = playing ? dock : Math.round(H * .4);
+  const key = [L.key, W, H, kH, home.x, home.y, top, right, dock, playing ? 1 : 0, window.KM_LBLFONT ? window.KM_LBLFONT() : 16].join(',');
+  if (SUNS_AT.has(key)) { const q = SUNS_AT.get(key); return q ? [sunItem([q[0], q[1]], q[2], kH, W + H, 'open')] : [] }
+  const rMax = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07)), rMin = Math.max(4, Math.round(rMax * .5)), e = 4, CL = 5;   /* e: the halo round the disc; CL: px more between the halo and anything the sun must not touch (the disc is 9 px or more from the shore of a place to name) */
+  const x0 = 8, x1 = W - (playing ? right || 0 : 0) - 8, y0 = top + 8, y1 = H - bot - 8, keep = uiKeep(P, 6, false);   /* on the home screen the arrows are kept clear as boxes, not as a whole column */
+  let q = null;
+  if (x1 - x0 >= 2 * (rMin + e) && y1 - y0 >= 2 * (rMin + e)) {
+    /* distance (chamfer, 3 per px) from every pixel of the window to the nearest pixel the sun must not cover: a place,
+       a borough, park, line or station, or a label box (so the search below needs no test of the boxes) */
+    const w = x1 - x0, h = y1 - y0, B = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(home.x + x0 + x, home.y + y0 + y), f = id >= 0 && feats[id]; B[y * w + x] = id === -1 || outsideF(f) ? 255 : 0 }
+    for (const b of keep) { const bx0 = Math.max(0, Math.floor(b[0] - home.x - x0)), by0 = Math.max(0, Math.floor(b[1] - home.y - y0)), bx1 = Math.min(w - 1, Math.ceil(b[2] - home.x - x0)), by1 = Math.min(h - 1, Math.ceil(b[3] - home.y - y0)); for (let y = by0; y <= by1; y++) B.fill(0, y * w + bx0, y * w + bx1 + 1) }
+    chamfer34(B, w, h);
+    const [mx, my] = L.P('', -73.985, 40.758), cx = mx * kH - home.x - x0, cy = my * kH - home.y - y0;   /* Midtown, in window pixels */
+    let best = -1e9;
+    for (let b = 280; b <= 318; b += 2) {
+      const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az);   /* screen: east is +x, north is -y */
+      for (let d = 20; d < W + H; d += 2) {
+        const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d); if (x < 0 || y < 0 || x >= w || y >= h) { if (d > 40) break; continue }
+        const r = Math.min(rMax, Math.floor(B[y * w + x] / 3 / 1.12) - e - CL); if (r < rMin || x - r - e < 0 || y - r - e < 0 || x + r + e >= w || y + r + e >= h) continue;
+        const sc = r / rMax * 6 - Math.abs(b - 299) / 19 * 3 - d / (W + H);
+        if (sc > best) { best = sc; q = [home.x + x0 + x, home.y + y0 + y, r] }
+      }
     }
   }
-  return p ? [sunItem(p, rr, kH, W + H, 'open')] : [];
+  if (SUNS_AT.size > 32) SUNS_AT.clear(); SUNS_AT.set(key, q);
+  return q ? [sunItem([q[0], q[1]], q[2], kH, W + H, 'open')] : [];
 }
 /* the sun prop: a banded disc with a soft halo, and faint rays crossing open water at the street grid's angle */
 function sunItem(p, r, kH, LR, surf) {
@@ -942,17 +952,20 @@ function harbourGulls(P, n, spr) {
   }
   return out;
 }
-/* ice floes: small irregular plates (3 to 5 px wide, 2 or 3 high, a lit top edge), fixed to the water away from the
-   shores; whole or not at all, so a plate never reads as a stray snowflake */
-const FLOE = [[164, 190, 220], [198, 216, 238]];   /* the plate and its lit top edge: bluer and darker than the snow on the land, and than falling snow */
+/* ice floes: small irregular plates (3 to 5 px wide, 2 or 3 high), a lit top edge and a dark underside where the plate
+   lies on the water, fixed to the water away from the shores; whole or not at all, so a plate never reads as a stray
+   snowflake. Glacial cyan, apart from the white city and the pale-blue snowy parks, cemeteries and airports (each
+   ΔE 14 or more, so a plate never reads as a park or an islet) */
+const FLOE = [[160, 226, 228], [196, 246, 246], [70, 104, 136]];   /* the plate, its lit top edge, its shadow on the water */
 function floes(c) {
-  const { W, H, d } = c, ok = (x, y) => U.idAt(x, y) === -1 && U.dAt(x, y) >= 12;   /* from the padded raster, so a plate half off the screen slides in whole */
+  const { W, H } = c, ok = (x, y) => U.idAt(x, y) === -1 && U.dAt(x, y) >= 12;   /* from the padded raster, so a plate half off the screen slides in whole */
   speckle(11, 88, (i, x, y, h, a) => {
     if (h > .45) return; const pw = 3 + ((h * 40) | 0) % 3, ph = 2 + (((h * 400) | 0) & 1), cut = ((h * 4000) | 0) & 3;
-    for (let yy = 0; yy < ph; yy++) for (let xx = 0; xx < pw; xx++) if (!ok(x + xx, y + yy)) return;
-    for (let yy = 0; yy < ph; yy++) for (let xx = 0; xx < pw; xx++) {
-      if ((yy === 0 && ((cut & 1 && xx === 0) || (cut & 2 && xx === pw - 1))) || (yy === ph - 1 && !(cut & 1) && xx === 0)) continue;   /* clipped corners: no two plates alike */
-      const X = x + xx, Y = y + yy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; blend((Y * W + X) * 4, FLOE[yy === 0 ? 1 : 0], .85 * a);
+    for (let yy = 0; yy <= ph; yy++) for (let xx = 0; xx < pw; xx++) if (!ok(x + xx, y + yy)) return;
+    for (let yy = 0; yy <= ph; yy++) for (let xx = 0; xx < pw; xx++) {
+      if ((yy === 0 && ((cut & 1 && xx === 0) || (cut & 2 && xx === pw - 1))) || (yy >= ph - 1 && !(cut & 1) && xx === 0)) continue;   /* clipped corners: no two plates alike */
+      if (yy === ph && xx === pw - 1) continue;   /* the shadow is a pixel shorter, offset under the plate */
+      const X = x + xx, Y = y + yy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; blend((Y * W + X) * 4, FLOE[yy === ph ? 2 : yy === 0 ? 1 : 0], (yy === ph ? .7 : .9) * a);
     }
   }, 3, 6);
 }
@@ -970,7 +983,7 @@ for (const [key, sub] of [['nyc', false], ['nysub', true], ['nyhd', false]]) {
   /* First Snow: lights along the shore, a few ice floes, the skyline's windows, falling snow */
   S.define(k + 'snow', { reach: 12, fields(c, D, T) { shoreLights(c, D, T, .06, NSHORE, .6, !(c.view && c.view.z > 2)); floes(c) },
     place(P) { return skyline(P, NSNOW, sub) }, sky(c, T) { U.snowfall(T, 1 / 80, .85, 17, SNOW, 'open') },
-    cols: th => ({ water: FLOE.map(c => mix(th.oc[1], c, .85)), sky: skyCols(NSNOW), spark: skyLights(NSNOW).concat(NSHORE, [SNOW]) }) });
+    cols: th => ({ water: FLOE.map((c, j) => mix(th.oc[1], c, j === 2 ? .7 : .9)), sky: skyCols(NSNOW), spark: skyLights(NSNOW).concat(NSHORE, [SNOW]) }) });
 }
 
 /* ---------- Philippines: Parol Season (hanging star lanterns of the Christmas season over a night sea) ----------
@@ -1178,13 +1191,17 @@ function cdAt(cg, X, Y, k) {
 function ctxFlags(c, cache) { if (cache.cf && cache.cfL === c.L) return cache.cf; const f = c.feats, m = new Uint8Array(f.length + 1); for (let i = 0; i < f.length; i++) m[i] = f[i] && !f[i].req ? 1 : 0; cache.cfL = c.L; return (cache.cf = m) }
 /* the feature id of the town named nm (-9 if there is none), once per map */
 function townId(c, cache, nm) { const key = 'tw' + nm; if (cache[key + 'L'] === c.L) return cache[key]; cache[key + 'L'] = c.L; const i = c.feats.findIndex(f => f && !f.req && f.name === nm); return (cache[key] = i < 0 ? -9 : i) }
-/* the Benguet pine (Pinus kesiya): a tall, straight, bare trunk with an irregular crown held high, the branchlets
-   horizontal to upcurved; mature trees often flat-topped. Three mature variants and one young, conical tree */
+/* the Benguet pine (Pinus kesiya): a tall, straight trunk bare of branches for about its lower half, and a full crown
+   over the upper half, pyramidal when young and rounded with age, its branchlets horizontal to upcurved. Pixel art:
+   the crown is clumps of needles in tiers (a light top, a dark underside, a highlight on each clump), widest at or
+   below its middle and tapering into the trunk, which shows between the tiers; nothing hangs below the crown (a palm's
+   fronds droop from the top: this is the shape to avoid, Baguio being pine highland in a country of lowland palms).
+   Three mature trees (round, lopsided, tall and narrow) and one young, conical tree */
 const BENGUET = pal => [
-  SP(['..aa..', '.aAAa.', 'aAAAa.', '.aAAAa', 'aAtAa.', '.a.t.a', '...t..', '...t..', '...t..', '...T..'], pal),
-  SP(['.aa...', 'aAAa..', '.aAAa.', 'aAtAAa', '..t.a.', '..t...', '..t...', '..T...'], pal),
-  SP(['...aa.', '.aaAAa', 'aAAAAa', '.aAtAa', 'a..t..', '...t..', '...t..', '...T..'], pal),
-  SP(['..a..', '.aAa.', '.aAa.', 'aAAAa', '..t..', '..T..'], pal)];
+  SP(['..aah..', '.ahaaa.', '.AAAAa.', 'aahaaa.', 'aaaaaha', '.AAtAAA', '.aahaa.', '..AAA..', '...t...', '...t...', '...t...', '...T...'], pal),
+  SP(['..aah..', '.aahaa.', '..AAAA.', '.aahaaa', 'aaaaaaa', '.AAAtAA', '..aah..', '...AA..', '...t...', '...t...', '...t...', '...T...'], pal),
+  SP(['...a...', '..aha..', '..AAa..', '.aahaa.', '.aAAAa.', 'aahaaa.', '.AAtAa.', '..aha..', '..AAA..', '...t...', '...t...', '...t...', '...T...'], pal),
+  SP(['..a..', '.aha.', '..A..', '.aha.', 'aahaa', '.AAA.', '..t..', '..T..'], pal)];
 
 /* ---------- Baguio: Panagbenga (the flower festival, February into early March) ----------
    Panagbenga (Kankanaey, "season of blooming") runs from the first day of February to the first weekend of March;
@@ -1197,12 +1214,13 @@ const BENGUET = pal => [
    to borrow as decoration). */
 const SUNY = [255, 206, 40], SUNY2 = [240, 168, 20], SUNB = [120, 70, 30], STEMG = [56, 110, 40];
 const SUNF2 = SP(['.y...', 'ybyy.', '.yyby', '.g.y.', '.g.g.'], { y: SUNY, b: SUNB, g: STEMG });
-const PGP = { a: [36, 86, 56], A: [20, 58, 40], t: [104, 76, 52], T: [80, 58, 42] };   /* pines a shade darker than the hills */
+const PGP = { a: [36, 86, 56], A: [20, 58, 40], h: [66, 124, 96], t: [104, 76, 52], T: [80, 58, 42] };   /* pines a shade darker than the hills */
 const PPINES = BENGUET(PGP);
-/* a flower farm from above: two beds of one kind of flower each, in rows with dark soil between (roses, everlastings,
-   chrysanthemums) */
-const SOIL = [92, 66, 46], BEDC = [[[246, 118, 170], [246, 226, 150]], [[246, 226, 150], [255, 190, 52]], [[255, 190, 52], [246, 118, 170]]];
-const BEDS = BEDC.map(([a, b]) => SP(['aaaa.bbbb', 'ssss.ssss', 'aaaa.bbbb', 'ssss.ssss', 'aaaa.bbbb'], { a, b, s: SOIL }));
+/* a flower farm from above: one field of one kind of flower (roses, everlastings, chrysanthemums), planted in rows,
+   the flowers dotted among their leaves, dark soil between the rows and a green field edge (not solid stripes, which
+   read as a "≡" glyph or a flag) */
+const SOIL = [92, 66, 46], LEAFE = [104, 156, 88], BEDC = [[246, 118, 170], [246, 226, 150], [255, 190, 52]];
+const BEDS = BEDC.map(a => SP(['.LLLLLLL.', 'LaLaLaLaL', 'LsssssssL', 'LaLaLaLaL', 'LsssssssL', 'LaLaLaLaL', '.LLLLLLL.'], { a, L: LEAFE, s: SOIL }));
 const PETALS = [[255, 170, 205], [255, 236, 120], [255, 250, 244]];
 /* the drifts of wild sunflowers: a smooth noise in map units (the same hills on every screen and at every zoom) */
 const driftAt = (mx, my) => { const s = 2 ** (U.st().lFloor + 3), u = mx * s, v = my * s; return fsin(u * .061 + v * .023) + fsin(v * .067 - u * .031 + 1.7) * .8 + fsin((u - v) * .13 + .4) * .35 };
@@ -1255,7 +1273,17 @@ function floatFrame(P) {
   }
   return [];
 }
-let farmTown = '';   /* the town whose flower farms are drawn (scatter avoid reads it) */
+/* the flower farms keep 6 px clear of every label and of the header at the home view (home-scale px, as uiKeep): the
+   boxes are made by place, on the scene's state with the town whose farms are drawn, and the farms' scatter lists are
+   made again (they are made once and kept, and depend on these boxes) */
+function farmPlace(P, town) {
+  const g = U.st(); g.farmTown = town; g.farmKeep = uiKeep(P, 6, true).concat([[P.home.x - 8, P.home.y - 8, P.home.x + P.W + 8, P.safe.y0 + 6]]);
+  for (const key in g.lists) if (key.includes('|farms|')) delete g.lists[key];
+}
+const farmAvoid = (mx, my, r, f) => {
+  const g = U.st(); if (!f || (f.name !== g.farmTown && hash(Math.round(mx * 4096), Math.round(my * 4096)) > .08)) return true;   /* La Trinidad; a rare plot elsewhere */
+  const kH = g.kH, x = mx * kH, y = my * kH, rr = r * kH; return !!g.farmKeep && g.farmKeep.some(b => x + rr >= b[0] && x - rr <= b[2] && y + rr >= b[1] && y - rr <= b[3]);
+};
 /* the drifts: small heads (3 x 3) on a 4 px lattice of the map's pixel grid at the current scale, close together in a
    drift's middle and thinning out to its edge. Each 64 px tile's list of heads is made once per scale and kept (a
    pan only makes the tiles that come in); a head is drawn whole, and only where all five of its pixels are on the
@@ -1287,15 +1315,14 @@ function drifts(c, cache) {
 }
 S.define('bagbloom', {
   fields(c, D, T, cache) { drifts(c, cache) },
-  place(P) { farmTown = 'La Trinidad'; return floatFrame(P) },
+  place(P) { farmPlace(P, 'La Trinidad'); return floatFrame(P) },
   /* scatter: each tile's list is made once and kept, items stand on whole map cells */
   scatter: [
-    { id: 'farms', cell: 16, surface: 'ctx', kinds: BEDS.map(b => kind(b, 1, true)), pick: h => h < .5 ? ((h * 1000) | 0) % 3 : -1,
-      avoid: (mx, my, r, f) => !f || (f.name !== farmTown && hash(Math.round(mx * 4096), Math.round(my * 4096)) > .08) },   /* La Trinidad; a rare plot elsewhere */
-    { id: 'bloom', cell: 9, surface: 'ctx', kinds: [kind(SUNF2, 1, true)].concat(PPINES.map(p => kind(p, 1, true))), pick: h => h > .86 ? -1 : h < .16 ? 0 : 1 + ((h * 1000) | 0) % 4 }
+    { id: 'farms', cell: 16, surface: 'ctx', kinds: BEDS.map(b => kind(b, 1, true)), pick: h => h < .5 ? ((h * 1000) | 0) % 3 : -1, avoid: farmAvoid },
+    { id: 'bloom', cell: 9, jit: 2, surface: 'ctx', kinds: [kind(SUNF2, 1, true)].concat(PPINES.map(p => kind(p, 1, true))), pick: h => h > .86 ? -1 : h < .16 ? 0 : 1 + ((h * 1000) | 0) % 4 }
   ],
   sky(c, T) { U.snowfall(T, 1 / 700, .8, 37, PETALS[0], 'ctx'); U.snowfall(T, 1 / 900, .8, 41, PETALS[1], 'ctx'); U.snowfall(T, 1 / 1100, .75, 43, PETALS[2], 'ctx') },   /* petals on the breeze, over the towns only */
-  cols: () => ({ ctx: [SUNY, SUNY2, SUNB, STEMG, SOIL].concat(Object.values(PGP), ...BEDC, Object.values(FLOAT_PAL)), spark: PETALS })
+  cols: () => ({ ctx: [SUNY, SUNY2, SUNB, STEMG, SOIL, LEAFE].concat(Object.values(PGP), BEDC, Object.values(FLOAT_PAL)), spark: PETALS })
 });
 
 /* ---------- Baguio: Fog Season (the rainy months, June to October) ----------
@@ -1305,12 +1332,12 @@ S.define('bagbloom', {
    lying across the hills and drifting slowly east (pixel art: four steps of fog, ordered-dithered on the map's pixel
    grid, thinning out near the city so its edge always sits on dark pines), and a fine drizzle. The barangays stay
    clear. */
-const FGP = { a: [34, 66, 58], A: [18, 42, 40], t: [96, 72, 56], T: [72, 54, 44] };   /* darker than the hills, so a pine shows its whole crown */
+const FGP = { a: [34, 66, 58], A: [18, 42, 40], h: [50, 92, 86], t: [96, 72, 56], T: [72, 54, 44] };   /* darker than the hills, so a pine shows its whole crown */
 const FPINES = BENGUET(FGP);
 const FOG = [226, 232, 236], DRIZ = [200, 214, 224], FOGA = [0, .12, .23, .34, .45];
 S.define('bagfog', {
   place(P) { U.st().cg = cityGrid(P); return [] },
-  scatter: [{ id: 'fpines', cell: 7, surface: 'ctx', kinds: FPINES.map(p => kind(p, 0, true)), pick: h => h > .8 ? -1 : h < .28 ? 0 : h < .5 ? 1 : h < .68 ? 2 : 3 }],
+  scatter: [{ id: 'fpines', cell: 7, jit: 2, surface: 'ctx', kinds: FPINES.map(p => kind(p, 0, true)), pick: h => h > .8 ? -1 : h < .22 ? 0 : h < .4 ? 1 : h < .56 ? 2 : 3 }],   /* about 30 % young trees; jit: a stand, not rows */
   sky(c, T) {
     const g = U.st(), cg = g.cg, tt = still() ? 0 : T, mx = c.mox, my = c.moy, k = c.k, q = (g.kH || k) / k, sh = g.sh;   /* home-scale pixels per screen pixel */
     /* the amount of fog, smooth, worked out once per 2 x 2 block of the map's pixel grid (X >> 1, Y >> 1): banks lying
@@ -1328,41 +1355,72 @@ S.define('bagfog', {
         const lv = (a * 4 + BY[by + ((x + mx) & 3)] - .5) | 0; if (lv > 0) blend(i * 4, FOG, FOGA[lv > 4 ? 4 : lv]) } }   /* four steps, ordered-dithered on the map's grid */
     U.rain(T, 1 / 240, DRIZ, 53, 'ctx');
   },
-  cols: th => ({ ctx: [FGP.a, FGP.A, FGP.t, FGP.T, mix(th.ctx, FOG, .45), mix(FGP.a, FOG, .45)], spark: [DRIZ] })   /* the fog at its thickest */
+  cols: th => ({ ctx: [FGP.a, FGP.A, FGP.h, FGP.t, FGP.T, mix(th.ctx, FOG, .45), mix(FGP.a, FOG, .45)], spark: [DRIZ] })   /* the fog at its thickest */
 });
 
 /* ---------- Baguio: Hillside Lights (nightfall) ----------
-   "As evening comes, tiny lights flicker on one after another from the houses across Baguio City's hills"
-   (Lakad Pilipinas). The barangays are what you name, so the city's own lights are drawn as the city itself: its
-   unnamed land is lamplit amber, one even colour that follows no barangay border, and that glow spills onto the hills
-   along its edge (dithered steps from the border pixel out). Around it the house lights of the neighbouring towns,
-   in clusters, not a starfield: thickest in La Trinidad, the valley town against the city's northern edge (part of
-   Metro Baguio, about 2,000 people per km²), sparse hamlets in Tuba, Itogon and further out (about 130 to 170 per km²). */
+   "tiny lights flicker on one after another from the houses that sits on across Baguio City's hills" (Lakad
+   Pilipinas, quoted as written). The barangays are what you name, so the city's own lights are drawn as the city itself: its
+   unnamed land is a warm lamplit amber, one even colour that follows no barangay border, and that glow spills onto the
+   hills along its edge (dithered steps from the border pixel out). Around it the neighbouring towns, drawn as
+   settlements, not a starfield: each town a compact cluster of lit windows in pairs (houses) over a faint warm glow on
+   the ground, steady (only the slopes facing the city twinkle a little); thickest in La Trinidad, the valley town
+   against the city's northern edge (part of Metro Baguio, about 2,000 people per km²), small hamlets in Tuba, Itogon and
+   further out (about 130 to 170 per km²), and a lone house now and then. Warm lights only (no blue-white star colour)
+   away from the city. */
 const GLOWR = 10, GLOWA = [.42, .3, .19, .09], NEAR_LT = [.95, .8, .6, .42], NEAR_O = [.55, .38, .22, .12];   /* the city's glow on the hills: 10 home px wide, four steps */
-const HL = [[255, 214, 140], [255, 196, 110], [255, 236, 196], [236, 240, 255]], HGLOW2 = [255, 150, 60];
+const HL = [[255, 214, 140], [255, 196, 110], [255, 236, 196], [236, 240, 255]], HGLOW2 = [255, 150, 60], POOLA = [0, .08, .15];
+/* the towns, found once per layout on the home mask: [u, v (home px), radius (home px), seed] for each cell (13 home px
+   in La Trinidad, 19 elsewhere) whose town centre lies on a surrounding town's land, more than 12 home px from the city */
+function hillTowns(P, cg) {
+  const { M, L, kH, feats } = P, lt = feats.findIndex(f => f && !f.req && f.name === 'La Trinidad'), out = [];
+  const X0 = L.b[0] * kH - 40, Y0 = L.b[1] * kH - 40, X1 = L.b[2] * kH + 40, Y1 = L.b[3] * kH + 40;
+  for (const cs of [13, 19]) for (let cy = Math.floor(Y0 / cs); cy * cs < Y1; cy++) for (let cx = Math.floor(X0 / cs); cx * cs < X1; cx++) {
+    const cl = hash(cx * 7 + 3, cy * 13 + 1), inLT = cs === 13; if (cl <= (inLT ? .42 : .7)) continue;
+    const u = (cx + .5) * cs + (hash(cx, cy * 3 + 9) - .5) * cs * .4, v = (cy + .5) * cs + (hash(cx * 5 + 2, cy) - .5) * cs * .4, id = M.id(Math.round(u), Math.round(v));
+    if (id < 0 || !feats[id] || feats[id].req || (id === lt) !== inLT || cdAt(cg, u, v, kH) < 12) continue;
+    out.push(u, v, (inLT ? 3.5 : 2.5) + (cl - .5) * (inLT ? 7 : 5), hash(cx * 11 + cs, cy * 17 + 5));
+  }
+  return Float32Array.from(out);
+}
 S.define('baglights', {
-  place(P) { U.st().cg = cityGrid(P); return [] },
+  place(P) { const g = U.st(); g.cg = cityGrid(P); g.towns = hillTowns(P, g.cg); return [] },
   fields(c, D, T, cache) {
-    const cg = U.st().cg; if (!cg) return;
-    const { ids, W, H, k, mox, moy } = c, cf = ctxFlags(c, cache), RD = cityDist(c, cache, cg), tt = still() ? 0 : T, lt = townId(c, cache, 'La Trinidad');
+    const g = U.st(), cg = g.cg; if (!cg) return;
+    const { ids, W, H, k, mox, moy } = c, cf = ctxFlags(c, cache), RD = cityDist(c, cache, cg), tt = still() ? 0 : T, lt = townId(c, cache, 'La Trinidad'), kH = g.kH || k, f = k / kH;
+    const onCtx = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return -1; const i = y * W + x, id = ids[i]; return id >= 0 && cf[id] ? i : -1 };
     for (let y = 0, i = 0; y < H; y++) { const by = ((y + moy) & 3) * 4;   /* the glow: the town test first, then the distance; no gap at the border (the first step starts on it) */
       for (let x = 0; x < W; x++, i++) { const id = ids[i]; if (id < 0 || !cf[id]) continue; const r = RD[i]; if (r >= GLOWR) continue;
         const s = (r / GLOWR * 4 + BY[by + ((x + mox) & 3)] - .5) | 0; if (s < 4) blend(i * 4, HGLOW2, GLOWA[s < 0 ? 0 : s]) } }
-    const g = U.st(), kH = g.kH || k;
-    const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    /* the towns: a faint warm glow on the ground (two dithered steps), then lit houses on the map's home-px grid,
+       densest at the town's heart (a pair of windows once zoomed in). Every pixel is a function of its map position: rigid under a pan,
+       and a town spreads out (never pops) as the map is zoomed */
+    const tw = g.towns || EMPTYF;
+    for (let q = 0; q < tw.length; q += 4) {
+      const u = tw[q], v = tw[q + 1], rad = tw[q + 2], sd = tw[q + 3], R = rad + 3, sx = u * f - mox, sy = v * f - moy, Rs = R * f + 1;
+      if (sx + Rs < -1 || sy + Rs < -1 || sx - Rs > W || sy - Rs > H) continue;
+      for (let y = Math.max(0, Math.floor(sy - Rs)); y <= Math.min(H - 1, Math.ceil(sy + Rs)); y++) { const by = ((y + moy) & 3) * 4;
+        for (let x = Math.max(0, Math.floor(sx - Rs)); x <= Math.min(W - 1, Math.ceil(sx + Rs)); x++) {
+          const dh = Math.hypot(x + .5 - sx, y + .5 - sy) / f; if (dh >= R) continue; const i = y * W + x, id = ids[i]; if (id < 0 || !cf[id]) continue;
+          const lv = ((1 - dh / R) * 2.4 + BY[by + ((x + mox) & 3)] - .5) | 0; if (lv > 0) blend(i * 4, HGLOW2, POOLA[lv > 2 ? 2 : lv]) } }
+      for (let hv = Math.floor(v - rad); hv <= v + rad; hv++) for (let hu = Math.floor(u - rad); hu <= u + rad; hu++) {   /* houses on the map's home-px grid */
+        const dh = Math.hypot(hu + .5 - u, hv + .5 - v); if (dh >= rad) continue;
+        const h = hash(hu * 31 + 7, hv * 17 + ((sd * 1000) | 0)); if (h > .58 - dh / rad * .46) continue;   /* a dense heart, thinning to the town's edge */
+        const x = Math.round(hu * f) - mox, y = Math.round(hv * f) - moy, col = HL[((h * 977) | 0) % 3], al = h * 7 % 1 < .3 ? .7 : .95;
+        let j = onCtx(x, y); if (j >= 0) blend(j * 4, col, al); if (f >= 2) { j = onCtx(x + 1, y); if (j >= 0) blend(j * 4, col, al * .8) }   /* zoomed in, a house shows as a pair of windows */
+      }
+    }
+    /* the slopes facing the city: a carpet of houses, much denser in La Trinidad; further out, a lone house now and then */
     speckle(3, 61, (i, x, y, h, a) => {   /* pad 1: a house whose first window is just off the screen still shows its second */
       const id = i >= 0 ? ids[i] : U.idAt(x, y); if (id < 0 || !cf[id]) return;
-      const r = i >= 0 ? RD[i] : cdAt(cg, x + mox, y + moy, k), inLT = id === lt, u = (x + mox) / k * kH, v = (y + moy) / k * kH, cs = inLT ? 13 : 19, cx = Math.floor(u / cs), cy = Math.floor(v / cs), cl = hash(cx * 7 + 3, cy * 13 + 1);   /* settlements: cells of 13 (La Trinidad) or 19 home px, the same at every zoom */
-      let p;
-      if (r < 12) p = (inLT ? NEAR_LT : NEAR_O)[(r / 3) | 0];   /* the slopes facing the city */
-      else if (cl > (inLT ? .42 : .7)) { const ox = (hash(cx, cy * 3 + 9) - .5) * cs * .4, oy = (hash(cx * 5 + 2, cy) - .5) * cs * .4, rad = (inLT ? 3.5 : 2.5) + (cl - .5) * (inLT ? 7 : 5), dh = Math.hypot(u - (cx + .5) * cs - ox, v - (cy + .5) * cs - oy); p = dh < rad ? .95 - dh / rad * .45 : inLT ? .012 : .003 }
-      else p = inLT ? .012 : .003;   /* a lone farmhouse now and then: not a starfield */
+      const r = i >= 0 ? RD[i] : cdAt(cg, x + mox, y + moy, k), inLT = id === lt, p = r < 12 ? (inLT ? NEAR_LT : NEAR_O)[(r / 3) | 0] : inLT ? .008 : .002;
       if (h * 3.3 % 1 > p) return;
-      const hc = hash((h * 1e6) | 0, 17), tw = .55 + .45 * fsin(tt / (600 + hc * 900) + hc * 40), col = HL[(hc * 37 | 0) % 4], al = (.6 + .4 * tw) * a;
+      const hc = hash((h * 1e6) | 0, 17), near = r < 12, col = near && hc > .93 ? HL[3] : HL[(hc * 37 | 0) % 3];   /* a rare cool street light, near the city only */
+      const al = (near && hc > .83 ? .6 + .4 * (.55 + .45 * fsin(tt / (600 + hc * 900) + hc * 40)) : .92) * a;   /* about one in six near the city twinkles; the rest are steady */
       if (i >= 0) blend(i * 4, col, al);
-      if (r < 16 && hc > .55) { const x2 = hc > .78 ? x + 1 : x, y2 = hc > .78 ? y : y + 1; if (on(x2, y2)) { const j = y2 * W + x2; if (ids[j] >= 0 && cf[ids[j]]) blend(j * 4, col, al * .8) } }   /* near the city a house shows as a pair of windows */
+      const x2 = hc > .6 ? x + 1 : x, y2 = hc > .6 ? y : y + 1, j = onCtx(x2, y2); if (j >= 0) blend(j * 4, col, al * .8);   /* a house: a pair of windows */
     }, 3, 1);
   },
-  cols: th => ({ ctx: GLOWA.map(a => mix(th.ctx, HGLOW2, a)), spark: HL })
+  cols: th => ({ ctx: GLOWA.concat(POOLA.slice(1)).map(a => mix(th.ctx, HGLOW2, a)), spark: HL })
 });
 })();
