@@ -16,9 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS = os.path.join(ROOT, "web", "maps")
 UA = {"User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-mapper) map-quiz build script",
       "Api-User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-mapper)"}
-LEVELS = ["world", "usa", "usc", "ny", "nyc", "nysub", "nyhd", "phi", "php", "mnl"]
+LEVELS = ["world", "usa", "usc", "ny", "nyc", "nysub", "nyhd", "phi", "php", "mnl", "bag"]
 # How far (degrees) an article's coordinates may sit outside the drawn shape (coastal capitals, simplified coastlines)
-TOL = {"world": 1.0, "usa": 0.5, "usc": 0.1, "nysub": 0.01, "ny": 0.05, "nyc": 0.03, "nyhd": 0.01, "phi": 0.08, "php": 0.08, "mnl": 0.02}
+TOL = {"world": 1.0, "usa": 0.5, "usc": 0.1, "nysub": 0.01, "ny": 0.05, "nyc": 0.03, "nyhd": 0.01, "phi": 0.08, "php": 0.08, "mnl": 0.02, "bag": 0.003}
 
 
 def get(url):

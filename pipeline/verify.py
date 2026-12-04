@@ -373,6 +373,57 @@ def main():
     mka = GG.region_area(mk["p"]) * 111.32 ** 2
     R.soft("mnl", f"Makati is {mka:.1f} km2 after the transfer (PSA land area 21.57 km2 before 2023; about 18 km2 after).")
 
+    # ---------------- Baguio ----------------
+    import csv
+    bag = level("bag")["feats"]
+    breq = [f for f in bag if f["req"]]
+    psa = list(csv.DictReader(open(os.path.join(RAW, "psa", "psgc_2026q3_baguio.csv"), encoding="utf-8")))
+    city, rows = psa[0], psa[1:]
+    want = {"BG-" + r["psgc"]: C.BAGUIO.get(r["name"], (r["name"],))[0] for r in rows}
+    got = {f["id"]: f["name"] for f in breq}
+    if got == want and len(rows) == C.BAGUIO_EXPECTED and all(r["level"] == "Bgy" for r in rows):
+        R.ok("bag", f"All {len(rows)} barangays of the City of Baguio in the PSA's PSGC list (3Q 2026) are on the map, code for code and name for name ({sum(1 for r in rows if want['BG-' + r['psgc']] != r['name'])} shown in everyday word order, e.g. 'Lower Dagsian' for 'Dagsian, Lower').")
+    else:
+        for k in sorted(set(want) ^ set(got)):
+            R.hard("bag", f"PSGC list and map differ: {k} {want.get(k)} / {got.get(k)}")
+        for k in sorted(k for k in set(want) & set(got) if want[k] != got[k]):
+            R.hard("bag", f"Name differs from the PSGC list: {k} {want[k]} / {got[k]}")
+    missing = sorted(set(C.BAGUIO) - {r["name"] for r in rows})
+    (R.hard if missing else R.ok)("bag", "Every entry of the name table is a PSGC barangay name" + (": not in the list: " + ", ".join(missing) if missing else "."))
+    psa_alt = [(r["name"], r["old_names"]) for r in rows if r["old_names"]]
+    by_src = {("BG-" + r["psgc"]): r for r in rows}
+    lost = []
+    for f in breq:
+        o = by_src[f["id"]]["old_names"]
+        keyz = {re.sub(r"[^a-z0-9]", "", n.lower()) for n in [f["name"]] + f.get("alts", [])}
+        if o and o != "Bayan Park" and re.sub(r"[^a-z0-9]", "", o.lower()) not in keyz and o not in ("Market Area",):
+            lost.append(f"{f['name']} ({o})")
+    (R.soft if lost else R.ok)("bag", f"The PSA's other names ({len(psa_alt)} barangays have one) are accepted as answers, except 'Bayan Park' (also the start of two other barangays) and 'Market Area' (a description, for Bagong Lipunan)" + (": missing " + ", ".join(lost) if lost else "."))
+    tot = sum(int(r["pop_2024"]) for r in rows)
+    (R.ok if tot == int(city["pop_2024"]) else R.hard)("bag", f"2024 census: the barangay counts add up to the city total ({tot:,} / {int(city['pop_2024']):,}).")
+    src = raw("faeldon/psgc2026q3_full/baguio_barangays.geojson")["features"]
+    pts = [("BG-" + f["properties"]["adm4_psgc"], *GG.interior_point(parts(f["geometry"])), "source barangay " + f["properties"]["adm4_en"]) for f in src]
+    containment(R, "bag", bag, pts, f"Interior point of every source barangay shape ({len(pts)})", hard=True)
+    worst = max(((abs(GG.region_area(next(g for g in breq if g["id"] == "BG-" + f["properties"]["adm4_psgc"])["p"]) / GG.region_area(parts(f["geometry"])) - 1)), f["properties"]["adm4_en"]) for f in src)
+    (R.ok if worst[0] < 0.01 else R.hard)("bag", f"Every barangay's drawn area is within 1% of its source shape (largest difference {worst[0] * 100:.2f}%, {worst[1]}).")
+    # independent points: coordinates of landmarks as given in their English Wikipedia articles (read 2026-12-03)
+    marks = [("Legarda-Burnham-Kisad", 120.59472, 16.41056, "Burnham Park (16°24′38″N 120°35′41″E)"),
+             ("Mines View Park", 120.62722, 16.41972, "Mines View Park (16°25′11″N 120°37′38″E)"),
+             ("Fort del Pilar", 120.616839, 16.3608931, "Philippine Military Academy (16.3608931°N 120.616839°E)"),
+             ("Country Club Village", 120.609463, 16.398912, "Camp John Hay (16.398912°N 120.609463°E)")]
+    containment(R, "bag", bag, [(next(f["id"] for f in breq if f["name"] == n), x, y, d) for n, x, y, d in marks],
+                "Landmark coordinates from Wikipedia (independent of the boundary source)", hard=True)
+    for f in places:
+        p = f["properties"]
+        if p.get("adm0name") == "Philippines" and p.get("name") == "Baguio City" or p.get("name") == "Baguio":
+            x, y = f["geometry"]["coordinates"]
+            inb = [g["name"] for g in breq if contains(g["p"], x, y)]
+            (R.ok if inb else R.hard)("bag", f"Natural Earth's point for Baguio falls inside the city ({inb[0] if inb else 'outside'}).")
+    bad = sorted({f["grp"] for f in breq} ^ set(C.BAGUIO_GROUPS))
+    (R.hard if bad else R.ok)("bag", "Every barangay has a side of town (a reading aid computed from the map: Centre within %.0f km of Session Road, then compass quarters)." % C.BAGUIO_CENTRE_KM)
+    R.soft("bag", "Bagong Lipunan is in the PSGC with 0 residents in the 2024 census (the market area; dormant since about 2007). It is on the map because the PSA still lists it.")
+    R.soft("bag", "A merger of barangays has been discussed by the city since 2025 (129 to 34, later about 75); nothing is enacted. Re-check the PSGC before a later release.")
+
     # ---------------- Philippine islands ----------------
     phi = level("phi")["feats"]
     check_list(R, "phi", phi, [("ISL-" + n, n) for n, _, _ in C.PH_ISLANDS])
@@ -403,7 +454,7 @@ def main():
         R.soft("phi", "Size order of the ten largest differs from the published order: got " + ", ".join(top))
 
     # ---------------- geometry checks (all levels) ----------------
-    for k in ["world", "usa", "usc", "ny", "nyc", "phi", "php", "mnl"]:
+    for k in ["world", "usa", "usc", "ny", "nyc", "phi", "php", "mnl", "bag"]:
         VG.run_all(R, k, level(k), C.GROUPS_ALLOWED[k], os.path.join(MAPS, k + ".js"))
     phpd = level("php")["feats"]
     badreg = [f["name"] for f in phpd if f["req"] and not f.get("reg")]
@@ -411,7 +462,7 @@ def main():
         R.hard("php", "No PSGC region (reg): " + ", ".join(badreg))
 
     # ---------------- far context: background land never covers a place you play ----------------
-    for k in ["ny", "nyc", "phi", "php", "mnl"]:
+    for k in ["ny", "nyc", "phi", "php", "mnl", "bag"]:
         d = level(k); far = FAR.get(k, [])
         if not far:
             continue
@@ -475,11 +526,11 @@ def main():
     # ---------------- write ----------------
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
     titles = {"world": "The World", "usa": "United States", "usc": "US state capitals", "ny": "New York counties", "nyc": "NYC neighborhoods",
-              "phi": "Philippine islands", "php": "Philippine provinces", "mnl": "Metro Manila", "nyhd": "NYC historic districts"}
+              "phi": "Philippine islands", "php": "Philippine provinces", "mnl": "Metro Manila", "bag": "Baguio barangays", "nyhd": "NYC historic districts"}
     lines = ["# Map data verification report", "",
              "Generated by `pipeline/verify.py`. Hard failures block a release; review items need a human look.", ""]
     total_hard = 0
-    for k in ["world", "usa", "usc", "ny", "nyc", "phi", "php", "mnl"] + (["nyhd"] if "nyhd" in R.lv else []):
+    for k in ["world", "usa", "usc", "ny", "nyc", "phi", "php", "mnl", "bag"] + (["nyhd"] if "nyhd" in R.lv else []):
         d = R.lv[k]
         total_hard += len(d["hard"])
         status = "PASS" if not d["hard"] else f"FAIL ({len(d['hard'])})"

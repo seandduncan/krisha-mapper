@@ -4,6 +4,7 @@ from sources vendored in data/raw/facts/ (see SOURCES there):
   - mledoze/countries (ODbL): capital, area (km²), languages, currencies, region
   - World Bank SP.POP.TOTL via datasets/population (latest year, estimate)
   - flag-icons 4x3 SVGs (MIT) for countries; Wikimedia Commons state flags (public domain) via snpm/us-state-flags-svg
+  - PSA PSGC 3Q 2026 publication: 2024 census counts of Baguio's barangays
   - statehood dates: U.S. admission dates (public record), order of admission
 Checks: every required place has an entry; populations/areas positive; flags exist and parse.
 Rows that cannot be verified are left out (the app shows only what is here)."""
@@ -126,6 +127,16 @@ for f in feats("mnl"):
     p, a = C["mnl"][f["name"]]
     out[f["id"]] = {"r": [{"k": "pop", "n": p, "y": 2024, "b": "census"}, {"k": "area", "n": a, "u": "km2"}]}
 write("mnl", {"v": 1, "src": {}, "f": out})
+# Baguio: 2024 Census of Population counts by barangay, as printed in the PSA's PSGC 3Q 2026 publication
+# (data/raw/psa/psgc_2026q3_baguio.csv). No area row: the PSA publishes no land area for barangays.
+out = {}
+rows = list(csv.DictReader(open(os.path.join(ROOT, "data", "raw", "psa", "psgc_2026q3_baguio.csv"), encoding="utf-8")))
+bpop = {"BG-" + r["psgc"]: int(r["pop_2024"]) for r in rows[1:]}
+if sum(bpop.values()) != int(rows[0]["pop_2024"]): problems.append("bag: barangay counts do not add up to the city total")
+for f in feats("bag"):
+    if f["id"] in bpop: out[f["id"]] = {"r": [{"k": "pop", "n": bpop[f["id"]], "y": 2024, "b": "census"}]}
+    else: problems.append("bag: no population for %s" % f["name"])
+write("bag", {"v": 1, "src": {}, "f": out})
 out = {}
 for f in feats("phi"):
     out[f["id"]] = {"r": [{"k": "area", "n": C["phi_area"][f["name"]], "u": "km2"}]}

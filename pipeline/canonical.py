@@ -381,6 +381,95 @@ PH_REGION_GROUP = {100000000: "Luzon", 200000000: "Luzon", 300000000: "Luzon", 4
                    900000000: "Mindanao", 1000000000: "Mindanao", 1100000000: "Mindanao", 1200000000: "Mindanao",
                    1600000000: "Mindanao", 1900000000: "Mindanao"}
 # NCR district (PSGC provdist code of the source file) -> group name, with the expected members
+# ---------------------------------------------------------------- Baguio (City of Baguio, PSGC 1430300000)
+# 129 barangays in the PSGC (3Q 2026 boundary file, PSA 2024 census table). Keys are the PSGC names as
+# spelled in the boundary file; a missing key means the game shows that name unchanged.
+# value = (name shown in the game, accepted alternates, Wikipedia title or None)
+# - "X, Lower" is the PSGC's index form; the game shows the everyday word order ("Lower X") and accepts both.
+# - Alternates in the second column are the PSA's own bracketed names (2024 census table) and the
+#   parts of hyphenated names, only where a part belongs to no other barangay.
+# - Wikipedia titles only where an article exists (most barangays have none); for a title that is a
+#   landmark inside the barangay the card says which article it quotes.
+BAGUIO_CODE = 1430300000
+BAGUIO_EXPECTED = 129
+BAGUIO = {
+    "A. Bonifacio-Caguioa-Rimando": ("A. Bonifacio-Caguioa-Rimando", ["ABCR", "Bonifacio-Caguioa-Rimando", "Caguioa-Rimando", "Caguioa", "Rimando"], None),
+    "Abanao-Zandueta-Kayong-Chugum-Otek": ("Abanao-Zandueta-Kayong-Chugum-Otek", ["AZKCO", "Abanao", "Zandueta", "Kayong", "Chugum", "Otek"], None),
+    "Alfonso Tabora": ("Alfonso Tabora", ["Tabora"], None),
+    "Andres Bonifacio": ("Andres Bonifacio", ["Lower Bokawkan", "Bokawkan"], None),
+    "Aurora Hill Proper": ("Aurora Hill Proper", ["Malvar-Sgt. Floresca", "Malvar", "Sgt. Floresca", "Sergeant Floresca"], None),
+    "Aurora Hill, North Central": ("North Central Aurora Hill", ["Aurora Hill North Central"], None),
+    "Aurora Hill, South Central": ("South Central Aurora Hill", ["Aurora Hill South Central"], None),
+    "BGH Compound": ("BGH Compound", ["BGH", "Baguio General Hospital Compound"], None),
+    "Bagong Lipunan": ("Bagong Lipunan", [], None),
+    "Bal-Marcoville": ("Bal-Marcoville", ["Marcoville"], None),
+    "Brookspoint": ("Brookspoint", ["Brooks Point"], None),
+    "Country Club Village": ("Country Club Village", [], "Camp John Hay"),
+    "Cabinet Hill-Teacher's Camp": ("Cabinet Hill-Teacher's Camp", ["Cabinet Hill", "Teacher's Camp", "Teachers Camp"], None),
+    "Camp 7": ("Camp 7", ["Camp Seven"], None),
+    "Camp 8": ("Camp 8", ["Camp Eight"], None),
+    "DPS Area": ("DPS Area", ["DPS", "DPS Compound"], None),
+    "Dagsian, Lower": ("Lower Dagsian", ["Dagsian Lower"], None),
+    "Dagsian, Upper": ("Upper Dagsian", ["Dagsian Upper"], None),
+    "Dominican Hill-Mirador": ("Dominican Hill-Mirador", ["Dominican Hill", "Mirador", "Mirador Hill", "Dominican-Mirador"], None),
+    "Engineers' Hill": ("Engineers' Hill", ["Engineer's Hill"], None),
+    "Ferdinand": ("Ferdinand", ["Happy Homes-Campo Sioco", "Campo Sioco"], None),
+    "Fort del Pilar": ("Fort del Pilar", [], "Philippine Military Academy"),
+    "General Emilio F. Aguinaldo": ("General Emilio F. Aguinaldo", ["Emilio Aguinaldo", "General Emilio Aguinaldo", "Gen. Emilio F. Aguinaldo", "General Aguinaldo", "Aguinaldo",
+                                                                     "Lower Quirino-Magsaysay", "Quirino-Magsaysay Lower", "Lower QM"], None),
+    "General Luna, Lower": ("Lower General Luna", ["General Luna Lower", "Lower Gen. Luna"], None),
+    "General Luna, Upper": ("Upper General Luna", ["General Luna Upper", "Upper Gen. Luna"], None),
+    "Happy Homes": ("Happy Homes", ["Happy Homes-Lucban"], None),
+    "Harrison-Claudio Carantes": ("Harrison-Claudio Carantes", ["Harrison-Carantes", "Harrison", "Claudio Carantes", "Carantes"], None),
+    "Honeymoon": ("Honeymoon", ["Honeymoon-Holy Ghost"], None),
+    "Imelda R. Marcos": ("Imelda R. Marcos", ["Imelda Marcos", "La Salle"], None),
+    "Kayang-Hilltop": ("Kayang-Hilltop", ["Hilltop"], None),
+    "Legarda-Burnham-Kisad": ("Legarda-Burnham-Kisad", ["Legarda", "Burnham", "Kisad", "Burnham Park", "Burnham-Legarda", "Legarda-Burnham"], "Burnham Park (Baguio)"),
+    "Lourdes Subdivision, Lower": ("Lower Lourdes Subdivision", ["Lourdes Subdivision Lower", "Lower Lourdes"], None),
+    "Lourdes Subdivision, Proper": ("Lourdes Subdivision Proper", ["Lourdes Proper"], None),
+    "Lourdes Subdivision Extension": ("Lourdes Subdivision Extension", ["Lourdes Extension"], None),
+    "MRR-Queen Of Peace": ("MRR-Queen of Peace", ["Queen of Peace", "MRR"], None),
+    "Magsaysay, Lower": ("Lower Magsaysay", ["Magsaysay Lower"], None),
+    "Magsaysay, Upper": ("Upper Magsaysay", ["Magsaysay Upper"], None),
+    "Malcolm Square-Perfecto": ("Malcolm Square-Perfecto", ["Malcolm Square", "Perfecto", "Jose Abad Santos", "Abad Santos"], None),
+    "Manuel A. Roxas": ("Manuel A. Roxas", ["Manuel Roxas", "Roxas"], None),
+    "Market Subdivision, Upper": ("Upper Market Subdivision", ["Market Subdivision Upper", "Market Subdivision"], None),
+    "Middle Quezon Hill Subdivision": ("Middle Quezon Hill Subdivision", ["Middle Quezon Hill", "Quezon Hill Middle"], None),
+    "Military Cut-off": ("Military Cut-off", ["Military Cut-off Road"], None),
+    "Mines View Park": ("Mines View Park", ["Mines View"], "Mines View Park"),
+    "Modern Site, East": ("East Modern Site", ["Modern Site East"], None),
+    "Modern Site, West": ("West Modern Site", ["Modern Site West"], None),
+    "Padre Burgos": ("Padre Burgos", ["P. Burgos"], None),
+    "Padre Zamora": ("Padre Zamora", ["P. Zamora"], None),
+    "Palma-Urbano": ("Palma-Urbano", ["Palma", "Urbano", "Cariño-Palma"], None),
+    "Phil-Am": ("Phil-Am", ["Phil-Am Compound"], None),
+    "Quezon Hill, Upper": ("Upper Quezon Hill", ["Quezon Hill Upper"], None),
+    "Quirino Hill, East": ("East Quirino Hill", ["Quirino Hill East"], None),
+    "Quirino Hill, Lower": ("Lower Quirino Hill", ["Quirino Hill Lower"], None),
+    "Quirino Hill, Middle": ("Middle Quirino Hill", ["Quirino Hill Middle"], None),
+    "Quirino Hill, West": ("West Quirino Hill", ["Quirino Hill West"], None),
+    "Quirino-Magsaysay, Upper": ("Upper Quirino-Magsaysay", ["Quirino-Magsaysay Upper", "Upper QM"], None),
+    "Rizal Monument Area": ("Rizal Monument Area", ["Rizal Monument"], None),
+    "Rock Quarry, Lower": ("Lower Rock Quarry", ["Rock Quarry Lower"], None),
+    "Rock Quarry, Middle": ("Middle Rock Quarry", ["Rock Quarry Middle"], None),
+    "Rock Quarry, Upper": ("Upper Rock Quarry", ["Rock Quarry Upper"], None),
+    "SLU-SVP Housing Village": ("SLU-SVP Housing Village", ["SLU-SVP", "SLU-SVP Housing"], None),
+    "Saint Joseph Village": ("Saint Joseph Village", ["St. Joseph Village"], None),
+    "Sanitary Camp, North": ("North Sanitary Camp", ["Sanitary Camp North"], None),
+    "Sanitary Camp, South": ("South Sanitary Camp", ["Sanitary Camp South"], None),
+    "Santa Escolastica": ("Santa Escolastica", ["Sta. Escolastica", "Santa Scholastica"], None),
+    "Santo Rosario": ("Santo Rosario", ["Sto. Rosario"], None),
+    "Santo Tomas Proper": ("Santo Tomas Proper", ["Sto. Tomas Proper"], None),
+    "Santo Tomas School Area": ("Santo Tomas School Area", ["Sto. Tomas School Area"], None),
+    "Session Road Area": ("Session Road Area", ["Session Road"], "Session Road"),
+    "Slaughter House Area": ("Slaughter House Area", ["Slaughter House", "Santo Niño Slaughter", "Sto. Niño Slaughter", "Slaughter Compound"], None),
+}
+# A reading aid, not an official division (Baguio has none between city and barangay): where a barangay's
+# label point lies from the centre of town. "Centre" is within BAGUIO_CENTRE_KM of the label point of
+# Session Road Area; the rest are split by compass quarter (north = bearings 315-45 degrees, and so on).
+BAGUIO_CENTRE_KM = 1.0
+BAGUIO_GROUPS = ["Centre", "North", "East", "South", "West"]
+
 MNL_DISTRICT = {1303900000: ("Capital District", {"Manila"}),
                 1307400000: ("Eastern Manila District", {"Mandaluyong", "Marikina", "Pasig", "Quezon City", "San Juan"}),
                 1307500000: ("Northern Manila District (CAMANAVA)", {"Caloocan", "Malabon", "Navotas", "Valenzuela"}),
@@ -389,4 +478,4 @@ NYC_BOROUGHS = ["Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"]
 GROUPS_ALLOWED = {"world": set(CONTINENTS), "usa": {"Northeast", "Midwest", "South", "West"},
                   "usc": {"Northeast", "Midwest", "South", "West"}, "ny": set(NY_REDC.values()),
                   "nyc": set(NYC_BOROUGHS), "phi": set(PH_GROUPS), "php": set(PH_GROUPS),
-                  "mnl": {v[0] for v in MNL_DISTRICT.values()}}
+                  "mnl": {v[0] for v in MNL_DISTRICT.values()}, "bag": set(BAGUIO_GROUPS)}
