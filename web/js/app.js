@@ -1293,8 +1293,9 @@ const flatFit = (L, s) => Math.min((s.W - 4 - zoomG(s)) / (L.b[2] - L.b[0]), (s.
    zoom buttons, and the game card or the answer panel). The outlying land (`out`: Alaska, Hawaii) is all kept in view
    when that still leaves the main land at a comfortable size (`ease` of the closest zoom that fits it); else the view
    stops at that comfortable zoom, with as much of the outlying land as comes into view there (no arrows to it).
-   Landscape screens only: portrait phones keep their own fit of all 50 (homeView). */
-const HOMEFIT = { us: { c: [-96, 38], ease: .6,
+   Portrait screens use `tall` instead of `ease`: the main land stays centred and large, with Alaska and Hawaii as far as
+   they come into view (a portrait fit of all 50 left the lower 48 small and off to the right). */
+const HOMEFIT = { us: { c: [-96, 38], ease: .6, tall: .92,
   main: [[-124.7, 48.4], [-124.4, 40.4], [-117.1, 32.5], [-106.5, 31.8], [-97.4, 25.8], [-81.8, 24.5], [-80.1, 26.5], [-75.5, 35.2], [-67, 44.8], [-69.2, 47.4], [-95.2, 49.4], [-110, 49], [-87.5, 30.2]],
   out: [[-168.1, 65.6], [-156.8, 71.4], [-141, 69.6], [-130, 55.9], [-163, 54.8], [-152.4, 57.2], [-160.2, 22.2], [-154.8, 19.5], [-155.7, 18.9]] } };
 /* the open part of the map, in surface pixels: [x0, y0, x1, y1] */
@@ -1329,13 +1330,7 @@ function homeView(L, whole) {
   }
   if (L.kind === 'globe') {
     const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15], wide = s0 && s0.W / Math.max(1, s0.fullH) > 1.25;
-    if (wide && HOMEFIT[L.geo]) return globeFit(HOMEFIT[L.geo], s0);   /* landscape: the main land in the middle of the open map, one view for every game on this globe (siblings) */
-    if (!wide && s0 && (L.key === 'usa' || L.key === 'usc') && L.req) {   /* portrait phones: the closest zoom that still shows all 50, Hawaii and Alaska too (no arrows) */
-      const v = { lam: -116, phi: 40, zoom: a[2], oy: 0 };
-      const fit = L.feats.filter(f => /^(ctx-)?US-/.test(f.id) && f.id !== 'US-DC' && f.id !== 'ctx-US-DC');   /* the 50 states, which both US games draw: one home view for both */
-      for (let z = a[2]; z >= 1.2; z -= .05) { v.zoom = z; v.R = Math.min(s0.W, s0.fullH) * .44 * z; if ((fit.length ? fit : L.req).every(f => { if (!f.c) return true; const [x, , c] = gproj(v, f.c[0], f.c[1], s0.W, s0.H); return c > .15 && x > s0.W * .05 && x < s0.W * .95 })) break }
-      return { lam: v.lam, phi: v.phi, zoom: +v.zoom.toFixed(2), R: 0 };
-    }
+    if (s0 && HOMEFIT[L.geo]) return globeFit(wide ? HOMEFIT[L.geo] : { ...HOMEFIT[L.geo], ease: HOMEFIT[L.geo].tall || HOMEFIT[L.geo].ease }, s0);   /* landscape: the main land in the middle of the open map, one view for every game on this globe (siblings) */
     return { lam: a[0], phi: a[1], zoom: wide && L.key === 'world' ? 1.0 : L.zoom || a[2], R: 0 };
   }
   /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
