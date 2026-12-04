@@ -42,7 +42,9 @@ function sanitize(sv) {
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
   for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
-  if (isObj(sv.theme) && window.KM_THEMES) out.theme = KM_THEMES.clean(sv.theme);   /* { region: theme id } (js/themes.js) */
+  /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
+     rather than dropped, and KM_THEMES.current() still ignores anything unknown when it is used */
+  if (isObj(sv.theme)) out.theme = window.KM_THEMES ? KM_THEMES.clean(sv.theme) : Object.fromEntries(Object.entries(sv.theme).filter(([, v]) => typeof v === 'string'));
   if (isObj(sv.sfx)) out.sfx = Object.fromEntries(['keys', 'tap', 'right', 'wrong', 'win', 'move'].filter(k => k in sv.sfx).map(k => [k, !!sv.sfx[k]]));
   return out;
 }
@@ -368,7 +370,7 @@ const CTXDIM = [0, 0, 0];
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
   if (!f.req) { if (f.col) return f.col; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
-  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : th.sel2;
+  if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : (th.selb || th.sel2);   /* blink: sel / selb (a theme may give the fill its own second colour; the outline stays sel2) */
   if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
   return bio !== undefined && L.key === 'world' && !th.flat ? BIOME[bio] : th.land;
@@ -388,7 +390,7 @@ function featColors(L, st, t, globe, bigR) {
   }
 }
 function paint(s, st, L, t, globe) {
-  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
+  const { W, H, img, ids, sh, bg } = s, d = img.data, oc = th.oc, bd = th.bord, ft = REDUCED ? 0 : t / 350 | 0, bigR = globe && P && P.view && P.view.R > .6 * Math.min(W, H);
   if ((s.bgSp || null) !== (th.sp || null)) spaceBg(s, th.sp || null);
   const rim = th.rim || RIM, rA = rim[0], rB = rim[1];
   featColors(L, st, t, globe, bigR); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
@@ -408,7 +410,7 @@ function paint(s, st, L, t, globe) {
     if (globe && s.cl[i]) { const a = s.cl[i] === 2 ? .7 : .38; r0 += (250 - r0) * a; g0 += (252 - g0) * a; b0 += (255 - b0) * a }
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
-  const art = window.KM_ART && KM_ART[th.arts ? th.arts[artKey] : artKey];   /* a theme brings its own scene */
+  const art = window.KM_ART && KM_ART[(th.arts && th.arts[artKey]) || artKey];   /* a theme brings its own scene */
   if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0, right: Math.ceil(((P && !P.preview ? lay().zoomW + 14 : 64) * UI) / s.px), bottom: Math.ceil(P && !P.preview ? dockG(s) : 0) }) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
@@ -960,6 +962,7 @@ function setMode(m) {
 }
 function renderCard(k) {
   k = k || (P && P.key); if (!k) return; const L = LV[k], [title, what] = CARD[k] || [L.name, () => L.sub];
+  if (window.KM_THEMES && KM_THEMES.sync) KM_THEMES.sync();   /* the header's theme button follows the game on the card */
   const pr = progOf(k), n = L.req ? L.req.length : 0, got = pr.s.length + pr.r.length, b = save.best[k], done = pr.done || (n && got >= n);
   $('#cgroup').textContent = what(n); $('#ctitle').textContent = title;
   $('#cbar').style.width = (done ? 100 : Math.round(100 * got / Math.max(1, n))) + '%';
@@ -1665,6 +1668,7 @@ $('#igo').addEventListener('click', () => {
   Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); clearTimeout(saveTimer);
   if (!store.set('save', save)) { renderCard(); toast("The backup couldn't be saved in this browser (private mode or storage full)"); return }
   if (P) { const pr = progOf(P.key); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
+  retheme(); if (window.KM_THEMES) KM_THEMES.render();   /* the backup's theme choices apply at once (a backup without any keeps this device's) */
   renderCard(); toast('Backup loaded');
 });
 
@@ -1694,8 +1698,11 @@ function retheme() {
   if (!P) return; theme(P.key); if (P.preview && P.key === 'world') artKey = 'home';
   P.miniBase = null; P.miniDirty = P.lblDirty = P.redraw = P.dirty = true; LC = null; renderCard(); wake();
 }
+/* `save` is a const that is only ever changed in place, so handing the object over once is safe */
 window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: (k, id) => KM_THEMES.resolve(k, TH[k] || TH.world, { [KM_THEMES.groupOf(k)]: id }),
-  typing: () => mode === 'play' && !!P && !P.learn && !P.done && (P.sel >= 0 || !!$('#guess').value) };
+  land: BIOME[3], busy: () => busy,
+  /* bare T may switch themes only where no answer can be typed: the home screen, Learn and a finished map */
+  answering: () => mode === 'play' && !!P && !P.learn && !P.done };
 if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */
 let swipe = 0;
 gestures($('#pc'), {

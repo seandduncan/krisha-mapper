@@ -1,7 +1,8 @@
-"""Readability check for every theme of every game (run: python3 tools/check_themes.py [--md out.md]).
+"""Readability check for every theme of every game (run: python3 tools/check_themes.py [-v] [--md out.md]).
 Contrast ratios are WCAG 2.x; colour differences are CIEDE2000; colour-vision deficiencies are simulated
 with Machado et al. (2009) at full severity (protanopia, deuteranopia, tritanopia) on linear RGB.
-Theme 1 of each region (the original look) is reported but never fails: it must stay as it is."""
+Theme 1 of each region (the original look) is reported but never fails: it must stay as it is.
+Every rule, with its threshold and why, is listed in RULES below and in docs/theme_checks.md."""
 import json, math, subprocess, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 data = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'dump_themes.js')]))
@@ -38,49 +39,117 @@ def de(c1, c2):
 MODES = ['normal', 'protan', 'deutan', 'tritan']
 def dmin(A, B, m): return min(de(sim(a, m), sim(b, m)) for a in A for b in B)
 def pmin(A, m): return min(de(sim(A[i], m), sim(A[j], m)) for i in range(len(A)) for j in range(i+1, len(A)))
+
+def selb(t): return t.get('selb') or t['sel2']
+def checks(e):
+  """[(name, value, need, hard, upper)] for one game + theme. upper: the value must be <= need instead of >=."""
+  t, k = e['th'], e['game']; out = []
+  def chk(name, val, need, hard=True, upper=False): out.append((name, val, need, hard, upper))
+  lands = BIOME if (k == 'world' and not t.get('flat')) else [t['land']]
+  sea = t['oc']; sol = t['sol']; ctx = [t['ctx']]; sub = k == 'nysub'   # the subway layer draws stations itself (MTA black and white): fills, sol and sel are not used
+  ctx_shown = k != 'world' or t.get('flat')   # the realistic globe dims the landscape for Antarctica instead of using ctx
+  chk('label', cr([255,255,255], hx(t['lab'])), 4.5)
+  if not sub:
+    for m in MODES: chk(f'land~named[{m}]', dmin(lands, sol, m), 20 if m == 'normal' else 12)
+    for m in MODES: chk(f'named~named[{m}]', pmin(sol, m), 15 if m == 'normal' else 7, hard=(m == 'normal'))
+    for m in MODES: chk(f'named~sea[{m}]', dmin(sea, sol, m), 15 if m == 'normal' else 10)
+    if ctx_shown:
+      for m in MODES: chk(f'named~surrounding[{m}]', dmin(ctx, sol, m), 15 if m == 'normal' else 10)
+    sa, sb, so = t['sel'], selb(t), t['sel2']
+    chk('blink sel~selb', de(sa, sb), 30); chk('blink comfort sel~selb', de(sa, sb), 65, upper=True)
+    chk('selected~land', max(dmin(lands, [sa], 'normal'), dmin(lands, [sb], 'normal')), 30)
+    chk('outline~land', dmin(lands, [so], 'normal'), 25)
+    for m in MODES: chk(f'outline~named[{m}]', dmin([so], sol, m), 25 if m == 'normal' else 12)
+    chk('outline~sea', dmin(sea, [so], 'normal'), 25); chk('blink A~sea', dmin(sea, [sa], 'normal'), 25); chk('blink B~sea', dmin(sea, [sb], 'normal'), 20)
+    chk('blink A~named', dmin([sa], sol, 'normal'), 20); chk('blink B~named', dmin([sb], sol, 'normal'), 20)
+    chk('shown~land', dmin(lands, [t['rev']], 'normal'), 10); chk('shown~named', dmin([t['rev']], sol, 'normal'), 15)
+  chk('sea~land', dmin(lands, sea, 'normal'), 20)
+  if ctx_shown and not sub: chk('surrounding~land', dmin(lands, ctx, 'normal'), 10)
+  if ctx_shown: chk('surrounding~sea', dmin(sea, ctx, 'normal'), 10)
+  sc = e.get('scene') or {}
+  if sc.get('coast'): chk('scene coast water~land', dmin(lands, sc['coast'], 'normal'), 15)
+  if sc.get('water'): chk('scene water~land', dmin(lands, sc['water'], 'normal'), 10)
+  if sc.get('fx'):
+    chk('scene shapes~land', dmin(lands, sc['fx'], 'normal'), 20)
+    if not sub: chk('scene shapes~outline', dmin([t['sel2']], sc['fx'], 'normal'), 15)
+  if sc.get('spark') and not sub: chk('scene lights~outline', dmin([t['sel2']], sc['spark'], 'normal'), 12)
+  f = t['bord']; chk('border', min(cr(c, [x*f for x in c]) for c in lands+([] if sub else sol)), 1.3)
+  css = [hx(c) for c in t['css']]; deep = css[1]
+  hw = t['hw'] if 'hw' in t else k in HOTWHITE
+  chk('ui text', cr([0xee,0xf5,0xff], deep), 4.5); chk('ui dim text', cr([0x9d,0xb3,0xd1], deep), 4.5)
+  chk('ui heading', cr(css[3], deep), 3); chk('button text', cr([255,255,255] if hw else [0x1a,0x07,0x05], css[4]), 4.5)
+  return out
+def distinct(e, f):
+  """between two themes of the same game: sea, land, surrounding land and the named colours (mean of the closest pairs)"""
+  a, b = e['th'], f['th']
+  named = sum(min(de(x, y) for y in b['sol']) for x in a['sol']) / 6
+  parts = {'sea': de(a['oc'][1], b['oc'][1]), 'land': de(a['land'], b['land']), 'surrounding': de(a['ctx'], b['ctx']), 'named': named}
+  if e['game'] == 'nysub': parts.pop('named')
+  big = [n for n, v in parts.items() if v >= 12]
+  if e['game'] == 'nysub': return parts, parts['sea'] >= 15   # the subway map keeps the MTA's light land in every theme: only its water can differ
+  body = {'nysub': ['sea'], 'nyhd': ['surrounding'], 'nyc': ['land', 'named']}.get(e['game'], ['sea', 'land', 'named'])   # what fills most of the screen in play
+  return parts, len(big) >= 2 and any(n in big for n in body)
+def score(e, extra=None):
+  """min over hard rules of value/need (>= 1 means every rule passes); used by tools/tune_palette.py"""
+  s = 9
+  for n, v, need, hard, up in checks(e):
+    if not hard: continue
+    s = min(s, (need / max(v, .01)) if up else v / need)
+  return s
 def main():
-  global fails
-  rows = []; fails = 0
+  rows = []; fails = 0; byg = {}
+  for e in data: byg.setdefault(e['game'], []).append(e)
   for e in data:
-    t, k = e['th'], e['game']; classic = e['theme'] == 'classic'; out = []; bad = []
-    lands = BIOME if (k == 'world' and not t.get('flat')) else [t['land']]
-    def chk(name, val, need, hard=True):
-      ok = val >= need; out.append(f"{name} {val:.1f}{'' if ok else ' (<%g)' % need}")
-      if not ok and hard and not classic: bad.append(name)
-    chk('label', cr([255,255,255], hx(t['lab'])), 4.5)
-    sub = k == 'nysub'   # the subway layer draws the stations itself (MTA black and white): fills, sol and sel2 are not used
-    for m in MODES:
-      if sub: break
-      chk(f'land~named[{m}]', dmin(lands, t['sol'], m), 20 if m == 'normal' else 12)
-    for m in MODES:
-      if sub: break
-      chk(f'named~named[{m}]', pmin(t['sol'], m), 15 if m == 'normal' else 7, hard=(m == 'normal'))
-    if not sub:
-      chk('blink sel~sel2', de(t['sel'], t['sel2']), 30)
-      chk('selected~land', max(dmin(lands, [t['sel']], 'normal'), dmin(lands, [t['sel2']], 'normal')), 30)
-      for m in MODES: chk(f'outline~named[{m}]', dmin([t['sel2']], t['sol'], m), 15 if m == 'normal' else 8, hard=(m == 'normal'))
-      chk('shown~land', dmin(lands, [t['rev']], 'normal'), 10)
-    chk('sea~land', dmin(lands, [t['oc'][1]], 'normal'), 20)
-    if k != 'world':
-      chk('surrounding~land', de(t['ctx'], t['land']), 8, hard=False); chk('surrounding~sea', de(t['ctx'], t['oc'][1]), 10)
-    f = t['bord']; chk('border', min(cr(c, [x*f for x in c]) for c in lands+([] if sub else t['sol'])), 1.3)
-    css = [hx(c) for c in t['css']]; deep = css[1]
-    hw = t['hw'] if 'hw' in t else k in HOTWHITE
-    chk('ui text', cr([0xee,0xf5,0xff], deep), 4.5); chk('ui dim text', cr([0x9d,0xb3,0xd1], deep), 4.5)
-    chk('ui heading', cr(css[3], deep), 3); chk('button text', cr([255,255,255] if hw else [0x1a,0x07,0x05], css[4]), 4.5)
+    classic = e['theme'] == 'classic'; out = []; bad = []
+    for n, v, need, hard, up in checks(e):
+      okk = v <= need if up else v >= need
+      out.append(f"{n} {v:.1f}{'' if okk else (' (>%g)' if up else ' (<%g)') % need}")
+      if not okk and hard and not classic: bad.append(n)
+    for f in byg[e['game']]:
+      if f is e or classic: continue
+      parts, okd = distinct(e, f)
+      out.append(f"vs {f['name']}: " + ' '.join(f'{n} {v:.0f}' for n, v in parts.items()) + ('' if okd else ' (too alike)'))
+      if not okd: bad.append('distinct from ' + f['name'])
     if bad: fails += 1
-    rows.append((e['group'], e['name'], k, 'original' if classic else ('FAIL: ' + ', '.join(bad) if bad else 'pass'), out))
+    rows.append((e['group'], e['name'], e['game'], 'original' if classic else ('FAIL: ' + ', '.join(bad) if bad else 'pass'), out))
   if '--md' in sys.argv:
     with open(sys.argv[sys.argv.index('--md')+1], 'w') as fh:
-      fh.write('# Theme readability report\n\nGenerated by `tools/check_themes.py` (WCAG contrast ratios; CIEDE2000 colour differences, '
-               'also under simulated protanopia, deuteranopia and tritanopia, Machado 2009). The original look of each region is reported '
-               'but exempt. Targets: label halo 4.5:1; unnamed vs named ΔE ≥ 20 (≥ 12 under each deficiency); named colours ΔE ≥ 15 '
-               'from each other (≥ 7 under deficiencies, advisory: borders always separate neighbours); the selection blink ΔE ≥ 30; '
-               'its outline ΔE ≥ 15 from every named colour; sea vs land ΔE ≥ 20; borders 1.3:1; UI text 4.5:1, headings 3:1.\n\n')
+      fh.write(MD_HEAD)
       for g, n, k, v, o in rows: fh.write(f"## {g} · {n} · {k}: {v}\n\n" + '; '.join(o) + '\n\n')
   for g, n, k, v, o in rows:
     print(f'{g:6} {n:22} {k:6} {v}')
     if '-v' in sys.argv: print('   ', '; '.join(o))
   print('themes failing:', fails); sys.exit(1 if fails else 0)
+MD_HEAD = """# Theme readability report
 
+Generated by `tools/check_themes.py` (WCAG contrast ratios; CIEDE2000 colour differences ΔE, also under simulated
+protanopia, deuteranopia and tritanopia, Machado 2009, full severity). The original look of each region is reported
+but exempt. Every rule below is hard (a new theme must pass it) unless marked advisory.
+
+| rule | target | why |
+|---|---|---|
+| label | white text on its `lab` halo ≥ 4.5:1 | names stay legible on any fill |
+| land~named | unnamed vs named ΔE ≥ 20 (≥ 12 under each deficiency) | named and still-to-name places never look alike |
+| named~named | ΔE ≥ 15 (deficiencies ≥ 7, advisory: borders always separate neighbours) | |
+| named~sea | ΔE ≥ 15 (≥ 10 under each deficiency) | coastal places and islets don't melt into the water |
+| named~surrounding | ΔE ≥ 15 (≥ 10 under each deficiency) | a named place never looks like unplayable land |
+| blink sel~selb | the two blink colours ΔE ≥ 30 | the selected place is obvious |
+| blink comfort | the two blink colours ΔE ≤ 65 | no harsh white/black flashing over large areas |
+| selected~land | one blink colour ΔE ≥ 30 from the land | |
+| outline~land | selection outline ΔE ≥ 25 from the land | |
+| outline~named | ΔE ≥ 25 (≥ 12 under each deficiency) | a selected place never looks named |
+| outline~sea, blink A~sea, blink B~sea | ΔE ≥ 25 / 25 / 20 against all three sea shades | the outline at a coast, and tiny-place markers on water, stay visible |
+| blink A/B~named | each blink fill ΔE ≥ 20 from every named colour | |
+| shown~land, shown~named | “Show me” colour ΔE ≥ 10 from land, ≥ 15 from named | |
+| sea~land | every sea shade ΔE ≥ 20 from the land | |
+| surrounding~land, surrounding~sea | ΔE ≥ 10 | context land (incl. Antarctica on the globes) reads as its own thing |
+| scene coast water~land | water the scene recolours next to the coast (ice, poster bands, mist) ΔE ≥ 15 from land | the coastline doesn't grow into the water |
+| scene water~land | other recoloured water ΔE ≥ 10 from land | |
+| scene shapes~land, ~outline | suns, lanterns, rain, aurora ΔE ≥ 20 from land, ≥ 15 from the selection outline | nothing drawn on the water looks like an island or a selection |
+| scene lights~outline | small lights ΔE ≥ 12 from the selection outline | |
+| border | ≥ 1.3:1 against every fill | |
+| UI | text 4.5:1 on panels, headings 3:1, button text 4.5:1 | |
+| distinct | against every other theme of the same game, at least two of sea / land / surrounding land / named colours (mean closest-pair) differ by ΔE ≥ 12, and one of them is what fills the screen in play (neighborhoods: land or named; historic districts: surrounding land; others: sea, land or named). The subway map keeps the MTA's light land in every theme, so there its water must differ by ΔE ≥ 15 | themes look clearly different in play, not just on the home screen |
+
+"""
 if __name__ == '__main__': main()

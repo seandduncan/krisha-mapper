@@ -3,10 +3,13 @@ const fs = require('fs'), path = require('path'), web = path.join(__dirname, '..
 const app = fs.readFileSync(path.join(web, 'js/app.js'), 'utf8');
 const a = app.indexOf('const TH = {'), b = app.indexOf('TH.usc = TH.usa;') + 'TH.usc = TH.usa;'.length;
 const TH = new Function(app.slice(a, b) + '; return TH;')();
-global.window = {}; global.matchMedia = () => ({ matches: false }); global.addEventListener = () => {}; global.document = { addEventListener() {} }; eval(fs.readFileSync(path.join(web, 'js/themes.js'), 'utf8'));
-const K = window.KM_THEMES, out = [];
+global.window = {}; global.matchMedia = () => ({ matches: false }); global.addEventListener = () => {}; global.document = { addEventListener() {} }; global.navigator = { platform: '' };
+eval(fs.readFileSync(path.join(web, 'js/themes.js'), 'utf8')); eval(fs.readFileSync(path.join(web, 'js/art.js'), 'utf8'));
+const K = window.KM_THEMES, ART = window.KM_ART, out = [];
 for (const g in K.GROUPS) for (const t of K.GROUPS[g].themes) for (const k of K.GROUPS[g].games) {
   const th = K.resolve(k, TH[k], { [g]: t.id });
-  out.push({ group: g, theme: t.id, name: t.name, game: k, th: Object.fromEntries(Object.entries(th).filter(([x]) => x[0] !== '_')) });
+  /* the colours the theme's scene puts on the map (art.js cols()): coast / water / fx / spark */
+  const sc = {}; for (const a of new Set([th.arts && th.arts[k], th.arts && k === 'world' && th.arts.home].filter(Boolean))) { const c = ART[a] && ART[a].cols ? ART[a].cols(th) : {}; for (const x in c) sc[x] = (sc[x] || []).concat(c[x]) }
+  out.push({ group: g, theme: t.id, name: t.name, game: k, scene: sc, th: Object.fromEntries(Object.entries(th).filter(([x]) => x[0] !== '_')) });
 }
 console.log(JSON.stringify(out));

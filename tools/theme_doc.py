@@ -12,7 +12,7 @@ for e in data:
   out.append(f"| unnamed land | {h(t['land']) if (e['game'] != 'world' or t.get('flat')) else 'realistic landscape (biomes)'} |")
   out.append(f"| surrounding land | {h(t['ctx'])} |")
   out.append(f"| shown with “Show me” | {h(t['rev'])} |")
-  out.append(f"| selected (blink / outline) | {h(t['sel'])} / {h(t['sel2'])} |")
+  out.append(f"| selected (blink / outline) | {h(t['sel'])} ↔ {h(t.get('selb') or t['sel2'])} / {h(t['sel2'])} |")
   out.append(f"| borders | land × {t['bord']} |")
   out.append(f"| named (6) | {' '.join(h(c) for c in t['sol'])} |")
   out.append(f"| label outline (text #ffffff) | {t['lab']} |")
