@@ -291,12 +291,12 @@ function shoreLights(c, D, T, frac, cols, amp, streak) {
 /* the level (2 ** l px per map unit) from which the ferry's whole route fits on open water, per map: a data constant,
    so choosing the theme does not rasterise the harbour at nine levels (55-156 ms on the first choice). With ?dbg the
    full search runs once as well and a mismatch is reported as an error (the test suites load ?dbg and fail on it) */
-const FERRY_L = { nysub: 14 }, DBG = typeof location !== 'undefined' && /[?&]dbg\b/.test(location.search);
-let ferryChecked = false;
+const FERRY_L = { nyc: 14, nysub: 14, nyhd: 14 }, DBG = typeof location !== 'undefined' && /[?&]dbg\b/.test(location.search);
+const ferryChecked = {};
 function ferryItem(L, fitLevel, wake) {
   const rt = route(L, [.1, .3, .5, .7, .9].map(q => [-74.0128 + (-74.0726 + 74.0128) * q, 40.7010 + (40.6437 - 40.7010) * q])), test = routeTest(rt, FERRY.w, FERRY.h, 6, 4, 1), known = FERRY_L[L.key];
   const kl = known === undefined ? fitLevel(test, 'ferry') : 2 ** known;
-  if (known !== undefined && DBG && !ferryChecked) { ferryChecked = true; const full = fitLevel(test); if (full !== kl) console.error('ferry level for ' + L.key + ': the data constant gives ' + kl + ', the search ' + full) }
+  if (known !== undefined && DBG && !ferryChecked[L.key]) { ferryChecked[L.key] = true; const full = fitLevel(test); if (full !== kl) console.error('ferry level for ' + L.key + ': the data constant gives ' + kl + ', the search ' + full) }
   if (!kl) return null;
   return { id: 'ferry', kind: 'mover', sprite: FERRY, ax: 6, ay: 4, kmin: kl, ext: wake ? 10 : 0, pos(T) {
     const f = (T % 36000) / 36000; let u = f < .08 ? 0 : f < .45 ? (f - .08) / .37 : f < .58 ? 1 : f < .95 ? 1 - (f - .58) / .37 : 0; u = u * u * (3 - 2 * u);
@@ -871,14 +871,16 @@ const henge = th => ({ water: [mix(th.oc[1], HGLOW, .5), mix(th.oc[1], HRAY, .19
    districts), so a theme looks the same wherever it is chosen: the same water texture, props and sky. On the subway
    map (sub) the skyline stands only on water and on the land outside the city, never on a borough, a line or a station */
 const skyline = (P, pal, sub) => cityFrames(sub ? Object.assign({}, P, { skyOutside: true }) : P, pal);
-/* gulls circling over open water spots of the harbour (fliers on map paths, so they never cross a borough, a line or
-   a station): each circle is searched once on the home mask with room for the bird all round */
+/* gulls circling over open water of the harbour (fliers on map paths, so they never cross a borough, a line or a
+   station): authored spots (Upper Bay, Lower Bay, Jamaica Bay, the Hudson, the Narrows), each kept if, at the home
+   view, it is in the safe box with room for the circle and the bird on open water all round */
+const GULL_AT = [[-74.045, 40.672], [-74.03, 40.555], [-73.84, 40.605], [-74.02, 40.76], [-74.05, 40.61], [-73.95, 40.55], [-74.1, 40.52], [-73.99, 40.6]];
 function harbourGulls(P, n, spr) {
-  const { M, safe, kH, home, W, H, keep, findOpen, playing } = P, out = [], reg = Object.assign({}, safe, { y1: playing ? safe.y1 : Math.min(safe.y1, home.y + Math.round(H * .6)) });
-  const PREF = [[.3, .78], [.62, .86], [.18, .55], [.78, .62], [.45, .35]];
-  for (let g = 0; g < PREF.length && out.length < n; g++) {
-    const R = 6, at = findOpen(M, reg, [home.x + PREF[g][0] * W, home.y + PREF[g][1] * H], R + 6, keep); if (!at) continue;
-    const mx = at[0] / kH, my = at[1] / kH, rr = R / kH, ph = g * 2.1, sp = 1 / (2400 + g * 450), q = out.length;
+  const { M, safe, kH, home, H, L, playing } = P, out = [], y1 = safe.y1, R = 3, need = R + 3;
+  for (let g = 0; g < GULL_AT.length && out.length < n; g++) {
+    const [mx, my] = L.P('', GULL_AT[g][0], GULL_AT[g][1]), X = Math.round(mx * kH), Y = Math.round(my * kH);
+    if (X - need < safe.x0 || X + need > safe.x1 || Y - need < safe.y0 || Y + need > y1 || M.wd(X, Y) < 3 * need) continue;
+    const rr = R / kH, ph = g * 2.1, sp = 1 / (2400 + g * 450), q = out.length;
     out.push({ id: 'gull' + q, kind: 'flier', sprite: T => spr[((T / (260 + q * 30)) | 0) & 1], ax: 2, ay: 1, kmin: kH,
       pos: T => { const a = T * sp + ph; return [mx + Math.cos(a) * rr, my + Math.sin(a) * rr * .6, Math.sin(a) > 0] } });
   }
@@ -1110,6 +1112,12 @@ function cityDist(c, cache, cg) {
   } else fill(0, H, 0, W);
   cache.cdv = c.rv; cache.cdg = cg; cache.cdk = k; cache.cdW = W; cache.cdx = mox; cache.cdy = moy; return out;
 }
+/* the same distance at one map pixel (X, Y) at scale k, for a pixel just off the screen */
+function cdAt(cg, X, Y, k) {
+  const f = cg.kc / k, gx = (X + .5) * f - cg.X0 - .5, gy = (Y + .5) * f - cg.Y0 - .5, x0 = Math.floor(gx), y0 = Math.floor(gy), { B, w, h } = cg;
+  if (x0 < 0 || y0 < 0 || x0 + 1 >= w || y0 + 1 >= h) return 99;
+  const tx = gx - x0, ty = gy - y0, o = y0 * w + x0, a = B[o] + (B[o + 1] - B[o]) * tx, b = B[o + w] + (B[o + w + 1] - B[o + w]) * tx; return (a + (b - a) * ty) * cg.hp;
+}
 /* 1 for each surrounding (context) feature id, made once per map */
 function ctxFlags(c, cache) { if (cache.cf && cache.cfL === c.L) return cache.cf; const f = c.feats, m = new Uint8Array(f.length + 1); for (let i = 0; i < f.length; i++) m[i] = f[i] && !f[i].req ? 1 : 0; cache.cfL = c.L; return (cache.cf = m) }
 /* the feature id of the town named nm (-9 if there is none), once per map */
@@ -1285,18 +1293,19 @@ S.define('baglights', {
       for (let x = 0; x < W; x++, i++) { const id = ids[i]; if (id < 0 || !cf[id]) continue; const r = RD[i]; if (r >= GLOWR) continue;
         const s = (r / GLOWR * 4 + BY[by + ((x + mox) & 3)] - .5) | 0; if (s < 4) blend(i * 4, HGLOW2, GLOWA[s < 0 ? 0 : s]) } }
     const g = U.st(), kH = g.kH || k;
-    speckle(3, 61, (i, x, y, h, a) => {
-      if (i < 0) return; const id = ids[i]; if (id < 0 || !cf[id]) return;
-      const r = RD[i], inLT = id === lt, u = (x + mox) / k * kH, v = (y + moy) / k * kH, cs = inLT ? 13 : 19, cx = Math.floor(u / cs), cy = Math.floor(v / cs), cl = hash(cx * 7 + 3, cy * 13 + 1);   /* settlements: cells of 13 (La Trinidad) or 19 home px, the same at every zoom */
+    const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    speckle(3, 61, (i, x, y, h, a) => {   /* pad 1: a house whose first window is just off the screen still shows its second */
+      const id = i >= 0 ? ids[i] : U.idAt(x, y); if (id < 0 || !cf[id]) return;
+      const r = i >= 0 ? RD[i] : cdAt(cg, x + mox, y + moy, k), inLT = id === lt, u = (x + mox) / k * kH, v = (y + moy) / k * kH, cs = inLT ? 13 : 19, cx = Math.floor(u / cs), cy = Math.floor(v / cs), cl = hash(cx * 7 + 3, cy * 13 + 1);   /* settlements: cells of 13 (La Trinidad) or 19 home px, the same at every zoom */
       let p;
       if (r < 12) p = (inLT ? NEAR_LT : NEAR_O)[(r / 3) | 0];   /* the slopes facing the city */
       else if (cl > (inLT ? .42 : .7)) { const ox = (hash(cx, cy * 3 + 9) - .5) * cs * .4, oy = (hash(cx * 5 + 2, cy) - .5) * cs * .4, rad = (inLT ? 3.5 : 2.5) + (cl - .5) * (inLT ? 7 : 5), dh = Math.hypot(u - (cx + .5) * cs - ox, v - (cy + .5) * cs - oy); p = dh < rad ? .95 - dh / rad * .45 : inLT ? .012 : .003 }
       else p = inLT ? .012 : .003;   /* a lone farmhouse now and then: not a starfield */
       if (h * 3.3 % 1 > p) return;
       const hc = hash((h * 1e6) | 0, 17), tw = .55 + .45 * fsin(tt / (600 + hc * 900) + hc * 40), col = HL[(hc * 37 | 0) % 4], al = (.6 + .4 * tw) * a;
-      blend(i * 4, col, al);
-      if (r < 16 && hc > .55) { const j = hc > .78 ? i + 1 : i + W; if ((hc > .78 ? x + 1 < W : y + 1 < H) && ids[j] >= 0 && cf[ids[j]]) blend(j * 4, col, al * .8) }   /* near the city a house shows as a pair of windows */
-    }, 3);
+      if (i >= 0) blend(i * 4, col, al);
+      if (r < 16 && hc > .55) { const x2 = hc > .78 ? x + 1 : x, y2 = hc > .78 ? y : y + 1; if (on(x2, y2)) { const j = y2 * W + x2; if (ids[j] >= 0 && cf[ids[j]]) blend(j * 4, col, al * .8) } }   /* near the city a house shows as a pair of windows */
+    }, 3, 1);
   },
   cols: th => ({ ctx: GLOWA.map(a => mix(th.ctx, HGLOW2, a)), spark: HL })
 });
