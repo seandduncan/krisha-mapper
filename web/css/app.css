@@ -287,3 +287,16 @@ button.brand{cursor:pointer;color:var(--ink);border-radius:0}
 .hrow{display:flex;align-items:center;gap:12px}
 .ltime{font:14px "Jersey 10",sans-serif;color:var(--gold,#e8c070);white-space:nowrap}
 #main.browse .hrow{display:none}
+
+/* erase-everything confirmation: the exact phrase is shown greyed in the box until it is typed */
+.erasecard{text-align:left}
+.erasecard h2{text-align:center}
+.ewarn{background:color-mix(in srgb,#e23b3b 16%,transparent);border:2px solid #7a2a32;border-radius:4px;padding:10px 12px;color:#ffd6d6;line-height:1.35}
+.ewarn b{color:#ff8a8a}
+.ehow{margin:14px 0 6px}
+#etext{width:100%;box-sizing:border-box;min-height:48px;border:2px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--bg) 85%,#000);color:var(--ink);font:18px "Jersey 10",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+#etext::placeholder{color:color-mix(in srgb,var(--ink) 38%,transparent);opacity:1}
+#etext.ok{border-color:#e23b3b}
+#ego:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+#ego:not(:disabled){background:#e23b3b;color:#fff}
+#erase,#import{align-items:start;padding-top:calc(env(safe-area-inset-top) + 20px)}   /* sits high so the phone keyboard never covers the box */

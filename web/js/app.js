@@ -1200,7 +1200,7 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
-for (const id of ['wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
+for (const id of ['import', 'erase', 'wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
@@ -1281,7 +1281,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const id of ['wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const id of ['import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -1291,7 +1291,6 @@ $('#gear').addEventListener('click', () => {
   const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
   const bundled = window.KM_WIKI ? Object.values(KM_WIKI).reduce((a, o) => a + Object.keys(o).length, 0) : 0;
   const have = bundled + Object.keys(wikiCache).length; wikiStat(Math.min(have, n), n);
-  $('#sreset').classList.remove('armed'); $('#sreset').textContent = 'Erase';
   if (mode === 'play') holdTimer(true);
   overlay('settings', true);
 });
@@ -1313,10 +1312,52 @@ $('#dsolve').addEventListener('click', () => { if (!P) return; const k = P.key, 
 $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { toast('Connect to the internet to download', true); return } toast('Downloading summaries…'); downloadWiki(false) });
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
-$('#sreset').addEventListener('click', e => {
-  const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again'; return }
-  Object.assign(save, { best: {}, prog: {}, cur: null }); persist(true); b.classList.remove('armed'); b.textContent = 'Erase';
-  if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.lblDirty = P.miniDirty = true } renderCard(); toast('Progress erased');
+/* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello'];
+$('#sexport').addEventListener('click', async () => {
+  if (P && !P.preview) snapshot(true); persist(true);
+  const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
+  const d = new Date(), name = `krisha-mapper-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  const text = JSON.stringify(data, null, 2), file = new File([text], name, { type: 'application/json' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if ((touch || HAS_NATIVE) && navigator.canShare && navigator.canShare({ files: [file] })) {   /* phones: the share sheet offers "Save to Files" */
+    try { await navigator.share({ files: [file], title: 'Krisha Mapper backup' }); toast('Backup saved'); return } catch (e) { if (e && e.name === 'AbortError') return }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Backup downloaded');
+});
+let pendingImport = null;
+$('#simport').addEventListener('click', () => { $('#sfile').value = ''; $('#sfile').click() });
+$('#sfile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()) } catch (x) { toast("That file isn't a Krisha Mapper backup"); return }
+  const sv = data && data.app === 'krisha-mapper' && data.save; if (!sv || typeof sv !== 'object' || typeof sv.prog !== 'object') { toast("That file isn't a Krisha Mapper backup"); return }
+  const clean = {}; for (const k of SAVE_KEYS) if (k in sv) clean[k] = sv[k];
+  const done = Object.keys(clean.prog || {}).filter(k => clean.prog[k] && clean.prog[k].done && LV[k]).length, named = Object.values(clean.prog || {}).reduce((a, p) => a + ((p && p.s) || []).length, 0);
+  const when = data.exported ? new Date(data.exported) : null;
+  $('#iinfo').textContent = `Backup${when && !isNaN(when) ? ' from ' + when.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : ''}: ${named} place${named === 1 ? '' : 's'} named, ${done} map${done === 1 ? '' : 's'} finished.`;
+  pendingImport = clean; overlay('import', true);
+});
+$('#icancel').addEventListener('click', () => { pendingImport = null; overlay('import', false) });
+$('#igo').addEventListener('click', () => {
+  if (!pendingImport) return; const clean = pendingImport; pendingImport = null;
+  overlay('import', false); overlay('settings', false);
+  if (P && !P.preview) toBrowse();   /* first, so the game in progress is not saved over the backup */
+  Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); persist(true);
+  if (P) { const pr = progOf(P.key); P.solved = new Set(pr.s); P.rev = new Set(pr.r); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
+  renderCard(); toast('Backup loaded');
+});
+
+/* erasing everything needs the phrase typed out in a confirmation box */
+const ERASE_PHRASE = 'yes, delete all my data', eraseOk = () => $('#etext').value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '') === ERASE_PHRASE;
+$('#sreset').addEventListener('click', () => { $('#etext').value = ''; $('#etext').classList.remove('ok'); $('#ego').disabled = true; overlay('erase', true); setTimeout(() => $('#etext').focus(), 60) });
+$('#etext').addEventListener('input', () => { const ok = eraseOk(); $('#ego').disabled = !ok; $('#etext').classList.toggle('ok', ok) });
+$('#etext').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && eraseOk()) $('#ego').click(); if (e.key === 'Escape') $('#ecancel').click() });
+$('#ecancel').addEventListener('click', () => { $('#etext').blur(); overlay('erase', false) });
+$('#ego').addEventListener('click', () => {
+  if (!eraseOk()) return;
+  Object.assign(save, { best: {}, prog: {}, cur: null }); persist(true); $('#etext').blur(); overlay('erase', false);
+  if (P) { P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); P.lblDirty = P.miniDirty = true; hud() } renderCard(); toast('All data erased');
 });
 
 if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() };   /* test hooks, only with ?dbg */

@@ -84,6 +84,8 @@
   <label class="tog"><span>Jump to the next place<small>After a right answer, the nearest unnamed place is picked for you</small></span><input type="checkbox" id="sauto"></label>
   <label class="tog"><span>Sound<small>Clicks, chimes and the win fanfare</small></span><input type="checkbox" id="ssound"></label>
   <label class="tog" id="hapticrow"><span>Vibration</span><input type="checkbox" id="shaptic"></label>
+  <div class="srow"><div><b>Back up your progress</b><span>Saves a file you can keep on your phone or computer</span></div><button id="sexport" class="btn small alt">Export</button></div>
+  <div class="srow"><div><b>Load a backup</b><span>Brings back progress from an exported file</span></div><button id="simport" class="btn small alt">Import</button><input id="sfile" type="file" accept=".json,application/json" hidden></div>
   <div class="srow"><div><b>Start over</b><span>Erase all progress and best times</span></div><button id="sreset" class="btn small danger">Erase</button></div>
   <details class="about"><summary>Place facts for the subway</summary>
     <div class="srow"><div><span id="wstat"></span></div><button id="wdl" class="btn small alt">Save now</button></div>
@@ -98,6 +100,23 @@
     <label class="tog"><span>Developer mode</span><input type="checkbox" id="sdev"></label>
   </div>
   <p id="ver" class="ver">Krisha Mapper 1.0</p>
+</div></div>
+
+<div id="import" class="over dim hide" role="dialog" aria-modal="true" aria-labelledby="ihead"><div class="card">
+  <h2 id="ihead">Load this backup?</h2>
+  <p id="iinfo"></p>
+  <p class="ewarn">Your current progress on this device will be replaced by the backup.</p>
+  <button id="igo" class="btn">Load backup</button>
+  <button id="icancel" class="btn ghostbtn">Cancel</button>
+</div></div>
+
+<div id="erase" class="over dim hide" role="dialog" aria-modal="true" aria-labelledby="ehead"><div class="card erasecard">
+  <h2 id="ehead">Erase all data?</h2>
+  <p class="ewarn"><b>Warning:</b> once your data is deleted, it cannot be recovered. Are you sure you want to continue?</p>
+  <p class="ehow">Please write <b>“yes, delete all my data”</b> below.</p>
+  <input id="etext" type="text" placeholder="yes, delete all my data" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type yes, delete all my data">
+  <button id="ego" class="btn danger" disabled>Delete all my data</button>
+  <button id="ecancel" class="btn ghostbtn">Cancel</button>
 </div></div>
 
 <div id="tip" class="over dim hide"><div class="card">
