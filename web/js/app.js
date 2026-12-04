@@ -46,7 +46,7 @@ function sanitize(sv) {
   if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
-  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
+  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev', 'wlock']) if (k in sv) out[k] = !!sv[k];
   /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
      rather than dropped, and KM_THEMES.current() still ignores anything unknown when it is used */
   if (isObj(sv.theme)) out.theme = window.KM_THEMES ? KM_THEMES.clean(sv.theme) : Object.fromEntries(Object.entries(sv.theme).filter(([, v]) => typeof v === 'string'));
@@ -55,7 +55,7 @@ function sanitize(sv) {
 }
 /* belt and braces at start-up: if checking ever throws, retry without the optional parts, so the game still opens */
 function loadSafe(sv) { try { return sanitize(sv) } catch (e) { try { return sanitize(isObj(sv) ? Object.assign({}, sv, { theme: null, sfx: null }) : {}) } catch (e2) { return {} } } }
-const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, loadSafe(store.get('save', {})));
+const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true, wlock: false }, loadSafe(store.get('save', {})));
 let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
@@ -1670,6 +1670,15 @@ function neighbours(L) {
   }
   return (L.nbr = nb);
 }
+/* "Earn the facts" (Settings, off by default): while a map is being played, a place's Wikipedia summary stays locked until
+   the places around it are named, since summaries name their neighbours. Shapes use the shared borders; a place with no
+   border counts the 3 nearest places when it is a point (capitals, stations); an island with no border is never locked. Learn and a finished map never lock. */
+function factLock(f, L) {
+  if (!save.wlock || !P || P.L !== L || P.learn || P.done) return [];
+  let around = [...(neighbours(L).get(f) || [])];
+  if (!around.length && f.c && !(f.p && f.p.length)) around = L.req.filter(o => o !== f && o.c).sort((a, b) => Math.hypot(a.c[0] - f.c[0], a.c[1] - f.c[1]) - Math.hypot(b.c[0] - f.c[0], b.c[1] - f.c[1])).slice(0, 3);
+  return around.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id));
+}
 /* after a correct answer, keep going: the next place borders the last one where possible, and among those the one
    most surrounded by places already named (so no gaps are left behind); otherwise the nearest, again preferring holes */
 function nextNear(f) {
@@ -1940,7 +1949,10 @@ async function openWiki(f) {
   $('#wtitle').textContent = f.name; $('#wabout').classList.add('hide'); $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
   holdTimer(true); P.wikiHold = true; overlay('wiki', true); fitWords($('#wtitle'));
   try {
-    const e = await wikiGet(f, L);
+    const lock = factLock(f, L);
+    if (lock.length) { const n = lock.length; $('#wtext').textContent = `🔒 Name the ${n === 1 ? 'last place' : n + ' places'} around ${f.name} to unlock its summary.`; $('#wtext').classList.add('locked'); $('#wfine').classList.add('hide'); return }
+    $('#wtext').classList.remove('locked');
+    const e = await wikiGet(f, L); if (P.wcard !== f) return;
     $('#wtext').textContent = e.x || 'No summary available.';
     /* an article about something other than the place itself (a landmark inside it, or a broader area): say so above the picture */
     const other = f.lm || (e.t && !norm2(f.name).includes(norm2(e.t.replace(/\s*\(.*?\)/g, '').split(',')[0])) && !norm2(e.t).includes(norm2(f.name.replace(/\s*\(.*?\)/g, ''))));
@@ -2128,7 +2140,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key 
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
-  sfxLoad(); $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
+  sfxLoad(); $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false; $('#swlock').checked = !!save.wlock;
   $('#hapticrow').classList.toggle('hide', !HAS_NATIVE); $('#devbox').classList.toggle('hide', !save.dev && !devShown);
   $('#ver').textContent = 'Krisha Mapper ' + VERSION;
   const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
@@ -2155,6 +2167,7 @@ function tickTimer() {
 }
 setInterval(tickTimer, 500);
 $('#sspell').addEventListener('change', e => { save.spell = e.target.checked; persist() });
+$('#swlock').addEventListener('change', e => { save.wlock = e.target.checked; persist() });
 $('#sauto').addEventListener('change', e => { save.auto = e.target.checked; persist() });
 $('#shaptic').addEventListener('change', e => { save.haptic = e.target.checked; persist(); buzz('tap') });
 $('#sdev').addEventListener('change', e => { save.dev = e.target.checked; persist(true) });
@@ -2163,7 +2176,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme', 'wlock'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -2236,7 +2249,7 @@ window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: 
   land: BIOME[3], busy: () => busy,
   /* bare T may switch themes only where no answer can be typed: the home screen, Learn and a finished map */
   answering: () => mode === 'play' && !!P && !P.learn && !P.done };
-if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() },
+if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSolve = n => { const f = P.L.req.find(f => f.name === n); if (f) P.solved.add(f.id) }, window.__kmCheck = g => { for (const f of P.L.req) { const v = check(g, f); if (v) return [f.name, v] } const n = raw(g), f = P.L.req.slice().sort((a, b) => Math.min(...a.keys.map(k => near(k, n))) - Math.min(...b.keys.map(k => near(k, n))))[0]; return [null, f.name, hint(g, f)] }, window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() },
   /* sweep test: aim the view at a place (as auto-next does: above the answer panel) at zoom z, then look at what is drawn there */
   window.__kmAim = (id, z) => { const f = P.L.req.find(q => q.id === id), v = P.view, s = $('#pc')._s; if (!f || !s) return false; tweens.length = 0;
     if (P.L.kind === 'globe') { if (!f.c) return false; Object.assign(v, frameView(f, z)) }
