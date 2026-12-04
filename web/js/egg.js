@@ -66,11 +66,13 @@ const MATS = [null], MAT = {};
   m('bl1', '#a85d86', 'b'); m('bl2', '#dc8fb0', 'b'); m('bl3', '#f2b8cc', 'b'); m('bl4', '#fde3ea', 'b');
   m('slat', '#2c4a3d'); m('slat2', '#3b6350'); m('slatLit', '#7fa77f'); m('iron', '#1f1d27'); m('iron2', '#4a4653');
   /* the figure on the left: hair, skin, a coat (and its winter coat with a fur collar) */
-  m('hairA', '#17131c', 'p'); m('hairA2', '#0e0b12', 'p'); m('hairA3', '#3a2a33', 'p'); m('skinA', '#dca985', 'p'); m('skinA2', '#bb8562', 'p'); m('lips', '#cc5f70', 'p'); m('eyeA', '#6e4022', 'p'); m('lash', '#1c1418', 'p'); m('white', '#f6f1ea', 'p');
+  m('hairA', '#241b26', 'p'); m('hairA2', '#0c090f', 'p'); m('hairA3', '#4c3a46', 'p'); m('hairA4', '#33263a', 'p');
+  m('skinA', '#dca985', 'p'); m('skinA2', '#bb8562', 'p'); m('skinA3', '#eec7a3', 'p'); m('skinAo', '#7e4c38', 'p'); m('eyeA', '#5a3220', 'p'); m('lash', '#1a1016', 'p'); m('white', '#f6f1ea', 'p'); m('lips', '#cc5c70', 'p'); m('lips2', '#a04456', 'p');
   m('coat', '#7b5541', 'p'); m('coat2', '#5a3c2f', 'p'); m('coat3', '#a47657', 'p');
   m('wcoat', '#5b3a30', 'p'); m('wcoat2', '#432a24', 'p'); m('wcoat3', '#7a5142', 'p'); m('fur', '#8e6c50', 'p'); m('fur2', '#5a4032', 'p'); m('fur3', '#b89470', 'p');
   /* the figure on the right: hair and beard, skin, a jacket (and its winter puffer) */
-  m('hairB', '#d8b56a', 'p'); m('hairB2', '#b08a48', 'p'); m('hairB3', '#f2dc9a', 'p'); m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('beard', '#a8773e', 'p'); m('beard2', '#86592a', 'p'); m('eyeB', '#3f7fd6', 'p'); m('mouth', '#b9685a', 'p');
+  m('hairB', '#d8b56a', 'p'); m('hairB2', '#b08a48', 'p'); m('hairB3', '#f2dc9a', 'p'); m('hairBo', '#7a5a2a', 'p');
+  m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('skinB3', '#fbd9c2', 'p'); m('skinBo', '#a0624c', 'p'); m('beard', '#a8773e', 'p'); m('beard2', '#86592a', 'p'); m('eyeB', '#3f7fd6', 'p'); m('brow', '#8a6430', 'p'); m('mouth', '#b9685a', 'p');
   m('jack', '#3e4757', 'p'); m('jack2', '#2b313e', 'p'); m('jack3', '#66738a', 'p');
   m('puff', '#3c4350', 'p'); m('puff2', '#2c323d', 'p'); m('puff3', '#5a6577', 'p');
   m('heart', '#ff5d8f', 'b'); m('heart2', '#ffc9da', 'b');
@@ -260,7 +262,7 @@ function tree(L, set, x0, yBase, dir, seed) {
   const zw = (L.tall ? 60 : 74) - 10, puffs = [], lines = [], limb = (x, y, a, len, w, dep) => {
     for (let i = 0; i < len; i++) {
       x += Math.sin(a); y -= Math.cos(a); a += (r() - .5) * .16 - a * .012;
-      if ((dep >= 1 && Math.abs(x - cx) < zw && !clear(x, y)) || (Math.abs(x - cx) < 27 && y > yb - 44)) return;
+      if ((dep >= 1 && Math.abs(x - cx) < zw && !clear(x, y)) || (Math.abs(x - cx) < 36 && y > yb - 52)) return;
       for (let q = 0; q < w; q++) set(x + q - (w >> 1), y, w > 1 && q === 0 ? T2 : TW);
       if (snow && dep <= 3 && Math.abs(Math.sin(a)) > .22 && i > 1) lines.push(Math.round(x), Math.round(y), Math.abs(Math.sin(a)) > .75 ? 0 : Math.sin(a) > 0 ? -((w >> 1) + 1) : (w - (w >> 1)));
       if (dep >= 1 && r() < .17 + dep * .08 && clear(x, y)) puffs.push([x + (r() - .5) * 6, y + (r() - .5) * 5, 2.8 + r() * (dep > 1 ? 4 : 2.8)]);
@@ -289,124 +291,94 @@ function tree(L, set, x0, yBase, dir, seed) {
   } });
 }
 
-/* ---------- the two of them, from behind (x from the middle of the bench, y from the top of its back) ---------- */
-const SPR = (rows, pal) => { const p = []; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') p.push(x, y, MAT[pal[r[x]]]) }); return { w: rows[0].length, h: rows.length, p } };
-const PAL = { h: 'hairA', i: 'hairA2', j: 'hairA3', s: 'skinA', t: 'skinA2', l: 'lips', G: 'hairB', H: 'hairB2', I: 'hairB3', S: 'skinB', T: 'skinB2', B: 'beard', C: 'beard2', e: 'eyeA', b: 'eyeB', k: 'lash', w: 'white', m: 'mouth' };
-const A_BACK = SPR([
-  '.....hhhhh.....',
-  '...hhhhhhhhh...',
-  '..hhjjjhhhhhh..',
-  '.hhjhhhhhhhhhh.',
-  '.hjhhhhhhhhhhh.',
-  'hhjhhhhhhhhhhhi',
-  'hhhhhhhhhhhhhhi',
-  'hhhhhhhhhhhhhhi',
-  'hhhhhhhhhhhhhii',
-  'hhhhhhhhhhhhhii',
-  'hhhhhhhhhhhhhii',
-  '.hhhhhhhhhhhhi.',
-  '.hhhhhhhhhhhhi.',
-  '..hhhhhhhhhhi..',
-  '..hhhhhhhhhhi..'], PAL);
-const A_SIDE = SPR([   /* facing right: brow and lashes, eye, nose, lips, chin */
-  '.....hhhhhh.....',
-  '...hhjjjhhhhh...',
-  '..hhjhhhhhhhhh..',
-  '.hhjhhhhhhhssss.',
-  '.hjhhhhhhhsssss.',
-  'hhhhhhhhhhsskks.',
-  'hhhhhhhhhhsswes.',
-  'hhhhhhhhhhssssss',
-  'hhhhhhhhhhtssss.',
-  'hhhhhhhhhhtssll.',
-  '.hhhhhhhhhtsss..',
-  '.hhhhhhhhhttss..',
-  '..hhhhhhhh.tss..',
-  '..hhhhhhhh.ss...',
-  '..hhhhhhhh.ss...'], PAL);
-const B_BACK = SPR([
-  '.....IIIGG.....',
-  '...IIIIIGGGG...',
-  '..IIIIIGGGGGG..',
-  '.IIIIGGGGGGGGG.',
-  '.IIIGGGGGGGGGG.',
-  'IIIGGGGGGGGGGGH',
-  'IIGGGGGGGGGGGHH',
-  'SGGGGGGGGGGGHHS',
-  'TGGGGGGGGGGHHHT',
-  '.GGGGGGGGGHHHH.',
-  '.TGGGGGGHHHHHT.',
-  '..TSGGHHHHST...',
-  '...SSSSSSSS....',
-  '....SSSSSS.....',
-  '....TSSSST.....'], PAL);
-const B_SIDE = SPR([   /* facing left: brow, eye, nose, mouth, jaw, ear */
-  '.....GGGGGG.....',
-  '...IIIGGGGGGG...',
-  '..IIIGGGGGGGGH..',
-  '.SSSIGGGGGGGGHH.',
-  '.SSSSSGGGGGGHHH.',
-  '.SkkSSSGGGGHHHH.',
-  '.SbwSSSSGTTHHHH.',
-  'SSSSSSSSSTTHHH..',
-  '.SSSSSSBBSSHH...',
-  '.mmSSBBBBSS.....',
-  '.BBBBBBBBSS.....',
-  '..BBBBBBSS......',
-  '...CCCC.SS......',
-  '.........SS.....',
-  '.........SS.....'], PAL);
+/* ---------- the two of them, from behind (x from the middle of the bench, y from the top of its back) ----------
+   Simple pixel-art heads, 19 x 20: a dark outline round each hair mass with one or two highlight clusters, three skin
+   tones, the eye at mid-head under a dark brow or lash line, a 1-px nose in profile, 1-2 px of rose for the lips.
+   From behind (0), turning (1: a lost profile, cheek and lash showing), in profile (2: eye, nose, lips, chin). In the
+   kiss the eyes close to lash lines and the lips meet; the noses touch at the tip. */
+const SPR = (rows, pal, neck) => { const p = []; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') p.push(x, y, MAT[pal[r[x]]]) }); return { w: rows[0].length, h: rows.length, p, neck: neck || 99 } };
+const PAL = { k: 'hairA2', h: 'hairA', j: 'hairA3', J: 'hairA4', s: 'skinA', t: 'skinA2', u: 'skinA3', o: 'skinAo', e: 'eyeA', a: 'lash', l: 'lips', L: 'lips2', w: 'white',
+  K: 'hairBo', G: 'hairB', H: 'hairB2', I: 'hairB3', S: 'skinB', T: 'skinB2', U: 'skinB3', O: 'skinBo', B: 'beard', C: 'beard2', b: 'eyeB', m: 'mouth', n: 'brow' };
+const ed = (rows, ch) => rows.map((r, y) => r.split('').map((c, x) => { const k = ch.find(q => q[0] === x && q[1] === y); return k ? k[2] : c }).join(''));
+const A_BACK_R = [
+  '.....kkkkkkkk......', '...kkhhhhhhhhkk....', '..khhhjjjjhhhhhk...', '.khhjjhhhhhhhhhhk..', '.khjhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhhk', 'khhhhJhhhhhhhhhhhhk',
+  'khhhhJhhhhhhhhJhhhk', 'khhhJhhhhhhhhhJhhhk', 'khhhJhhhhhhhhhhJhhk', 'khhhJhhhhhhhhhhJhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk',
+  'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', '.khhhhhhhhhhhhhhhk.', '.khhhhhhhhhhhhhhhk.'];
+const A_PRO_R = [   /* facing right, towards him */
+  '.....kkkkkkk.......', '...kkhhhhhhhkk.....', '..khhhhjjjhhhhk....', '.khhhhjjhhhhhhhk...', '.khhhhhhhhhhhhhhk..', 'khhhhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhuuuuuuo.',
+  'khhhhhhhhhtsssaaso.', 'khhhJhhhhhtsssweso.', 'khhhJhhhhhtssssesso', 'khhJhhhhhhtussssso.', 'khhJhhhhhhtssssssl.', 'khhhhhhhhhttssssLl.', 'khhhhhhhhhhttssso..', 'khhhhhhhhhhhttoo...',
+  'khhhhhhhhhhhts.....', 'khhhhhhhhhhhts.....', '.khhhhhhhhhhts.....', '.khhhhhhhhhhts.....'];
+const B_BACK_R = [
+  '......KKKKKKK......', '....KKIIGGGGGKK....', '...KIIIGGGGGGGHK...', '..KIIGGGGGGGGGGHK..', '..KIGGGGGGGGGGGHHK.', '.KIGGGGGGGGGGGGGHK.', '.KGGGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGHHK.',
+  '.KGGGGGGGGGGGGHHHK.', 'TKGGGGGGGGGGGGHHHKT', 'TKGGGGGGGGGGGHHHHKT', '.TKGGGGGGGGGHHHHKT.', '.BTKHGGGGGHHHHKTB..', '..BTKKHHHHHHKKTB...', '...BTSSSSSSSSTB....', '....TSSSSSSSST.....',
+  '.....TSSSSSST......', '.....TSSSSSST......', '.....TSSSSSST......', '.....TSSSSSST......'];
+const B_PRO_R = [   /* facing left, towards her */
+  '......KKKKKKK......', '....KKIIGGGGGKK....', '...KIIIGGGGGGGGK...', '..KIIGGGGGGGGGGHK..', '..KIGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGGHHK', '.KGGGGGGGGGGGGGGHHK', '.OUUUUGGGGGGGGGGHHK',
+  '.OUnnnUSSGGGGGGHHK.', '.OSbwSSSSSTTTGHHHK.', 'OSSbSSSSSSTnTHHHHK.', '.OSSSSSSSSTnTHHHK..', '..BBSSSSSBBTTTHK...', '.mmBBBSSBBBBTTT....', '.BBBBBBBBBBBTS.....', '..BBBBBBBBBCSS.....',
+  '...CCCCCCCCSS......', '.........TSS.......', '.........TSS.......', '.........TSS.......'];
+const A_BACK = SPR(A_BACK_R, PAL), B_BACK = SPR(B_BACK_R, PAL, 14), A_PRO = SPR(A_PRO_R, PAL, 16), B_PRO = SPR(B_PRO_R, PAL, 17);
+const A_TURN = SPR(ed(A_BACK_R, [[17, 8, 'a'], [18, 8, 'a'], [16, 9, 'u'], [17, 9, 's'], [16, 10, 't'], [17, 10, 's'], [18, 10, 'o'], [16, 11, 't'], [17, 11, 's'], [16, 12, 't'], [17, 12, 'o'], [16, 13, 't'], [17, 13, 'o']]), PAL);
+const B_TURN = SPR(ed(B_BACK_R, [[0, 8, 'n'], [1, 8, 'n'], [1, 9, 'S'], [2, 9, 'U'], [0, 10, 'O'], [1, 10, 'S'], [2, 10, 'S'], [1, 11, 'S'], [2, 11, 'T'], [1, 12, 'B'], [2, 12, 'B'], [3, 12, 'B'], [2, 13, 'B'], [3, 13, 'C']]), PAL, 14);
+const A_KISS = SPR(ed(A_PRO_R, [[14, 9, 's'], [15, 9, 's'], [14, 10, 'a'], [15, 10, 'a'], [17, 12, 'l'], [18, 12, 'l'], [17, 13, 'L'], [18, 13, 'l']]), PAL, 16);
+const B_KISS = SPR(ed(B_PRO_R, [[3, 9, 'S'], [4, 9, 'S'], [3, 10, 'n'], [4, 10, 'n'], [0, 13, 'm']]), PAL, 17);
 const lerp = (a, b, t) => a + (b - a) * t, ez = t => smooth(t, 0, 1);
-/* where everything is at time T: which way each head faces (0 away, 1 half turned, 2 in profile), how far they lean
-   together, how far the head has come to rest, the arm */
+/* where everything is at time T: which way each head faces (0 away, 1 turning, 2 in profile), how far they lean
+   together, how far her head has come to rest on his shoulder, how far his arm has come round her */
 function pose(T) {
   const lean = T < TL.lean ? 0 : T < TL.kiss ? ez((T - TL.lean) / (TL.kiss - TL.lean)) : T < TL.part ? 1 : T < TL.back ? 1 - ez((T - TL.part) / (TL.back - TL.part)) * .6 : T < TL.settle ? .4 * (1 - ez((T - TL.back) / (TL.settle - TL.back))) : 0;
   const rest = T < TL.settle ? 0 : ez(clamp((T - TL.settle) / (TL.rest - TL.settle), 0, 1));
-  const him = T < TL.glance ? 0 : T < TL.lean - .25 ? 1 : T < TL.back ? 2 : T < TL.settle ? 1 : 0, her = T < TL.turn ? 0 : T < TL.lean ? 1 : T < TL.back + .3 ? 2 : T < TL.settle + .3 ? 1 : 0;
-  return { lean, rest, him, her, arm: ez(clamp((T - TL.settle - .2) / 1.3, 0, 1)), kiss: T >= TL.kiss && T < TL.part, glance: T >= TL.glance && T < TL.lean };
+  const turn = (t0, t1) => T < t0 ? 0 : T < t0 + .22 ? 1 : T < t1 ? 2 : T < t1 + .22 ? 1 : 0;
+  return { lean, rest, him: turn(TL.glance, TL.back), her: turn(TL.turn, TL.back + .3), arm: ez(clamp((T - TL.settle - .2) / 1.3, 0, 1)), kiss: T >= TL.kiss && T < TL.part, glance: T >= TL.glance && T < TL.lean };
 }
 function people(L, T, out) {
   const { cx, yb, W, H, snow } = L, M = MAT, P = pose(T), R = Math.round;
   const set = (x, y, v) => { x += cx; y += yb; if (x >= 0 && x < W && y >= 0 && y < H) out[y * W + x] = v };
-  const sp = (s, x0, y0, shear) => { for (let k = 0; k < s.p.length; k += 3) set(x0 + s.p[k] + (shear ? R((s.h - 1 - s.p[k + 1]) * shear) : 0), y0 + s.p[k + 1], s.p[k + 2]) };
-  const k = P.lean, q = P.rest, lift = y => clamp(1 - (y + 6) / 26, 0, 1), fat = snow ? 1 : 0;   /* a lean bends the shoulders, not the hips; winter coats are a pixel wider */
+  const has = (x, y) => { x += cx; y += yb; return x >= 0 && x < W && y >= 0 && y < H && out[y * W + x] };
+  /* a sprite; its neck rows (from s.neck down) only fill pixels nothing else holds, so a collar or the hair lies over them */
+  const sp = (s, x0, y0, shear) => { for (let k = 0; k < s.p.length; k += 3) { const yy = s.p[k + 1], x = x0 + s.p[k] + (shear ? R((s.h - 1 - yy) * shear) : 0), y = y0 + yy; if (yy >= s.neck && has(x, y)) continue; set(x, y, s.p[k + 2]) } };
+  const k = P.lean, q = P.rest, lift = y => clamp(1 - (y + 6) / 28, 0, 1), fat = snow ? 1 : 0;   /* a lean bends the shoulders, not the hips; winter coats are a pixel wider */
   const late = snow && T > 45 ? clamp((T - 45) / 6, 0, 1) : 0;                                 /* snow settling on shoulders */
-  /* the coat on the left: round shoulders, lit along the left edge by the low sun */
+  /* her coat: round shoulders, lit along the left edge by the low sun */
   const CA = snow ? [M.wcoat, M.wcoat2, M.wcoat3] : [M.coat, M.coat2, M.coat3];
-  const aX = k * 3 + q * (snow ? 5 : 4), aTop = -16 + R(q), aC = y => -13 + R(aX * lift(y)), aHW = d => (d === 0 ? 6 : d === 1 ? 9 : d === 2 ? 10 : 11) + fat;
+  const aX = k * 3 + q * (snow ? 5 : 4), aTop = -19 + R(q), aC = y => -14 + R(aX * lift(y)), aHW = d => (d === 0 ? 7 : d === 1 ? 10 : d === 2 ? 12 : 13) + fat;
   for (let y = aTop; y <= 24; y++) { const d = y - aTop, hw = aHW(d), c = aC(y); for (let x = c - hw; x <= c + hw; x++) set(x, y, x === c - hw || (d === 0 && x < c) ? CA[2] : x >= c + hw - 1 ? CA[1] : CA[0]) }
-  /* the jacket on the right: broader, a collar, a seam down the back (in winter a quilted puffer with a hood) */
+  /* his jacket: broader, a collar, a seam down the back (in winter a quilted puffer with a hood) */
   const CB = snow ? [M.puff, M.puff2, M.puff3] : [M.jack, M.jack2, M.jack3];
-  const bX = -k * 3, bTop = -19 + R(k + q), bC = y => 13 + R(bX * lift(y)), bHW = d => (d === 0 ? 7 : d === 1 ? 10 : d === 2 ? 12 : 13) + fat;
+  const bX = -k * 3, bTop = -22 + R(k * .5 + q), bC = y => 15 + R(bX * lift(y)), bHW = d => (d === 0 ? 8 : d === 1 ? 12 : d === 2 ? 14 : 15) + fat;
   for (let y = bTop; y <= 24; y++) { const d = y - bTop, hw = bHW(d), c = bC(y);
     for (let x = c - hw; x <= c + hw; x++) set(x, y, x === c - hw || (d === 0 && x < c) ? CB[2] : x >= c + hw - 1 ? CB[1] : snow ? (d % 5 === 4 ? CB[1] : d % 5 === 0 && d > 0 && x < c ? CB[2] : CB[0]) : (x === c && d > 3 ? CB[1] : CB[0])) }
-  { const c = bC(bTop); if (snow) { for (let x = c - 6; x <= c + 6; x++) { set(x, bTop - 1, x < c - 2 ? CB[2] : CB[0]); if (Math.abs(x - c) < 6) set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]); if (Math.abs(x - c) < 4) set(x, bTop - 3, CB[2]) } }
-    else for (let x = c - 4; x <= c + 4; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } }
-  /* heads: they lean in for the kiss; afterwards hers comes to rest on his shoulder and his tips towards it */
-  const hx = R(-21 + k * 7 + q * (snow ? 9 : 8)), hy0 = R(-31 - k + q * 4), mx = R(6 - k * 6 - q * 2) - (P.glance && !k ? 1 : 0), my = R(-35 + k * 3 + q * 2);
-  if (snow) { const c = aC(aTop + 1), hw = aHW(1) + 1; for (let x = c - hw; x <= c + hw; x++) { const b = (x * 7 + 3) % 5 < 2 ? 1 : 0; set(x, aTop - 1 - b, M.fur3); set(x, aTop - b, M.fur3); set(x, aTop + 1, M.fur); set(x, aTop + 2, (x + 1) % 4 === 0 ? M.fur2 : M.fur); if ((x + 2) % 3 !== 0) set(x, aTop + 3, M.fur2) } }   /* a fur collar across the shoulders */
-  /* the hair down the back: one dark mass, its left edge catching the light, a notched hem */
-  const top = hy0 + 15, end = -1, a0 = hx + 1 + R(q * 2), a1 = -18 + R(aX * .6);
-  const fall = (u0, u1) => { for (let y = top; y <= end; y++) { const f = (y - top) / Math.max(1, end - top), a = R(lerp(a0, a1, f));
-      for (let u = u0; u <= u1; u++) { if (y >= end - 1 && (u % 4 === 1 || (y === end && u % 4 === 2))) continue; set(a + u, y, u >= 10 ? M.hairA2 : u === 0 && f < .7 && y % 3 ? M.hairA3 : M.hairA) } } };
-  /* in profile the eyes are open; in the kiss they close to a lash line and the noses tuck past each other.
-     Half turned, a strip of cheek shows on the inner side */
-  const headA = () => { if (P.her === 2) { sp(A_SIDE, hx, hy0); if (P.kiss) { set(hx + 12, hy0 + 5, M.skinA); set(hx + 13, hy0 + 5, M.skinA); set(hx + 12, hy0 + 6, M.lash); set(hx + 13, hy0 + 6, M.lash) } }
-    else { sp(A_BACK, hx, hy0, q * .2); if (P.her === 1) for (let y = 4; y <= 11; y++) { set(hx + 14, hy0 + y, y === 11 ? M.skinA2 : M.skinA); if (y > 5 && y < 10) set(hx + 15, hy0 + y, M.skinA) } } };
-  fall(0, 11); headA();
-  if (P.him === 2) { sp(B_SIDE, mx, my); if (P.kiss) { set(mx + 2, my + 5, M.skinB); set(mx + 3, my + 5, M.skinB); set(mx + 2, my + 6, M.lash); set(mx + 3, my + 6, M.lash); set(mx, my + 7, M.skinA2); set(mx + 1, my + 9, M.lips) } }
-  else { sp(B_BACK, mx, my, -q * .1); if (P.him === 1) for (let y = 4; y <= 12; y++) { set(mx, my + y, y > 9 ? M.beard : M.skinB); if (y > 5 && y < 12) set(mx - 1, my + y, y > 9 ? M.beard : y === 7 ? M.eyeB : M.skinB) } }
-  if (snow) { const c = bC(bTop) + (P.him === 2 ? 2 : 0); for (let x = c - 5; x <= c + 5; x++) { if (Math.abs(x - c) < 5) set(x, bTop - 3, CB[2]); set(x, bTop - 2, x < c - 3 ? CB[2] : x > c + 3 ? CB[1] : CB[0]); set(x, bTop - 1, x > c + 3 ? CB[1] : CB[0]) } }   /* the hood, a soft roll behind his neck */
-  /* his arm comes round her: a full sleeve from his shoulder across the back of her neck and shoulders, his hand on her
-     far shoulder. Her head and the middle of her hair lie over it */
-  if (P.arm > 0) { const N = 21, n = R(P.arm * N), x0 = bC(bTop + 2) - bHW(2) + 3, y0 = bTop + 1; let ex = x0, ey = y0;
-    for (let i = 0; i <= n; i++) { const x = x0 - i, y = y0 + R(Math.sin(i / N * 2.5) * 1.3) + (i > N - 4 ? R((i - (N - 4)) * .7) : 0); ex = x; ey = y;
-      for (let b = 0; b < 5; b++) set(x, y + b, b === 0 ? CB[2] : b === 4 ? CB[1] : snow && i % 5 === 3 ? CB[1] : CB[0]) }
-    if (n === N) { for (let a = 1; a <= 3; a++) for (let b = 1; b <= 4; b++) if (!(a === 3 && (b === 1 || b === 4))) set(ex - a, ey + b, b === 1 || a === 3 ? M.skinB : M.skinB2); for (let b = 0; b < 5; b++) set(ex, ey + b, CB[1]) }   /* the cuff and the hand */
-    fall(3, 9); headA(); }
+  if (snow) { const c = aC(aTop + 1), hw = aHW(1) + 1; for (let x = c - hw; x <= c + hw; x++) { const b = (x * 7 + 3) % 5 < 2 ? 1 : 0; set(x, aTop - 1 - b, M.fur3); set(x, aTop - b, M.fur3); set(x, aTop + 1, M.fur); set(x, aTop + 2, (x + 1) % 4 === 0 ? M.fur2 : M.fur); if ((x + 2) % 3 !== 0) set(x, aTop + 3, M.fur2) } }   /* a fur collar across her shoulders */
+  /* heads: they lean in for the kiss (nose tip to nose tip, lips meeting); afterwards hers comes to rest on his
+     shoulder, tipped towards him, and his tips towards hers */
+  const hx = R(-23 + k * 5 + q * 8), hy0 = R(-36 - k + q * 4), mx = R(6 - k * 5 - q * 2) - (P.glance && !k ? 1 : 0), my = R(-39 + k * 2 + q), shA = q * .24, shB = -q * .1;
+  /* her hair down her back: one dark mass with an outline, a sheen down it and a notched hem. Across, from 0 (her
+     left) to 1; in profile it hangs behind her head only */
+  const pro = P.her === 2, hTop = hy0 + 13, hEnd = -2;
+  const fall = (f0, f1) => { for (let y = hTop; y <= hEnd; y++) { const f = (y - hTop) / (hEnd - hTop), o = R((A_BACK.h - 1 - 13) * shA);
+      const l = R(lerp(hx + o, aC(y) - 10, f)), r = R(lerp(hx + o + (pro ? 11 : 18), aC(y) + (pro ? 2 : 8), f)), u0 = l + R((r - l) * f0), u1 = l + R((r - l) * f1);
+      for (let x = u0; x <= u1; x++) { const u = x - l; if (y >= hEnd - 1 && (u % 4 === 1 || (y === hEnd && u % 4 === 2))) continue;
+        set(x, y, x === l || x === r ? M.hairA2 : (u === 4 || u === r - l - 4) && y % 4 !== 0 ? M.hairA4 : M.hairA) } } };
+  const headA = () => sp(P.her === 2 ? (P.kiss ? A_KISS : A_PRO) : P.her === 1 ? A_TURN : A_BACK, hx, hy0, shA);
+  const headB = () => sp(P.him === 2 ? (P.kiss ? B_KISS : B_PRO) : P.him === 1 ? B_TURN : B_BACK, mx, my, shB);
+  /* his collar (or his hood in winter): a soft roll behind his neck */
+  const collar = () => { const c = bC(bTop) + (P.him === 2 ? -1 : 0);
+    if (snow) for (let x = c - 6; x <= c + 6; x++) { if (Math.abs(x - c) < 5) set(x, bTop - 3, CB[2]); set(x, bTop - 2, x < c - 3 ? CB[2] : x > c + 3 ? CB[1] : CB[0]); set(x, bTop - 1, x > c + 4 ? CB[1] : CB[0]) }
+    else for (let x = c - 5; x <= c + 5; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } };
+  fall(0, 1); headB(); collar(); headA();
+  /* his arm round her: a full jacket sleeve from his shoulder, across the back of her shoulders, his hand cupping her
+     far shoulder. Her hair falls over the middle of it, then her head lies on top */
+  if (P.arm > 0) {
+    const x0 = bC(bTop + 3) - bHW(3) + 6, y0 = bTop + 2, xe = aC(aTop + 2) - aHW(2) + 5, ya = aTop + 4, N = x0 - xe, n = R(P.arm * N); let ex = x0, ey = y0;
+    for (let i = 0; i <= n; i++) { const f = i / N, x = x0 - i, y = R(f < .4 ? lerp(y0, ya, ez(f / .4)) : ya + (f > .88 ? (f - .88) * 12 : 0)), th = f < .3 ? 7 : 6; ex = x; ey = y;
+      for (let b = 0; b < th; b++) set(x, y + b, b === 0 ? CB[2] : b === th - 1 ? CB[1] : snow && i % 5 === 3 ? CB[1] : CB[0]) }
+    if (n === N) { for (let b = 0; b < 6; b++) set(ex, ey + b, CB[1]);   /* the cuff, then the hand over her shoulder */
+      const hand = ['.USS', 'USSS', 'SSST', 'SSST', 'SST.', '.T..'], HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
+      hand.forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') set(ex - 4 + xx, ey + 1 + yy, HP[r[xx]]) }) }
+    fall(.36, .5);
+  }
   if (late > 0) {   /* late in the snowy evening a line of snow has settled on their shoulders */
-    for (let x = aC(aTop) - aHW(1) + 1; x <= aC(aTop) - 4; x++) if (hash(x, 31) < late) set(x, aTop - 2, M.snow);
-    for (let x = bC(bTop) + 5; x <= bC(bTop) + bHW(1) - 1; x++) if (hash(x, 32) < late) set(x, bTop - (x < bC(bTop) + 8 ? 1 : 0), M.snow);
+    for (let x = aC(aTop) - aHW(1) + 1; x <= aC(aTop) - 5; x++) if (hash(x, 31) < late) set(x, aTop - 2, M.snow);
+    for (let x = bC(bTop) + 6; x <= bC(bTop) + bHW(1) - 1; x++) if (hash(x, 32) < late) set(x, bTop - (x < bC(bTop) + 9 ? 1 : 0), M.snow);
   }
   return P;
 }
@@ -487,7 +459,7 @@ function frame(W, H, T, opt) {
     for (let yy = -8; yy <= 8; yy++) for (let xx = -8; xx <= 8; xx++) { const q = Math.hypot(xx, yy) / 8.5, X = Math.round(lx) + xx, Y = ly + yy; if (q < 1 && X >= 0 && X < W && Y >= 0 && bay(X, Y) > q * .9) add(Y * W + X, C_LAMP, (1 - q) * .55) }
     for (let yy = -2; yy <= 2; yy++) for (let xx = -1; xx <= 2; xx++) put((ly + yy) * W + Math.round(lx - .5) + xx - 0, C_LAMP) }
   /* the people, then the bench's back in front of them */
-  const ppl = L.ppl || (L.ppl = new Uint8Array(n)), y0 = Math.max(0, L.yb - 44), y1 = Math.min(H, L.yb + 26); ppl.fill(0, y0 * W, y1 * W);
+  const ppl = L.ppl || (L.ppl = new Uint8Array(n)), y0 = Math.max(0, L.yb - 52), y1 = Math.min(H, L.yb + 26); ppl.fill(0, y0 * W, y1 * W);
   const P = people(L, T, ppl); for (let i = y0 * W; i < y1 * W; i++) if (ppl[i]) put(i, pal[ppl[i]]);
   for (let q = 0, s = L.slats; q < s.length; q += 2) put(s[q], pal[s[q + 1]]);
   if (snow && T > 45) { const a = clamp((T - 45) / 6, 0, 1); for (let x = cx - 26; x <= cx + 28; x++) if (!ppl[(L.yb - 1) * W + x] && hash(x, 33) < a) put((L.yb - 1) * W + x, pal[M.snow]) }
@@ -496,11 +468,11 @@ function frame(W, H, T, opt) {
   const hT = T - TL.kiss - .08;
   if (hT > 0 && hT < 6 && !calm) for (let j = 0; j < (snow ? 5 : 7); j++) {
     const t = hT - j * .2; if (t <= 0) continue; const life = 2.6 + hash(j, 5) * 2.2; if (t > life) continue;
-    const a = (hash(j, 1) - .5) * 2.2, up = 1 - Math.exp(-t * 1.1), x = cx + Math.sin(a) * (4 + up * 12) + Math.sin(t * 2.2 + j) * 2.2, y = L.yb - 36 - up * (20 + hash(j, 2) * 26) - t * 2.2, big = hash(j, 3) < .45 && t < life * .6;
+    const a = (hash(j, 1) - .5) * 2.2, up = 1 - Math.exp(-t * 1.1), x = cx + Math.sin(a) * (4 + up * 12) + Math.sin(t * 2.2 + j) * 2.2, y = L.yb - 42 - up * (20 + hash(j, 2) * 26) - t * 2.2, big = hash(j, 3) < .45 && t < life * .6;
     heart(d, W, H, Math.round(x), Math.round(y), big && t > .12, pal[M.heart], pal[M.heart2], t > life - .5);
   }
-  if (calm && T >= TL.kiss && T < TL.part) heart(d, W, H, cx, L.yb - 46, true, pal[M.heart], pal[M.heart2], false);
-  if (snow && !calm) { const bt = T - TL.part - .1; if (bt > 0 && bt < .9) { const a = (1 - bt / .9) * .6; for (const [bx, by] of [[0, 0], [1, 0], [0, -1], [1, -1], [-1, -1], [2, -1], [0, -2], [1, -2]]) { const X = cx + bx, Y = L.yb - 27 - Math.round(bt * 5) + by; if (bay(X, Y) > bt * .7) add(Y * W + X, [240, 244, 250], a) } } }
+  if (calm && T >= TL.kiss && T < TL.part) heart(d, W, H, cx, L.yb - 50, true, pal[M.heart], pal[M.heart2], false);
+  if (snow && !calm) { const bt = T - TL.part - .1; if (bt > 0 && bt < .9) { const a = (1 - bt / .9) * .6; for (const [bx, by] of [[0, 0], [1, 0], [0, -1], [1, -1], [-1, -1], [2, -1], [0, -2], [1, -2]]) { const X = cx + bx, Y = L.yb - 31 - Math.round(bt * 5) + by; if (bay(X, Y) > bt * .7) add(Y * W + X, [240, 244, 250], a) } } }
   if (!still) {
     if (snow) { flake(1, Math.round(n / 2100), 10, 1, pal[M.snow]); flake(2, Math.round(n / 7800), 16, 2, pal[M.snow]) }
     else {   /* petals on the air; one comes to rest on the bench */
