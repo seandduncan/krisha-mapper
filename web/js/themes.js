@@ -4,9 +4,13 @@
    Any other theme is a partial palette laid over the game's own (`all`, then `per[game]`), plus the
    pixel-art scene to draw on water and space (`art[game]`, keys in web/js/art.js; the home globe uses 'home').
 
+   note: one line about the idea for Settings; notes[game]: the same for one map where the shared line would not be true
+   there (the subway map has no towers or windows).
    Palette fields (see TH in app.js): oc = 3 water shades (light, mid, dark), land = unnamed place,
    ctx = surrounding land, rev = shown with "Show me", sel / sel2 = selected place (blink fill / outline; the fill blinks sel / selb, selb defaults to sel2),
-   bord = border darkening, sol = 6 named-place colours, lab = label outline, css = UI [bg, deep, line, accent, button],
+   bord = border darkening, sol = 6 named-place colours, kc = colours by kind of surrounding feature (boro, park, cemetery,
+   outside, airport; app.js fcol: a neighbourhood around the historic districts counts as boro, a feature with no kind as
+   outside), lab = label outline, css = UI [bg, deep, line, accent, button],
    hw = white text on buttons, sp = 2 space colours (globes), rim = 2 atmosphere colours (globes),
    flat = plain land colours on the globes instead of the realistic landscape. */
 'use strict';
@@ -20,7 +24,7 @@ const GROUPS = {
         css: ['#030b0c', '#0a1d20', '#21504c', '#5cffb0', '#ff7aa8'], hw: false },
       art: { home: 'aurora', world: 'aurora' } },
     { id: 'desk', name: 'Desk Globe', note: 'A classroom globe in a wood-panelled study',
-      all: { flat: true, oc: [[152, 198, 226], [140, 188, 218], [128, 178, 210]], land: [240, 230, 200], ctx: [184, 174, 148], rev: [150, 150, 170], sel: [40, 30, 60], sel2: [124, 5, 95], selb: [209, 11, 95], bord: .55,
+      all: { flat: true, oc: [[152, 198, 226], [140, 188, 218], [128, 178, 210]], land: [240, 230, 200], ctx: [184, 174, 148], rev: [150, 150, 170], sel: [38, 28, 59], sel2: [124, 5, 95], selb: [148, 0, 39], bord: .55,
         sp: [[40, 27, 20], [54, 37, 27]], rim: [[214, 172, 84], [150, 108, 44]],
         sol: [[226, 92, 76], [61, 147, 78], [226, 170, 40], [118, 104, 196], [223, 117, 171], [38, 142, 164]], lab: '#2a1d12',
         css: ['#140d08', '#2a1c12', '#5c4128', '#e8c070', '#c0503a'], hw: true },
@@ -35,7 +39,7 @@ const GROUPS = {
         css: ['#070a18', '#11183a', '#2e3c78', '#ffd54a', '#ff5a5a'], hw: false },
       art: { usa: 'july', usc: 'july' } },
     { id: 'park', name: 'Park Poster', note: 'Bold flat colours of the late-1930s national-park travel posters',
-      all: { flat: true, oc: [[42, 104, 114], [36, 92, 102], [30, 80, 90]], land: [238, 218, 170], ctx: [150, 140, 112], rev: [150, 150, 170], sel: [231, 227, 224], sel2: [29, 18, 7], selb: [99, 60, 27], bord: .55,
+      all: { flat: true, oc: [[42, 104, 114], [36, 92, 102], [30, 80, 90]], land: [238, 218, 170], ctx: [150, 140, 112], rev: [150, 150, 170], sel: [231, 227, 224], sel2: [29, 18, 7], selb: [91, 58, 9], bord: .55,
         sp: [[30, 38, 44], [40, 52, 56]], rim: [[240, 170, 90], [190, 100, 60]],
         sol: [[194, 68, 32], [82, 107, 73], [253, 145, 21], [93, 98, 165], [180, 76, 151], [118, 149, 55]], lab: '#1e1a12',
         css: ['#0f1d1c', '#1b3130', '#3e6360', '#eab040', '#b8482a'], hw: true },
@@ -44,41 +48,49 @@ const GROUPS = {
   ny: { name: 'New York State', games: ['ny'], themes: [
     { id: 'classic', name: 'Autumn in New York', note: 'Fall leaves on the lakes, geese heading south, Niagara Falls' },
     { id: 'snow', name: 'Lake-Effect Snow', note: 'Snow bands streaming off Lakes Erie and Ontario, ice on their shores',
-      all: { selb: [185, 78, 0], oc: [[96, 130, 160], [84, 118, 150], [72, 106, 140]], land: [228, 234, 240], ctx: [140, 148, 160], rev: [150, 150, 190], sel: [33, 30, 50], sel2: [255, 133, 35], bord: .6,
-        sol: [[189, 21, 66], [27, 52, 171], [13, 161, 127], [119, 74, 97], [139, 114, 21], [95, 62, 33]], lab: '#101826',
+      all: { selb: [185, 78, 0], oc: [[96, 130, 160], [84, 118, 150], [72, 106, 140]], land: [228, 234, 240], ctx: [140, 148, 160], rev: [150, 150, 190], sel: [33, 30, 50], sel2: [255, 134, 36], bord: .6,
+        sol: [[190, 16, 66], [25, 53, 190], [13, 161, 127], [132, 78, 101], [138, 118, 35], [78, 53, 23]], lab: '#101826',
         css: ['#0b1320', '#16243a', '#355180', '#a8d8ff', '#ff8a3d'], hw: false },
       art: { ny: 'nysnow' } },
     { id: 'summer', name: 'Great Lakes Summer', note: 'A sunny day on Lakes Ontario and Erie: sailboats, sparkling water',
       all: { selb: [255, 42, 143], oc: [[72, 152, 212], [58, 136, 198], [46, 120, 184]], land: [212, 228, 170], ctx: [148, 172, 118], rev: [160, 160, 190], sel: [253, 255, 252], sel2: [224, 3, 255], bord: .55,
-        sol: [[208, 45, 45], [255, 180, 2], [114, 56, 82], [248, 186, 210], [233, 123, 42], [30, 90, 40]], lab: '#14301e',
+        sol: [[206, 40, 38], [255, 180, 2], [114, 56, 82], [248, 186, 210], [233, 123, 42], [30, 90, 40]], lab: '#14301e',
         css: ['#0a1d13', '#153222', '#2f5e3e', '#ffd23f', '#3cc4ff'], hw: false },
       art: { ny: 'nysummer' } }
   ] },
   nyc: { name: 'New York City', games: ['nyc', 'nysub', 'nyhd'], themes: [
-    { id: 'classic', name: 'Classic', note: 'Each map’s own look: harbor lights, subway map, old engraving' },
-    { id: 'day', name: 'Harbor Day', note: 'A clear day on the harbor: ferry, gulls, sunlit towers',
-      all: { selb: [254, 108, 116], oc: [[96, 160, 210], [82, 146, 198], [70, 132, 186]], land: [238, 226, 196], ctx: [160, 176, 148], rev: [150, 150, 180], sel: [30, 30, 50], sel2: [255, 60, 179], bord: .55,
-        sol: [[216, 5, 31], [10, 63, 183], [240, 172, 0], [28, 126, 54], [130, 17, 175], [237, 149, 92]], lab: '#1a2430',
+    { id: 'classic', name: 'Classic', note: 'The harbor at night: shore lights, the lit skyline, the Staten Island Ferry' },
+    /* Each theme looks the same on the three maps: the same water (oc) and water texture, the same land outside the
+       city and the same parks, cemeteries and airports (kc, by kind of feature), the same sky, sun and props. Only what
+       a map's own readability needs differs: the subway's boroughs are a lighter tone of the same colour (the MTA lines
+       and black-and-white stations need light land), and the historic districts take their own fill on the city
+       around them (the city there is the boroughs' colour) */
+    { id: 'day', name: 'Harbor Day', note: 'A clear day on the harbor: gulls, sunlit towers, the Staten Island Ferry when you zoom in',
+      all: { selb: [255, 136, 139], oc: [[96, 160, 210], [82, 146, 198], [70, 132, 186]], land: [238, 226, 196], ctx: [176, 178, 168], rev: [150, 150, 180], sel: [28, 27, 46], sel2: [255, 60, 179], bord: .55,
+        kc: { boro: [238, 226, 196], park: [128, 198, 104], cemetery: [176, 212, 150], outside: [176, 178, 168], airport: [200, 204, 196] },
+        sol: [[213, 16, 33], [10, 63, 183], [204, 152, 0], [28, 126, 54], [130, 17, 175], [190, 125, 65]], lab: '#1a2430',
         css: ['#0d1824', '#1a2c40', '#3a5a7a', '#ffb030', '#ff6040'], hw: false },
-      per: { nysub: { oc: [[96, 160, 210], [82, 146, 198], [70, 132, 186]], land: [252, 251, 246], ctx: [236, 240, 230], sel2: [255, 40, 140], bord: .8, lab: '#151517',
-          kc: { boro: [252, 251, 246], park: [128, 198, 104], cemetery: [176, 212, 150], outside: [190, 214, 176], airport: [226, 230, 220] } },
-        nyhd: { land: [200, 128, 92], ctx: [200, 222, 196], sel: [254, 255, 252], sel2: [2, 7, 36], selb: [88, 84, 90], sol: [[255, 185, 220], [62, 99, 41], [236, 219, 97], [126, 51, 187], [59, 212, 205], [187, 49, 111]], lab: '#1c120c' } },
+      per: { nysub: { land: [250, 244, 226], sel2: [255, 40, 140], bord: .8, lab: '#151517',
+          kc: { boro: [250, 244, 226], park: [128, 198, 104], cemetery: [176, 212, 150], outside: [176, 178, 168], airport: [216, 220, 210] } },
+        nyhd: { land: [96, 60, 52] } },
       art: { nyc: 'nycday', nysub: 'subday', nyhd: 'hdday' } },
-    { id: 'henge', name: 'Manhattanhenge', note: 'The sunset that lines up with the street grid',
-      all: { oc: [[186, 104, 100], [160, 84, 94], [128, 64, 84]], land: [246, 190, 150], ctx: [180, 154, 138], rev: [150, 140, 170], sel: [255, 255, 255], sel2: [7, 8, 39], selb: [72, 72, 86], bord: .55,
-        sol: [[50, 91, 183], [212, 8, 156], [17, 130, 125], [109, 27, 149], [194, 0, 19], [51, 108, 45]], lab: '#2a1020',
+    { id: 'henge', name: 'Manhattanhenge', note: 'The sunset that lines up with the street grid: the sun going down over New Jersey, its light down the cross streets',
+      all: { oc: [[186, 104, 100], [160, 84, 94], [128, 64, 84]], land: [246, 190, 150], ctx: [180, 154, 138], rev: [150, 140, 170], sel: [255, 255, 255], sel2: [7, 8, 39], selb: [71, 71, 83], bord: .55,
+        kc: { boro: [246, 190, 150], park: [166, 160, 118], cemetery: [206, 186, 140], outside: [180, 154, 138], airport: [204, 172, 156] },
+        sol: [[39, 94, 211], [212, 8, 156], [17, 130, 125], [118, 0, 180], [194, 0, 19], [51, 108, 45]], lab: '#2a1020',
         css: ['#190b13', '#2e1622', '#6a3442', '#ffb347', '#ff6a4a'], hw: false },
-      per: { nysub: { oc: [[206, 136, 120], [194, 118, 104], [180, 104, 94]], land: [252, 238, 212], ctx: [246, 230, 204], sel2: [255, 40, 140], bord: .8, lab: '#151517',
-          kc: { boro: [254, 238, 212], park: [180, 196, 120], cemetery: [214, 206, 150], outside: [226, 196, 152], airport: [240, 218, 196] } },
-        nyhd: { selb: [58, 62, 68], sel2: [46, 28, 0], sel: [255, 255, 255], oc: [[86, 40, 72], [74, 32, 62], [62, 26, 52]], land: [180, 126, 150], ctx: [244, 190, 170], sol: [[186, 139, 248], [38, 87, 13], [255, 228, 112], [109, 74, 163], [107, 211, 200], [144, 28, 62]], lab: '#1e0e10' } },
+      per: { nysub: { land: [255, 228, 200], sel2: [255, 40, 140], bord: .8, lab: '#151517',
+          kc: { boro: [255, 228, 200], park: [166, 160, 118], cemetery: [206, 186, 140], outside: [180, 154, 138], airport: [232, 198, 172] } },
+        nyhd: { land: [216, 200, 230] } },
       art: { nyc: 'nychenge', nysub: 'subhenge', nyhd: 'hdhenge' } },
-    { id: 'snow', name: 'First Snow', note: 'A snowy winter night, warm windows, quiet water',
-      all: { oc: [[28, 40, 70], [20, 30, 56], [13, 20, 42]], land: [230, 236, 245], ctx: [96, 106, 126], rev: [150, 150, 180], sel: [236, 230, 135], sel2: [255, 171, 129], selb: [0, 112, 176], bord: .6,
-        sol: [[163, 18, 58], [31, 94, 74], [54, 13, 183], [167, 143, 0], [103, 57, 120], [63, 155, 166]], lab: '#0a1022',
+    { id: 'snow', name: 'First Snow', note: 'A snowy winter night: warm windows, lights along the shore, a little ice on the rivers',
+      all: { oc: [[54, 72, 110], [46, 62, 98], [38, 52, 86]], land: [230, 236, 245], ctx: [96, 106, 126], rev: [150, 150, 180], sel: [236, 230, 135], sel2: [255, 171, 129], selb: [5, 120, 187], bord: .6,
+        kc: { boro: [230, 236, 245], park: [164, 186, 216], cemetery: [182, 198, 224], outside: [96, 106, 126], airport: [166, 178, 202] },
+        sol: [[163, 18, 58], [26, 101, 80], [54, 13, 183], [161, 137, 21], [125, 64, 164], [94, 160, 159]], lab: '#0a1022',
         css: ['#060b18', '#101a30', '#2c3e66', '#bfe3ff', '#ff8f5a'], hw: false },
-      per: { nysub: { oc: [[44, 62, 100], [36, 52, 88], [28, 42, 76]], land: [246, 248, 252], ctx: [226, 230, 238], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8, lab: '#151517',
-          kc: { boro: [246, 248, 252], park: [204, 220, 236], cemetery: [222, 230, 240], outside: [112, 126, 154], airport: [200, 208, 224] } },
-        nyhd: { land: [184, 104, 80], ctx: [222, 228, 238], sel: [255, 254, 233], sel2: [190, 138, 0], selb: [96, 80, 87], sol: [[245, 175, 194], [35, 82, 4], [255, 235, 111], [111, 81, 163], [62, 203, 182], [162, 34, 105]], lab: '#160e10' } },
+      per: { nysub: { land: [246, 248, 252], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8, lab: '#151517',
+          kc: { boro: [246, 248, 252], park: [164, 186, 216], cemetery: [182, 198, 224], outside: [96, 106, 126], airport: [190, 200, 220] } },
+        nyhd: { land: [210, 200, 230] } },
       art: { nyc: 'nycsnow', nysub: 'subsnow', nyhd: 'hdsnow' } }
   ] },
   phi: { name: 'Philippines', games: ['phi', 'php'], themes: [
@@ -89,7 +101,7 @@ const GROUPS = {
         css: ['#070818', '#121436', '#30346e', '#ffd23f', '#ff5a6e'], hw: false },
       art: { phi: 'parol', php: 'parol' } },
     { id: 'habagat', name: 'Habagat', note: 'The southwest monsoon: steady rain blowing in from the west over a grey-green sea',
-      all: { selb: [84, 75, 79], oc: [[74, 114, 118], [64, 102, 108], [54, 90, 98]], land: [210, 216, 198], ctx: [140, 146, 130], rev: [150, 150, 180], sel: [255, 255, 255], sel2: [16, 15, 27], bord: .55,
+      all: { selb: [83, 74, 72], oc: [[74, 114, 118], [64, 102, 108], [54, 90, 98]], land: [210, 216, 198], ctx: [140, 146, 130], rev: [150, 150, 180], sel: [255, 255, 255], sel2: [16, 15, 27], bord: .55,
         sol: [[196, 58, 48], [15, 78, 210], [231, 133, 0], [38, 143, 87], [111, 29, 115], [209, 83, 147]], lab: '#162426',
         css: ['#0b1416', '#16262a', '#38545a', '#8fe3d0', '#ffb03a'], hw: false },
       art: { phi: 'habagat', php: 'habagat' } }
@@ -97,32 +109,32 @@ const GROUPS = {
   mnl: { name: 'Metro Manila', games: ['mnl'], themes: [
     { id: 'classic', name: 'Manila Bay Sunset', note: 'The bay’s famous sunset, ships at anchor, banderitas' },
     { id: 'dawn', name: 'Laguna Dawn', note: 'Morning mist on Laguna de Bay: egrets and bamboo fish pens',
-      all: { selb: [200, 68, 255], oc: [[158, 186, 202], [143, 176, 196], [130, 164, 188]], land: [238, 228, 208], ctx: [184, 182, 172], rev: [150, 150, 180], sel: [36, 36, 66], sel2: [255, 83, 168], bord: .55,
+      all: { selb: [215, 98, 255], oc: [[158, 186, 202], [143, 176, 196], [130, 164, 188]], land: [238, 228, 208], ctx: [184, 182, 172], rev: [150, 150, 180], sel: [26, 31, 59], sel2: [255, 84, 155], bord: .55,
         sol: [[178, 40, 55], [20, 89, 219], [225, 154, 3], [47, 130, 92], [130, 62, 147], [173, 96, 47]], lab: '#202838',
         css: ['#10141c', '#1c2432', '#3e4c66', '#ffc8a0', '#ff7a8a'], hw: false },
       art: { mnl: 'mnldawn' } },
     { id: 'night', name: 'Bay Lights', note: 'Manila Bay after dark: the crowded anchorage, every ship’s lights on',
-      all: { oc: [[16, 24, 52], [11, 17, 40], [7, 11, 30]], land: [188, 182, 208], ctx: [70, 66, 92], rev: [130, 124, 150], sel: [251, 252, 253], sel2: [237, 255, 74], selb: [28, 90, 161], bord: .55,
+      all: { oc: [[16, 24, 52], [11, 17, 40], [7, 11, 30]], land: [188, 182, 208], ctx: [70, 66, 92], rev: [130, 124, 150], sel: [251, 252, 253], sel2: [237, 255, 74], selb: [23, 89, 160], bord: .55,
         sol: [[202, 32, 83], [15, 153, 250], [237, 158, 6], [58, 165, 79], [148, 62, 203], [230, 102, 30]], lab: '#0a0e22',
         css: ['#05081a', '#0e1430', '#283466', '#ffcf5a', '#ff5a8a'], hw: false },
       art: { mnl: 'mnlnight' } }
   ] },
   bag: { name: 'Baguio', games: ['bag'], themes: [
     { id: 'classic', name: 'City of Pines', note: 'Pine hills, morning mist and La Trinidad’s strawberry rows' },
-    { id: 'bloom', name: 'Panagbenga', note: 'February’s flower festival: wild sunflowers on the hills, flower farms in bloom, a float of flowers',
-      all: { oc: [[120, 170, 210], [104, 158, 200], [90, 146, 190]], land: [252, 236, 230], ctx: [118, 170, 84], rev: [160, 150, 180], sel: [35, 18, 49], sel2: [42, 108, 255], selb: [120, 110, 140], bord: .55,
-        sol: [[24, 129, 138], [3, 35, 152], [112, 41, 140], [120, 24, 56], [5, 178, 242], [185, 65, 24]], lab: '#1c2410',
+    { id: 'bloom', name: 'Panagbenga', note: 'Baguio’s flower festival (February into early March): the wild sunflower, its symbol; La Trinidad’s flower farms; a float of flowers',
+      all: { oc: [[120, 170, 210], [104, 158, 200], [90, 146, 190]], land: [252, 236, 230], ctx: [62, 110, 76], rev: [160, 150, 180], sel: [41, 74, 79], sel2: [22, 20, 40], selb: [226, 240, 96], bord: .55,
+        sol: [[214, 52, 96], [150, 50, 130], [52, 98, 214], [22, 150, 150], [40, 170, 240], [236, 112, 32]], lab: '#1c2410',
         css: ['#10150a', '#1d2812', '#45602a', '#ffd23f', '#e0466c'], hw: false },
       art: { bag: 'bagbloom' } },
-    { id: 'fog', name: 'Fog Season', note: 'The rainy months: fog rolling through the pines, a fine drizzle',
-      all: { oc: [[150, 170, 190], [138, 160, 182], [126, 150, 174]], land: [224, 228, 234], ctx: [62, 88, 92], rev: [160, 160, 186], sel: [16, 17, 15], sel2: [237, 112, 74], selb: [95, 40, 109], bord: .55,
-        sol: [[178, 49, 70], [239, 180, 36], [40, 140, 130], [79, 89, 190], [168, 90, 160], [150, 99, 14]], lab: '#141c20',
+    { id: 'fog', name: 'Fog Season', note: 'The rainy months (June to October): fog lying on the pine hills, a fine drizzle',
+      all: { oc: [[150, 170, 190], [138, 160, 182], [126, 150, 174]], land: [224, 228, 234], ctx: [62, 88, 92], rev: [160, 160, 186], sel: [16, 17, 15], sel2: [237, 112, 74], selb: [93, 22, 106], bord: .55,
+        sol: [[178, 49, 70], [239, 180, 36], [32, 139, 128], [72, 94, 195], [177, 96, 165], [150, 99, 14]], lab: '#141c20',
         css: ['#0b1012', '#162024', '#34484e', '#cfe3e8', '#ff9a52'], hw: false },
       art: { bag: 'bagfog' } },
-    { id: 'lights', name: 'Hillside Lights', note: 'Night on the hills around the city: house lights twinkling across the slopes',
-      all: { oc: [[20, 30, 60], [16, 24, 50], [12, 18, 40]], land: [178, 178, 206], ctx: [30, 36, 62], rev: [130, 124, 150], sel: [252, 252, 252], sel2: [254, 255, 40], selb: [40, 90, 170], bord: .55,
-        sol: [[248, 176, 49], [255, 110, 150], [60, 176, 254], [114, 227, 126], [207, 127, 255], [255, 140, 70]], lab: '#0a0e22',
-        css: ['#05081a', '#0e1430', '#283466', '#ffcf5a', '#ff8a5a'], hw: false },
+    { id: 'lights', name: 'Hillside Lights', note: 'Nightfall: the city aglow, house lights across the hills, thickest in La Trinidad',
+      all: { oc: [[20, 40, 44], [16, 34, 38], [12, 28, 32]], land: [176, 130, 100], ctx: [16, 32, 34], rev: [120, 128, 140], sel: [254, 253, 253], sel2: [222, 2, 156], selb: [51, 58, 86], bord: .55,
+        sol: [[252, 232, 110], [255, 166, 193], [111, 206, 254], [120, 232, 160], [255, 167, 26], [40, 110, 220]], lab: '#08181a',
+        css: ['#061210', '#0c211e', '#25504a', '#ffc46a', '#ff9a5a'], hw: false },
       art: { bag: 'baglights' } }
   ] }
 };
@@ -161,7 +173,12 @@ const T = window.KM_THEMES = {
    Alt+T (Option+T on a Mac) works at any time, even while typing an answer. Text boxes never react. */
 const $ = q => document.querySelector(q), H = () => window.KM_HOST;
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
-const swatch = (k, th) => [th.oc[1], k === 'world' && !th.flat ? (H().land || [98, 146, 82]) : th.land, th.sol[0], th.sol[2]];   /* sea, land, two named colours */
+/* the Settings swatch: four colours the map really shows. Usually sea, land and two named colours; Baguio has no water,
+   so its first square is the surrounding towns; the subway map's places are its stations (black and white), so it shows
+   water, boroughs, parks and the land outside the city (the theme's kc over the map's own colours) */
+const kindCol = (k, th, kind) => { if (th.kc && own(th.kc, kind)) return th.kc[kind]; const D = window.KM_DATA && window.KM_DATA[k], f = D && D.feats.find(x => x.kind === kind && x.col); return f ? f.col : th.ctx };
+const swatch = (k, th) => k === 'nysub' ? [th.oc[1], kindCol(k, th, 'boro'), kindCol(k, th, 'park'), kindCol(k, th, 'outside')]
+  : [k === 'bag' ? th.ctx : th.oc[1], k === 'world' && !th.flat ? (H().land || [98, 146, 82]) : th.land, th.sol[0], th.sol[2]];
 const MAC = /Mac|iPhone|iPad/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
 const ALT = MAC ? 'Option+T' : 'Alt+T';
 const KEYTIP = matchMedia('(hover:hover) and (pointer:fine)').matches
@@ -191,7 +208,7 @@ function render() {
     shown = k;
     $('#thregion').textContent = GROUPS[g].name + (GROUPS[g].games.length > 1 ? ' maps' : '');
     list.innerHTML = GROUPS[g].themes.map(t => { const th = h.thFor(k, t.id);
-      return `<button type="button" class="thopt" role="radio" data-id="${t.id}"><span class="thsw" aria-hidden="true">${swatch(k, th).map(c => `<i style="background:${rgb(c)}"></i>`).join('')}</span><span>${t.name}<small>${t.note}</small></span></button>` }).join('');
+      return `<button type="button" class="thopt" role="radio" data-id="${t.id}"><span class="thsw" aria-hidden="true">${swatch(k, th).map(c => `<i style="background:${rgb(c)}"></i>`).join('')}</span><span>${t.name}<small>${(t.notes && own(t.notes, k) && t.notes[k]) || t.note}</small></span></button>` }).join('');
     $('#thkey').textContent = KEYTIP;
   }
   for (const b of list.querySelectorAll('.thopt')) { const on = b.dataset.id === cur; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1 }   /* one tab stop; arrows move */

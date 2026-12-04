@@ -572,7 +572,31 @@ by definition. `run.py` runs the motion suite for every theme (`--themes`) and t
   however the view was reached) and a border pixel that the rasteriser places differently (L6) changes nothing. A
   first version took the distance from the padded screen raster; it failed `zoomtrip` (25 px of glow changed with
   the L6 jitter of the city's edge).
-- Smooth fields (the sunflower drifts, the fog banks) are evaluated once per 2 x 2 block of the map's pixel grid
-  (`(X >> 1, Y >> 1)`), which keeps them functions of the map pixel at a quarter of the cost; static ones are cached
-  per raster version.
-- The subway map may recolour its fixed-colour features per kind (`th.kc`, `fcol()` in `app.js`).
+- Smooth fields (the fog banks) are evaluated once per 2 x 2 block of the map's pixel grid (`(X >> 1, Y >> 1)`),
+  which keeps them functions of the map pixel at a quarter of the cost.
+- Round 1 of the Baguio review (`theme_reviews/bag_round1_*.md`, response in `bag_round1_response.md`):
+  - `cityDist()` no longer works out the whole window on every pan frame. A pixel's value depends only on its map
+    pixel and the scale, so after a pan (same scale, an integer shift of `mox`/`moy`) the cached buffer is shifted
+    with `copyWithin` and only the rows and columns that came in are computed; a zoom computes the whole window. The
+    row and column coordinate arrays are kept in the cache (nothing is allocated per frame), and the glow loop tests
+    the town before reading the distance. Fog Season uses the same buffer to thin its fog near the city.
+  - Panagbenga's sunflower drifts are small heads on a 4 px lattice of the map's pixel grid; each 64 px tile's list
+    of heads is made once per scale and kept (a pan makes only the tiles that come in), instead of a per-pixel list
+    rebuilt on every raster version. Its flower farms and pines are scatter, whose tile lists are made once.
+  - Scatter `avoid(mx, my, r, f)` now also gets the feature under the item's centre, so a scene can keep a kind of
+    item in one town (Panagbenga's flower farms: La Trinidad, a rare plot elsewhere) without a test of its own.
+  - The Staten Island Ferry's level on the subway map is a data constant (`FERRY_L` in `art.js`): choosing Harbor
+    Day no longer rasterises the harbour at nine levels (55-156 ms on first use). With `?dbg` the full `fitLevel`
+    search runs once too and a mismatch is a console error, which the `errors` suite reports.
+  - Frame props found at the home view keep clear of the place labels (`KM_CTXLABEL`, exported by `app.js`, gives a
+    surrounding place's label text) and of the home screen's arrows and their captions, read from the page once per
+    layout (`uiKeep()` in `art.js`).
+- The NYC maps share their themes completely (the user asked for the same look on all three): one scene per theme
+  is defined three times from a factory (`nyc*`, `sub*`, `hd*`), and the classic look is the neighbourhoods map's
+  night harbour on all three (`nightHarbour()`). A theme's `kc` colours the surrounding features of every NYC map by
+  kind (`fcol()` in `app.js`: boro, park, cemetery, airport, outside; a neighbourhood round the historic districts
+  counts as boro, a feature with no kind as outside), so the land outside the city, the parks and the city round the
+  historic districts are the same colour on every map. On the subway map the skyline frames stand only on water and
+  on the land outside the city (`skyOutside`).
+- Scene cost per pan frame after round 1, see `theme_reviews/bag_round1_response.md` (Manhattanhenge's sun and
+  rays and `reach: 12` cost about as much on every NYC map).

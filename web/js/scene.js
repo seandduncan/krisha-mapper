@@ -330,7 +330,8 @@ function flier(it, T0) {
    item has its own scale from which it shows, k_i = 2 ** (l + u), u in [0, 1) from its hash: as the map is zoomed in,
    items of the next level come in one by one between the ones already there, which never move. Anchored at the box
    centre, an item that fits at 2 ** l fits at every closer zoom. Density on screen stays within 0.33..0.42 of
-   p / cell^2 at every zoom. spec: { id, cell, surface, kinds: [{ sp | draw, w, h, cx, cy, m, one }], pick(h) -> kind or -1 } */
+   p / cell^2 at every zoom. spec: { id, cell, surface, kinds: [{ sp | draw, w, h, cx, cy, m, one }], pick(h) -> kind or -1,
+   avoid(mx, my, r, f) -> true to leave the cell empty (f: the feature under the item's centre, e.g. to keep flower farms in one town) } */
 const LEVELS = 5, RAMP = .08, EMPTY = new Float64Array(0);
 function scatter(sc, T0) {
   CUR = sc.id;
@@ -370,7 +371,7 @@ function scatterTile(sc, l, tx, ty) {
     if (X < x0 || Y < y0 || X >= x0 + T || Y >= y0 + T) continue;   /* an item belongs to the tile its centre is in */
     const bx = X - it.cx - it.m, by = Y - it.cy - it.m, bw = it.w + 2 * it.m, bh = it.h + 2 * it.m;
     if (sc.surface === 'water' ? !M.boxWater(bx, by, bw, bh, 0) : !M.boxCtx(bx, by, bw, bh, it.one, feats)) continue;
-    if (sc.avoid && sc.avoid(X / kl, Y / kl, (Math.max(it.w, it.h) / 2 + it.m) / kl)) continue;
+    if (sc.avoid && sc.avoid(X / kl, Y / kl, (Math.max(it.w, it.h) / 2 + it.m) / kl, feats[M.id(X, Y)])) continue;   /* avoid(mx, my, r, feature at the centre) */
     let hit = false; for (let q = 0; q < coarse.length && !hit; q += 3) { const p = sc.kinds[coarse[q + 2]]; if (Math.abs(coarse[q] - X) < (p.w + it.w) / 2 + 1 && Math.abs(coarse[q + 1] - Y) < (p.h + it.h) / 2 + 1) hit = true } if (hit) continue;
     out.push(X, Y, ki, h, kl * 2 ** hash(gx + l * 13, gy * 7 + 5));
   }

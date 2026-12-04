@@ -49,8 +49,9 @@ def checks(e):
   def chk(name, val, need, hard=True, upper=False): out.append((name, val, need, hard, upper))
   lands = BIOME if (k == 'world' and not t.get('flat')) else [t['land']]
   sea = t['oc']; sol = t['sol']; ctx = [t['ctx']]; sub = k == 'nysub'   # the subway layer draws stations itself (MTA black and white): fills, sol and sel are not used
-  kc = t.get('kc') if sub else None   # subway map: a theme may recolour the boroughs, parks, cemeteries and the land outside the city
-  if kc: lands = [kc['boro']]; ctx = [kc['outside']]
+  kc = dict(e.get('subKinds') or {}, **(t.get('kc') or {})) if sub else t.get('kc')   # NYC maps: colours per kind of surrounding feature (subway: the data's own, which a theme may replace)
+  if sub: lands = [kc['boro']]; ctx = [kc['outside']]
+  elif kc: ctx = [kc[n] for n in e.get('kinds', []) if n in kc] or ctx   # neighbourhoods / historic districts: every kind shown round the places (parks, cemeteries, the city round the districts, the land outside)
   dry = k in LANDLOCKED
   ctx_shown = k != 'world' or t.get('flat')   # the realistic globe dims the landscape for Antarctica instead of using ctx
   chk('label', cr([255,255,255], hx(t['lab'])), 4.5)
@@ -71,15 +72,18 @@ def checks(e):
     if ctx_shown:
       chk('blink A~surrounding', dmin(ctx, [sa], 'normal'), 15); chk('blink B~surrounding', dmin(ctx, [sb], 'normal'), 15)   # a blinking place never looks like unplayable land
     if not dry: chk('outline~sea', dmin(sea, [so], 'normal'), 25); chk('blink A~sea', dmin(sea, [sa], 'normal'), 25); chk('blink B~sea', dmin(sea, [sb], 'normal'), 20)
-    chk('blink A~named', dmin([sa], sol, 'normal'), 20); chk('blink B~named', dmin([sb], sol, 'normal'), 20)
+    chk('blink A~named', dmin([sa], sol, 'normal'), 25); chk('blink B~named', dmin([sb], sol, 'normal'), 25)   # each blink fill: a selected place never looks named in either phase
     chk('shown~land', dmin(lands, [t['rev']], 'normal'), 10); chk('shown~named', dmin([t['rev']], sol, 'normal'), 15)
   if not dry: chk('sea~land', dmin(lands, sea, 'normal'), 20)
   if ctx_shown and not sub: chk('surrounding~land', dmin(lands, ctx, 'normal'), 10)
   if ctx_shown and not dry: chk('surrounding~sea', dmin(sea, ctx, 'normal'), 10)
-  if kc:   # subway: the lines and the black-and-white stations need light boroughs; parks and the land outside must still read
+  if sub:   # subway: the lines and the black-and-white stations need light boroughs; parks and the land outside must still read
     chk('subway boroughs light', lum(kc['boro']), .78)
-    chk('subway parks~boroughs', de(kc['park'], kc['boro']), 8); chk('subway outside~boroughs', de(kc['outside'], kc['boro']), 10)
-    chk('subway outside~sea', dmin(sea, [kc['outside']], 'normal'), 10); chk('subway parks~sea', dmin(sea, [kc['park']], 'normal'), 10)
+    chk('subway parks~boroughs', de(kc['park'], kc['boro']), 8); chk('subway cemeteries~boroughs', de(kc['cemetery'], kc['boro']), 8); chk('subway airports~boroughs', de(kc['airport'], kc['boro']), 5)
+    chk('subway outside~boroughs', de(kc['outside'], kc['boro']), 15)   # the city's edge reads by colour, not only by its outline
+    chk('subway outside~parks', de(kc['outside'], kc['park']), 12); chk('subway outside~cemeteries', de(kc['outside'], kc['cemetery']), 12)   # New Jersey never reads as one huge park, a cemetery never as a hole of "outside"
+    for n in ('outside', 'park', 'cemetery', 'airport'): chk(f'subway {n}~sea', dmin(sea, [kc[n]], 'normal'), 10)
+    chk('subway water~lines', dmin(sea, e['subLines'], 'normal'), 12)   # the MTA lines cross the rivers on the bridges
   sc = e.get('scene') or {}
   if sc.get('coast'): chk('scene coast water~land', dmin(lands, sc['coast'], 'normal'), 15)
   if sc.get('water'): chk('scene water~land', dmin(lands, sc['water'], 'normal'), 10)
@@ -107,14 +111,15 @@ def checks(e):
 def distinct(e, f):
   """between two themes of the same game: sea, land, surrounding land and the named colours (mean of the closest pairs)"""
   a, b = e['th'], f['th']
+  def surr(th):   # what fills the surrounding land in play: the city round the districts (historic districts), else the land outside the city
+    kc = th.get('kc') or {}
+    return kc.get('boro' if e['game'] == 'nyhd' else 'outside') or th['ctx']
   named = sum(min(de(x, y) for y in b['sol']) for x in a['sol']) / 6
-  parts = {'sea': de(a['oc'][1], b['oc'][1]), 'land': de(a['land'], b['land']), 'surrounding': de(a['ctx'], b['ctx']), 'named': named}
+  parts = {'sea': de(a['oc'][1], b['oc'][1]), 'land': de(a['land'], b['land']), 'surrounding': de(surr(a), surr(b)), 'named': named}
   if e['game'] == 'nysub':
     parts.pop('named')
-    sub = lambda th, n, d: (th.get('kc') or {}).get(n) or d   # the subway map's own kind colours (data) unless the theme recolours them
-    O0, P0 = [222, 220, 212], [196, 222, 170]
-    parts = {'sea': parts['sea'], 'boroughs': de(sub(a, 'boro', [243, 238, 224]), sub(b, 'boro', [243, 238, 224])),
-             'outside': de(sub(a, 'outside', O0), sub(b, 'outside', O0)), 'parks': de(sub(a, 'park', P0), sub(b, 'park', P0))}
+    sub = lambda th, n: (th.get('kc') or {}).get(n) or e['subKinds'][n]   # the subway map's own kind colours (data) unless the theme recolours them
+    parts = {'sea': parts['sea'], 'boroughs': de(sub(a, 'boro'), sub(b, 'boro')), 'outside': de(sub(a, 'outside'), sub(b, 'outside')), 'parks': de(sub(a, 'park'), sub(b, 'park'))}
     # the MTA's light land stays in every theme: the water must differ, and so must the land outside the city or the parks
     return parts, parts['sea'] >= 15 and (parts['outside'] >= 12 or parts['parks'] >= 12)
   big = [n for n, v in parts.items() if v >= 12]
@@ -170,7 +175,7 @@ but exempt. Every rule below is hard (a new theme must pass it) unless marked ad
 | outline~land | selection outline ΔE ≥ 25 from the land | |
 | outline~named | ΔE ≥ 25 (≥ 12 under each deficiency) | a selected place never looks named |
 | outline~sea, blink A~sea, blink B~sea | ΔE ≥ 25 / 25 / 20 against all three sea shades | the outline at a coast, and tiny-place markers on water, stay visible |
-| blink A/B~named | each blink fill ΔE ≥ 20 from every named colour | |
+| blink A/B~named | each blink fill ΔE ≥ 25 from every named colour | a selected place never looks named in either phase of the blink |
 | marker frame selected~unselected | the selected tiny-place marker's frame (`sel2`) ΔE ≥ 20 from the cream frame of the others | tiny countries and islands show which one is selected |
 | outline~blink B | the outline ΔE ≥ 20 from the second blink fill | the selected place keeps an edge in both phases, never a flat patch that looks named |
 | blink A/B~surrounding | each blink fill ΔE ≥ 15 from the surrounding land | a blinking place never looks like unplayable land |
@@ -188,6 +193,7 @@ but exempt. Every rule below is hard (a new theme must pass it) unless marked ad
 | scene colours declared | every theme scene returns a non-empty `cols()` | nothing a scene draws escapes the rules above |
 | border | ≥ 1.3:1 against every fill | |
 | UI | text 4.5:1 on panels, headings 3:1, button text 4.5:1 | |
+| subway kinds | boroughs light (luminance ≥ 0.78); parks and cemeteries ΔE ≥ 8 and airports ≥ 5 from the boroughs; the land outside the city ≥ 15 from the boroughs and ≥ 12 from parks and cemeteries; outside, parks, cemeteries and airports ≥ 10 from every water shade; every water shade ≥ 12 from every MTA line colour. The kind and line colours are read from the map's data (`maps/nysub.js`), with the theme's `kc` laid over them | the city's edge reads by colour; New Jersey never reads as a park; the lines stay visible on the bridges |
 | distinct | against every other theme of the same game, at least two of sea / land / surrounding land / named colours (mean closest-pair) differ by ΔE ≥ 12, and one of them is what fills the screen in play (neighborhoods: land or named; historic districts: surrounding land; others: sea, land or named). The subway map keeps the MTA's light land in every theme, so there its water must differ by ΔE ≥ 15 | themes look clearly different in play, not just on the home screen |
 
 """
