@@ -12,7 +12,7 @@ map or poster. Themes belong to a **region**, not to a game, so maps of the same
 | New York City | nyc, nysub, nyhd | Classic (original) · Harbor Day · Manhattanhenge · First Snow |
 | Philippines | phi, php | Classic (original) · Parol Season · Habagat |
 | Metro Manila | mnl | Manila Bay Sunset (original) · Laguna Dawn · Bay Lights |
-| Baguio | bag | its original look only (no theme button) |
+| Baguio | bag | City of Pines (original) · Panagbenga · Fog Season · Hillside Lights |
 
 Metro Manila stays its own region (as New York City is separate from New York State): its map is a city and a
 bay, and its original look (the Manila Bay sunset) is already a scene of its own; the country-wide Philippine
@@ -21,10 +21,8 @@ shoreline.
 
 Baguio (added on main after round 1) is not part of the Philippines region: it is a mountain city with no sea,
 and the Philippine themes are scenes on open sea (lanterns over the water, monsoon rain on the sea), so they would
-have nothing to draw on and would change its own pine-and-mist look for no reason. Like Metro Manila it would be
-its own region; for now it has only its original look, so the theme button is hidden on its card and map and
-Settings shows no theme list for it. Themes for it (Panagbenga flower season, the fog of the "City of Pines")
-can be added later as a `bag` region in `themes.js`.
+have nothing to draw on. Like Metro Manila it is its own region, with themes of its own (below, added on branch
+`bthemes`).
 
 Round 1 of the reviews cut one theme (Alitaptap, mangrove fireflies, Philippines): in play it looked almost the
 same as Parol Season, and its fireflies blinked along every coastline right beside the selection blink. A saved
@@ -45,6 +43,9 @@ choice of it falls back to the region's original look.
 * Switching is instant: the palette is re-resolved, the space background and the minimap are rebuilt, labels are
   redrawn, and the new scene keeps its own cached rasters (coast distance fields, star fields) per scene key.
   No per-frame cost is added to the original themes; the new scenes use the same cached helpers as the originals.
+* `kc` (subway map only): colours per kind of surrounding feature (`boro`, `park`, `cemetery`, `outside`, `airport`)
+  that replace the data's own fixed colours (`col` in `maps/nysub.js`), so a theme can recolour the parks and the land
+  outside the city while the boroughs stay light enough for the MTA lines (`fcol()` in `app.js`).
 * Engine additions used by themes (all optional, original palettes do not set them): `flat` (plain land colours on
   a globe instead of the realistic landscape), `sp` (two space colours), `rim` (two atmosphere colours), `hw`
   (white text on buttons), `selb` (the selected place's second blink colour; without it the fill blinks
@@ -78,7 +79,7 @@ choice of it falls back to the region's original look.
   view is flying to another game the button already follows the game on the card and is dimmed; a tap then is
   kept (the button gets an accent border, the tooltip says "Next theme on arrival") and applied when the flight
   ends. The icon is a painter's palette (thumb hole, four paint dots) on a 16-pixel grid, drawn at whole device
-  pixels at any UI zoom (`--ico`). It is hidden on maps without themes (Baguio). On phones 360 px wide
+  pixels at any UI zoom (`--ico`). It is hidden on a map without themes (every region has them now). On phones 360 px wide
   or less it shows on the home screen and in Learn only: in a game the header has no room for a fourth button
   without squeezing the map name and the count (Settings and Alt+T still work there). It is not on the map's zoom column
   (it pushed the zoom buttons under the header on landscape phones) nor on the game card.
@@ -112,6 +113,8 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
   land and named colours (ΔE ≥ 12), one of them being what fills the screen in play.
 * Named and selection colours were first chosen by hand for the idea, then nudged by `tools/tune_palette.py`
   (each colour moves only a little) until every rule passes.
+* Baguio has no water anywhere on its map, so the rules that compare with the sea are not applied there; its
+  distinctness rule counts the land, the surrounding towns (which fill much of the screen) and the named colours.
 * Markers for tiny places, the minimap frame (white with a dark edge) and the Subway game's black-and-white
   stations are drawn the same way in every theme; a selected marker's outline is the theme's selection outline,
   which is checked against the sea above.
@@ -201,8 +204,23 @@ or text; it never adds the stereotyped Native American imagery some period poste
    warm windows and lit street lamps along the brownstones. The selected neighborhood blinks lamp-yellow and a
    clear harbor blue (apart from the slate surrounding land) with a peach outline.
 
-The subway map always keeps light land and the MTA's black-and-white stations and line colours, which are the
-game itself; only water, land and the scene change.
+The subway map always keeps light boroughs and the MTA's black-and-white stations and line colours, which are the
+game itself. Reviewers found its themes barely distinguishable on phones, because the map's boroughs, parks and the
+land outside the city have fixed colours in the data and only the water changed. Each theme now also recolours the
+parks, cemeteries, airports and the land outside the city (`kc`), and has a prop of its own:
+
+* **Harbor Day**: deep harbor-blue water, sunlit white boroughs, vivid green parks, sage-green New Jersey and Long
+  Island, gulls, sparkles, and the orange Staten Island Ferry once the view is close enough for its whole route to
+  fit on open water.
+* **Manhattanhenge**: rose water, warm cream boroughs, olive parks, sand-gold land outside the city, the glow, and the
+  setting sun with its rays down the cross streets (the same prop as the neighborhoods map), placed only where its
+  whole disc is on open water and on the screen.
+* **First Snow**: navy water with small ice floes on the rivers and the bay (fixed to the water, away from the shores), snow-white boroughs, snow-covered (pale blue) parks and
+  cemeteries, slate land outside the city, falling snow.
+
+The checker has rules for this (below): the boroughs stay light (relative luminance ≥ 0.78), parks and the land
+outside stay apart from the boroughs and the water, and two subway themes must differ in the water (ΔE ≥ 15) and in
+the land outside the city or the parks (ΔE ≥ 12).
 
 ### Philippines (major islands and provinces)
 
@@ -244,7 +262,75 @@ communities and were not verified), flag elements in new themes, and religious f
    scattered (random positions in longitude and latitude with a minimum distance, so they keep their places on
    the map), never by any one city's shore. Warm lights along the shore and starlight on the water.
 
+### Baguio
+
+The map is landlocked and every barangay is a place to name, so every theme draws only on the towns around the city
+(context land: La Trinidad, Tuba, Itogon, Sablan, Tublay and further out) and in the sky, never on a barangay. All of
+it uses the decoration framework (scatter on map cells, fields on the map's pixel grid, a frame prop at the home
+view), so nothing jumps while panning or zooming.
+
+1. **City of Pines** (original). Pine hills, morning mist, blossoms and La Trinidad's strawberry rows.
+2. **Panagbenga**. The month-long flower festival of February. Its name is Kankanaey for "season of blooming"; its
+   logo is a spray of wild sunflowers, and its best-known event is the Grand Float Parade, floats covered in fresh
+   flowers. Drawn: drifts of wild sunflowers (*Tithonia diversifolia*, the festival's symbol, which flowers on the
+   Cordillera hillsides from about October to January) on the hills around the city, small flower farms (Benguet
+   grows the roses and chrysanthemums the floats are covered with) as patchworks of beds of one colour each, a few
+   pines, petals drifting on the breeze over the towns, and at the home view one float of flowers with a big
+   sunflower on top (no riders, no figures). Blush land, spring-green hills, deep named colours that stay apart from
+   every flower colour.
+3. **Fog Season**. The rainy months (June to October), when Baguio, one of the wettest places in the country, is
+   wrapped in fog so thick that it is "like walking on clouds". Drawn: a dense forest of Benguet pines (*Pinus
+   kesiya*, the tree that gives the "City of Pines" its name: tall, straight, in tiers) on the hills around, long
+   banks of fog lying across the valleys and drifting slowly east, and a fine drizzle. The barangays stay clear and
+   pale, so the fog never hides a place to name; the selected barangay blinks near-black and plum with a coral
+   outline.
+4. **Hillside Lights**. Night: as evening falls the houses on the hills light up one after another, "twinkling like
+   Christmas lights on December nights". Drawn on the towns around the city: house lights, densest on the slopes
+   nearest the city and in hamlets further out, a few of them in holiday red and green, and a faint warm glow of the
+   city on the hills along its edge. Moonlit lilac land, bright named colours, a white and blue blink with a lemon
+   outline.
+
+Considered and not made: **Strawberry season** (La Trinidad's strawberry farms are in the town north of Baguio, not
+in the city, and the original look already shows a strawberry field there); a **cloud sea** seen from the hills (no
+source found that ties it to the view around Baguio itself, as opposed to Mt. Pulag or Mt. Ulap further away); a
+**night lights over the city itself** (the lights would have to be drawn on the barangays).
+
+Cultural notes. Nothing Ibaloi or Cordilleran is drawn: no textiles, costumes, dances or ritual imagery. The
+Panagbenga street dance draws on the Ibaloi Bendian and its dancers wear costumes based on it; it is left out, and
+the theme is about the flowers, the sunflower symbol and the floats. Kankanaey is named only to explain the
+festival's name. No jeepneys, no tourist shorthand. The fog is weather, not a hazard (no landslides or road closures).
+
+Sources:
+
+* Panagbenga Festival, Wikipedia: <https://en.wikipedia.org/wiki/Panagbenga_Festival> (Kankanaey name, February,
+  floats "covered mostly with flowers", sunflower logo, everlasting and sunflower, the Bendian-based street dance).
+* "The great Baguio debate: Everlasting or sunflower?", Inquirer:
+  <https://newsinfo.inquirer.net/1943772/the-great-baguio-debate-everlasting-or-sunflower> (the sunflower is
+  *Tithonia diversifolia*, the symbol of Panagbenga).
+* "Where Have All The Sunflowers Gone?", Eurasia Review: <https://www.eurasiareview.com/?p=235388> (wild sunflowers
+  on the Cordillera mountainsides, blooming from October to late January; the festival's logo).
+* "Valentine's Day, Panagbenga driving demand for Benguet cut flowers", Inquirer:
+  <https://newsinfo.inquirer.net/2034503/valentines-day-panagbenga-driving-demand-for-benguet-cut-flowers/amp>
+  (Benguet's roses and chrysanthemums; floats "adorned with fresh blooms").
+* "Fog and fireplaces: 10 reasons to go to Baguio now", Rappler:
+  <https://www.rappler.com/life-and-style/travel/66694-fog-fireplaces-travel-baguio-rainy-days/> (June to October,
+  fog "so thick", "like walking on clouds", the wettest city).
+* Baguio, Wikipedia: <https://en.wikipedia.org/wiki/Baguio> (rainy season June to October, coolest November to
+  February, the city built on hilly terrain, "City of Pines", the Ibaloi as its original inhabitants).
+* Pinus kesiya, Wikipedia: <https://en.wikipedia.org/wiki/Pinus_kesiya> (Benguet pine: tall, straight trunk; why
+  Baguio is the City of Pines).
+* "The Lights Across Baguio's Hills", Lakad Pilipinas:
+  <https://www.lakadpilipinas.com/2011/06/baguio-lights-across-baguios-hills.html> (houses on the hills lighting up
+  at nightfall, "twinkling like Christmas lights on December nights").
+
 ## Review status
+
+The Baguio themes and the stronger subway themes (branch `bthemes`) have **not yet been reviewed by independent
+reviewers**: the agent that built them could not start reviewer agents. Its own critique, with what it checked and
+what it would ask reviewers to look at, is in `docs/theme_reviews/bag_selfcritique.md`; the two review rounds
+(culture, visual, UX/performance/code) are to be saved as `docs/theme_reviews/bag_round1_*.md` and
+`bag_round2_*.md`.
+
 
 Round 1 (cultural sensitivity and accuracy; visual design, distinctiveness and colour access; UX, performance
 and code) is in `docs/theme_reviews/round1_*.md`; what was changed for each item is in
@@ -508,6 +594,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #60a0d2 #5292c6 #4684ba |
 | unnamed land | #fcfbf6 |
 | surrounding land | #ecf0e6 |
+| subway map: boro / park / cemetery / outside / airport | #fcfbf6 / #80c668 / #b0d496 / #bed6b0 / #e2e6dc |
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #1e1e32 ↔ #fe6c74 / #ff288c |
 | borders | land × 0.8 |
@@ -553,6 +640,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #ce8878 #c27668 #b4685e |
 | unnamed land | #fceed4 |
 | surrounding land | #f6e6cc |
+| subway map: boro / park / cemetery / outside / airport | #feeed4 / #b4c478 / #d6ce96 / #e2c498 / #f0dac4 |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #484856 / #ff288c |
 | borders | land × 0.8 |
@@ -598,6 +686,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #2c3e64 #243458 #1c2a4c |
 | unnamed land | #f6f8fc |
 | surrounding land | #e2e6ee |
+| subway map: boro / park / cemetery / outside / airport | #f6f8fc / #ccdcec / #dee6f0 / #707e9a / #c8d0e0 |
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #ffffff ↔ #0070b0 / #ff288c |
 | borders | land × 0.8 |
@@ -755,5 +844,65 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | label outline (text #ffffff) | #0a0e22 |
 | UI bg / panel / line / accent / button | #05081a / #0e1430 / #283466 / #ffcf5a / #ff5a8a (button text #1a0705) |
 | scene (web/js/art.js) | `mnlnight` |
+
+**City of Pines** · `bag` (original palette)
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #96bccc #86b0c4 #78a4bc (not on this map: Baguio has no water) |
+| unnamed land | #d8e0ca |
+| surrounding land | #689270 |
+| shown with “Show me” | #a8a0b2 |
+| selected (blink / outline) | #ffffff ↔ #9632ff / #9632ff |
+| borders | land × 0.5 |
+| named (6) | #e03c48 #facc3c #28aaa0 #468ce1 #f582af #f08c32 |
+| label outline (text #ffffff) | #0b1611 |
+| UI bg / panel / line / accent / button | #0b1611 / #14281e / #2f5140 / #f6c945 / #e0465c (button text #ffffff) |
+| scene (web/js/art.js) | the game’s own |
+
+**Panagbenga** · `bag`
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #78aad2 #689ec8 #5a92be (not on this map: Baguio has no water) |
+| unnamed land | #fcece6 |
+| surrounding land | #76aa54 |
+| shown with “Show me” | #a096b4 |
+| selected (blink / outline) | #231231 ↔ #786e8c / #2a6cff |
+| borders | land × 0.55 |
+| named (6) | #18818a #032398 #70298c #781838 #05b2f2 #b94118 |
+| label outline (text #ffffff) | #1c2410 |
+| UI bg / panel / line / accent / button | #10150a / #1d2812 / #45602a / #ffd23f / #e0466c (button text #1a0705) |
+| scene (web/js/art.js) | `bagbloom` |
+
+**Fog Season** · `bag`
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #96aabe #8aa0b6 #7e96ae (not on this map: Baguio has no water) |
+| unnamed land | #e0e4ea |
+| surrounding land | #3e585c |
+| shown with “Show me” | #a0a0ba |
+| selected (blink / outline) | #10110f ↔ #5f286d / #ed704a |
+| borders | land × 0.55 |
+| named (6) | #b23146 #efb424 #288c82 #4f59be #a85aa0 #96630e |
+| label outline (text #ffffff) | #141c20 |
+| UI bg / panel / line / accent / button | #0b1012 / #162024 / #34484e / #cfe3e8 / #ff9a52 (button text #1a0705) |
+| scene (web/js/art.js) | `bagfog` |
+
+**Hillside Lights** · `bag`
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #141e3c #101832 #0c1228 (not on this map: Baguio has no water) |
+| unnamed land | #b2b2ce |
+| surrounding land | #1e243e |
+| shown with “Show me” | #827c96 |
+| selected (blink / outline) | #fcfcfc ↔ #285aaa / #feff28 |
+| borders | land × 0.55 |
+| named (6) | #f8b031 #ff6e96 #3cb0fe #72e37e #cf7fff #ff8c46 |
+| label outline (text #ffffff) | #0a0e22 |
+| UI bg / panel / line / accent / button | #05081a / #0e1430 / #283466 / #ffcf5a / #ff8a5a (button text #1a0705) |
+| scene (web/js/art.js) | `baglights` |
 
 <!-- /palettes -->

@@ -103,7 +103,7 @@ label 15.7; land~named[normal] 23.2; land~named[protan] 20.1; land~named[deutan]
 
 ## nyc · Harbor Day · nysub: pass
 
-label 18.2; sea~land 32.5; surrounding~sea 32.1; scene colours declared 1.0; border 1.6; ui text 12.9; ui dim text 6.6; ui heading 7.8; button text 6.5; vs Classic: sea 21 land 5 surrounding 4; vs Manhattanhenge: sea 39 land 9 surrounding 10; vs First Snow: sea 34 land 5 surrounding 9
+label 18.2; sea~land 32.5; surrounding~sea 37.1; subway boroughs light 1.0; subway parks~boroughs 29.0; subway outside~boroughs 18.0; subway outside~sea 37.1; subway parks~sea 46.9; scene colours declared 1.0; border 1.6; ui text 12.9; ui dim text 6.6; ui heading 7.8; button text 6.5; vs Classic: sea 21 boroughs 5 outside 15 parks 13; vs Manhattanhenge: sea 39 boroughs 9 outside 19 parks 10; vs First Snow: sea 34 boroughs 5 outside 37 parks 35
 
 ## nyc · Harbor Day · nyhd: pass
 
@@ -115,7 +115,7 @@ label 17.6; land~named[normal] 40.7; land~named[protan] 28.6; land~named[deutan]
 
 ## nyc · Manhattanhenge · nysub: pass
 
-label 18.2; sea~land 29.2; surrounding~sea 27.5; scene water~land 28.0; scene colours declared 1.0; border 1.6; ui text 15.3; ui dim text 7.8; ui heading 9.4; button text 6.9; vs Classic: sea 42 land 5 surrounding 6; vs Harbor Day: sea 39 land 9 surrounding 10; vs First Snow: sea 43 land 13 surrounding 15
+label 18.2; sea~land 28.8; surrounding~sea 21.8; subway boroughs light 0.9; subway parks~boroughs 19.9; subway outside~boroughs 11.0; subway outside~sea 21.8; subway parks~sea 36.3; scene water~land 27.5; scene shapes~land 35.1; scene colours declared 1.0; border 1.6; ui text 15.3; ui dim text 7.8; ui heading 9.4; button text 6.9; vs Classic: sea 42 boroughs 5 outside 15 parks 9; vs Harbor Day: sea 39 boroughs 9 outside 19 parks 10; vs First Snow: sea 43 boroughs 13 outside 37 parks 32
 
 ## nyc · Manhattanhenge · nyhd: pass
 
@@ -127,7 +127,7 @@ label 18.9; land~named[normal] 30.8; land~named[protan] 22.8; land~named[deutan]
 
 ## nyc · First Snow · nysub: pass
 
-label 18.2; sea~land 62.5; surrounding~sea 59.3; scene colours declared 1.0; border 1.6; ui text 15.8; ui dim text 8.1; ui heading 12.9; button text 8.7; vs Classic: sea 61 land 9 surrounding 11; vs Harbor Day: sea 34 land 5 surrounding 9; vs Manhattanhenge: sea 43 land 13 surrounding 15
+label 18.2; sea~land 62.5; surrounding~sea 23.2; subway boroughs light 0.9; subway parks~boroughs 9.1; subway outside~boroughs 34.4; subway outside~sea 23.2; subway parks~sea 56.8; scene water~land 13.2; scene colours declared 1.0; border 1.6; ui text 15.8; ui dim text 8.1; ui heading 12.9; button text 8.7; vs Classic: sea 61 boroughs 9 outside 32 parks 26; vs Harbor Day: sea 34 boroughs 5 outside 37 parks 35; vs Manhattanhenge: sea 43 boroughs 13 outside 37 parks 32
 
 ## nyc · First Snow · nyhd: pass
 
@@ -168,4 +168,20 @@ label 14.8; land~named[normal] 27.0; land~named[protan] 27.5; land~named[deutan]
 ## mnl · Bay Lights · mnl: pass
 
 label 19.1; land~named[normal] 28.4; land~named[protan] 17.2; land~named[deutan] 22.1; land~named[tritan] 25.0; named~named[normal] 20.6; named~named[protan] 8.5; named~named[deutan] 9.4; named~named[tritan] 11.5; named~sea[normal] 32.6; named~sea[protan] 22.6; named~sea[deutan] 30.4; named~sea[tritan] 37.3; named~surrounding[normal] 23.9; named~surrounding[protan] 12.4; named~surrounding[deutan] 20.3; named~surrounding[tritan] 24.4; blink sel~selb 52.3; blink comfort sel~selb 52.3; selected~land 39.1; outline~land 48.9; outline~named[normal] 31.4; outline~named[protan] 19.4; outline~named[deutan] 14.6; outline~named[tritan] 30.4; marker frame selected~unselected 20.0; outline~blink B 79.0; blink A~surrounding 59.3; blink B~surrounding 19.0; outline~sea 99.4; blink A~sea 87.6; blink B~sea 24.8; blink A~named 34.1; blink B~named 24.8; shown~land 18.2; shown~named 22.8; sea~land 60.3; surrounding~land 45.2; surrounding~sea 14.4; scene shapes~land 23.5; scene shapes~outline 58.6; scene lights~outline 19.4; scene boats~named 19.8; scene boats~outline 58.6; scene boats~blink 13.8; scene colours declared 1.0; border 2.1; ui text 16.5; ui dim text 8.4; ui heading 12.3; button text 6.6; vs Manila Bay Sunset: sea 14 land 26 surrounding 26 named 13; vs Laguna Dawn: sea 57 land 24 surrounding 48 named 12
+
+## bag · City of Pines · bag: original
+
+label 18.5; land~named[normal] 24.3; land~named[protan] 17.9; land~named[deutan] 13.4; land~named[tritan] 24.4; named~named[normal] 22.5; named~named[protan] 10.7; named~named[deutan] 10.7; named~named[tritan] 6.2 (<7); named~surrounding[normal] 15.1; named~surrounding[protan] 13.8; named~surrounding[deutan] 12.4; named~surrounding[tritan] 11.3; blink sel~selb 50.6; blink comfort sel~selb 50.6; selected~land 60.5; outline~land 60.5; outline~named[normal] 28.8; outline~named[protan] 11.6 (<12); outline~named[deutan] 7.7 (<12); outline~named[tritan] 30.0; marker frame selected~unselected 64.7; outline~blink B 0.0 (<20); blink A~surrounding 36.1; blink B~surrounding 46.1; blink A~named 29.4; blink B~named 28.8; shown~land 27.6; shown~named 20.6; surrounding~land 25.9; scene colours declared 1.0; border 2.6; ui text 14.2; ui dim text 7.3; ui heading 9.9; button text 4.0 (<4.5)
+
+## bag · Panagbenga · bag: pass
+
+label 16.0; land~named[normal] 34.8; land~named[protan] 29.2; land~named[deutan] 35.6; land~named[tritan] 45.4; named~named[normal] 15.1; named~named[protan] 5.0 (<7); named~named[deutan] 10.5; named~named[tritan] 15.6; named~surrounding[normal] 32.6; named~surrounding[protan] 27.8; named~surrounding[deutan] 15.1; named~surrounding[tritan] 14.4; blink sel~selb 30.2; blink comfort sel~selb 30.2; selected~land 86.4; outline~land 46.7; outline~named[normal] 25.0; outline~named[protan] 16.3; outline~named[deutan] 15.7; outline~named[tritan] 12.1; marker frame selected~unselected 59.3; outline~blink B 23.3; blink A~surrounding 69.2; blink B~surrounding 40.7; blink A~named 20.2; blink B~named 21.8; shown~land 26.1; shown~named 31.2; surrounding~land 35.2; scene lights~outline 39.2; scene on surrounding~named 15.0; scene on surrounding~outline 20.6; scene on surrounding~land 21.7; scene colours declared 1.0; border 1.4; ui text 14.0; ui dim text 7.2; ui heading 10.7; button text 4.9; vs City of Pines: sea 9 land 16 surrounding 13 named 23; vs Fog Season: sea 7 land 10 surrounding 39 named 17; vs Hillside Lights: sea 47 land 20 surrounding 58 named 28
+
+## bag · Fog Season · bag: pass
+
+label 17.3; land~named[normal] 32.5; land~named[protan] 26.9; land~named[deutan] 30.2; land~named[tritan] 29.2; named~named[normal] 21.4; named~named[protan] 7.7; named~named[deutan] 9.7; named~named[tritan] 9.8; named~surrounding[normal] 21.0; named~surrounding[protan] 10.0; named~surrounding[deutan] 14.9; named~surrounding[tritan] 11.3; blink sel~selb 30.1; blink comfort sel~selb 30.1; selected~land 84.3; outline~land 35.7; outline~named[normal] 25.0; outline~named[protan] 12.9; outline~named[deutan] 12.0; outline~named[tritan] 15.3; marker frame selected~unselected 35.5; outline~blink B 48.0; blink A~surrounding 23.6; blink B~surrounding 21.1; blink A~named 37.6; blink B~named 20.0; shown~land 19.2; shown~named 23.9; surrounding~land 47.3; scene lights~outline 37.8; scene on surrounding~named 20.0; scene on surrounding~outline 32.7; scene on surrounding~land 14.7; scene colours declared 1.0; border 2.0; ui text 15.1; ui dim text 7.7; ui heading 12.5; button text 9.3; vs City of Pines: sea 7 land 13 surrounding 26 named 15; vs Panagbenga: sea 7 land 10 surrounding 39 named 19; vs Hillside Lights: sea 48 land 15 surrounding 23 named 21
+
+## bag · Hillside Lights · bag: pass
+
+label 19.1; land~named[normal] 20.2; land~named[protan] 12.1; land~named[deutan] 14.7; land~named[tritan] 20.3; named~named[normal] 17.2; named~named[protan] 7.2; named~named[deutan] 1.0 (<7); named~named[tritan] 5.5 (<7); named~surrounding[normal] 49.2; named~surrounding[protan] 37.3; named~surrounding[deutan] 47.7; named~surrounding[tritan] 53.5; blink sel~selb 52.5; blink comfort sel~selb 52.5; selected~land 35.8; outline~land 49.7; outline~named[normal] 25.0; outline~named[protan] 13.0; outline~named[deutan] 12.2; outline~named[tritan] 25.3; marker frame selected~unselected 20.7; outline~blink B 78.9; blink A~surrounding 78.5; blink B~surrounding 22.5; blink A~named 28.9; blink B~named 31.4; shown~land 17.1; shown~named 22.5; surrounding~land 54.7; scene lights~outline 19.2; scene on surrounding~named 42.5; scene on surrounding~outline 69.9; scene on surrounding~land 46.5; scene colours declared 1.0; border 2.7; ui text 16.5; ui dim text 8.4; ui heading 12.3; button text 8.4; vs City of Pines: sea 55 land 25 surrounding 46 named 13; vs Panagbenga: sea 47 land 20 surrounding 58 named 28; vs Fog Season: sea 48 land 15 surrounding 23 named 21
 

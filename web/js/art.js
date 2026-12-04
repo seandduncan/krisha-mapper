@@ -853,13 +853,13 @@ function hengeGlow(c, k) {   /* graded from the top to the bottom of the home vi
    lower 40 % is kept free for the game card. */
 const HSUN1 = [255, 100, 40], HSUN2 = [236, 84, 44], HSUN3 = [190, 52, 58], HRAY = [255, 200, 130];
 const HRAY_DX = Math.cos(29 * RAD), HRAY_DY = Math.sin(29 * RAD);
-function hengeSun(P) {
+function hengeSun(P, inside) {   /* inside: the whole disc on the screen at the home view (the subway map, where the water at the edge is wide) */
   const { M, W, H, kH, home, top, right, left, dock, playing } = P, bot = playing ? dock : Math.round(H * .4);
   const rMax = Math.max(6, Math.round(Math.min(W, H - top - bot) * .07)), rMin = Math.max(4, Math.round(rMax * .45));
   const fit = (x, y) => Math.min(rMax, Math.floor(M.wd(x, y) / 3 / 1.12) - 1);   /* a whole disc on water, valid down to 0.9 of the home scale */
   let best = -1e9, p = null, rr = 0;
   for (let y = top + rMin + 2; y <= H - bot - rMin - 3; y += 2) for (let x = rMin + 2; x <= W * .5; x += 2) {
-    const X = home.x + x, Y = home.y + y, r = fit(X, Y); if (r < rMin || y - r < top + 2 || y + r > H - bot - 3 || x + r >= W - right - 2 || (left && x - r - 4 <= left)) continue;
+    const X = home.x + x, Y = home.y + y, r = fit(X, Y); if (r < rMin || y - r < top + 2 || y + r > H - bot - 3 || x + r >= W - right - 2 || (left && x - r - 4 <= left) || (inside && x - r - 4 < 0)) continue;
     const sc = r / rMax * 6 - x / W * 10 - (y - top) / (H - top - bot) * 6;   /* west first, then north, then size */
     if (sc > best) { best = sc; p = [X, Y]; rr = r }
   }
@@ -925,9 +925,20 @@ S.define('hdsnow', {
   sky(c, T) { U.snowfall(T, 1 / 160, .85, 17, SNOW, 'open') },
   cols: () => ({ sky: skyCols(HDSNOW), spark: skyLights(HDSNOW).concat([LAMP, SNOW]) })
 });
-S.define('subday', { reach: 6, fields(c, D, T) { glints(c, D, T, .08, WHITE) }, sky(c, T) { U.birds(T, GULL_GREY, 3, 71, .12, .5) }, cols: () => ({ spark: [WHITE], fly: [GULL_GREY[0].lut[120]] }) });
-S.define('subhenge', { reach: 6, fields(c, D, T) { glints(c, D, T, .05, [255, 244, 210]) }, sky(c) { hengeGlow(c, .45) }, cols: th => ({ water: [mix(th.oc[1], HGLOW, .45)], spark: [[255, 244, 210]] }) });
-S.define('subsnow', { sky(c, T) { U.snowfall(T, 1 / 80, .9, 17, SNOW, 'open') }, cols: () => ({ spark: [SNOW] }) });
+/* the subway map keeps the MTA's light land, line colours and black-and-white stations in every theme; what changes is
+   the water, the parks and the land outside the city (themes.js kc) and these scenes: the Staten Island Ferry by day,
+   the Manhattanhenge sun going down over the Hudson, ice floes on a snowy night */
+S.define('subday', { reach: 6, fields(c, D, T) { glints(c, D, T, .08, WHITE) }, place(P) { const fe = ferryItem(P.L, P.fitLevel, true); return fe ? [fe] : [] },
+  sky(c, T) { U.birds(T, GULL_GREY, 3, 71, .12, .5) }, cols: () => ({ spark: [WHITE, [200, 210, 240]], fly: [GULL_GREY[0].lut[120]], boat: FERRYC }) });
+S.define('subhenge', { reach: 12, fields(c, D, T) { glints(c, D, T, .05, [255, 244, 210]) }, place(P) { return hengeSun(P, true) }, sky(c) { hengeGlow(c, .45) },
+  cols: th => ({ water: [mix(th.oc[1], HGLOW, .45), mix(th.oc[1], HRAY, .19)], fx: [HSUN2, HSUN1, HSUN3], spark: [[255, 244, 210]] }) });
+S.define('subsnow', { reach: 6,
+  fields(c, D) {   /* ice floes on the rivers and the bay in a cold snap: small pieces fixed to the water, away from the shores */
+    const { W, H } = c, ok = (x, y) => U.idAt(x, y) === -1 && U.dAt(x, y) >= 12;   /* from the padded raster, so a floe half off the screen slides in whole */
+    speckle(7, 88, (i, x, y, h, a) => { if (y < 0 || y >= H || !ok(x, y)) return; const col = h > .8 ? ICE2 : ICE;
+      if (x >= 0 && x < W) blend((y * W + x) * 4, col, .75 * a); if (h > .55 && x + 1 >= 0 && x + 1 < W && ok(x + 1, y)) blend((y * W + x + 1) * 4, col, .6 * a) }, 3, 2);
+  },
+  sky(c, T) { U.snowfall(T, 1 / 80, .9, 17, SNOW, 'open') }, cols: th => ({ water: [mix(th.oc[1], ICE, .75), mix(th.oc[1], ICE2, .75)], spark: [SNOW] }) });
 
 /* ---------- Philippines: Parol Season (hanging star lanterns of the Christmas season over a night sea) ----------
    A parol: a five-pointed star in a ring (the common round "bilog" frame), two long tasselled tails, hung from a
@@ -1064,5 +1075,164 @@ S.define('mnlnight', {
     return out;
   },
   cols: () => ({ fx: [SHIP_H1, SHIP_H2, SHIP_SUP], spark: [ALITE, DECK, REFL].concat(BAYSHORE), boat: [SHIP_H1, SHIP_SUP] })
+});
+
+/* ---------- Baguio: the themes share one helper: how far a pixel of the surrounding towns is from the city ----------
+   The map is landlocked and every barangay is playable, so the themes draw only on the surrounding towns (context
+   land) and in the sky. cityGrid: once per layout (in place), a chamfer distance from the nearest barangay on a
+   coarse grid of the map, read from a mask tile level (never from the screen), so an effect that depends on it is a
+   function of the map position alone: rigid under a pan, the same however the view was reached, and untouched by a
+   border pixel that the rasteriser places differently. */
+function chamfer34(a, W, H) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let v = a[i]; if (!v) continue;
+    if (x > 0 && a[i - 1] + 3 < v) v = a[i - 1] + 3;
+    if (y > 0) { if (a[i - W] + 3 < v) v = a[i - W] + 3; if (x > 0 && a[i - W - 1] + 4 < v) v = a[i - W - 1] + 4; if (x < W - 1 && a[i - W + 1] + 4 < v) v = a[i - W + 1] + 4 }
+    a[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = a[i]; if (!v) continue;
+    if (x < W - 1 && a[i + 1] + 3 < v) v = a[i + 1] + 3;
+    if (y < H - 1) { if (a[i + W] + 3 < v) v = a[i + W] + 3; if (x < W - 1 && a[i + W + 1] + 4 < v) v = a[i + W + 1] + 4; if (x > 0 && a[i + W - 1] + 4 < v) v = a[i + W - 1] + 4 }
+    a[i] = v;
+  }
+}
+function cityGrid(P) {
+  const { L, kH, maskAt, feats } = P, kc = 2 ** (Math.floor(Math.log2(kH)) - 1), M = maskAt(kc), mu = 20 / kH;   /* a level at half the home scale or finer than a quarter; 20 home px round the city */
+  const X0 = Math.floor((L.b[0] - mu) * kc), Y0 = Math.floor((L.b[1] - mu) * kc), w = Math.ceil((L.b[2] + mu) * kc) - X0 + 1, h = Math.ceil((L.b[3] + mu) * kc) - Y0 + 1, B = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(X0 + x, Y0 + y), f = id >= 0 && feats[id]; B[y * w + x] = f && f.req ? 0 : 255 }
+  chamfer34(B, w, h);
+  return { kc, X0, Y0, w, h, B, hp: kH / kc / 3 };   /* hp: home px per chamfer unit */
+}
+/* the distance (home px) from the city at each screen pixel, bilinear between grid points (smooth when zoomed in);
+   0 on the city, 99 where the grid ends. Rows and columns are worked out once per frame */
+function cityDist(c, cache, cg) {
+  const { W, H, k, mox, moy } = c, n = W * H, out = cache.cd && cache.cd.length === n ? cache.cd : (cache.cd = new Float32Array(n));
+  if (cache.cdv === c.rv && cache.cdg === cg) return out;
+  const f = cg.kc / k, gx = new Float32Array(W), gy = new Float32Array(H), { B, w, h, X0, Y0, hp } = cg;
+  for (let x = 0; x < W; x++) gx[x] = (x + mox + .5) * f - X0 - .5; for (let y = 0; y < H; y++) gy[y] = (y + moy + .5) * f - Y0 - .5;
+  for (let y = 0, i = 0; y < H; y++) { const Y = gy[y], y0 = Math.floor(Y), ty = Y - y0, ok = y0 >= 0 && y0 + 1 < h;
+    for (let x = 0; x < W; x++, i++) { const X = gx[x], x0 = Math.floor(X); if (!ok || x0 < 0 || x0 + 1 >= w) { out[i] = 99; continue }
+      const tx = X - x0, o = y0 * w + x0, a = B[o] + (B[o + 1] - B[o]) * tx, b = B[o + w] + (B[o + w + 1] - B[o + w]) * tx; out[i] = (a + (b - a) * ty) * hp } }
+  cache.cdv = c.rv; cache.cdg = cg; return out;
+}
+const isCtxId = (feats, id) => id >= 0 && !!feats[id] && !feats[id].req;
+/* 1 for each surrounding (context) feature id, made once per map */
+function ctxFlags(c, cache) { if (cache.cf && cache.cfL === c.L) return cache.cf; const f = c.feats, m = new Uint8Array(f.length + 1); for (let i = 0; i < f.length; i++) m[i] = f[i] && !f[i].req ? 1 : 0; cache.cfL = c.L; return (cache.cf = m) }
+
+/* ---------- Baguio: Panagbenga (the February flower festival) ----------
+   Panagbenga (Kankanaey, "season of blooming") fills February; its symbol is the wild sunflower (Tithonia
+   diversifolia) that blooms yellow on Benguet's hillsides, and its best-known event is the parade of floats covered
+   in flowers. Drawn: wild sunflowers and flower-farm beds (La Trinidad grows cut flowers) scattered on the towns
+   around the city, petals drifting on the breeze, and at the home view one float of flowers, a big sunflower on top.
+   No dancers or costumes (the street dance draws on Ibaloi dance, which is not ours to borrow as decoration). */
+const SUNY = [255, 206, 40], SUNY2 = [240, 168, 20], SUNB = [120, 70, 30], STEMG = [56, 110, 40];
+const SUNF = SP(['.y.', 'yby', '.y.'], { y: SUNY, b: SUNB });
+const SUNF2 = SP(['.y...', 'ybyy.', '.yyby', '.g.y.', '.g.g.'], { y: SUNY, b: SUNB, g: STEMG });
+const BEDC = [[[236, 70, 92], [255, 236, 150], [255, 196, 60]], [[244, 140, 190], [190, 120, 230], [255, 236, 150]], [[255, 140, 40], [255, 214, 70], [236, 70, 92]]];   /* roses, everlastings, chrysanthemums: bands of colour */
+const dk = c => c.map(v => Math.round(v * .78));
+const BEDS = BEDC.map(([a, b, d]) => SP(['aAa.bBb.dDd', 'AaA.BbB.DdD', 'aAa.bBb.dDd'], { a, b, d, A: dk(a), B: dk(b), D: dk(d) }));   /* a flower farm from above: beds of one colour each */
+const BLOOMKINDS = [kind(SUNF, 1, true), kind(SUNF2, 1, true), kind(PINE_S, 1, true)].concat(BEDS.map(b => kind(b, 1, true)));
+const PETALS = [[255, 170, 205], [255, 236, 120], [255, 250, 244]];
+const DRIFT = [SUNY, SUNB, SUNY2], DRIFTA = [.95, .8, .22];
+/* the float (side view): a big sunflower and a pink bloom on a deck heaped with rows of flowers, a leafy skirt */
+const FLOAT = SP([
+  '.....yyy..................',
+  '....yyyyy.................',
+  '...yyybyyy..........ppp...',
+  '...yybbbyy.........pppPp..',
+  '...yyybyyy.........ppPPp..',
+  '....yyyyy...........ppp...',
+  '.....yyy.............g....',
+  '......g.....g.......gg....',
+  '...rwrwrwrwrwrwrwrwrwrw...',
+  '..rrrrrrrrrrrrrrrrrrrrrr..',
+  '.yoyoyoyoyoyoyoyoyoyoyoyo.',
+  '.wpwpwpwpwpwpwpwpwpwpwpwp.',
+  'gGgGgGgGgGgGgGgGgGgGgGgGgG',
+  '...kkk..............kkk...',
+  '...kkk..............kkk...'], { y: SUNY, b: SUNB, p: [255, 150, 200], P: [220, 80, 150], g: STEMG, G: [34, 84, 34], r: [226, 50, 70], w: [255, 236, 150], o: [255, 150, 40], k: [50, 44, 40] });
+function floatFrame(P) {
+  const { M, W, H, home, safe, feats, left } = P, w = FLOAT.w, h = FLOAT.h;
+  const x0 = Math.max(safe.x0, home.x + (left || 0) + 4), y1 = safe.y1 - 2;
+  for (let y = y1 - h; y >= Math.max(safe.y0, y1 - h - Math.round(H * .25)); y -= 2)   /* low in the view first, then left to right */
+    for (let x = x0; x + w <= safe.x1; x += 2) if (M.boxCtx(x - 2, y - 2, w + 4, h + 4, false, feats)) return [{ id: 'float', kind: 'frame', surface: 'ctx', sprite: FLOAT, x: x - home.x, y: y - home.y }];
+  return [];
+}
+S.define('bagbloom', {
+  /* drifts of wild sunflowers on the hillsides: patches from a smooth noise in map units (the same hills at every zoom),
+     dotted on the map's pixel grid */
+  fields(c, D, T, cache) {
+    if (cache.bv !== c.rv || !cache.bl) {   /* static: worked out once per raster (pan or zoom), then only applied */
+      const { ids, W, H, k, mox, moy } = c, g = U.st(), q = (g.kH || k) / k, li = [], lk = [], cf = ctxFlags(c, cache);
+      const bx0 = mox >> 1, by0 = moy >> 1, bw = ((mox + W - 1) >> 1) - bx0 + 1, bh = ((moy + H - 1) >> 1) - by0 + 1, N = cache.bn && cache.bn.length >= bw * bh ? cache.bn : (cache.bn = new Float32Array(bw * bh));
+      for (let j = 0; j < bh; j++) { const bv = ((by0 + j) * 2 + .5) * q; for (let i = 0; i < bw; i++) { const bu = ((bx0 + i) * 2 + .5) * q;   /* the drift's shape per 2 x 2 block of the map's pixel grid */
+        N[j * bw + i] = fsin(bu * .061 + bv * .023) + fsin(bv * .067 - bu * .031 + 1.7) * .8 + fsin((bu - bv) * .13 + .4) * .35 } }
+      for (let y = 0, i = 0; y < H; y++) { const Y = y + moy, row = ((Y >> 1) - by0) * bw - bx0; for (let x = 0; x < W; x++, i++) {
+        const X = x + mox, n = N[row + (X >> 1)]; if (n < 1) continue; const id = ids[i]; if (id < 0 || !cf[id]) continue;
+        const a = Math.min(1, (n - 1) * 1.6), h = hash(X * 3 + 1, Y * 7 + 5);   /* scattered heads, thicker in the middle of a drift */
+        const kk = h < a * .16 ? 0 : h < a * .2 ? 1 : h < a * .55 ? 2 : -1; if (kk >= 0) { li.push(i); lk.push(kk) }
+      } }
+      cache.bl = Int32Array.from(li); cache.bk = Uint8Array.from(lk); cache.bv = c.rv;
+    }
+    const li = cache.bl, lk = cache.bk;
+    for (let j = 0; j < li.length; j++) { const kk = lk[j]; blend(li[j] * 4, DRIFT[kk], DRIFTA[kk]) }
+  },
+  place(P) { return floatFrame(P) },
+  scatter: [{ id: 'bloom', cell: 11, surface: 'ctx', kinds: BLOOMKINDS, pick: h => h > .9 ? -1 : h < .42 ? 0 : h < .62 ? 1 : h < .74 ? 2 : 3 + ((h * 1000 | 0) % 3) }],
+  sky(c, T) { U.snowfall(T, 1 / 700, .8, 37, PETALS[0], 'ctx'); U.snowfall(T, 1 / 900, .8, 41, PETALS[1], 'ctx'); U.snowfall(T, 1 / 1100, .75, 43, PETALS[2], 'ctx') },   /* petals on the breeze, over the towns only */
+  cols: th => ({ ctx: [SUNY, SUNY2, SUNB, STEMG, BGP.a, BGP.A, BGP.t, mix(th.ctx, SUNY2, .35)].concat(...BEDC, BEDC.flat().map(dk), Object.values(FLOAT.lut).filter(Boolean)), spark: PETALS })
+});
+
+/* ---------- Baguio: Fog Season (the rainy months, June to October) ----------
+   Baguio is one of the wettest places in the country, and in the rainy season fog settles so thick on its hills that
+   it is "like walking on clouds". Drawn: a dense forest of Benguet pines (tall, straight, in tiers) on the towns
+   around, banks of fog drifting slowly over them from the west, and a fine drizzle. The barangays stay clear. */
+const FGP = { a: [34, 66, 58], A: [18, 42, 40], t: [62, 48, 38] };   /* darker than the hills, so a pine shows its whole crown */
+const BPINE = SP(['..a..', '.aAa.', '..A..', '.aAa.', 'aaAaa', '..A..', '.aAa.', 'aAAAa', '..t..'], FGP);   /* tall, straight, tiered */
+const BPINE2 = SP(['..a..', '.aAa.', '..A..', 'aaAaa', '.aAa.', 'aAAAa', '..t..'], FGP), BPINE3 = SP(['.a.', 'aAa', '.A.', 'aAa', '.t.'], FGP);
+const FOG = [226, 232, 236], DRIZ = [200, 214, 224];
+S.define('bagfog', {
+  scatter: [{ id: 'fpines', cell: 7, surface: 'ctx', kinds: [kind(BPINE, 0, true), kind(BPINE2, 0, true), kind(BPINE3, 0, true)], pick: h => h > .82 ? -1 : h < .3 ? 0 : h < .62 ? 1 : 2 }],
+  sky(c, T) {
+    const tt = still() ? 0 : T, mx = c.mox, my = c.moy, k = c.k;   /* fog banks in map units, so they keep their shape when zoomed */
+    const g = U.st(), q = (g.kH || k) / k;   /* home-scale pixels per screen pixel */
+    /* the fog is smooth: worked out once per 2 x 2 block of the map's pixel grid (X >> 1, Y >> 1), then laid on the hills */
+    const bx0 = mx >> 1, by0 = my >> 1, bw = ((mx + c.W - 1) >> 1) - bx0 + 1, bh = ((my + c.H - 1) >> 1) - by0 + 1, sh = g.sh, n = bw * bh;
+    const A = sh.fogA && sh.fogA.length >= n ? sh.fogA : (sh.fogA = new Float32Array(n));
+    for (let j = 0; j < bh; j++) { const Y = ((by0 + j) * 2 + .5) * q; for (let i = 0; i < bw; i++) {
+      const X = ((bx0 + i) * 2 + .5) * q, b = .5 + .5 * fsin(Y * .075 + fsin(X * .021 + 2) * 1.6 - tt / 9000), v = .5 + .5 * fsin(X * .028 - tt / 5200 + Y * .012 + 1.3);   /* long banks lying across the valleys, drifting east */
+      const a = b * (.35 + .65 * v); A[j * bw + i] = a > .2 ? Math.min(.6, (a - .2) * 1.15) : 0 } }
+    const { ids, W, H } = c, cf = ctxFlags(c, sh);   /* a tint on the surrounding towns (as U.tint, with the feature test from a table) */
+    for (let y = 0, i = 0; y < H; y++) { const row = (((y + my) >> 1) - by0) * bw - bx0; for (let x = 0; x < W; x++, i++) { const a = A[row + ((x + mx) >> 1)]; if (a <= .01) continue; const id = ids[i]; if (id >= 0 && cf[id]) blend(i * 4, FOG, a) } }
+    U.rain(T, 1 / 240, DRIZ, 53, 'ctx');
+  },
+  cols: th => ({ ctx: [FGP.a, FGP.A, FGP.t, mix(th.ctx, FOG, .6), mix(FGP.a, FOG, .6)], spark: [DRIZ] })   /* the fog at its thickest */
+});
+
+/* ---------- Baguio: Hillside Lights (night) ----------
+   At nightfall the houses on the hills light up one after another, "twinkling like Christmas lights on December
+   nights". Drawn on the towns around the city only (the barangays are what you name): house lights, densest on the
+   slopes nearest the city and in hamlets further out, a few of them in holiday colours, and a faint warm glow of
+   the city on the hills along its edge. */
+const GLOWB = [.2, .15, .1, .05], LITB = [1, .9, .7, .45];
+const HL = [[255, 214, 140], [255, 196, 110], [255, 236, 196], [236, 240, 255]], HLX = [[255, 90, 80], [110, 230, 140]], HGLOW2 = [255, 170, 90];
+S.define('baglights', {
+  place(P) { U.st().cg = cityGrid(P); return [] },
+  fields(c, D, T, cache) {
+    const cg = U.st().cg; if (!cg) return;
+    const { ids, W, H, k, mox, moy } = c, RD = cityDist(c, cache, cg), n = W * H, tt = still() ? 0 : T, cf = ctxFlags(c, cache);
+    for (let i = 0; i < n; i++) { const r = RD[i]; if (r <= .5 || r >= 9) continue; const id = ids[i]; if (id < 0 || !cf[id]) continue; blend(i * 4, HGLOW2, GLOWB[(r / 2.25) | 0]) }   /* the city's glow on the hills along its edge, in steps */
+    const g = U.st(), kH = g.kH || k;
+    speckle(4, 61, (i, x, y, h, a) => {
+      if (i < 0) return; const id = ids[i]; if (id < 0 || !cf[id]) return;
+      const r = RD[i], u = (x + mox) / k * kH, v = (y + moy) / k * kH, cx = Math.floor(u / 18), cy = Math.floor(v / 18), cl = hash(cx * 7 + 3, cy * 13 + 1);   /* hamlets: cells 18 home px wide, the same at every zoom */
+      const ox = (hash(cx, cy * 3 + 9) - .5) * 8, oy = (hash(cx * 5 + 2, cy) - .5) * 8, dh = Math.hypot(u - (cx + .5) * 18 - ox, v - (cy + .5) * 18 - oy);
+      const p = r < 12 ? LITB[(r / 3) | 0] : cl > .5 && dh < 4 + cl * 8 ? 1 - dh / 24 : .05; if (h * 3.3 % 1 > p) return;
+      const hc = hash((h * 1e6) | 0, 17), tw = .55 + .45 * fsin(tt / (600 + hc * 900) + hc * 40);
+      blend(i * 4, hc < .04 ? HLX[(hc * 50 | 0) & 1] : HL[(hc * 37 | 0) % 4], (.6 + .4 * tw) * a);
+    }, 3);
+  },
+  cols: th => ({ ctx: GLOWB.map(a => mix(th.ctx, HGLOW2, a)), spark: HL.concat(HLX) })
 });
 })();

@@ -562,3 +562,17 @@ by definition. `run.py` runs the motion suite for every theme (`--themes`) and t
 - Pinch / wheel zoom (no scatter item vanishes), double-tap tween and the fit button, resize and back (same picture as a fresh open), keyboard dock (no re-placement, props keep their map places), clock stepped through 150 s: guard 0 everywhere.
 - Memory: under 1 MB growth over six 80-frame drags in every flat game (php and mnl were +84 MB).
 - Scene cost, phone, panning, median: 0.1-1.2 ms in every game and theme; whole frame 1.3-4.7 ms on this VM.
+
+### 9.6 Later additions (branch `bthemes`)
+
+- Baguio's theme scenes need "how far is this pixel of the surrounding towns from the city". They do not compute it
+  from the screen: `cityGrid()` (in `art.js`, called from `place`) reads a mask level at half to a quarter of the
+  home scale once per layout and runs a chamfer on it; `cityDist()` reads that grid bilinearly per screen pixel. So
+  the hillside glow and the light density are functions of the map position alone (rigid under a pan, the same
+  however the view was reached) and a border pixel that the rasteriser places differently (L6) changes nothing. A
+  first version took the distance from the padded screen raster; it failed `zoomtrip` (25 px of glow changed with
+  the L6 jitter of the city's edge).
+- Smooth fields (the sunflower drifts, the fog banks) are evaluated once per 2 x 2 block of the map's pixel grid
+  (`(X >> 1, Y >> 1)`), which keeps them functions of the map pixel at a quarter of the cost; static ones are cached
+  per raster version.
+- The subway map may recolour its fixed-colour features per kind (`th.kc`, `fcol()` in `app.js`).

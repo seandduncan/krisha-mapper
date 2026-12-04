@@ -442,9 +442,11 @@ function spaceBg(s, sp) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) s.bg.set(y / H * 1.15 > bay(x, y) ? a : b, (y * W + x) * 3);
 }
 const CTXDIM = [0, 0, 0];
+/* a surrounding feature's own colour (subway map: boroughs, parks, cemeteries ...), which a theme may replace per kind (th.kc) */
+const fcol = f => (f.kind && th.kc && th.kc[f.kind]) || f.col;
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
-  if (!f.req) { if (f.col) return f.col; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
+  if (!f.req) { if (f.col) return fcol(f); if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
   if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : (th.selb || th.sel2);   /* blink: sel / selb (a theme may give the fill its own second colour; the outline stays sel2) */
   if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
@@ -458,7 +460,7 @@ function featColors(L, st, t, globe, bigR) {
   const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const f = L.feats[i];
-    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
+    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = fcol(f) } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
     if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world') || th.flat) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
     else if (bigR && f.c) { /* zoomed in: one landscape colour per country (its centre's), so no seams cut a country */ FKIND[i] = 0; FCOL[i] = BIOME[f.bc ?? (f.bc = biomeAt(f.c[1], f.c[0]))] }
     else FKIND[i] = 2;
@@ -1012,7 +1014,7 @@ function drawMini() {
   if (!P.miniBase || (P.miniDirty && !tweens.length)) {
     const k = Math.min(cv.width / (B[2] - B[0]), cv.height / (B[3] - B[1])), ox = (cv.width - (B[2] - B[0]) * k) / 2, oy = (cv.height - (B[3] - B[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
-    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`;
+    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : fcol(f) || th.ctx})`;
     if (globe) {
       const X = lo => ox + (lo - mb.x0) * mb.cm * k, Y = la => oy + (mb.y1 - la) * k;
       for (const f of L.feats) { c.fillStyle = fill(f); c.beginPath(); for (const p of f.p || []) for (const r of p) { if (!r.length) continue; c.moveTo(X(r[0][0]), Y(r[0][1])); for (let j = 1; j < r.length; j++) { if (Math.abs(r[j][0] - r[j - 1][0]) > 180) c.moveTo(X(r[j][0]), Y(r[j][1])); else c.lineTo(X(r[j][0]), Y(r[j][1])) } c.closePath() } c.fill('evenodd') }

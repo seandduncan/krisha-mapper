@@ -7,7 +7,8 @@ import json, math, subprocess, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 data = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'dump_themes.js')]))
 BIOME = [[196,212,226],[168,172,146],[64,104,70],[98,146,82],[46,122,62],[214,184,122],[172,164,104],[130,120,96]]
-HOTWHITE = {'usa','usc','ny','php','mnl'}
+HOTWHITE = {'usa','usc','ny','php','mnl','bag'}
+LANDLOCKED = {'bag'}   # no water anywhere on the map (Baguio): the sea rules do not apply
 MARKER = [255, 240, 200]   # the cream frame of an unselected tiny-place marker (app.js drawMarks); a selected one is framed in sel2
 def hx(h): h = h.lstrip('#'); return [int(h[i:i+2], 16) for i in (0, 2, 4)]
 def lin(c): c = c/255; return c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4
@@ -48,12 +49,16 @@ def checks(e):
   def chk(name, val, need, hard=True, upper=False): out.append((name, val, need, hard, upper))
   lands = BIOME if (k == 'world' and not t.get('flat')) else [t['land']]
   sea = t['oc']; sol = t['sol']; ctx = [t['ctx']]; sub = k == 'nysub'   # the subway layer draws stations itself (MTA black and white): fills, sol and sel are not used
+  kc = t.get('kc') if sub else None   # subway map: a theme may recolour the boroughs, parks, cemeteries and the land outside the city
+  if kc: lands = [kc['boro']]; ctx = [kc['outside']]
+  dry = k in LANDLOCKED
   ctx_shown = k != 'world' or t.get('flat')   # the realistic globe dims the landscape for Antarctica instead of using ctx
   chk('label', cr([255,255,255], hx(t['lab'])), 4.5)
   if not sub:
     for m in MODES: chk(f'land~named[{m}]', dmin(lands, sol, m), 20 if m == 'normal' else 12)
     for m in MODES: chk(f'named~named[{m}]', pmin(sol, m), 15 if m == 'normal' else 7, hard=(m == 'normal'))
-    for m in MODES: chk(f'named~sea[{m}]', dmin(sea, sol, m), 15 if m == 'normal' else 10)
+    if not dry:
+      for m in MODES: chk(f'named~sea[{m}]', dmin(sea, sol, m), 15 if m == 'normal' else 10)
     if ctx_shown:
       for m in MODES: chk(f'named~surrounding[{m}]', dmin(ctx, sol, m), 15 if m == 'normal' else 10)
     sa, sb, so = t['sel'], selb(t), t['sel2']
@@ -65,12 +70,16 @@ def checks(e):
     chk('outline~blink B', de(so, sb), 20)   # in the second blink phase the outline must still edge the fill (no flat, edgeless place)
     if ctx_shown:
       chk('blink A~surrounding', dmin(ctx, [sa], 'normal'), 15); chk('blink B~surrounding', dmin(ctx, [sb], 'normal'), 15)   # a blinking place never looks like unplayable land
-    chk('outline~sea', dmin(sea, [so], 'normal'), 25); chk('blink A~sea', dmin(sea, [sa], 'normal'), 25); chk('blink B~sea', dmin(sea, [sb], 'normal'), 20)
+    if not dry: chk('outline~sea', dmin(sea, [so], 'normal'), 25); chk('blink A~sea', dmin(sea, [sa], 'normal'), 25); chk('blink B~sea', dmin(sea, [sb], 'normal'), 20)
     chk('blink A~named', dmin([sa], sol, 'normal'), 20); chk('blink B~named', dmin([sb], sol, 'normal'), 20)
     chk('shown~land', dmin(lands, [t['rev']], 'normal'), 10); chk('shown~named', dmin([t['rev']], sol, 'normal'), 15)
-  chk('sea~land', dmin(lands, sea, 'normal'), 20)
+  if not dry: chk('sea~land', dmin(lands, sea, 'normal'), 20)
   if ctx_shown and not sub: chk('surrounding~land', dmin(lands, ctx, 'normal'), 10)
-  if ctx_shown: chk('surrounding~sea', dmin(sea, ctx, 'normal'), 10)
+  if ctx_shown and not dry: chk('surrounding~sea', dmin(sea, ctx, 'normal'), 10)
+  if kc:   # subway: the lines and the black-and-white stations need light boroughs; parks and the land outside must still read
+    chk('subway boroughs light', lum(kc['boro']), .78)
+    chk('subway parks~boroughs', de(kc['park'], kc['boro']), 8); chk('subway outside~boroughs', de(kc['outside'], kc['boro']), 10)
+    chk('subway outside~sea', dmin(sea, [kc['outside']], 'normal'), 10); chk('subway parks~sea', dmin(sea, [kc['park']], 'normal'), 10)
   sc = e.get('scene') or {}
   if sc.get('coast'): chk('scene coast water~land', dmin(lands, sc['coast'], 'normal'), 15)
   if sc.get('water'): chk('scene water~land', dmin(lands, sc['water'], 'normal'), 10)
@@ -100,10 +109,16 @@ def distinct(e, f):
   a, b = e['th'], f['th']
   named = sum(min(de(x, y) for y in b['sol']) for x in a['sol']) / 6
   parts = {'sea': de(a['oc'][1], b['oc'][1]), 'land': de(a['land'], b['land']), 'surrounding': de(a['ctx'], b['ctx']), 'named': named}
-  if e['game'] == 'nysub': parts.pop('named')
+  if e['game'] == 'nysub':
+    parts.pop('named')
+    sub = lambda th, n, d: (th.get('kc') or {}).get(n) or d   # the subway map's own kind colours (data) unless the theme recolours them
+    O0, P0 = [222, 220, 212], [196, 222, 170]
+    parts = {'sea': parts['sea'], 'boroughs': de(sub(a, 'boro', [243, 238, 224]), sub(b, 'boro', [243, 238, 224])),
+             'outside': de(sub(a, 'outside', O0), sub(b, 'outside', O0)), 'parks': de(sub(a, 'park', P0), sub(b, 'park', P0))}
+    # the MTA's light land stays in every theme: the water must differ, and so must the land outside the city or the parks
+    return parts, parts['sea'] >= 15 and (parts['outside'] >= 12 or parts['parks'] >= 12)
   big = [n for n, v in parts.items() if v >= 12]
-  if e['game'] == 'nysub': return parts, parts['sea'] >= 15   # the subway map keeps the MTA's light land in every theme: only its water can differ
-  body = {'nysub': ['sea'], 'nyhd': ['surrounding'], 'nyc': ['land', 'named']}.get(e['game'], ['sea', 'land', 'named'])   # what fills most of the screen in play
+  body = {'nyhd': ['surrounding'], 'nyc': ['land', 'named'], 'bag': ['land', 'surrounding', 'named']}.get(e['game'], ['sea', 'land', 'named'])   # Baguio: no water, the towns around fill much of the screen   # what fills most of the screen in play
   return parts, len(big) >= 2 and any(n in big for n in body)
 def score(e, extra=None):
   """min over hard rules of value/need (>= 1 means every rule passes); used by tools/tune_palette.py"""
