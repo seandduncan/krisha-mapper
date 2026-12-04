@@ -195,12 +195,13 @@ LAYERS.nysub = {
     const [k, ox, oy] = view(s, P), m = mpp(k), sx = r.width / s.W, sy = r.height / s.H, boxes = [];
     const hit = b => boxes.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3]));
     c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const F = (window.KM_LBLFONT ? KM_LBLFONT() : 12), O = Math.max(3, Math.round(F / 5)), HB = Math.ceil(F * .55) + O;
     const text = (txt, x, y, align, faded, big) => {
-      font((big ? '700 10px ' : '400 8px ') + 'Silkscreen, monospace');
-      const w = width(txt), x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2, bb = [x0 - 2, y - 6, x0 + w + 2, y + 6];
+      font((big ? F * 1.25 : F) + 'px "Jersey 10", monospace');
+      const w = width(txt), x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2, bb = [x0 - O, y - HB, x0 + w + O, y + HB];
       if (bb[0] < 0 || bb[2] > r.width || bb[1] < 0 || bb[3] > r.height || hit(bb)) return false;
-      boxes.push(bb); if (reg) reg(bb[0], bb[1] - (big ? 2 : 0), bb[2], bb[3] + (big ? 2 : 0)); c.textAlign = align; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(txt, x, y);
-      c.fillStyle = faded ? 'rgba(40,40,44,.55)' : '#151517'; c.fillText(txt, x, y); return true;
+      boxes.push(bb); if (reg) reg(bb[0], bb[1] - (big ? 2 : 0), bb[2], bb[3] + (big ? 2 : 0)); c.textAlign = align; c.lineWidth = O; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(txt, x, y);
+      c.fillStyle = faded ? '#55555c' : '#151517'; c.fillText(txt, x, y); return true;
     };
     // reserve the markers themselves so labels don't cover stations
     // don't write under the minimap or the zoom buttons
@@ -209,10 +210,10 @@ LAYERS.nysub = {
     // keep the blank (still to name) stations uncovered: they are the tap targets
     if (m < 60) for (const sp of L$.stops) { if (!sp.f.req || P.solved.has(sp.f.id) || P.rev.has(sp.f.id)) continue; const X = (ox + sp.x * k) * sx, Y = (oy + sp.y * k) * sy; boxes.push([X - 3, Y - 3, X + 3, Y + 3]) }
     const station = (f, faded) => {
-      const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy, g = 5 + (m < 14 ? 4 : 0);
+      const X = (ox + f.pc[0] * k) * sx, Y = (oy + f.pc[1] * k) * sy, g = 5 + (m < 14 ? 4 : 0), dy = F + 2;
       /* right, then above/below; left only for short names, so a long name never ends up lying over another neighbourhood */
-      font('400 8px Silkscreen, monospace'); const short = width(f.name) < 90;
-      text(f.name, X + g, Y, 'left', faded) || text(f.name, X, Y - 9, 'center', faded) || text(f.name, X, Y + 9, 'center', faded) || (short && text(f.name, X - g, Y, 'right', faded));
+      font(F + 'px "Jersey 10", monospace'); const short = width(f.name) < 90;
+      text(f.name, X + g, Y, 'left', faded) || text(f.name, X, Y - dy, 'center', faded) || text(f.name, X, Y + dy, 'center', faded) || (short && text(f.name, X - g, Y, 'right', faded));
     };
     // the selected station gets its route bullets (like the MTA map), never its name
     const sel = !P.preview && P.sel >= 0 && L.feats[P.sel];

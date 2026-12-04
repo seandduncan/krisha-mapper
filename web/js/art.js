@@ -629,14 +629,14 @@ A.phi = { deco(c) {
   }
   { /* the flag's sun and three stars, in open sea at the upper right (away from the palm and the game arrows) */
     const sr = Math.round(Math.min(W, H) * .045), need = sr * 2.2 * 2.6, top = (c.top || 0) + sr * 2.4; let sx = -1, sy = -1;
-    for (let y = Math.round(top); y < H * .45 && sx < 0; y += 2) for (let x = Math.round(W - sr * 3.2); x > W * .55; x -= 2) if (D[y * W + x] >= need) { sx = x; sy = y; break }
+    for (let y = Math.round(top); y < H * .45 && sx < 0; y += 2) for (let x = Math.round(W - (c.right || 0) - sr * 3.6); x > W * .55; x -= 2) if (D[y * W + x] >= need) { sx = x; sy = y; break }
     if (sx >= 0) {
       flagSun(sx, sy, sr);
       for (let k = 0; k < 3; k++) { const an = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(sx + Math.cos(an) * sr * 3.4) - 3, y = Math.round(sy + Math.sin(an) * sr * 3.4) - 3; if (y > (c.top || 0) && x > 0 && x < W - 7) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) blit(STAR5I, x + dx, y + dy, 1); blit(STAR5, x, y, 1) } }
     }
   }
   const sway = Math.round(Math.sin(T / 1500) * .8); // palm leaning in from the left edge, below the header
-  for (let k = 0; k < PALM.length; k += 3) { const kd = PALM[k + 2], fr = kd === 3 || kd === 5 || kd === 6; px(PALM[k] + (fr ? sway : 0), PALM[k + 1] + PALM_Y, PALM_C[kd], kd === 5 ? .7 : 1) }
+  if (H >= 140) for (let k = 0; k < PALM.length; k += 3) { const kd = PALM[k + 2], fr = kd === 3 || kd === 5 || kd === 6; px(PALM[k] + (fr ? sway : 0), PALM[k + 1] + PALM_Y, PALM_C[kd], kd === 5 ? .7 : 1) }
 } };
 
 /* ================= PHILIPPINE flag sun + flag-colour sky ================= */
@@ -683,8 +683,15 @@ const nearSun = (x, y, sun, k) => Math.hypot(x - sun[0], y - sun[1]) < sun[2] * 
 /* ================= PHILIPPINE provinces: sunset sea ================= */
 const BIRD = [SP(['.x.x.', 'x...x'], { x: [60, 40, 70] }), SP(['.....', 'xx.xx'], { x: [60, 40, 70] })];
 A.php = { deco(c) {
-  C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sr = Math.round(Math.min(W, H) * .055), sx = Math.round(W * .26), sy = Math.round(Math.max(sr * 2.3 + (c.top || 0) + 2, H * .1)), sun = [sx, sy, sr];
-  const D = dist(s); skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
+  C = c; const s = state('php'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, n = W * H, sr = Math.round(Math.min(W, H) * .055), D = dist(s);
+  let sx = Math.round(W * .26), sy = Math.round(Math.max(sr * 3.6 + (c.top || 0) + 4, H * .1));
+  { /* open water for the sun and its rays (never on land), clear of the header, the side controls and the answer panel */
+    const need = sr * 2.2 * 2.4, y0 = Math.round(sr * 3.6 + (c.top || 0) + 4), y1 = H - (c.bottom || 0) - sr * 3.6, xr = W - (c.right || 0) - sr * 3.6, xl = Math.round(sr * 3.6);
+    const xs = W / H > 1.2 ? [[Math.round(xr), xl, -2], [xl, Math.round(xr), 2]] : [[xl, Math.round(xr), 2], [Math.round(xr), xl, -2]];
+    let found = false;
+    for (const [a0, a1, st] of xs) { for (let y = y0; y < y1 && !found; y += 2) for (let x = a0; st > 0 ? x <= a1 : x >= a1; x += st) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break } if (found) break }
+  }
+  const sun = [sx, sy, sr]; skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
   for (let i = 0; i < n; i++) { if (ids[i] !== -1 || D[i] >= 4) continue; const o = i * 4; d[o] = Math.min(255, d[o] + 22); d[o + 1] = Math.min(255, d[o + 1] + 20); d[o + 2] = Math.min(255, d[o + 2] + 26) }
   flagSun(sx, sy, sr);
   for (let k = 0; k < 3; k++) { // the three stars, in a triangle round the sun like the flag's corners
@@ -724,7 +731,7 @@ A.mnl = { deco(c) {
     for (let j = 0; j < 2; j++) { const h = hash(x * 3 + j, tk); if (h > .75 - f * .35) continue; const y = sy + (hash(x + j * 777, tk) * 2 - 1) * hh; px(x, y, GLIT2, .9 - f * .6); px(x + 1, y, GLIT2, .6 - f * .5) }
   }
   const ships = [[120.935, 14.62], [120.92, 14.555], [120.95, 14.505], [120.9, 14.66]]; // ships at anchor, lights on
-  for (let k = 0; k < ships.length; k++) { if (!geo('mnl', ships[k][0], ships[k][1])) continue; const fl = k & 1, X = GP[0] - 4, Y = GP[1] - 2 + Math.round(Math.sin(T / 900 + k) * .6); blit(SHIP, X, Y, 1, fl); px(fl ? X + 1 : X + 7, Y - 1, ((T / 700 + k) | 0) & 1 ? SHIPL1 : SHIPL2); px(fl ? X + 7 : X + 1, Y + 2, SHIPL3, .8) }
+  for (let k = 0; k < ships.length; k++) { if (!geo('mnl', ships[k][0], ships[k][1]) || nearSun(GP[0], GP[1], sun, 2.3)) continue; const fl = k & 1, X = GP[0] - 4, Y = GP[1] - 2 + Math.round(Math.sin(T / 900 + k) * .6); blit(SHIP, X, Y, 1, fl); px(fl ? X + 1 : X + 7, Y - 1, ((T / 700 + k) | 0) & 1 ? SHIPL1 : SHIPL2); px(fl ? X + 7 : X + 1, Y + 2, SHIPL3, .8) }
   // Laguna de Bay: the bamboo fish pens (static), on a grid in the western part of the lake
   for (let a = 0; a < 9; a++) for (let b = 0; b < 8; b++) { // staked outlines, jittered and of varied size so they read as pens, not a grid
     const h1 = hash(a, b + 40); if (h1 < .5) continue;
@@ -738,10 +745,10 @@ A.mnl = { deco(c) {
   // banderitas: fiesta bunting strung over the bay between two points on the shore, near the top of the view
   if (s.bv !== s.dv) {
     s.bv = s.dv; s.bun = null; const need = Math.max(24, W * .22) | 0; // lowered 2 px below the first fitting row
-    for (let y = 4; y < H * .5 && !s.bun; y += 2) {
+    for (let y = (c.top || 0) + 6; y < H * .5 && !s.bun; y += 2) {   /* below the header */
       let run = 0, best = 0, end = 0;
       const row = Math.min(H - 1, y + 4) * W; // open water >= 6 px from land covers the flags' height
-      for (let x = 0; x < W; x++) { if (D[row + x] >= 18) { if (++run > best) { best = run; end = x } } else run = 0 }
+      for (let x = 0; x < Math.min(W - (c.right || 0), sx + W * .35); x++) { if (D[row + x] >= 18) { if (++run > best) { best = run; end = x } } else run = 0 }   /* over Manila Bay, clear of the side controls */
       if (best >= need) s.bun = [end - best + 1, end, y + 2];
     }
   }

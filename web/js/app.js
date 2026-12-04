@@ -42,9 +42,10 @@ function sanitize(sv) {
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
   for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
+  if (isObj(sv.sfx)) out.sfx = Object.fromEntries(['keys', 'tap', 'right', 'wrong', 'win', 'move'].filter(k => k in sv.sfx).map(k => [k, !!sv.sfx[k]]));
   return out;
 }
-const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false }, sanitize(store.get('save', {})));
+const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, sanitize(store.get('save', {})));
 let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
@@ -123,7 +124,9 @@ const lev = (a, b) => {
 const fmt = ms => { const s = Math.floor(ms / 1000), h = s / 3600 | 0, m = (s / 60 | 0) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` };
 let tt; const toast = (t, bad) => { const e = $('#toast'); e.textContent = t; e.className = 'show' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => e.className = '', 1700) };
 let ac;
-const blip = (f, d = .09, f2) => { if (!save.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, ac.currentTime); if (f2) o.frequency.linearRampToValueAtTime(f2, ac.currentTime + d); g.gain.setValueAtTime(.045, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) {} };
+/* sounds by kind, each with its own switch in Settings */
+const SFX = ['keys', 'tap', 'right', 'wrong', 'win', 'move'], sfxOn = k => save.sound !== false && !(save.sfx && save.sfx[k] === false);
+const blip = (f, d = .09, f2, kind) => { if (!sfxOn(kind || 'tap')) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, ac.currentTime); if (f2) o.frequency.linearRampToValueAtTime(f2, ac.currentTime + d); g.gain.setValueAtTime(.045, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d) } catch (e) {} };
 const buzz = k => { if (save.haptic && HAS_NATIVE) native('haptic', k) };   /* in a browser there is no bridge: skip the throw/catch on every key */
 const loadScript = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 /* an overlay that opens under a finger ignores the phone's delayed 'click' from that same tap (first 450 ms) */
@@ -287,6 +290,17 @@ function buildFlat(L, proj) {
   L.marks = L.req.filter(f => f.c && (f.small || landPx(f) < .2 * (f.bb[2] - f.bb[0]) * (f.bb[3] - f.bb[1])));
   const padx = (x1 - x0) * .04, pady = (y1 - y0) * .04;
   L.b = [x0 - padx, y0 - pady, x1 + padx, y1 + pady];
+  { /* where the surrounding-land data ends (it is clipped to a box): views are kept inside it, so no straight cut shows */
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const f of L.feats) if (!f.far && f.bb) { a = Math.min(a, f.bb[0]); b = Math.min(b, f.bb[1]); c = Math.max(c, f.bb[2]); d = Math.max(d, f.bb[3]) }
+    L.db = [Math.min(a, L.b[0]), Math.min(b, L.b[1]), Math.max(c, L.b[2]), Math.max(d, L.b[3])];
+  }
+}
+/* keep a flat view inside the data: zoom in just enough that the window is no wider or taller than the data, then slide it in */
+function inData(L, v, s) {
+  if (!L.db || !s) return v; const fit = flatFit(L, s), k = fit * v.z, w = s.W / k, h = s.fullH / k, dw = L.db[2] - L.db[0], dh = L.db[3] - L.db[1];
+  const z = Math.max(v.z, v.z * w / dw, v.z * h / dh); if (z !== v.z) return inData(L, Object.assign({}, v, { z }), s);
+  const cx = Math.min(L.db[2] - w / 2, Math.max(L.db[0] + w / 2, v.cx)), cy = Math.min(L.db[3] - h / 2, Math.max(L.db[1] + h / 2, v.cy));
+  return Object.assign({}, v, { cx, cy });
 }
 
 /* ---------- realistic Earth colours for the globes (pixel biomes) ---------- */
@@ -322,7 +336,7 @@ const CLOUD = (() => { const W = 96, H = 48, a = new Float32Array(W * H); let s 
 /* ---------- pixel renderer ---------- */
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32), bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
 /* bigger screens get bigger pixels, so the map keeps the same chunky look (and the same work per frame) as on a phone */
-const pxScale = (base, r) => Math.max(base, Math.round(base * Math.min(r.width, r.height) / 430));
+const pxScale = base => Math.min(Math.round(base * 2.5), Math.max(base, Math.round(base * Math.min(innerWidth, innerHeight) / 430)));   /* from the window, so home and play match */
 function surf(cv, px, rect) {
   const r = rect || cv.getBoundingClientRect(), W = Math.max(8, Math.round(r.width / px)), H = Math.max(8, Math.round(r.height / px));
   let s = cv._s;
@@ -381,7 +395,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const art = window.KM_ART && KM_ART[artKey];
-  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0 }) } catch (e) {} s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco({ d, ids, sh, W, H, t, globe, view: P && P.view, theme: th, feats: L.feats, top: s.top || 0, right: Math.ceil(((P && !P.preview ? lay().zoomW + 14 : 64) * UI) / s.px), bottom: Math.ceil(P && !P.preview ? dockG(s) : 0) }) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   const dc = th.dc, mode = globe ? 'stars' : th.deco;
   for (const p of s.dots) {
     if (mode === 'leaves') { p.y += p.v * 1.5; p.x += Math.sin(t / 500 + p.b * 30) * .25; if (p.y >= H) { p.y = 0; p.x = Math.random() * W } }
@@ -521,13 +535,18 @@ function shiftIds(s, L, v, dx, dy, k, ox, oy) {
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
 function healSeams(m, d, W, H) { for (let pass = 0; pass < 2; pass++) healRows(m, d, 4, W, H, 0, H) }
 function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st bytes (st - 1 = its offset) */
+  /* a seam pixel takes the most common of its four neighbours as they were before this pass: filling in place let one
+     place's colour run along a whole border between two others (Montana's edge leaking down the Dakotas' border) */
+  const fix = [];
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; if (m[i] >= 0 || a[i * st + st - 1] < 128) continue;
-    let v = -1, n = 0;
-    if (x > 0 && m[i - 1] >= 0) { v = m[i - 1]; n++ } if (x < W - 1 && m[i + 1] >= 0) { v = v < 0 ? m[i + 1] : v; n++ }
-    if (y > 0 && m[i - W] >= 0) { v = v < 0 ? m[i - W] : v; n++ } if (y < H - 1 && m[i + W] >= 0) { v = v < 0 ? m[i + W] : v; n++ }
-    if (n >= 2) m[i] = v;
+    const c0 = x > 0 ? m[i - 1] : -1, c1 = x < W - 1 ? m[i + 1] : -1, c2 = y > 0 ? m[i - W] : -1, c3 = y < H - 1 ? m[i + W] : -1;
+    let v = -1, best = 1;
+    for (const c of [c0, c1, c2, c3]) { if (c < 0) continue; const n = (c === c0) + (c === c1) + (c === c2) + (c === c3); if (n > best || (v < 0 && n >= 1)) { best = n; v = c } }
+    const n = (c0 >= 0) + (c1 >= 0) + (c2 >= 0) + (c3 >= 0);
+    if (n >= 2 && v >= 0) fix.push(i, v);
   }
+  for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
 }
 function gproj(g, lo, la, W, H) {
   const lam = g.lam * RAD, ph = g.phi * RAD, l = lo * RAD, a = la * RAD, cz = Math.sin(ph) * Math.sin(a) + Math.cos(ph) * Math.cos(a) * Math.cos(l - lam);
@@ -592,7 +611,15 @@ function beacon(s, g, ll, t) {
 let LC = null;                                    /* last full redraw: items + the view it was drawn at */
 const TW = new Map();                             /* measured text widths by font + text */
 let twOk = false;
-const fontsOk = () => { try { return document.fonts.check('700 8px Silkscreen') && document.fonts.check('400 8px Silkscreen') } catch (e) { return false } };
+const fontsOk = () => { try { return document.fonts.check('16px "Jersey 10"') } catch (e) { return false } };
+/* map label size, per kind of screen and viewing distance, snapped so the pixel font stays sharp:
+   about 12.5 px on 3x phones, 14 on 2x phones and iPads, 18.7 on laptops and monitors, 23 on 5K */
+function lblFont() {
+  const dpr = window.devicePixelRatio || 1, m = Math.min(innerWidth, innerHeight), fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const T = fine ? (m >= 1000 ? 22 : 19) : (m >= 600 ? 15 : 13), step = dpr < 2 ? 1 : 2, n = Math.max(1, Math.round(T * dpr * step / 18.667));
+  return 18.667 * n / (dpr * step);
+}
+window.KM_LBLFONT = lblFont;
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { TW.clear(); twOk = false; if (P) { P.lblDirty = true; wake() } });
 /* a 2D context wrapper that remembers the last font and caches measureText widths (once the pixel font is in) */
 function textCtx(c) {
@@ -635,7 +662,7 @@ function offArrows(s, L, globe, sx, sy) {
   while (pool.length < items.length) {
     const b = document.createElement('button'); b.className = 'offarrow'; b.setAttribute('aria-label', 'A place to name is this way');
     b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v2h2v2h2v2H2V6h2V4h2zM6 8h4v6H6z"/></svg>';
-    b.addEventListener('click', () => { if (P && b._f) { setSel(b._f.i); focusOn(b._f); blip(440, .05) } }); $('#stage').appendChild(b); pool.push(b);
+    b.addEventListener('click', () => { if (P && b._f) { setSel(b._f.i); focusOn(b._f); blip(440, .05, 0, 'tap') } }); $('#stage').appendChild(b); pool.push(b);
   }
   const st = $('#stage').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), dock = visDockG(s) * sy;
   const placed = [];
@@ -657,7 +684,7 @@ function offArrows(s, L, globe, sx, sy) {
 }
 function drawLabels() {
   const cv = $('#lbl'), s = $('#pc')._s; if (!s || !P) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1), r = lay().lbl;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), r = lay().lbl, F = lblFont(), O = Math.max(3, Math.round(F / 5)), HB = Math.ceil(F * .55) + O;
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr) }
   if (cv.style.transform) cv.style.transform = '';
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
@@ -679,11 +706,18 @@ function drawLabels() {
       boxes.push([q.left - lr.left - 2, q.top - lr.top - 2, q.right - lr.left + 2, q.bottom - lr.top + 2]);
     }
   }
+  /* a named place tries the full size, then one smaller sharp step, before it loses its label */
+  const sizes = [F, Math.max(F * .75, 12)];
   const put = (txt, x, y, room, ctx, force) => {
-    tc.setFont((ctx ? '400 8px ' : '700 8px ') + 'Silkscreen, monospace');
-    const w = tc.width(txt); if ((!force && w > room * 1.3) || x < 0 || y < 0 || x > r.width || y > r.height) return;
-    const bb = [x - w / 2 - 2, y - 7, x + w / 2 + 2, y + 7]; if (bb[0] < 2 || bb[2] > r.width - 2) return; if (boxes.some(o => !(bb[2] < o[0] || bb[0] > o[2] || bb[3] < o[1] || bb[1] > o[3]))) return;
-    boxes.push(bb); reg(bb[0], bb[1], bb[2], bb[3], lo, la); c.lineWidth = 3; c.strokeStyle = th.lab; c.strokeText(txt, x, y); c.fillStyle = ctx ? 'rgba(255,255,255,.55)' : '#fff'; c.fillText(txt, x, y);
+    if (x < 0 || y < 0 || x > r.width || y > r.height) return;
+    for (const fz of ctx ? [F] : sizes) {
+      tc.setFont(fz + 'px "Jersey 10", monospace');
+      const w = tc.width(txt); if (!force && w > room * (ctx ? 1.3 : 2)) continue;
+      const o = Math.max(3, Math.round(fz / 5)), hb = Math.ceil(fz * .55) + o, X = Math.round((x - w / 2) * dpr) / dpr, Y = Math.round(y * dpr) / dpr;
+      const bb = [X - o, Y - hb, X + w + o, Y + hb]; if (bb[0] < 2 || bb[2] > r.width - 2) continue; if (boxes.some(q => !(bb[2] < q[0] || bb[0] > q[2] || bb[3] < q[1] || bb[1] > q[3]))) continue;
+      boxes.push(bb); reg(bb[0], bb[1], bb[2], bb[3], lo, la); c.font = fz + 'px "Jersey 10", monospace'; c.textAlign = 'left';
+      c.lineWidth = o; c.strokeStyle = th.lab; c.strokeText(txt, X, Y); c.fillStyle = ctx ? 'rgba(255,255,255,.8)' : '#fff'; c.fillText(txt, X, Y); return;
+    }
   };
   if (globe) {
     const g = P.view; if (g.zoom < 1.6 && !flash) return;
@@ -824,7 +858,7 @@ function gestures(cv, h) {
 const toGame = (cv, cx, cy) => { const r = cv.getBoundingClientRect(), s = cv._s; return [(cx - r.left) / r.width * s.W, (cy - r.top) / r.height * s.H] };
 
 /* ---------- state ---------- */
-let mode = 'browse', P = null, busy = false, active = false, paused = false, rafId = 0, napT = 0;
+let UI = 1, mode = 'browse', P = null, busy = false, active = false, paused = false, rafId = 0, napT = 0;
 const tweens = [];
 const H_ = null;
 const progOf = k => save.prog[k] || (save.prog[k] = { s: [], r: [], t: 0 });
@@ -887,12 +921,16 @@ function homeView(L, whole) {
   if (hb && s0 && L.kind !== 'globe') {
     const [ax, ay] = L.P('', hb[0], hb[3]), [bx, by] = L.P('', hb[2], hb[1]), fit = flatFit(L, s0);
     const z = Math.max(1, Math.min((s0.W - zoomG(s0)) / ((bx - ax) * fit), (s0.fullH - dockG(s0)) / ((by - ay) * fit)));
-    return { z, cx: (ax + bx) / 2 + zoomG(s0) / 2 / (fit * z), cy: (ay + by) / 2 + dockG(s0) / 2 / (fit * z), s: 0 };
+    return inData(L, { z, cx: (ax + bx) / 2 + zoomG(s0) / 2 / (fit * z), cy: (ay + by) / 2 + dockG(s0) / 2 / (fit * z), s: 0 }, s0);
   }
-  if (L.kind === 'globe') { const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15]; return { lam: a[0], phi: a[1], zoom: L.zoom || a[2], R: 0 } }
+  if (L.kind === 'globe') {
+    const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15], wide = s0 && s0.W / Math.max(1, s0.fullH) > 1.25;
+    if (wide && (L.key === 'usa' || L.key === 'usc')) return { lam: -114, phi: 45, zoom: 2.2, R: 0 };   /* landscape: Alaska and Hawaii in view too */
+    return { lam: a[0], phi: a[1], zoom: wide && L.key === 'world' ? 1.0 : L.zoom || a[2], R: 0 };
+  }
   /* the subway's bounding box has empty Westchester/NJ at the top: sit the map lower so Coney Island clears the dock */
   const s = $('#pc')._s, sh = s && L.kind !== 'globe' ? dockG(s) / 2 / flatFit(L, s) : 0;
-  return { z: 1, cx: (L.b[0] + L.b[2]) / 2 + (s && L.kind !== 'globe' ? zoomG(s) / 2 / flatFit(L, s) : 0), cy: (L.b[1] + L.b[3]) / 2 + sh + (L.key === 'nysub' && !sh ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 };
+  return inData(L, { z: 1, cx: (L.b[0] + L.b[2]) / 2 + (s && L.kind !== 'globe' ? zoomG(s) / 2 / flatFit(L, s) : 0), cy: (L.b[1] + L.b[3]) / 2 + sh + (L.key === 'nysub' && !sh ? .12 * (L.b[3] - L.b[1]) : 0), s: 0 }, s);
 }
 function setMode(m) {
   for (const b of window.__offPool || []) b.classList.add('hide');
@@ -953,7 +991,7 @@ async function goTo(k, thenPlay) {
   try {
     const A = P.L, B = LV[k]; await prepare(B);
     const b = ANCH[k], col = [TH[k].css[1], TH[k].css[0]], deeper = (B.lvl || 0) > (A.lvl || 0), pt = screenOf(A, B.center[0], B.center[1]);
-    blip(deeper ? 520 : 380, .12, deeper ? 700 : 300);
+    blip(deeper ? 520 : 380, .12, deeper ? 700 : 300, 'move');
     if (A.kind !== 'globe' && B.kind !== 'globe' && inFlat(A, B.center[0], B.center[1])) {
       if (deeper) { const [x, y] = A.P('', B.center[0], B.center[1]); await Promise.all([tween(P.view, { cx: x, cy: y, z: Math.min(24, P.view.z * 5) }, REDUCED ? 1 : 450), sleep(REDUCED ? 0 : 250).then(() => wipe(true, 220, col, pt))]) }
       else await wipe(true, 220, col, pt);
@@ -994,7 +1032,8 @@ function play() {
   const tt = CARD[k] ? CARD[k][0] : L.name, shared = CAROUSEL.some(o => o !== k && CARD[o] && CARD[o][0] === tt);
   $('#lname').textContent = shared ? ({ usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
   fitTitle();
-  setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08);
+  setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08, 0, 'move');
+  if (!pr.v && L.kind !== 'globe') Object.assign(P.view, homeView(L));   /* refit with room for the answer panel */
   if (!save.tip) overlay('tip', true);
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
 }
@@ -1043,8 +1082,9 @@ function snapshot(now) {
 function leave() { snapshot(true) }
 function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named ▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
 let askNote = '', askT = 0;
-function say(msg, kind) { askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, 2400) }
-function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = on ? (LY(P.L) && LY(P.L).ask ? LY(P.L).ask(P.L.feats[P.sel]) : `Which ${P.L.unit} is this?`) : `Tap ${an} ${P.L.unit} on the map`; }
+function say(msg, kind, ms) { askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, ms || 2400) }
+const TAP = matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Click' : 'Tap', tap_ = TAP.toLowerCase();   /* the right verb for a mouse or a finger */
+function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = on ? (LY(P.L) && LY(P.L).ask ? LY(P.L).ask(P.L.feats[P.sel]) : `Which ${P.L.unit} is this?`) : `${TAP} ${an} ${P.L.unit} on the map`; }
 function setSel(i, keep) {
   if (!keep) { askNote = ''; clearTimeout(askT) }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
@@ -1121,7 +1161,7 @@ function check(g, f) {
   { const gw = norm2(g); if (gw && P.L.req.filter(o => [o.name, ...(o.alts || [])].some(n => norm2(n).startsWith(gw + ' '))).length > 1) return false }   /* "Camarines": Norte or Sur? */
   for (const o of P.L.req) { if (o === f) continue; for (const k of o.keys) if (!f.keys.includes(k) && (k === q || (dg(k) === qd && near(k, q) <= mine))) return false }
   for (const k of ALLKEYS(P.L)) if (!f.keys.includes(k) && Math.abs(k.length - q.length) <= mine + 1 && dg(k) === qd && near(k, q) <= mine) return false;  /* another game's place, or a decoy */
-  return true;
+  return 'typo';   /* close enough: the player is asked to confirm */
 }
 /* a helpful message for a wrong answer */
 function hint(v, f) {
@@ -1137,11 +1177,32 @@ function hint(v, f) {
   return 'Not quite — try again';
 }
 /* after a correct answer, keep typing: select the nearest place still unnamed */
+/* which places share a border (vertices that meet, on a fine grid), built once per map when first needed */
+function neighbours(L) {
+  if (L.nbr) return L.nbr;
+  let x0 = 1e9, x1 = -1e9; for (const f of L.req) if (f.c) { x0 = Math.min(x0, f.c[0]); x1 = Math.max(x1, f.c[0]) }
+  const eps = Math.max(1e-4, (x1 - x0 || 1) / 1500), cell = new Map(), nb = new Map(L.req.map(f => [f, new Set()]));
+  for (const f of L.req) for (const p of f.p || []) for (const r of p) for (const [lo, la] of r) {
+    const k = Math.round(lo / eps) + ',' + Math.round(la / eps); let a = cell.get(k); if (!a) cell.set(k, a = new Set()); a.add(f);
+  }
+  for (const [k, a] of cell) {
+    const [i, j] = k.split(',').map(Number), here = [...a];
+    for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1], [1, -1]]) { const b = di || dj ? cell.get((i + di) + ',' + (j + dj)) : a; if (!b) continue; for (const f of here) for (const g of b) if (f !== g) { nb.get(f).add(g); nb.get(g).add(f) } }
+  }
+  return (L.nbr = nb);
+}
+/* after a correct answer, keep going: the next place borders the last one where possible, and among those the one
+   most surrounded by places already named (so no gaps are left behind); otherwise the nearest, again preferring holes */
 function nextNear(f) {
-  const rest = P.L.req.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c);
+  const left = o => !P.solved.has(o.id) && !P.rev.has(o.id) && o.c;
+  const rest = P.L.req.filter(left);
   if (!rest.length) { setSel(-1); return }
-  const c = f.c || [0, 0], cl = Math.cos(c[1] * RAD);
-  let best = rest[0], bd = 1e9; for (const o of rest) { const d = ((o.c[0] - c[0]) * cl) ** 2 + (o.c[1] - c[1]) ** 2; if (d < bd) { bd = d; best = o } }
+  const nb = neighbours(P.L), c = f.c || [0, 0], cl = Math.cos(c[1] * RAD), d2 = o => ((o.c[0] - c[0]) * cl) ** 2 + (o.c[1] - c[1]) ** 2;
+  const done = o => { let n = 0, t = 0; for (const g of nb.get(o) || []) { t++; if (!left(g)) n++ } return t ? n / t : 0 };
+  let pool = [...(nb.get(f) || [])].filter(left);
+  if (!pool.length) { const dm = Math.min(...rest.map(d2)); pool = rest.filter(o => d2(o) <= dm * 2.25 + 1e-12) }
+  let best = pool[0], bs = -1e9;
+  for (const o of pool) { const sc = done(o) * 10 - Math.sqrt(d2(o)) / Math.sqrt(Math.max(...pool.map(d2)) || 1); if (sc > bs) { bs = sc; best = o } }
   setSel(best.i, true); frameOn(best);
 }
 /* ---------- expandable progress: totals by borough / continent / subway line / region ---------- */
@@ -1184,6 +1245,7 @@ function burst(c) { if (!P.tap) return; wake(); for (let i = 0; i < 30; i++) { c
 function after() {
   P.lblDirty = P.miniDirty = P.redraw = true; wake(); snapshot(); hud();
   if (P.solved.size + P.rev.size >= P.L.req.length && !P.done) win();
+  { const left = P.L.req.length - P.solved.size - P.rev.size; if (left > 0 && left <= 5 && P.fewSaid !== left) { const first = P.fewSaid === undefined; P.fewSaid = left; if (first || left === 1) toast(left === 1 ? 'Last one! It has a square on it' : `Only ${left} left: each now has a square on it`) } }   /* explains the squares that appear near the end */
 }
 function win() {
   setSel(-1); tween(P.view, homeView(P.L), 600).then(() => { if (P) P.dirty = P.lblDirty = true });
@@ -1195,7 +1257,7 @@ function win() {
   $('#wnote').textContent = (peeks ? `You used “Show me” ${peeks} time${peeks > 1 ? 's' : ''}` : 'No help needed!') + (b && isBest ? ' · New best time!' : b ? ' · Best ' + fmt(b.t) : '');
   const note = window.KM_NOTES && KM_NOTES[P.key]; $('#wmsg').textContent = note || ''; $('#wmsg').classList.toggle('hide', !note);
   $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next: ${LIST_NAME[k] || LV[k].name} · ${CARD[k] ? CARD[k][0] : ''} ›</button>`).join('');
-  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14), i * 120)); buzz('success');
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14, 0, 'win'), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
   const wk = P.key; clearTimeout(winT); winT = setTimeout(() => { if (P && P.key === wk && mode === 'play' && P.done) overlay('win', true) }, 900);
 }
@@ -1321,7 +1383,7 @@ function typeKey(k) {
   if (g.classList.contains('stale')) { g.classList.remove('stale'); if (k !== '⌫') g.value = '' }
   if (k === '⌫') g.value = g.value.slice(0, -1);
   else if (g.value.length < 40) { const v = g.value, start = !v || /[\s\-.]$/.test(v); g.value = v + (start ? k.toUpperCase() : k.toLowerCase()) }
-  g.classList.toggle('typing', !!g.value); blip(k === '⌫' ? 300 : 820, .02); buzz('tap');
+  g.classList.toggle('typing', !!g.value); blip(k === '⌫' ? 300 : 820, .02, 0, 'keys'); buzz('tap');
 }
 let kRep = 0;
 $('#kbd').addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if (!b) return; e.preventDefault(); b.classList.add('down'); typeKey(b.dataset.k); if (b.dataset.k === '⌫') kRep = setTimeout(function rep() { typeKey('⌫'); kRep = setTimeout(rep, 70) }, 420) });
@@ -1335,7 +1397,7 @@ document.addEventListener('keydown', e => {
     if (pan) { const s = $('#pc')._s, v = P.view; if (P.L.kind === 'globe') tween(v, { lam: v.lam - pan[0] * 25 / v.zoom, phi: Math.max(-80, Math.min(80, v.phi + pan[1] * 18 / v.zoom)) }, 200).then(() => P && (P.lblDirty = true)); else { const k = v.s * v.z; tween(v, { cx: v.cx - pan[0] * s.W * .25 / k, cy: v.cy - pan[1] * s.H * .25 / k }, 200).then(() => { if (P) P.dirty = P.lblDirty = true }) } e.preventDefault(); return }
   }
   if (e.key === 'Enter') { typeKey('⏎'); e.preventDefault() } else if (e.key === 'Backspace') { typeKey('⌫'); e.preventDefault() }
-  else if (/^[a-zA-Z0-9 '.\-]$/.test(e.key)) { typeKey(e.key); e.preventDefault() }
+  else if (/^[a-zA-Z0-9 '.\-]$/.test(e.key)) { if (P.sel < 0 && !P.done) { say(`${TAP} a place on the map first`); e.preventDefault(); return } typeKey(e.key); e.preventDefault() }
 });
 function numRow(L) { const need = !!(L && L.req && L.req.some(f => /\d/.test(f.name))); $('#knum').classList.toggle('hide', !need) }
 function showKbd(on) {
@@ -1347,6 +1409,13 @@ function showKbd(on) {
 }
 
 /* ---------- UI wiring ---------- */
+/* on a computer, Enter or Space gets past the information pop-ups (welcome, how to play, pause, fact card, map complete) */
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || (e.target && e.target.matches && e.target.matches('input, textarea'))) return;
+  const vis = id => !$('#' + id).classList.contains('hide');
+  const b = vis('hello') ? $('#hellook') : vis('tip') ? $('#tipok') : vis('paused') ? $('#presume') : vis('wiki') ? $('#wclose') : vis('win') ? ($('#wkids button') || $('#wlook')) : null;
+  if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click() }
+}, true);
 /* a mouse click must not leave focus on a game button: Space/Enter would press it again instead of typing */
 for (const b of document.querySelectorAll('#main button:not(.key), .offarrow')) b.addEventListener('mousedown', e => e.preventDefault());
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#main button'); if (b && mode === 'play' && e.detail > 0) b.blur() });
@@ -1354,8 +1423,13 @@ for (const e of document.querySelectorAll('.zoom, #mini')) e.addEventListener('t
 $('#sheet').addEventListener('submit', e => {
   if (!$('#guess').value.trim()) { e.preventDefault(); return }
   e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
-  if (check(g.value, f)) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08); setTimeout(() => blip(990, .1), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
-  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
+  const ok = check(g.value, f);
+  if (ok === 'typo' && !(P.confirm && P.confirm.id === f.id && P.confirm.v === g.value)) {   /* spelling help: show the name it matched, a second Guess confirms */
+    P.confirm = { id: f.id, v: g.value }; blip(560, .06, 0, 'tap'); say(`Did you mean ${f.name}? Press Guess again to confirm`, 'good', 9000); return;
+  }
+  P.confirm = null;
+  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
+  else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
 });
 $('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
@@ -1364,11 +1438,11 @@ $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEve
 $('#gpanel').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; togglePanel(false); findLeft(b.dataset.g || undefined) });
 $('#pc').addEventListener('pointerdown', () => togglePanel(false));
 $('#presume').addEventListener('click', () => pause(false));
-$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase this map'; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); Object.assign(P.view, homeView(P.L)); P.dirty = P.lblDirty = P.miniDirty = true; hud(); persist(true) });
+$('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = `${TAP} again to erase this map`; return } b.classList.remove('armed'); b.textContent = 'Start this map over'; const k = P.key; overlay('paused', false); paused = false; save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false; P.base = 0; P.t0 = performance.now(); setSel(-1); Object.assign(P.view, homeView(P.L)); P.dirty = P.lblDirty = P.miniDirty = true; hud(); persist(true) });
 $('#phome').addEventListener('click', toBrowse);
 $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
 /* stay on the finished map to look at it (back or the ← button goes home) */
-$('#wlook').addEventListener('click', () => { overlay('win', false); setSel(-1); showKbd(false); toast('Your finished map · tap a place to see its name') });
+$('#wlook').addEventListener('click', () => { overlay('win', false); setSel(-1); showKbd(false); toast(`Your finished map · ${tap_} a place to see its name`) });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
@@ -1377,7 +1451,7 @@ $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListene
 $('#brand').addEventListener('click', () => $('#listbtn').click());
 $('#cplay').addEventListener('click', e => {
   const b = e.currentTarget, pr = P && save.prog[P.key];
-  if (pr && pr.done && !b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to start fresh'; setTimeout(() => { b.classList.remove('armed'); renderCard() }, 3000); return }
+  if (pr && pr.done && !b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = `${TAP} again to start fresh`; setTimeout(() => { b.classList.remove('armed'); renderCard() }, 3000); return }
   b.classList.remove('armed'); play();
 });
 $('#tipok').addEventListener('click', () => { if (fresh('tip')) return; save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
@@ -1389,7 +1463,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#h
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
-  $('#ssound').checked = save.sound; $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
+  sfxLoad(); $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
   $('#hapticrow').classList.toggle('hide', !HAS_NATIVE); $('#devbox').classList.toggle('hide', !save.dev && !devShown);
   $('#ver').textContent = 'Krisha Mapper ' + VERSION;
   const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
@@ -1399,7 +1473,14 @@ $('#gear').addEventListener('click', () => {
   overlay('settings', true);
 });
 $('#sclose').addEventListener('click', () => { overlay('settings', false); renderCard() });
-$('#ssound').addEventListener('change', e => { save.sound = e.target.checked; persist() });
+function sfxUI() {
+  const boxes = [...document.querySelectorAll('[data-sfx]')], on = boxes.filter(b => b.checked).length;
+  $('#ssound').checked = on === boxes.length; $('#ssound').indeterminate = on > 0 && on < boxes.length;
+  $('#ssum').textContent = on === boxes.length ? 'All on' : on ? `${on} of ${boxes.length} on` : 'All off';
+}
+function sfxLoad() { for (const b of document.querySelectorAll('[data-sfx]')) b.checked = save.sound !== false && !(save.sfx && save.sfx[b.dataset.sfx] === false); sfxUI() }
+$('#ssound').addEventListener('change', e => { const on = e.target.checked; save.sound = on; save.sfx = Object.fromEntries(SFX.map(k => [k, on])); sfxLoad(); persist() });
+for (const b of document.querySelectorAll('[data-sfx]')) b.addEventListener('change', () => { save.sfx = Object.assign({}, save.sfx, { [b.dataset.sfx]: b.checked }); if (b.checked) save.sound = true; else if (SFX.every(k => save.sfx[k] === false)) save.sound = false; sfxLoad(); persist() });
 $('#stimer').addEventListener('change', e => { save.timer = e.target.checked; persist(); tickTimer() });
 
 /* the optional live timer next to the progress counter (hidden unless "Show the timer" is on) */
@@ -1417,7 +1498,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -1523,7 +1604,7 @@ gestures($('#pc'), {
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
       if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500 && wikiReady(f)) { P.lastTap = null; openWiki(f) }
-      else { P.lastTap = { id: f.id, t: now }; toast(f.name + (wikiReady(f) ? ' · tap again to read more' : '')); P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true }
+      else { P.lastTap = { id: f.id, t: now }; toast(f.name + (wikiReady(f) ? ` · ${tap_} again to read more` : '')); P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true }
       return;
     }
     if (P.done) return;
@@ -1535,7 +1616,8 @@ gestures($('#pc'), {
 /* keyboard: shrink the layout to the visible area so the map stays above the keyboard */
 const vv = window.visualViewport;
 let kbOpen = false;
-const fitVV = () => { LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
+const uiScale = () => { const m = Math.min(innerWidth, innerHeight), u = m >= 1000 ? 1.5 : m >= 740 ? 1.25 : 1; UI = u; document.documentElement.style.setProperty('--ui', u) };
+const fitVV = () => { uiScale(); LAY = null; const h = vv ? vv.height : innerHeight; kbOpen = h < innerHeight * .8 && document.activeElement && document.activeElement.id === 'guess'; document.documentElement.classList.toggle('kb', kbOpen); document.documentElement.style.setProperty('--vh', h + 'px'); window.scrollTo(0, 0); if (P) { P.dirty = P.lblDirty = true } wake() };
 if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', () => window.scrollTo(0, 0)) }
 window.addEventListener('resize', fitVV); fitVV();
 
@@ -1567,7 +1649,7 @@ function update(t) {
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
-  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2, ly0.pc), ly0.pc), v = P.view;
+  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2), ly0.pc), v = P.view;
   s.top = Math.max(0, Math.round(ly0.hdr / s.px));
   const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy;
   if (globe) {
@@ -1635,7 +1717,12 @@ loadScript('maps/wiki.js').catch(() => {});
 })();
 setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);
 window.addEventListener('online', () => downloadWiki(true));
-if (!matchMedia('(pointer: coarse)').matches) { const h = document.querySelector('.how li:last-child'); if (h) h.innerHTML = 'Name them all to win! Scroll to zoom; little squares are tiny places.' }
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {   /* a computer: click, type on the keyboard, Enter */
+  const li = document.querySelectorAll('.how li');
+  if (li[0]) li[0].innerHTML = '<b>Click</b> a place on the map.'; if (li[1]) li[1].innerHTML = '<b>Type</b> its name and press Enter.';
+  if (li[2]) li[2].innerHTML = 'Name them all to win! Scroll to zoom; little squares are tiny places.';
+  $('#guess').placeholder = 'Type its name, then press Enter';
+} else if (!matchMedia('(pointer: coarse)').matches) { const h = document.querySelector('.how li:last-child'); if (h) h.innerHTML = 'Name them all to win! Scroll to zoom; little squares are tiny places.' }
 
 { /* drag the answer panel down to hide the keyboard */
   let y0 = null; const d = $('#dock');

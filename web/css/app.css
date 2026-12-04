@@ -330,4 +330,29 @@ html.hotwhite .key.go{color:#fff}
 .mini{border-color:rgba(255,255,255,.75)}
 body:has(#win:not(.hide)) #dock,body:has(#win:not(.hide)) .zoom{visibility:hidden}
 /* computers (mouse/trackpad + a real keyboard): no on-screen keyboard, the map gets the room */
-@media (hover:hover) and (pointer:fine){.kbd{display:none}}
+@media (hover:hover) and (pointer:fine){.kbd{display:none}.dock .row .btn#gb{display:inline-flex}}
+
+/* Sounds: one row that opens to a switch per kind of sound */
+.sounds{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sounds>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 0;color:var(--ink)}
+.sounds>summary::-webkit-details-marker{display:none}
+.sounds>summary span{display:flex;flex-direction:column}
+.sounds>summary small{color:var(--dim)}
+.sounds>summary::after{content:'▸';color:var(--acc);font-size:18px;transition:transform .15s}
+.sounds[open]>summary::after{transform:rotate(90deg)}
+.sounds .tog.sub{padding-left:14px}
+
+/* bigger screens: the controls, panels and dialogs grow in steps (1, 1.25, 1.5) set from the window size, so text
+   stays readable at laptop and desktop distances while the phone layout is unchanged */
+header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
+.over>.card{max-height:calc((var(--vh) - 40px) / var(--ui,1))}
+
+/* the answer area spans the window, but only its panel takes clicks: the map beside it stays usable */
+.dock{pointer-events:none}.dock>*{pointer-events:auto}
+/* readability: small secondary text a step larger on every screen */
+.arrow .cap{font-size:12px}
+#cnum{font-size:12px}
+.cbest,.gnum{font-size:13px}
+.srow span,.about,.cstat{font-size:16px}
+.fine{font-size:14px!important}
+.links .link{font-size:18px}

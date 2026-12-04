@@ -88,7 +88,15 @@
   <label class="tog"><span>Spelling help<small>Small typos still count, and we'll tell you when you're close</small></span><input type="checkbox" id="sspell"></label>
   <label class="tog"><span>Show the timer<small>See how long the map is taking while you play</small></span><input type="checkbox" id="stimer"></label>
   <label class="tog"><span>Jump to the next place<small>After a right answer, the nearest unnamed place is picked for you</small></span><input type="checkbox" id="sauto"></label>
-  <label class="tog"><span>Sound<small>Clicks, chimes and the win fanfare</small></span><input type="checkbox" id="ssound"></label>
+  <details class="sounds" id="sounds"><summary><span>Sounds<small id="ssum">All on</small></span></summary>
+    <label class="tog"><span>All sounds<small>Turn every sound on or off at once</small></span><input type="checkbox" id="ssound"></label>
+    <label class="tog sub"><span>Keyboard clicks</span><input type="checkbox" data-sfx="keys"></label>
+    <label class="tog sub"><span>Picking a place</span><input type="checkbox" data-sfx="tap"></label>
+    <label class="tog sub"><span>Right answer chime</span><input type="checkbox" data-sfx="right"></label>
+    <label class="tog sub"><span>Wrong answer buzz</span><input type="checkbox" data-sfx="wrong"></label>
+    <label class="tog sub"><span>Win fanfare</span><input type="checkbox" data-sfx="win"></label>
+    <label class="tog sub"><span>Moving between maps</span><input type="checkbox" data-sfx="move"></label>
+  </details>
   <label class="tog" id="hapticrow"><span>Vibration</span><input type="checkbox" id="shaptic"></label>
   <div class="srow"><div><b>Back up your progress</b><span>Saves a file you can keep on your phone or computer</span></div><button id="sexport" class="btn small alt">Export</button></div>
   <div class="srow"><div><b>Load a backup</b><span>Brings back progress from an exported file</span></div><button id="simport" class="btn small alt">Import</button><input id="sfile" type="file" accept=".json,application/json" hidden></div>
