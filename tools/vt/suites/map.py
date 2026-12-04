@@ -1,5 +1,6 @@
 """map: correctness and readability of the map itself (docs/visual_testing.md 6.2).
 seams, borders, markers, pick, labels (legible), stable (labels while dragging), minimap, colours, states."""
+import json
 import numpy as np
 import color
 from scenarios import TH
@@ -98,48 +99,72 @@ async def markers(C, job, g):
 
 
 async def pick(C, job, g):
-    """tapping the labelling point of each place (zoomed until it covers 9 px) selects that place"""
+    """tapping each place selects it: aimed at as auto-next does (the app's own ?dbg sweep hooks), at the first zoom
+    where it is not stacked under a neighbour's marker or covered by smaller neighbours' markers, a real tap at the
+    point a person would tap (__kmLook) selects it. Every place for games under 150 places, a seeded sample of 60
+    otherwise. Plus the regression for "a tap inside Italy selects San Marino": the deepest point of each of the 12
+    biggest places on screen, at a zoom where they cover 60 px, selects that place (a marker wins over the place under
+    the finger only within half a fingertip)."""
     import random
-    if job['game'] == 'nysub': return C.rep.add(cid('map', 'pick', job), 'map', 'skip', 'stations are picked by the subway layer, not by map pixels (flows cover tapping a station)', **tags(job))
-    req = await g.ev("KM_TEST.req()"); globe = job['game'] in C.globes
-    n = (150 if job['vp'] == 'desktop' else 40) if len(req) < 150 else 60     # every place on desktop when under 150, else a seeded sample
-    sample = req if len(req) <= n else random.Random(7).sample(req, n)
-    v0 = await g.view(); wrong = []; tried = 0
-    for r in sample:
-        if globe and not r['c'] or not globe and not r['pc']: continue
-        await g.ev("KM_TEST.select(null)"); await g.settle(); await g.step(1000)   # no two taps within the double-tap time
-        if globe: await g.run(300)   # the keyboard goes away and the globe settles back
-        z = 1
-        for _ in range(6):
-            if globe: await g.set_view(lam=r['c'][0], phi=max(-70, min(70, r['c'][1])), zoom=min(MAXZ.get(job['game'], 30), v0['zoom'] * z))
-            else:
-                st = await g.state(); k = st['view']['s'] * v0['z'] * z
-                await g.set_view(z=min(24, v0['z'] * z), cx=r['pc'][0], cy=r['pc'][1] + .15 * st['H'] / k)
-            ids, _ = await g.raster(); mk = r['id'] in {m['id'] for m in await g.ev("KM_TEST.marks()")}
-            if int((ids == r['i']).sum()) >= TH['marker_min_px'] or mk: break
-            z *= 2
-        pt = await g.ev("""id => { const s = document.querySelector('#pc')._s, m = KM_TEST.marks().find(m => m.id === id); if (m) return KM_TEST.toPage(m.x, m.y);
-            return null }""", r['id'])
-        if pt is None:
-            # the labelling point: the pixel of the place deepest inside it, away from other places' markers
-            from scipy import ndimage
-            ids, _ = await g.raster(); mask = ids == r['i']
-            if not mask.any(): wrong.append((r['name'], 'not on screen')); continue
-            d = ndimage.distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
-            st = await g.state(); fr = 16 / (st['px'] or 2); yy, xx = np.mgrid[0:mask.shape[0], 0:mask.shape[1]]
-            for m in await g.ev("KM_TEST.marks()"):
-                if m['id'] != r['id']: d[(xx - m['x']) ** 2 + (yy - m['y']) ** 2 < (fr * 1.2) ** 2] = 0
-            if not d.any(): d = ndimage.distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
-            y, x = np.unravel_index(int(np.argmax(d)), d.shape); pt = await g.ev("([x,y]) => KM_TEST.toPage(x, y)", [float(x) + .5, float(y) + .5])
-        under = await g.ev("([x,y]) => { const e = document.elementFromPoint(x, y); return e ? (e.id || e.className || e.tagName) : null }", pt)
-        if under not in ('pc', 'lbl'): wrong.append((r['name'], f'covered by {under}')); continue
-        tried += 1
-        await g.tap(*pt); await g.frames(2)
-        sel = (await g.state())['sel']; await g.settle()
-        if sel != r['name']: wrong.append((r['name'], f'selected {sel}'))
-    await g.ev("KM_TEST.select(null)"); await g.set_view(**{k: v0[k] for k in v0 if k in ('z', 'cx', 'cy', 'lam', 'phi', 'zoom')})
-    C.rep.add(cid('map', 'pick', job), 'map', 'fail' if wrong else 'pass', f'{len(wrong)} of {len(sample)} places not selected by a tap on them: ' + '; '.join(f'{a} ({b})' for a, b in wrong[:8]) if wrong else '',
-              metrics={'sampled': len(sample), 'tapped': tried, 'wrong': wrong[:40]}, **tags(job))
+    if job['game'] == 'nysub': return C.rep.add(cid('map', 'pick', job), 'map', 'skip', 'stations are picked by the subway layer, not by map pixels (map.sweep and flows cover tapping a station)', **tags(job))
+    game = job['game']; ids = await g.ev("__kmIds()")
+    n = (150 if job['vp'] == 'desktop' else 40) if len(ids) < 150 else 60
+    sample = ids if len(ids) <= n else random.Random(7).sample(ids, n)
+    zs = SWEEP_ZOOMS.get(game, SWEEP_FLAT); v0 = await g.view(); wrong = []; tried = 0
+    if g.is_touch: await g.ev("document.activeElement && document.activeElement.blur()")
+    await g.freeze()
+    for pid, name in sample:
+        await g.ev("__kmSel(-1)")
+        for z in zs:
+            await g.ev("([i,z])=>__kmAim(i,z)", [pid, z]); await still(g)
+            lk = await g.ev("i=>__kmLook(i)", pid)
+            if ((lk['mk'] == 2 and lk['px'] < 8) or lk.get('crowded') or not (lk['px'] >= 8 or lk['mk'])) and z != zs[-1]: continue
+            break
+        if lk['at'] is None or lk['covered']: wrong.append((name, 'nothing to tap' if lk['at'] is None else 'tap point under the interface')); continue
+        tried += 1; sel = await tap_sel(g, lk['at'], pid)
+        if sel != pid: wrong.append((name, f'selected {sel}'))
+    # interior taps of big places (regression: Italy -> San Marino, Austria -> Slovenia)
+    from scipy import ndimage
+    await g.ev("__kmSel(-1)"); await g.set_view(**{k: v0[k] for k in v0 if k in ('z', 'cx', 'cy', 'lam', 'phi', 'zoom')}); await still(g)
+    big = []; interior = []
+    for zf in ((1, 2.5) if game in C.globes else (1, 3)):
+        if game in C.globes: await g.set_view(zoom=min(MAXZ.get(game, 30), v0['zoom'] * zf))
+        else: await g.set_view(z=v0['z'] * zf)
+        await still(g); ras, _ = await g.raster(); req = {r['i']: r for r in await g.ev("KM_TEST.req()")}
+        cnt = np.bincount(ras[ras >= 0].ravel()); order = [i for i in np.argsort(-cnt) if i in req and cnt[i] >= 60 and req[i]['id'] not in big][:12 if zf == 1 else 6]
+        for i in order:
+            await g.ev("__kmSel(-1)")
+            if g.is_touch: await g.ev("document.activeElement && document.activeElement.blur()")
+            await still(g); ras, _ = await g.raster(); m = ras == i
+            if m.sum() < 60: continue
+            d = ndimage.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]; y, x = np.unravel_index(int(np.argmax(d)), d.shape)
+            pt = await g.ev("([x,y]) => KM_TEST.toPage(x, y)", [float(x) + .5, float(y) + .5])
+            if not await g.ev("""([x,y]) => { const e = document.elementFromPoint(x, y), u = KM_TEST.ui();   /* not on or next to a control (the zoom column fades in and out) */
+                return !!e && e.id === 'pc' && !['zoom', 'mini', 'sheet', 'header', 'kbd', 'prev', 'next'].some(k => u[k] && x > u[k][0] - 8 && x < u[k][2] + 8 && y > u[k][1] - 8 && y < u[k][3] + 8) }""", pt): continue
+            probe = await g.ev("([x,y]) => { const I = __KM_IN(), i = I.pick(x, y, true); return i >= 0 ? I.P.L.feats[i].id : null }", [float(x) + .5, float(y) + .5])
+            big.append(req[i]['id']); sel = await tap_sel(g, pt, req[i]['id'])
+            if sel != req[i]['id']: interior.append((req[i]['name'], f'a tap at its deepest point ({x}, {y}: the app\'s pick() says {probe}) selected {sel}'))
+    await g.ev("__kmSel(-1)"); await g.set_view(**{k: v0[k] for k in v0 if k in ('z', 'cx', 'cy', 'lam', 'phi', 'zoom')})
+    allw = wrong + interior
+    C.rep.add(cid('map', 'pick', job), 'map', 'fail' if allw else 'pass', f'{len(allw)} places not selected by a tap on them: ' + '; '.join(f'{a} ({b})' for a, b in allw[:8]) if allw else '',
+              metrics={'sampled': len(sample), 'tapped': tried, 'interior': len(big), 'wrong': allw[:40]}, **tags(job))
+
+
+async def still(g):
+    """step the frozen clock until the view stops moving (the globe slides with the answer panel)"""
+    a = ''; same = 0
+    for k in range(60):   # the keyboard and the panel slide in real time (CSS): wait a little real time too
+        await g.step(50); await g.frames(2); await g.pg.wait_for_timeout(25); b = json.dumps([await g.view(), await g.ev("[innerHeight, document.querySelector('#dock').getBoundingClientRect().top]")]); same = same + 1 if b == a else 0; a = b
+        if same >= 3 and k >= 4: break
+
+
+async def tap_sel(g, at, pid):
+    """a real tap (never two within the double-tap time); the id of the place selected afterwards"""
+    await g.step(400); x, y = at
+    if g.is_touch: await g.touch('touchStart', [(x, y)]); await g.touch('touchEnd', [])
+    else: await g.pg.mouse.click(x, y)
+    await g.frames(2); await g.step(60); await g.frames(2)
+    return (await g.ev("i=>__kmLook(i)", pid))['sel']
 
 
 async def labels(C, job, g):
@@ -274,3 +299,49 @@ async def states(C, job, g):
 
 CHECKS = {'seams': seams, 'borders': borders, 'markers': markers, 'pick': pick, 'labels': labels, 'stable': stable, 'minimap': minimap, 'colours': colours, 'states': states}
 NEEDS_HOOK = {markers, pick, labels, colours, states}
+
+
+SWEEP_ZOOMS = {'world': [1.15, 2, 3, 5, 9, 14], 'usa': [2.7, 5, 10, 20, 30], 'usc': [2.7, 5, 10, 20, 30]}
+SWEEP_FLAT = [1, 2, 4, 8, 16, 24]
+SWEEP_N = 40
+
+
+async def sweep(C, job, g):
+    """(pipeline/sweep_test.py) every place can be seen and tapped at every zoom: aimed at as auto-next does, at each
+    zoom from the whole map to the closest, a place shows 8 px of its own colour or its marker, and a real tap on it
+    selects it. Where markers are stacked at a far zoom (or a smaller neighbour's markers cover all of it) it is checked
+    closer up; at the closest zoom every place must pass. Games over 40 places: a seeded sample of 40."""
+    import random, time
+    game = job['game']; pg = g.pg
+    ids = await g.ev("__kmIds()")
+    sample = ids if len(ids) <= SWEEP_N else random.Random(5).sample(ids, SWEEP_N)
+    if g.is_touch: await g.ev("document.activeElement && document.activeElement.blur()")
+    zs = SWEEP_ZOOMS.get(game, SWEEP_FLAT); fails = []; n = stacked = 0
+    await g.freeze()
+    for pid, name in sample:
+        for z in zs:
+            n += 1
+            await g.ev("([i,z])=>__kmAim(i,z)", [pid, z]); await still(g)
+            lk = await g.ev("i=>__kmLook(i)", pid); why = []
+            if not (lk['px'] >= 8 or lk['mk'] > 0 or game == 'nysub'): why.append(f'invisible (px={lk["px"]}, no marker)')
+            if ((lk['mk'] == 2 and lk['px'] < 8) or lk.get('crowded')) and z != zs[-1]: stacked += 1; continue
+            if lk['at'] is None: why.append('nothing to tap')
+            elif lk['covered']: why.append('tap point under the interface')
+            else:
+                for attempt in range(3):
+                    await g.step(400)   # never two taps within the double-tap time
+                    x, y = lk['at']
+                    if g.is_touch: await g.touch('touchStart', [(x, y)]); await g.touch('touchEnd', [])
+                    else: await pg.mouse.click(x, y)
+                    await g.frames(2); await g.step(60 if attempt == 0 else 400); await g.frames(2)
+                    lk2 = await g.ev("i=>__kmLook(i)", pid)
+                    if lk2['sel'] == pid or game != 'nysub': break   # only the subway may zoom in to tell stations apart
+                    lk = lk2
+                if lk2['sel'] != pid: why.append(f'tap selects {lk2["sel"]}')
+            if why: fails.append(f'{name} @ zoom {z}: {"; ".join(why)}')
+        await g.ev("__kmSel(-1)")
+    C.rep.add(cid('map', 'sweep', job), 'map', 'fail' if fails else 'pass', f'{len(fails)} of {n} place x zoom checks failed: ' + ' | '.join(fails[:6]) if fails else '',
+              metrics={'places': len(sample), 'of': len(ids), 'checks': n, 'stacked': stacked, 'fails': fails[:40]}, **tags(job))
+
+
+CHECKS['sweep'] = sweep

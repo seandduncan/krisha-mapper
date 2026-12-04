@@ -507,6 +507,7 @@ function fishPens(P, col, alpha, sun) {
     const lo = 121.06 + a * .022 + (hash(a + 7, b) - .5) * .012, la = 14.52 - b * .02 + (hash(a, b + 7) - .5) * .009, pw = 5 + (h1 * 10 | 0) % 3, [mx, my] = L.P('', lo, la);
     let kp = fitLevel((Mk, k) => Mk.boxWater(Math.round(mx * k), Math.round(my * k), pw + 1, 2, 1), 'pen' + a + ',' + b); if (!kp) continue;
     if (sun) kp = Math.max(kp, clearOfSun(P, sun, mx, my, pw));
+    if (kp <= P.kH && Math.round(mx * P.kH) + pw + 1 > P.safe.x1) continue;   /* shown at the home view: not under the zoom buttons (tools/vt sprites.ui) */
     out.push({ id: 'pen' + a + ',' + b, kind: 'prop', sprite: boxSp(pw + 1, 2), m: [mx, my], kmin: kp, extra(X, Y, al, T, f, px) { for (let q = 0; q <= pw; q += 2) px(X + q, Y + (q & 2 ? 1 : 0), col, alpha * al) } });
   }
   return out;

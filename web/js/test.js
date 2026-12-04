@@ -104,7 +104,18 @@ const T = window.KM_TEST = {
     if (H.retheme) H.retheme(); if (window.KM_THEMES.render) window.KM_THEMES.render(); dirty(); return true;
   },
   palette() { const t = I().th, o = {}; for (const k of ['oc', 'land', 'ctx', 'rev', 'sel', 'sel2', 'selb', 'sol', 'lab', 'css', 'bord', 'sp', 'rim', 'flat']) if (t[k] !== undefined) o[k] = t[k]; return JSON.parse(JSON.stringify(o)) },
+  /* the decoration framework (scene.js): what the scene drew in the last frame, as boxes in buffer px
+     ({ id, kind, x, y, w, h, a }; recorded only while KM_SCENE.record is on: see scene()) */
   items: () => (window.KM_SCENE && KM_SCENE.items) ? KM_SCENE.items.map(x => Object.assign({}, x)) : null,
+  /* scene({ record, instant, reset }): record = keep KM_SCENE.items every frame; instant = no time fades (a frozen
+     clock shows the final picture); reset = zero the counters. Returns the switches and KM_SCENE.stats: guard (sprite
+     pixels cut by the surface guard, must stay 0), tiles (mask tiles made), place (placements), placeMs, by (guard per item) */
+  scene(o) {
+    const S = window.KM_SCENE; if (!S) return null; o = o || {};
+    if (o.record !== undefined) S.record = !!o.record; if (o.instant !== undefined) S.instant = !!o.instant;
+    if (o.reset) { S.stats.guard = 0; S.stats.by = null; S.stats.last = null }
+    return { record: S.record, instant: S.instant, stats: JSON.parse(JSON.stringify(S.stats)) };
+  },
   /* the id raster of the screen and the land coverage (alpha) of its last full draw, base64 (Int16 / Uint8) */
   raster() {
     const s = S(); if (!s) return null; let alpha = null;

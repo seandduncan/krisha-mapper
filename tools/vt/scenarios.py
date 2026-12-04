@@ -34,28 +34,28 @@ DIALOG_STATES = ['finished', 'card', 'finder', 'settings', 'pause', 'games']
 DIALOG_GAMES = ['world', 'nyc', 'bag']
 
 ALL_SUITES = ['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'flows', 'data', 'perf', 'themes']
-MOTION_CASES = ['pan', 'fastpan', 'release', 'zoomtrip', 'history', 'scatter', 'tween', 'pinch', 'resize', 'idle', 'dock', 'rotate', 'guard']
+MOTION_CASES = ['pan', 'fastpan', 'release', 'zoomtrip', 'history', 'scatter', 'tween', 'fit', 'pinch', 'wheel', 'resize', 'idle', 'clock', 'dock', 'rotate', 'sheet', 'guard']
 
 TIERS = {
     # one to three games, about 1 to 3 minutes: what a change touches (run.py --changed)
     'changed': dict(viewports=['phone', 'desktop'], states=['browse', 'play'],
                     suites=['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'themes'],
-                    motion=['pan', 'release', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
+                    motion=['pan', 'release', 'fit', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
                     budget_s=240),
     # every game, phone and desktop, about 10 minutes: before merging a branch
     'quick': dict(viewports=['phone', 'desktop'], states=['browse', 'play'],
                   suites=['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'data', 'themes'],
-                  motion=['pan', 'release', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
+                  motion=['pan', 'release', 'fit', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
                   budget_s=900),
     # everything: before a deploy (a push to main deploys) and before an iOS build for the owner
     'full': dict(viewports=list(VIEWPORTS), states=['browse', 'play', 'zoom3', 'selected', 'named'],
                  detail_viewports=['phone', 'desktop'],   # states beyond browse and play (golden, layout) at these viewports only
                  dialog_states=DIALOG_STATES, dialog_viewports=['phone', 'desktop'], page_viewports=['phone', 'desktop'],
                  suites=ALL_SUITES,
-                 motion=['pan', 'fastpan', 'release', 'zoomtrip', 'history', 'scatter', 'tween', 'pinch', 'resize', 'idle', 'dock', 'rotate', 'guard'],
+                 motion=MOTION_CASES,
                  motion_viewports=['phone', 'desktop'], map_viewports=['phone', 'desktop'], sprites_viewports=['phone', 'desktop'],
-                 layout_states=['browse', 'play', 'selected', 'named', 'zoomed', 'dialogs', 'safe'], themes='all',
-                 map=['seams', 'borders', 'markers', 'pick', 'labels', 'stable', 'minimap', 'colours', 'states'],
+                 layout_states=['browse', 'play', 'selected', 'named', 'zoomed', 'dialogs', 'safe'], header_sizes=True, perf_themes=True, themes='all',
+                 map=['seams', 'borders', 'markers', 'pick', 'sweep', 'labels', 'stable', 'minimap', 'colours', 'states'],
                  budget_s=3600),
 }
 
@@ -67,7 +67,7 @@ SEED = 12345
 TH = {
     'pan_unexplained_px': 0, 'release_px': 0, 'release_ids': 12,
     'same_view_px': 60, 'same_view_blob': 8,
-    'tween_px': 1, 'alpha_step': .35,
+    'tween_px': 1, 'alpha_step': .35, 'anchor_px': 1.5,
     'seam_px': 0, 'border_fail_frac': .005, 'marker_min_px': 9,
     'label_min_css_px': 12, 'label_contrast': 4.5, 'label_outline_px': 3,
     'target_min': 40, 'target_warn': 44, 'stage_frac': .40, 'stage_frac_land': .45,

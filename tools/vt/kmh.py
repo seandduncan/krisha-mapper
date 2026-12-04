@@ -101,9 +101,9 @@ class Game:
         if self.storage == 'none':
             await self.ctx.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new DOMException('denied','SecurityError')}})")
         elif isinstance(self.storage, str):      # a raw (possibly corrupt) km:save string
-            await self.ctx.add_init_script("if(!sessionStorage.getItem('__s')){localStorage.setItem('km:save',%s);sessionStorage.setItem('__s','1')}" % json.dumps(self.storage))
+            await self.ctx.add_init_script("if(window.name!=='__vt'){localStorage.setItem('km:save',%s);window.name='__vt'}" % json.dumps(self.storage))
         elif not self.fresh:
-            await self.ctx.add_init_script("if(!sessionStorage.getItem('__s')){localStorage.setItem('km:save',%s);sessionStorage.setItem('__s','1')}" % json.dumps(json.dumps(sv)))
+            await self.ctx.add_init_script("if(window.name!=='__vt'){localStorage.setItem('km:save',%s);window.name='__vt'}" % json.dumps(json.dumps(sv)))
         pre = ('window.__vtNoClock=1;' if self.app_clock else '')
         await self.ctx.add_init_script(pre + INJECT + (';__clk.freeze(0);' if self.clock0 and not self.app_clock else ''))
         q = 'dbg&test' + ('&lazy' if self.lazy else '') + ('&t=0' if self.clock0 and self.app_clock else '')

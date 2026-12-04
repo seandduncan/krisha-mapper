@@ -32,7 +32,7 @@ async def wait_card(g):
 async def run(C, job):
     if job['game'] == '_ui':
         flows = [first_run, play_loop, spelling, pause, finish, backup, settings, keyboard, groups]
-        if job['vp'] == 'desktop': flows += [carousel, games_list, hover]
+        if job['vp'] == 'desktop': flows += [carousel, games_list, hover, themes]
         else: flows += [wobble_tap]
         for fl in flows:
             try: await fl(C, dict(job, game=UI_GAME))
@@ -72,6 +72,9 @@ async def play_loop(C, job):
             cls = await g.ev("[document.querySelector('#guess').className, document.querySelector('#ask').className, document.querySelector('#ask').textContent]")
             if 'stale' not in cls[0]: p.append('a wrong answer is not marked to be replaced')
             if 'bad' not in cls[1] or not cls[2].strip(): p.append(f'no hint after a wrong answer ({cls[2]!r})')
+            elif g.kt:   # the hint is the app's own answer to that guess (hint() wording changes with the gameplay rules; never hard-code it)
+                want = (await g.ev("([t, n]) => KM_TEST.answers([[t, n]])[0][2]", ['Zzzq Wxy', name]))
+                if not want.startswith('no: ') or want[4:].strip() != cls[2].strip(): p.append(f'the hint after a wrong answer is {cls[2]!r}, the answer check says {want!r}')
             await g.type('Q', enter=False); v = await g.ev("document.querySelector('#guess').value")
             if v.upper() != 'Q': p.append(f'typing after a wrong answer did not start fresh ({v!r})')
             await g.ev("document.querySelector('#guess').value=''")
@@ -129,8 +132,8 @@ async def pause(C, job):
     g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
     try:
         if g.kt: await g.ev("KM_TEST.solve(2)")
-        await g.pg.wait_for_timeout(2100); t1 = await text(g, '#ltime')
-        await g.pg.click('#pause'); await g.pg.wait_for_timeout(300)
+        await g.pg.wait_for_timeout(2100)
+        await g.pg.click('#pause'); await g.pg.wait_for_timeout(300); t1 = await text(g, '#ltime')   # read once paused: a second may tick before the tap lands
         if not await vis(g, '#paused'): p.append('the pause screen did not open')
         await g.pg.wait_for_timeout(2100); t2 = await text(g, '#ltime')
         if t1 != t2: p.append(f'the timer ran while paused ({t1} -> {t2})')
@@ -398,3 +401,93 @@ async def learn(C, job):
         p += await g.errs()
     finally: await g.close()
     await ok(C, job, 'learn', p)
+
+
+async def themes(C, job):
+    """(folded in from the themes branch's themetest.py) theme mechanics on a computer: damaged theme choices dropped,
+    the header button (size, tooltip, next theme, toast), the T key only where nothing is typed (home screen, Learn,
+    finished map) and Alt+T everywhere (an answer being typed is kept), the Settings list (one tab stop, Enter, arrow
+    keys with focus), a tap mid-flight applied on arrival to the new map's region, export and import (applied at
+    once), and no theme button on a map without themes"""
+    raw = json.dumps({'tip': True, 'hello': True, 'cur': 'nyc', 'theme': {'nyc': 'bogus', 'zz': 'x', 'phi': 'alitaptap', 'ny': 'snow'}})
+    g = await C.S.game('nyc', 'desktop', mode='browse', storage=raw, lazy=False); p = []; pg = g.pg
+    def ok(name, cond, x=''):
+        if not cond: p.append(name + (f' ({x})' if x else ''))
+    try:
+        if not await g.ev("!!(window.KM_THEMES && window.KM_HOST)"): return await globals()['ok'](C, job, 'themes', [], game='nyc', skipped='no themes in this app')
+        await g.pg.wait_for_timeout(600)
+        tid = lambda: g.ev("KM_THEMES.current(KM_HOST.key(), KM_HOST.save.theme)")
+        sv = lambda: saved(g)
+        ids = await g.ev("KM_THEMES.GROUPS[KM_THEMES.groupOf('nyc')].themes.map(t => t.id)")
+        th = await g.ev("JSON.stringify(KM_HOST.save.theme)")
+        ok('damaged or removed theme choices are dropped, valid ones kept', th == '{"ny":"snow"}', th)
+        ok('no theme button in the play zoom column', await g.ev("!document.querySelector('#zthm') && document.querySelectorAll('.zoom button').length === 3"))
+        bb = await g.ev("(()=>{const r=document.querySelector('#hthm').getBoundingClientRect(),g=document.querySelector('#gear').getBoundingClientRect();return [r.width,r.height,g.width,g.height]})()")
+        ok('the header theme button is the size of the Settings button (44x44)', bb[0] == bb[2] and bb[1] == bb[3] and bb[0] >= 44, str(bb))
+        await pg.hover('#hthm'); await pg.wait_for_timeout(250)
+        tip = await g.ev("(()=>{const t=document.querySelector('#hthmtip');return t ? [getComputedStyle(t).visibility,t.textContent] : ['', '']})()")
+        ok('hovering it shows the theme name and the shortcut', tip[0] == 'visible' and 'Alt+T' in tip[1], str(tip))
+        await pg.mouse.move(600, 400)
+        t0 = await tid(); await pg.click('#hthm'); await pg.wait_for_timeout(300); t1 = await tid()
+        ok('the header button switches to the next theme', t1 == ids[(ids.index(t0) + 1) % len(ids)], f'{t0} -> {t1}')
+        name1 = await g.ev("id => KM_THEMES.find('nyc', id).name", t1); toast = await text(g, '#toast')
+        ok('a toast names the theme', name1 in toast, toast)
+        await pg.keyboard.press('t'); await pg.wait_for_timeout(200); t2 = await tid()
+        ok('T on the home screen switches', t2 == ids[(ids.index(t1) + 1) % len(ids)], t2)
+        await pg.wait_for_timeout(600); ok('the choice is saved', (await sv()).get('theme', {}).get('nyc', 'classic') == t2)
+        await pg.click('#gear'); await pg.wait_for_timeout(300)
+        n = await g.ev("document.querySelectorAll('#thlist .thopt').length"); ok('Settings lists the region themes', n == len(ids), str(n))
+        ok('the theme list is one tab stop', await g.ev("[...document.querySelectorAll('#thlist .thopt')].filter(b=>b.tabIndex===0).length") == 1)
+        last = ids[-1]
+        await pg.focus(f'#thlist .thopt[data-id={last}]'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200)
+        ok('a Settings choice applies', await tid() == last and await g.ev("document.querySelector('#thlist [aria-checked=true]').dataset.id") == last)
+        ok('focus stays on the chosen theme', await g.ev("document.activeElement && document.activeElement.dataset.id") == last)
+        await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(200)
+        ok('arrow keys move the choice and the focus (and wrap)', await tid() == ids[0] and await g.ev("document.activeElement.dataset.id") == ids[0])
+        await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(200); ok('ArrowUp goes back', await tid() == last)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.click('#cplay'); await pg.wait_for_timeout(800)
+        await pg.keyboard.press('t'); await pg.wait_for_timeout(300)
+        ok('T in play with nothing selected does not switch (it asks for a place)', await tid() == last and 'first' in (await text(g, '#ask')))
+        await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(200); ok('Alt+T in play switches', await tid() == ids[0])
+        await pg.click('#findbtn'); await pg.wait_for_timeout(500)
+        await pg.keyboard.type('Tt'); v = await g.ev("document.querySelector('#guess').value")
+        ok('T while a place is selected types a letter, theme unchanged', v.lower() == 'tt' and await tid() == ids[0], v)
+        await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(200)
+        ok('Alt+T switches even while typing, the answer is kept', await tid() == ids[1] and (await g.ev("document.querySelector('#guess').value")).lower() == 'tt')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        if await vis(g, '#paused'): await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        await pg.click('#back'); await pg.wait_for_timeout(800)
+        await g.ev("KM_HOST.save.theme={};KM_HOST.retheme()")
+        await pg.click('#clearn'); await pg.wait_for_timeout(700); await pg.keyboard.press('t'); await pg.wait_for_timeout(200)
+        ok('T in Learn switches', await tid() == ids[1], await tid())
+        await pg.click('#back'); await pg.wait_for_timeout(800)
+        # no theme change while flying to another game; the tap is applied once on arrival, to the new map's region
+        await g.ev("KM_HOST.save.theme={};KM_HOST.retheme()"); before = json.dumps(await g.ev("KM_HOST.save.theme"))
+        await pg.click('#next'); await pg.wait_for_timeout(30); await pg.click('#hthm', force=True); await pg.wait_for_timeout(60)
+        mid = json.dumps(await g.ev("KM_HOST.save.theme")); busy = await g.ev("KM_HOST.busy ? KM_HOST.busy() : false")
+        ok('a tap on the theme button mid-flight changes nothing while flying', not busy or mid == before, mid)
+        await wait_card(g); await pg.wait_for_timeout(600)
+        aft = await g.ev("({t: KM_HOST.save.theme, k: KM_HOST.key(), g: KM_THEMES.groupOf(KM_HOST.key()), n: KM_THEMES.next(KM_HOST.key(), {}, 1)})")
+        ok('... and is applied once on arrival, to the new map\'s region', aft['t'] == {aft['g']: aft['n']} or (aft['n'] in (None, 'classic') and not aft['t']), json.dumps(aft))
+        await pg.click('#prev'); await wait_card(g)
+        # export and import keep the theme, and an import applies it at once
+        await g.ev("KM_HOST.save.theme={nyc:'snow',world:'desk'};KM_HOST.persist(true)")
+        await pg.click('#gear'); await pg.wait_for_timeout(300)
+        async with pg.expect_download() as d: await pg.click('#sexport')
+        path = await (await d.value).path(); data = json.load(open(path))
+        ok('the export includes the theme', data['save'].get('theme') == {'nyc': 'snow', 'world': 'desk'}, json.dumps(data['save'].get('theme')))
+        await g.ev("KM_HOST.save.theme={};KM_HOST.persist(true);KM_HOST.retheme()")
+        await pg.set_input_files('#sfile', path); await pg.wait_for_timeout(400); await pg.click('#igo'); await pg.wait_for_timeout(500)
+        ok('import restores the theme', (await sv()).get('theme') == {'nyc': 'snow', 'world': 'desk'}, json.dumps((await sv()).get('theme')))
+        bg = await g.ev("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"); want = await g.ev("KM_THEMES.find('nyc','snow').all.css[0]")
+        ok('import applies the theme at once (colours and Settings)', await tid() == 'snow' and bg == want and await g.ev("document.querySelector('#thlist [aria-checked=true]').dataset.id") == 'snow', f'{bg} {want}')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+        # a map without themes has no theme button
+        lone = await g.ev("KM_TEST.games().filter(k => { const gr = KM_THEMES.groupOf(k); return !gr || !KM_THEMES.GROUPS[gr] || KM_THEMES.GROUPS[gr].themes.length < 2 })")
+        if lone:
+            await g.ev("KM_HOST.save.theme={};KM_HOST.persist(true)"); await g.ev("k => KM_TEST.browse(k)", lone[0]); await pg.wait_for_timeout(500)
+            ok(f'no theme button on a map without themes ({lone[0]})', await g.ev("document.querySelector('#hthm').classList.contains('hide')"))
+        p += await g.errs()
+    finally: await g.close()
+    await globals()['ok'](C, dict(job, game='nyc'), 'themes', p)

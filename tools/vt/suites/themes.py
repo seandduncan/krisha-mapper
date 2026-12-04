@@ -1,10 +1,15 @@
 """themes: every theme of every game (docs/visual_testing.md 6.5). Themes are discovered from the app
 (KM_TEST.themes(), else KM_THEMES.GROUPS), so a theme added to web/js/themes.js is covered with no test change.
 Per theme (its original look 'classic' is covered by the other suites): goldens (buf) of browse, play and named;
-motion pan and release; map colours, states and labels on the themed palette; plus tools/check_themes.py once."""
+motion pan, release, pinch or wheel, tween, fit, clock and a drag sheet (full tier); map colours, states and labels on the themed palette; plus tools/check_themes.py once."""
 import os, subprocess, sys
 from suites import cid, tags, tname
 from suites import golden, motion, map as mapsuite
+
+
+# motion cases per theme in the full tier: the decoration framework's conformance cases that a theme scene can break
+# (its own props, movers, scatter, fliers and sky); the path-dependence cases (history, resize) are engine properties
+THEME_MOTION = ['pan', 'release', 'pinch', 'wheel', 'tween', 'fit', 'clock', 'sheet', 'guard']
 
 
 async def run(C, job):
@@ -13,8 +18,9 @@ async def run(C, job):
     if job['game'] == '_check':
         return check_themes(C, job)
     th = job['theme']
-    await golden.run(C, dict(job, states=['browse', 'play', 'named'] if (C.args.themes or C.cfg.get('themes')) == 'all' else ['play']))
-    await motion.run(C, dict(job, cases=['pan', 'release']))
+    full = (C.args.themes or C.cfg.get('themes')) == 'all'
+    await golden.run(C, dict(job, states=['browse', 'play', 'named'] if full else ['play']))
+    await motion.run(C, dict(job, cases=THEME_MOTION if full else ['pan', 'release', 'guard']))
     await mapsuite.run(C, dict(job, checks=['colours', 'states', 'labels']))
 
 

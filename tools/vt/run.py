@@ -80,6 +80,7 @@ def plan(cfg, args, games, info):
             jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('sprites_viewports', vps)]
         elif su == 'layout':
             jobs += [(su, dict(game=g, vp=v, states=states_at(cfg, cfg.get('layout_states', ['browse', 'play']), v))) for g in games for v in vps]
+            if cfg.get('header_sizes'): jobs.append((su, dict(game='_hdr', vp='desktop')))
         elif su == 'map':
             jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('map_viewports', vps)]
         elif su == 'flows':
@@ -89,6 +90,8 @@ def plan(cfg, args, games, info):
             jobs += [(su, dict(game=g, vp='desktop')) for g in games]
         elif su == 'perf':
             jobs += [(su, dict(game=g, vp='phone')) for g in games]
+            th = info.get('themes') or {}
+            if cfg.get('perf_themes'): jobs += [(su, dict(game=g, vp='phone', theme=(th[g]['group'], t))) for g, t in theme_selection(cfg, args, th, games)]
         elif su == 'themes':
             th = info.get('themes') or {}
             sel = theme_selection(cfg, args, th, games)
@@ -124,7 +127,7 @@ def only_filter(jobs, pats):
     for su, j in jobs:
         heads = [p.split('.')[0] for p in pats]
         if not any(fnmatch.fnmatchcase(su, h) or h == su for h in heads): continue
-        gs = toks & (set(kmh.FALLBACK_GAMES) | {'_storage', '_ui', '_none', '_check'})
+        gs = toks & (set(kmh.FALLBACK_GAMES) | {'_storage', '_ui', '_none', '_check', '_hdr'})
         if gs and j['game'] not in gs: continue
         vs = toks & set(VIEWPORTS)
         if vs and j['vp'] not in vs: continue

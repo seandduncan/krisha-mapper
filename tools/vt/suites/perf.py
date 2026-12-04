@@ -88,8 +88,28 @@ def verdict(what, r, sc):
     return p
 
 
+async def scene_cost(C, job):
+    """(folded in from the framework branch's perf.py) a theme's scene cost: JavaScript time of the scene in each frame
+    while panning and while zooming (pinch), unthrottled, no pixel capture. Budget: median 1.5 ms"""
+    g = await C.S.game(job['game'], job['vp'], theme=job.get('theme'), lazy=False)
+    try:
+        geo = await g.geom(); px = geo['px']; cx, cy = geo['x'] + geo['w'] * .5, geo['y'] + geo['h'] * .4
+        if job['game'] not in __import__('kmh').GLOBES: v = await g.view(); await g.set_view(z=v['z'] * 2)
+        out = {}
+        await g.cap_start(False); await g.drag(cx, cy, [(-8 * px, -6 * px)] + [(-2 * px, -px)] * 25 + [(3 * px, 2 * px)] * 25)
+        fr = await g.cap_stop(()); out['pan'] = stats([f.m['decoMs'] for f in fr if f.m.get('key')], 3)
+        await g.cap_start(False)
+        if g.is_touch: await g.pinch(cx, cy, 80, 300, 25); await g.pinch(cx, cy, 300, 90, 25)
+        else: await g.wheel(cx, cy, [-30] * 25 + [30] * 25)
+        fr = await g.cap_stop(()); out['zoom'] = stats([f.m['decoMs'] for f in fr if f.m.get('key')], 3)
+    finally: await g.close()
+    for what, r in out.items():
+        bad = r and r['median'] > TH['scene_median_ms']
+        C.rep.add(cid('perf', 'scene.' + what, job), 'perf', 'fail' if bad else 'pass', f'scene median {r["median"]} ms > {TH["scene_median_ms"]}' if bad else '', metrics=r, **tags(job))
+
+
 async def run(C, job):
-    if job['vp'] != 'phone' and not C.args.games: pass
+    if job.get('theme'): return await scene_cost(C, job)
     for what in ('pan', 'pinch', 'tween', 'open', 'idle', 'memory'):
         id_ = cid('perf', 'frame.' + what if what in ('pan', 'pinch', 'tween') else what, job)
         if what == 'pinch' and not __import__('scenarios').VIEWPORTS[job['vp']][2]:

@@ -35,6 +35,19 @@ def _shift(arr, sx, sy, fill=0):
     return out, valid
 
 
+def flier_mask(a, b, sx, sy):
+    """pixels (in b's screen space) that a screen-path flier covers in either frame, or uncovers: occlusion of the map
+    by something that does not move with it is neither rigid nor fixed by definition, so D1 does not judge them
+    (needs the frames' KM_SCENE.items, recorded by inject.js; empty without them)"""
+    H, W = b.H, b.W; m = np.zeros((H, W), bool)
+    for f, dx, dy in ((b, 0, 0), (a, 0, 0), (a, sx, sy)):
+        for it in (f.m.get('items') or []):
+            if it['kind'] != 'flier': continue
+            x0, y0 = max(0, it['x'] + dx - 1), max(0, it['y'] + dy - 1); x1, y1 = min(W, it['x'] + dx + it['w'] + 1), min(H, it['y'] + dy + it['h'] + 1)
+            if x1 > x0 and y1 > y0: m[y0:y1, x0:x1] = True
+    return m
+
+
 def rigid_or_fixed(a, b, tol=TOL):
     """D1. Returns dict with counts and the mask (in b's screen space) of unexplained decoration pixels.
     A decoration pixel of b is explained if the same decoration is at its map position in a (rigid) or at the same
@@ -55,6 +68,8 @@ def rigid_or_fixed(a, b, tol=TOL):
     rig_back, vb = _shift(rig, -sx, -sy, False)          # rig at b-pixel p+s, brought back to a's pixel p
     vanish_a = dA & vb & ~rig_back & ~fix                  # in a's screen space
     vanish, _ = _shift(vanish_a, sx, sy, False)            # shown at its map position in b
+    ign = flier_mask(a, b, sx, sy); appear &= ~ign; vanish &= ~ign
+    vanish_a &= ~_shift(ign, -sx, -sy, False)[0]
     U = appear | vanish
     # texture or object? a pixel whose colour is present within 2 px of its counterpart is a texture that crawls
     # (dither phase, a hashed sparkle one pixel off, a coast band); otherwise something appeared, vanished or jumped

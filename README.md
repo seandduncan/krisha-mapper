@@ -77,7 +77,7 @@ To rebuild: `pip install numpy scipy pillow && python3 pipeline/build.py && pyth
 
 ## Testing
 
-`tools/vt` is the automated visual and gameplay test suite. It runs the real app in headless Chromium, offline, and checks errors, golden images, decoration motion, sprites, layout at six screen sizes, the map itself, gameplay flows, data, performance and every theme. Full guide: [`docs/TESTING.md`](docs/TESTING.md).
+`tools/vt` is the automated visual and gameplay test suite. It runs the real app in headless Chromium, offline, and checks errors, golden images, decoration motion (from the decoration framework's own list of what it drew), sprites, layout at six screen sizes (and the header at nine), the map itself (including the tap sweep of every place at every zoom), gameplay flows (including the theme keys and Settings), data, performance and every theme. Full guide: [`docs/TESTING.md`](docs/TESTING.md).
 
 | When | Command |
 |---|---|

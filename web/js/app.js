@@ -2135,7 +2135,15 @@ function update(t) {
     v.R = Math.min(s.W, s.fullH - (P.preview ? 0 : dockG(s))) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
   } else {
     const fit = flatFit(L, s);
-    if (v.s !== fit || s.fresh) { v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false }
+    if (v.s !== fit || s.fresh) {
+      /* the home view follows the surface (and the view with it while the player has not moved it): play() computes
+         P.home on the browse screen's surface (a shorter stage), so a game opened a few pixels off its home view, the fit
+         button went somewhere else, the frame props (shown only at P.home) never came back, and a resized page placed its
+         decorations for another layout than a page opened at that size (tools/vt motion.fit, motion.resize) */
+      const k0 = (v.s || fit) * v.z, play = P.home && mode === 'play' && !P.preview, atH = play && !tweens.length && v.z === P.home.z && Math.abs(v.cx - P.home.cx) * k0 < 1.01 && Math.abs(v.cy - P.home.cy) * k0 < 1.01;   /* within the clamp and the pixel snap below */
+      v.s = fit; P.dirty = P.lblDirty = true; s.fresh = false;
+      if (play) { const h = homeView(L); P.home = Object.assign({}, h); if (atH) { Object.assign(v, h); v.s = fit } }
+    }
     if (!busy && !P.preview) {
       const k = v.s * v.z, hw = s.W / 2 / k, hh = s.H / 2 / k;
       v.cx = Math.max(L.b[0] + Math.min(hw, (L.b[2] - L.b[0]) / 2) - hw * .5, Math.min(L.b[2] - Math.min(hw, (L.b[2] - L.b[0]) / 2) + hw * .5, v.cx));

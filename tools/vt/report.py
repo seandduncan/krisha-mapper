@@ -63,6 +63,19 @@ class Report:
             print(('PASS' if status == 'pass' else status.upper()).ljust(7), cid, (msg or '')[:150]); sys.stdout.flush()
         return status
 
+    def amend(self, cid, fail_msg, **metrics):
+        """turn a recorded check into a failure (a second finding of the same check, e.g. the cut-sprite counter)"""
+        for c in reversed(self.checks):
+            if c['id'] != cid: continue
+            c['metrics'].update(metrics); c['message'] = ((c['message'] + '; ') if c['message'] else '') + fail_msg
+            if c['status'] in ('pass', 'warn', 'skip'):
+                i, e = self.exp.match(cid)
+                if e is not None: c['status'] = 'known'; c['known_issue'] = e.get('reason', ''); self.exp.hits[i]['fail'] += 1; self.exp.hits[i]['pass'] = max(0, self.exp.hits[i]['pass'] - 1)
+                else: c['status'] = 'fail'
+                if not self.quiet: print(c['status'].upper().ljust(7), cid, c['message'][:150]); sys.stdout.flush()
+            return True
+        return False
+
     def img(self, name, arr, scale=1):
         p = f'img/{name}.png'; im = Image.fromarray(np.ascontiguousarray(arr))
         if scale != 1: im = im.resize((arr.shape[1] * scale, arr.shape[0] * scale), Image.NEAREST)
@@ -113,6 +126,9 @@ class Report:
                 out.append(f'<h3 id="{key}-{E(v)}">{key}: {E(v)}</h3><ul class="lst">{lst}</ul>')
             return ''.join(out)
         notpass = [c for c in checks if c['status'] != 'pass']
+        sheets = [c for c in checks if c['metrics'].get('sheet') and c['images']]
+        sheet_html = ('<h2 id="sheets">Sheets (' + str(len(sheets)) + ')</h2><p>Every game and theme: the home view, then three frames of a drag at 2x zoom. Look at them: a decoration on land, cut off or under the interface shows here even when no check fails.</p>'
+                      + ''.join(f'<div><b>{E(c["game"])} · {E(c.get("theme") or "")} · {E(c["viewport"])}</b><br><a href="{E(c["images"][0])}"><img loading="lazy" class="sh" src="{E(c["images"][0])}"></a></div>' for c in sorted(sheets, key=lambda c: (c['game'], c.get('theme') or '', c['viewport'])))) if sheets else ''
         passed = [c for c in checks if c['status'] == 'pass']
         head = ' · '.join(f'<a href="#st-{s}" style="color:{COLOR[s]}"><b>{tot[s]}</b> {s}</a>' for s in ORDER)
         by_status = ''.join(f'<h2 id="st-{s}">{s} ({tot[s]})</h2><table>{"".join(row(c) for c in checks if c["status"] == s)}</table>' for s in ORDER if s != 'pass' and tot[s])
@@ -120,7 +136,7 @@ class Report:
 <style>body{{font:14px system-ui;margin:16px;background:#14161c;color:#e8e8ee}}a{{color:#9cf}}table{{border-collapse:collapse;width:100%}}td{{border-top:1px solid #333;padding:6px 8px;vertical-align:top}}
 .st{{font-weight:700;text-transform:uppercase}}{"".join(f".{s} .st,li.{s} .st{{color:{COLOR[s]}}}" for s in ORDER)}
 img{{max-height:200px;max-width:640px;image-rendering:pixelated;margin:2px;border:1px solid #444}}.m{{color:#99a;font:12px ui-monospace,monospace;word-break:break-all}}.k{{color:#c792ea}}
-.idx li{{display:inline-block;margin:2px 14px 2px 0}}.lst{{columns:2;font:12px ui-monospace,monospace}}h3{{margin:14px 0 4px}}</style>
+img.sh{{max-height:260px;max-width:100%}}.idx li{{display:inline-block;margin:2px 14px 2px 0}}.lst{{columns:2;font:12px ui-monospace,monospace}}h3{{margin:14px 0 4px}}</style>
 <h1>Krisha Mapper visual tests</h1>
 <p>commit <b>{E(str(meta.get("commit")))}</b> · tier <b>{E(str(meta.get("tier")))}</b> · {E(str(meta.get("browser")))} · {E(str(meta.get("platform")))} · {meta.get("seconds")} s · games {E(", ".join(meta.get("games", [])))} · viewports {E(", ".join(meta.get("viewports", [])))}</p>
 <p>{head}</p>
@@ -128,6 +144,7 @@ img{{max-height:200px;max-width:640px;image-rendering:pixelated;margin:2px;borde
 {('<br>Intent: ' + E(meta.get("intent"))) if meta.get("intent") else ''}</p>
 <h2>Filters</h2><p><b>By suite</b></p>{counts("suite")}<p><b>By game</b></p>{counts("game")}<p><b>By viewport</b></p>{counts("viewport")}
 {by_status}
+{sheet_html}
 <h2 id="st-pass">pass ({tot["pass"]})</h2><table>{"".join(row(c, False) for c in passed)}</table>
 <h2>Sections</h2>{section("suite")}{section("game")}{section("viewport")}
 '''

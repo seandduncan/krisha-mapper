@@ -30,6 +30,7 @@ INSETS = {'portrait': {'top': 47, 'bottom': 34, 'left': 0, 'right': 0}, 'landsca
 
 
 async def run(C, job):
+    if job['game'] == '_hdr': return await header(C, job)
     states = job.get('states') or C.cfg.get('layout_states') or ['browse', 'play']
     for state in states:
         if state == 'safe': continue          # done inside browse and play on touch viewports
@@ -137,3 +138,37 @@ async def dialogs(C, job):
             C.rep.add(cid('layout', 'dialog', job, 'dialogs.' + over), 'layout', 'fail' if probs else 'pass', '; '.join(probs), **tags(job, state='dialogs'))
             if r is not None: await audit(C, job, g, 'dialogs', over)
         finally: await g.close()
+
+
+# the header at nine window sizes (folded in from the themes branch's hdr3.py): phones upright and on their side,
+# and a computer. Games with a long title, a globe, and the one game without themes.
+HDR_SIZES = [(320, 568), (360, 640), (375, 667), (390, 844), (568, 320), (640, 360), (667, 375), (844, 390), (1280, 800)]
+HDR_GAMES = ['nyhd', 'usc', 'world', 'bag']
+HDR_JS = """() => { const r = q => { const e = document.querySelector(q); if (!e || !e.offsetParent) return null; return e.getBoundingClientRect() };
+  const t = r('#main .ttl'), h = r('#hthm'), z = r('#zin'), hb = document.querySelector('#main .bar').getBoundingClientRect(), lb = document.querySelector('#lname');
+  let zhit = null; if (z) { const e = document.elementFromPoint((z.left + z.right) / 2, (z.top + z.bottom) / 2); zhit = e && e.id }
+  const K = window.KM_THEMES, key = __kmDbg().key, grp = K && K.groupOf(key), n = grp && K.GROUPS[grp] ? K.GROUPS[grp].themes.length : 0;
+  return { hthm: !!h, themes: n, overlap: !!(t && h && t.right > h.left + 1), titleCut: lb && lb.offsetParent ? lb.scrollWidth > lb.clientWidth + 1 : false,
+    zin: z ? [Math.round(z.top), Math.round(hb.bottom)] : null, zinOk: !z || (z.top >= hb.bottom && zhit === 'zin') } }"""
+
+
+async def header(C, job):
+    """the theme button fits the header beside the title (no overlap, title not cut) on the home screen, in play and in
+    Learn; it shows wherever the region has themes (in play only on phones wider than 360 px); the zoom-in button is
+    never under the header. One row per size, all four games and three screens in it."""
+    for w, h in HDR_SIZES:
+        touch = w < 1000; probs = []
+        for game in HDR_GAMES:
+            g = await C.S.game(game, (w, h, touch, 2), mode='browse')
+            try:
+                for st in ('home', 'play', 'learn'):
+                    if st == 'play': await g.pg.click('#cplay'); await g.pg.wait_for_timeout(900)
+                    if st == 'learn': await g.pg.click('#back'); await g.pg.wait_for_timeout(900); await g.pg.click('#clearn'); await g.pg.wait_for_timeout(900)
+                    r = await g.ev(HDR_JS); want = r['themes'] > 1 and (st != 'play' or w > 360)
+                    if r['overlap']: probs.append(f'{game} {st}: the theme button overlaps the title')
+                    if r['titleCut']: probs.append(f'{game} {st}: the title is cut off')
+                    if not r['zinOk']: probs.append(f'{game} {st}: the zoom-in button is under the header {r["zin"]}')
+                    if r['hthm'] != want: probs.append(f'{game} {st}: theme button {"shown" if r["hthm"] else "missing"}')
+                probs += [f'{game}: {e}' for e in await g.errs()]
+            finally: await g.close()
+        C.rep.add(f'layout.header.{w}x{h}', 'layout', 'fail' if probs else 'pass', '; '.join(probs)[:500], metrics={'games': HDR_GAMES}, game='_hdr', viewport=f'{w}x{h}')

@@ -242,7 +242,7 @@ const ST = {};
 function state(key) { return ST[key] || (ST[key] = { sh: {}, fade: {}, late: {}, lists: {} }) }
 const toX = mx => Math.round(mx * C.k) - C.mox, toY = my => Math.round(my * C.k) - C.moy;   /* map units -> screen pixel, rigid under a pan */
 const zoomA = (kmin, kmax) => clamp((C.k / kmin - .9) / .1, 0, 1) * (kmax ? clamp((kmax - C.k) / (kmax * .25), 0, 1) : 1);   /* visibility ramp of something validated at kmin (and gone by kmax) */
-function note(id, kind, x, y, w, h, a) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100 }) }
+function note(id, kind, x, y, w, h, a, e) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100, e: e || 0 }) }   /* e: the reach of its extras (glow, wake) included in the box */
 /* time fade towards a target (only for things that are not a function of the view: frame props, tiles that arrived
    late, items after a re-placement). from: where a fade that has no state yet starts */
 function fadeTo(id, target, from) {
@@ -290,7 +290,8 @@ function runFlat(def, c, T0) {
   for (const it of G.placed) {
     if (it.kind === 'frame') continue;
     CUR = it.id; if (it.kind === 'flier') { flier(it, T0); continue }
-    let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0)) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);   /* alpha(T): a fade in time only (a turtle surfacing) */
+    let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0)) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);
+    if (typeof it.alpha === 'function' && a > 0 && it.alpha(T0 + 120) !== it.alpha(T0)) c.animate();   /* a time fade in progress (the turtle surfacing) gets every frame, not the idle repaint rate */   /* alpha(T): a fade in time only (a turtle surfacing) */
     if (G.again) a *= fadeTo(it.id, 1, 0);
     if (a <= 0) continue;
     let mx = it.m ? it.m[0] : 0, my = it.m ? it.m[1] : 0, flip = !!it.flip;
@@ -302,7 +303,7 @@ function runFlat(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   for (const it of G.placed) {
@@ -474,7 +475,7 @@ function runGlobe(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   surf = SURF.any; if (def.sky) def.sky(c, T0, U);
