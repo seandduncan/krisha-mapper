@@ -1189,7 +1189,11 @@ function makeState(k, v, playing) {
    (a resize of the stage, header, answer panel, keyboard or zoom buttons, a mode switch, the keyboard
    sliding). Reading them every frame forced a synchronous layout inside requestAnimationFrame. */
 let LAY = null;
-function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; homeFit(); wake() }
+function relayout() { LAY = null; fitZoom(); if (P) P.lblDirty = true; homeFit(); reframe(); wake() }
+/* the answer panel grew or shrank (a longer message wraps to two lines on a narrow phone) while auto-next's framing is
+   still on screen, or on its way: frame the place again in the open map as it is now */
+function reframe() { const fr = P && P.framed; if (!fr || mode !== 'play' || P.sel !== fr.i) return; const v = P.view, w = tweens.find(t => t.o === v);
+  if (!w && !atView(v, fr.to)) { P.framed = null; return } frameOn(P.L.feats[fr.i]) }
 function homeFit() { if (mode === 'browse' && P && P.home && !busy && !P.transit && atView(P.view, P.home)) { LAY = null; resetHome() } }   /* the home screen still at its home view: refit it (the game card grew, the window turned) */
 /* a view is (still) at another: the same zoom and centre (a globe's longitude is free: the world spins on the home screen) */
 const atView = (v, h) => P && P.L.kind === 'globe' ? Math.abs(v.zoom - h.zoom) < 1e-3 && Math.abs(v.phi - h.phi) < 1e-3 && (P.L.key === 'world' || Math.abs(v.lam - h.lam) < 1e-3)
@@ -1717,7 +1721,7 @@ function frameView(f, z) {
   }
   const bb = flatBody(f);
   if (z === undefined) { const fr = Math.max((bb[2] - bb[0]) * v.s * v.z / b.w, (bb[3] - bb[1]) * v.s * v.z / b.h), cap = P.L.findZ ? P.L.findZ * 1.6 : 24; z = Math.max(1, Math.min(Math.max(cap, v.z), v.z * wantZ(fr))) }
-  const k = v.s * z, big = Math.max((bb[2] - bb[0]) * k / b.w, (bb[3] - bb[1]) * k / b.h) > .9, mx = big ? f.pc[0] : (bb[0] + bb[2]) / 2, my = big ? f.pc[1] : (bb[1] + bb[3]) / 2;
+  const k = v.s * z, big = Math.max((bb[2] - bb[0]) * k / b.w, (bb[3] - bb[1]) * k / b.h) > .9, sp = f.sp && f.sp[0], mx = sp ? sp.x : big ? f.pc[0] : (bb[0] + bb[2]) / 2, my = sp ? sp.y : big ? f.pc[1] : (bb[1] + bb[3]) / 2;   /* a subway station: its dot */
   return { z, cx: mx - (b.cx - s.W / 2) / k, cy: my - (b.cy - s.H / 2) / k };
 }
 /* a flat place's main body (map units): its biggest part and the parts near it, not a far-off islet group (Tawi-Tawi's Turtle Islands) */
@@ -1732,6 +1736,7 @@ function flatBody(f) {
 function frameOn(f) {
   if (!P) return; const v = P.view, s = $('#pc')._s; if (!s || !v.s && P.L.kind !== 'globe') { focusOn(f); return }
   const to = frameView(f); if (!to) return; const done = () => { if (P) P.dirty = P.lblDirty = true }, ms = REDUCED ? 1 : 460;
+  P.framed = { i: f.i, to };   /* relayout() frames it again if the answer panel changes height while the view is still here */
   if (P.L.kind === 'globe') { if (Math.abs(to.zoom / v.zoom - 1) < .02 && Math.abs(nearAngle(v.lam, to.lam) - v.lam) < .05 && Math.abs(to.phi - v.phi) < .05) return; tween(v, to, ms).then(done); return }
   const k = v.s * v.z; if (Math.abs(to.z / v.z - 1) < .02 && Math.abs(to.cx - v.cx) * k < 1 && Math.abs(to.cy - v.cy) * k < 1) return;   /* already framed: leave the map still */
   tween(v, to, ms).then(done);
@@ -2003,10 +2008,10 @@ $('#sheet').addEventListener('submit', e => {
     askConfirm(f, g.value); blip(560, .06, 0, 'tap'); return;
   }
   if (P.confirm) endConfirm();
-  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
+  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { say(`Yes! ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale'); kbCaps() }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`That one was ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { say(`That one was ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
 $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEventListener('click', () => findLeft());
@@ -2164,7 +2169,7 @@ if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.v
     else Object.assign(v, frameView(f, z));
     P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
   window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i),
-  window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId,   /* tests: the game state (selection, view), the home view now */
+  window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
   window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
     const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
     let at = null, crowded = false;
