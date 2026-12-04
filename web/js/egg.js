@@ -39,7 +39,7 @@ const SKY = {   /* zenith to horizon */
    stone (the Octagon, the lighthouse), its sea wall */
 const B_MAN = 1, B_EDGE = 2, B_CAN = 3, B_CANL = 4, B_BRK = 5, B_BRKL = 6, B_STONE = 7, B_STONEL = 8, B_SEA = 9, B_ROOF = 10, B_SPECK = 11, B_HAZE = 12, B_MAN2 = 13, B_MANH = 14;
 const FAR = {
-  spring: { [B_MAN]: keys('#a898b4', '#a47294', '#54457e', '#302d5c'), [B_EDGE]: keys('#d8c6c0', '#d6a69e', '#7c6c9c', '#4c467c'), [B_HAZE]: keys('#f6dfae', '#f7b98a', '#8a6a9a', '#4a4478'),
+  spring: { [B_MAN]: keys('#9a89a9', '#97688a', '#4e407a', '#2c2a58'), [B_EDGE]: keys('#d8c6c0', '#d6a69e', '#7c6c9c', '#4c467c'), [B_HAZE]: keys('#f6dfae', '#f7b98a', '#8a6a9a', '#4a4478'),
     [B_CAN]: keys('#2f4a3a', '#2a3a38', '#1a2434', '#111828'), [B_CANL]: keys('#567a4f', '#5a5a4a', '#283646', '#1a2436'), [B_BRK]: keys('#7a5046', '#6a3f42', '#2e2440', '#1c1830'), [B_BRKL]: keys('#a9745c', '#93594f', '#40304e', '#28203c'),
     [B_STONE]: keys('#d9cdbf', '#d8ad9c', '#7f7699', '#58547f'), [B_STONEL]: keys('#f1ece4', '#f0c9b4', '#9a92b4', '#6c6894'), [B_SEA]: keys('#e9dcc8', '#e0b0a0', '#7a76a0', '#55558a') },
   snow: { [B_MAN]: keys('#b4b6ca', '#ae90a6', '#5c5e94', '#353968'), [B_EDGE]: keys('#e6e2e2', '#e2bcb2', '#8684ae', '#565a8c'), [B_HAZE]: keys('#f6e6cc', '#f4c3a0', '#a48cae', '#575688'),
@@ -116,34 +116,34 @@ function background(L) {
   /* the city: a lively row of towers on a low continuous base: setbacks, crowns, spires, water tanks on the older
      blocks, bands or piers on the fronts. The sun's way down (274 to 284 degrees) is left low; at the left of a wide
      picture stand Midtown's taller towers, four of them at their true bearings */
-  const beacons = L.beacons = [];
+  const beacons = L.beacons = [], kc = k * 1.5, kw = k * 1.15;
   { const r = rng(9); let x = R(L.X(azL)) - 6;
     const base = az => az > 352 ? 4 : az < 262 ? 16 : 13;
-    for (let xx = 0; xx < W; xx++) { const az = L.AZ(xx + .5); if (shore(az, 2)) box(xx, xx, hy - R((base(az) + (hash(xx >> 2, 5) < .4 ? 2 : hash(xx >> 3, 6) < .5 ? 1 : 0)) * k * (az > 273 && az < 285 ? .5 : 1)), hy + 1, B_MAN) }
+    for (let xx = 0; xx < W; xx++) { const az = L.AZ(xx + .5); if (shore(az, 2)) box(xx, xx, hy - R((base(az) + (hash(xx >> 2, 5) < .4 ? 2 : hash(xx >> 3, 6) < .5 ? 1 : 0)) * kc * (az > 273 && az < 285 ? .5 : 1)), hy + 1, B_MAN) }
     const tower = (x, w, h, kind, face, lights) => {
-      const y0 = hy - R(h * k), x1 = x + w - 1, mid = x + (w >> 1); box(x, x1, y0, hy + 1, B_MAN); let yt = y0;
-      if (kind === 1 || kind === 3) { if (w >= 5) { box(x + 1, x1 - 1, y0 - R(3 * k), y0 - 1, B_MAN); yt = y0 - R(3 * k) } if (w >= 7) { box(x + 2, x1 - 2, yt - R(2 * k), yt - 1, B_MAN); yt -= R(2 * k) } }
-      else if (kind === 2) { const sd = r() < .5; box(sd ? x : x + 2, sd ? x1 - 2 : x1, y0 - R(4 * k), y0 - 1, B_MAN); yt = y0 - R(4 * k) }
+      const y0 = hy - R(h * kc), x1 = x + w - 1, mid = x + (w >> 1); box(x, x1, y0, hy + 1, B_MAN); let yt = y0;
+      if (kind === 1 || kind === 3) { if (w >= 5) { box(x + 1, x1 - 1, y0 - R(3 * kc), y0 - 1, B_MAN); yt = y0 - R(3 * kc) } if (w >= 7) { box(x + 2, x1 - 2, yt - R(2 * kc), yt - 1, B_MAN); yt -= R(2 * kc) } }
+      else if (kind === 2) { const sd = r() < .5; box(sd ? x : x + 2, sd ? x1 - 2 : x1, y0 - R(4 * kc), y0 - 1, B_MAN); yt = y0 - R(4 * kc) }
       else if (kind === 4) { const tx = x + 1 + (r() * Math.max(1, w - 4) | 0); box(tx, tx + 2, y0 - 3, y0 - 2, B_MAN); set(tx + 1, y0 - 4, B_MAN); set(tx, y0 - 1, B_MAN); set(tx + 2, y0 - 1, B_MAN) }
       else if (kind === 5) for (let j = 1; j * 1 < (w >> 1) + 1; j++) { box(x + j, x1 - j, y0 - j, y0 - j, B_MAN); yt = y0 - j }
-      if (kind === 3) { const sp = R((4 + r() * 4) * k); box(mid, mid, yt - sp, yt - 1, B_MAN); yt -= sp }
-      if (face === 1) { for (let y = y0 + 2; y < hy - R(8 * k); y += 3) box(x, x1, y, y, B_MAN2) } else if (face === 2) for (let xx = x + 1; xx < x1; xx += 2) box(xx, xx, y0 + 1, hy - R(8 * k), B_MAN2);
-      if (lights) for (let y = y0 + 2; y < hy - R(9 * k); y += 2) for (let xx = x + 1; xx < x1; xx += 2) if (r() < lights) wins.push([y * W + xx, r(), r() < .38 ? (r() < .5 ? 0 : 1) : 3 + (r() < .4 ? 1 : 0), 0]);
+      if (kind === 3) { const sp = R((4 + r() * 4) * kc); box(mid, mid, yt - sp, yt - 1, B_MAN); yt -= sp }
+      if (face === 1) { for (let y = y0 + 2; y < hy - R(8 * kc); y += 3) box(x, x1, y, y, B_MAN2) } else if (face === 2) for (let xx = x + 1; xx < x1; xx += 2) box(xx, xx, y0 + 1, hy - R(8 * kc), B_MAN2);
+      if (lights) for (let y = y0 + 2; y < hy - R(9 * kc); y += 2) for (let xx = x + 1; xx < x1; xx += 2) if (r() < lights) wins.push([y * W + xx, r(), r() < .38 ? (r() < .5 ? 0 : 1) : 3 + (r() < .4 ? 1 : 0), 0]);
       if (h > 33 || kind === 3) beacons.push([mid, yt, r()]);
     };
     while (x < W + 6) {
-      const az = L.AZ(x), w = R((7 + r() * 7) * k), gap = R((1 + r() * 5) * k), far = az > 352, mid = az < 262, q = r(), q2 = r(), q3 = r();
+      const az = L.AZ(x), w = R((7 + r() * 7) * kw), gap = R((1 + r() * 4) * kw), far = az > 352, mid = az < 262, q = r(), q2 = r(), q3 = r();
       const h = far ? 6 + r() * 4 : mid ? 26 + r() * 18 : 20 + r() * 20, sunGap = az + w / ppd > 273.5 && az < 284.5;
-      if (!shore(az, 2) || sunGap) { x += sunGap ? R(4 * k) : w; continue }
-      if (far) { box(x, x + w - 1, hy - R(h * k), hy + 1, B_MAN) }
+      if (!shore(az, 2) || sunGap) { x += sunGap ? R(4 * kw) : w; continue }
+      if (far) { box(x, x + w - 1, hy - R(h * kc), hy + 1, B_MAN) }
       else tower(x, w, h, h < 27 ? (q < .3 ? 4 : q < .6 ? 0 : 2) : q < .34 ? 1 : q < .56 ? 3 : q < .74 ? 5 : q < .9 ? 2 : 0, q2 < .4 ? 1 : q2 < .7 ? 2 : 0, .5 + q3 * .2);
       x += w + gap;
     }
     const M = VIEW.marks, at = m => R(L.X(m[0]));
-    { const px = at(M.park432), w = k > 1.15 ? 3 : 2, y0 = hy - R(46 * k); box(px, px + w - 1, y0, hy, B_MAN); for (let y = y0 + 2; y < hy - R(9 * k); y += 3) box(px, px + w - 1, y, y, B_MAN2); beacons.push([px, y0, .3]) }   /* the thin tower */
-    { const px = at(M.citi), w = R(6 * k), y0 = hy - R(31 * k); box(px, px + w - 1, y0, hy, B_MAN); for (let j = 0; j < w; j++) box(px + j, px + j, y0 - (w - j), y0 - 1, B_MAN); beacons.push([px, y0 - w, .7]) }                    /* the slanted roof */
-    { const px = at(M.empire), y0 = hy - R(24 * k); box(px - 3, px + 3, y0, hy, B_MAN); box(px - 2, px + 2, y0 - R(4 * k), y0, B_MAN); box(px - 1, px + 1, y0 - R(7 * k), y0, B_MAN); box(px, px, y0 - R(13 * k), y0, B_MAN); beacons.push([px, y0 - R(13 * k), .1]) }   /* the stepped tower and its mast */
-    { const px = at(M.chrysler), y0 = hy - R(22 * k); box(px - 2, px + 2, y0, hy, B_MAN); box(px - 1, px + 1, y0 - R(4 * k), y0, B_MAN); box(px, px, y0 - R(10 * k), y0, B_MAN) }                                                 /* the crown and spire */
+    { const px = at(M.park432), w = k > 1.15 ? 3 : 2, y0 = hy - R(46 * kc); box(px, px + w - 1, y0, hy, B_MAN); for (let y = y0 + 2; y < hy - R(9 * kc); y += 3) box(px, px + w - 1, y, y, B_MAN2); beacons.push([px, y0, .3]) }   /* the thin tower */
+    { const px = at(M.citi), w = R(6 * kw), y0 = hy - R(31 * kc); box(px, px + w - 1, y0, hy, B_MAN); for (let j = 0; j < w; j++) box(px + j, px + j, y0 - (w - j), y0 - 1, B_MAN); beacons.push([px, y0 - w, .7]) }                    /* the slanted roof */
+    { const px = at(M.empire), y0 = hy - R(24 * kc); box(px - 3, px + 3, y0, hy, B_MAN); box(px - 2, px + 2, y0 - R(4 * kc), y0, B_MAN); box(px - 1, px + 1, y0 - R(7 * kc), y0, B_MAN); box(px, px, y0 - R(13 * kc), y0, B_MAN); beacons.push([px, y0 - R(13 * kc), .1]) }   /* the stepped tower and its mast */
+    { const px = at(M.chrysler), y0 = hy - R(22 * kc); box(px - 2, px + 2, y0, hy, B_MAN); box(px - 1, px + 1, y0 - R(4 * kc), y0, B_MAN); box(px, px, y0 - R(10 * kc), y0, B_MAN) }                                                 /* the crown and spire */
     for (let xx = 0; xx < W; xx++) if (!onIsl(xx) && g[(hy + 1) * W + xx] === B_MAN) set(xx, hy + 1, B_EDGE);   /* past the island it stands on the water: a light edge */
   }
   /* the haze: along the island only, solid just above the canopy and dithered away upwards over the city */
