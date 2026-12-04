@@ -725,15 +725,15 @@ A.phi = { deco(c) {
 const PF_Y = [252, 209, 22], PF_INK = [176, 120, 0];
 /* sky graded like the flag: a pale cream field round the sun (the flag's white triangle), gold, flag red, then flag blue */
 const PF_GRAD = [[0, [255, 246, 214]], [.06, [255, 236, 170]], [.12, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
-function radialSky(s, key, cx, cy) {
-  if (s[key]) return s[key];
-  const { W, H } = C, n = W * H, g = new Uint8Array(n * 3), fl = new Uint8Array(n * 3), last = PF_GRAD.length - 1, R = Math.max(W, H);
+function radialSky(s, key, cx, cy) {   /* one cached sky per scene: the sun moves with the map, so older positions are dropped (they used to pile up while panning) */
+  const c = s.rsky; if (c && c.key === key && c.W === C.W && c.H === C.H) return c;
+  const { W, H } = C, n = W * H, reuse = c && c.W === W && c.H === H, g = reuse ? c.g : new Uint8Array(n * 3), fl = reuse ? c.fl : new Uint8Array(n * 3), last = PF_GRAD.length - 1, R = Math.max(W, H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const t = Math.hypot(x - cx, (y - cy) * 1.15) / R; let k = 0; while (k < last && PF_GRAD[k + 1][0] <= t) k++;
     let c = PF_GRAD[k][1], c2 = c; if (k < last) { const f = (t - PF_GRAD[k][0]) / (PF_GRAD[k + 1][0] - PF_GRAD[k][0]); if (f > bay(x, y)) c = PF_GRAD[k + 1][1]; if (f > .5) c2 = PF_GRAD[k + 1][1] }
     const i = (y * W + x) * 3; g[i] = c[0]; g[i + 1] = c[1]; g[i + 2] = c[2]; fl[i] = c2[0]; fl[i + 1] = c2[1]; fl[i + 2] = c2[2];
   }
-  return (s[key] = { g, fl });
+  return (s.rsky = { key, W, H, g, fl });
 }
 /* paint the sky on the water; right next to land it is flat (no dither) so tiny islets never hide in the checker */
 function skyFill(sky, D) {
