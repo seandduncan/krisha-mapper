@@ -166,7 +166,7 @@ LAYERS.nysub = {
     s.ctx.putImageData(s.img, 0, 0);
   },
 
-  pick(gx, gy, s, L, P) {
+  pick(gx, gy, s, L, P, probe) {   /* probe (hover): report the nearest station, never zoom */
     const [k, ox, oy] = view(s, P), R = 8, near = [];
     let ctxBest = -1, cd = R;
     for (const f of L$.st) {
@@ -177,7 +177,7 @@ LAYERS.nysub = {
     if (!near.length) return ctxBest;
     near.sort((a, b) => a[0] - b[0]);
     const [d0, f0] = near[0];
-    if (near.length === 1 || near[1][0] - d0 > 4) return f0.i;
+    if (probe || near.length === 1 || near[1][0] - d0 > 4) return f0.i;
     // several stations under one finger: zoom in on the tap instead of guessing
     const sep = Math.max(1, Math.hypot(near[1][1].sp[0].x - f0.sp[0].x, near[1][1].sp[0].y - f0.sp[0].y) * k);
     const v = P.view, z1 = Math.min(24, v.z * Math.max(1.8, Math.min(5, 14 / sep)));
