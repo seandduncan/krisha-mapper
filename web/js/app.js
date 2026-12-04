@@ -29,7 +29,7 @@ const store = {
   }
 };
 /* saved data is checked before use: a damaged save or backup must never stop the game from starting */
-const GAME_KEYS = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
+const GAME_KEYS = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag'];
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), isGame = k => GAME_KEYS.includes(k);
 function sanitize(sv) {
   sv = isObj(sv) ? sv : {}; const out = { prog: {}, best: {} };
@@ -62,10 +62,11 @@ const LV = {
   nysub: { name: 'New York City', sub: 'Subway stations', lvl: 3, parent: 'ny', unit: 'station', units: 'stations', center: [-73.95, 40.72], optional: true, findZ: 8 },
   nyhd: { name: 'New York City', sub: 'Historic districts', lvl: 3, parent: 'ny', unit: 'historic district', units: 'historic districts', center: [-73.97, 40.72], optional: true },
   phi: { name: 'Philippines', sub: 'The major islands', lvl: 1, parent: 'world', kids: ['php'], unit: 'island', units: 'islands', center: [122, 12], gid: 'PH' },
-  php: { name: 'Philippines', sub: 'Every province', lvl: 2, parent: 'phi', kids: ['mnl'], unit: 'province', units: 'provinces', center: [122, 12] },
-  mnl: { name: 'Metro Manila', sub: 'Cities and towns', lvl: 3, parent: 'php', unit: 'city or town', units: 'cities and towns', center: [121.03, 14.6] }
+  php: { name: 'Philippines', sub: 'Every province', lvl: 2, parent: 'phi', kids: ['mnl', 'bag'], unit: 'province', units: 'provinces', center: [122, 12] },
+  mnl: { name: 'Metro Manila', sub: 'Cities and towns', lvl: 3, parent: 'php', unit: 'city or town', units: 'cities and towns', center: [121.03, 14.6] },
+  bag: { name: 'Baguio', sub: 'Every barangay', lvl: 3, parent: 'php', unit: 'barangay', units: 'barangays', center: [120.59, 16.4] }
 };
-const ORDER = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
+const ORDER = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag'];
 for (const k of ORDER) LV[k].key = k;
 const available = k => !LV[k].optional || !!(window.KM_DATA && KM_DATA[k]);
 
@@ -88,7 +89,10 @@ const TH = {
   php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [110, 110, 150], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
     sol: [[252, 209, 22], [90, 170, 255], [176, 96, 220], [40, 160, 90], [0, 150, 160], [170, 220, 60]], deco: 'glints', dc: [[255, 200, 150], [255, 170, 200]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
   mnl: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [222, 208, 178], ctx: [120, 108, 92], rev: [160, 150, 170], sel: [255, 255, 255], sel2: [160, 60, 255], bord: .5,
-    sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' }
+    sol: [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [240, 120, 200], [255, 140, 30]], deco: 'lights', dc: [[255, 220, 110], [255, 120, 90], [120, 200, 255]], css: ['#06102a', '#0c2056', '#1f3a8a', '#fcd116', '#ce1126'], lab: '#06102a' },
+  /* Baguio: pine-green hills around a pale, misty city; barangays bloom in flower colours as they are named */
+  bag: { oc: [[150, 188, 204], [134, 176, 196], [120, 164, 188]], land: [216, 224, 202], ctx: [104, 146, 112], rev: [168, 160, 178], sel: [255, 255, 255], sel2: [150, 50, 255], bord: .5,
+    sol: [[224, 60, 72], [250, 204, 60], [40, 170, 160], [70, 140, 225], [245, 130, 175], [240, 140, 50]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 240]], css: ['#0b1611', '#14281e', '#2f5140', '#f6c945', '#e0465c'], lab: '#0b1611' }
 };
 /* NYC subway: the MTA map's palette (cream land, pale-blue water, black-and-white signage UI) */
 TH.nysub = { oc: [[188, 221, 238], [176, 212, 232], [162, 201, 225]], land: [243, 238, 224], ctx: [243, 238, 224], rev: [150, 150, 150], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8,
@@ -102,7 +106,7 @@ const normCity = s => norm(s, true);
 const nz = L => (LY(L) && LY(L).norm) || normCity;
 let th = TH.world, artKey = 'world';
 function theme(k) {
-  th = TH[k] || TH.world; artKey = k; document.documentElement.classList.toggle('hotwhite', /^(usa|usc|ny|php|mnl)$/.test(k));
+  th = TH[k] || TH.world; artKey = k; document.documentElement.classList.toggle('hotwhite', /^(usa|usc|ny|php|mnl|bag)$/.test(k));
   const r = document.documentElement.style, [bg, dp, ln, a, h] = th.css;
   r.setProperty('--bg', bg); r.setProperty('--deep', dp); r.setProperty('--line', ln); r.setProperty('--acc', a); r.setProperty('--hot', h);
   document.querySelector('meta[name=theme-color]').content = bg;
@@ -522,7 +526,7 @@ function shiftIds(s, L, v, dx, dy, k, ox, oy) {
     const w = c - a, h = e - b; if (w <= 0 || h <= 0) continue;
     const d = x.getImageData(a, b, w, h).data;
     for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) ids[(b + y) * W + a + q] = dec(d, (y * w + q) * 4, n);
-    for (let pass = 0; pass < 2; pass++) for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) {
+    for (let pass = 0; pass < HEAL_MAX; pass++) for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) {
       const X = a + q, Y = b + y, i = Y * W + X; if (ids[i] >= 0 || d[(y * w + q) * 4 + 3] < 128) continue;
       let v = -1, nn = 0;
       if (X > 0 && ids[i - 1] >= 0) { v = ids[i - 1]; nn++ } if (X < W - 1 && ids[i + 1] >= 0) { v = v < 0 ? ids[i + 1] : v; nn++ }
@@ -533,7 +537,11 @@ function shiftIds(s, L, v, dx, dy, k, ox, oy) {
 }
 /* Pixels on a shared border are blended by anti-aliasing and fail the colour check; give them a
    neighbouring region so borders render as dark lines instead of thin "water" seams. */
-function healSeams(m, d, W, H) { for (let pass = 0; pass < 2; pass++) healRows(m, d, 4, W, H, 0, H) }
+function healSeams(m, d, W, H) { for (let pass = 0; pass < HEAL_MAX; pass++) if (!healRows(m, d, 4, W, H, 0, H) && pass) break }
+/* Two passes close a border line. Where several places smaller than a pixel meet (the middle of Baguio at the
+   whole-city view) the blended patch is wider, so healing goes on while it still finds pixels, up to this many passes;
+   only pixels that are mostly land (alpha >= 128) are ever filled, so coasts do not grow. */
+const HEAL_MAX = 6;
 function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st bytes (st - 1 = its offset) */
   /* a seam pixel takes the most common of its four neighbours as they were before this pass: filling in place let one
      place's colour run along a whole border between two others (Montana's edge leaking down the Dakotas' border) */
@@ -547,6 +555,7 @@ function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st by
     if (n >= 2 && v >= 0) fix.push(i, v);
   }
   for (let k = 0; k < fix.length; k += 2) m[fix[k]] = fix[k + 1];
+  return fix.length;
 }
 function gproj(g, lo, la, W, H) {
   const lam = g.lam * RAD, ph = g.phi * RAD, l = lo * RAD, a = la * RAD, cz = Math.sin(ph) * Math.sin(a) + Math.cos(ph) * Math.cos(a) * Math.cos(l - lam);
@@ -870,7 +879,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* ---------- the game carousel ----------
    Every game is one stop along a camera path. Moving between neighbours zooms the camera in or out
    (World -> United States -> New York -> NYC), or pulls back to the globe and flies (NYC -> Philippines). */
-const CAROUSEL = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
+const CAROUSEL = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag'];
 /* [place (title), what you name (kicker), short name for arrows/headers] */
 const CARD = {
   world: ['The World', n => `${n} countries`, 'The World'],
@@ -882,13 +891,14 @@ const CARD = {
   nyhd: ['New York City', n => `${n} historic districts`, 'NYC Historic Districts'],
   phi: ['Philippines', n => `${n} major islands`, 'Philippine Islands'],
   php: ['Philippines', n => `${n} provinces`, 'Philippine Provinces'],
-  mnl: ['Metro Manila', n => `${n} cities and towns`, 'Metro Manila']
+  mnl: ['Metro Manila', n => `${n} cities and towns`, 'Metro Manila'],
+  bag: ['Baguio', n => `${n} barangays`, 'Baguio']
 };
 const SEARCH = { world: 'earth globe countries nations world', usa: 'usa america united states states', usc: 'capitals capital cities usa america states',
   ny: 'new york state counties upstate', nyc: 'nyc new york city neighborhoods neighbourhoods manhattan brooklyn queens bronx staten', nysub: 'subway train metro mta stations stops nyc',
-  nyhd: 'historic districts landmarks old nyc', phi: 'philippines islands pilipinas', php: 'philippines provinces', mnl: 'manila metro manila ncr cities' };
+  nyhd: 'historic districts landmarks old nyc', phi: 'philippines islands pilipinas', php: 'philippines provinces', mnl: 'manila metro manila ncr cities', bag: 'baguio benguet barangays city of pines summer capital cordillera' };
 /* camera anchor on the globe [lon, lat, zoom]; never beyond the globe's map detail */
-const ANCH = { world: [10, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 5], nyc: [-73.95, 40.7, 5.5], nysub: [-73.95, 40.72, 5.5], nyhd: [-73.97, 40.72, 5.5], phi: [122, 12, 4.5], php: [122, 12, 4.5], mnl: [121.03, 14.6, 5.5] };
+const ANCH = { world: [10, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 5], nyc: [-73.95, 40.7, 5.5], nysub: [-73.95, 40.72, 5.5], nyhd: [-73.97, 40.72, 5.5], phi: [122, 12, 4.5], php: [122, 12, 4.5], mnl: [121.03, 14.6, 5.5], bag: [120.59, 16.4, 5.5] };
 const games = () => CAROUSEL.filter(k => LV[k] && available(k));
 const cardTitle = k => (CARD[k] || [LV[k].name])[0];
 
@@ -1044,8 +1054,8 @@ function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.r
 
 /* the game list is grouped by place, with cities nested inside their state or country */
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
-  ['Philippines', ['phi', 'php', ['Metro Manila', ['mnl']]]]];
-const LIST_NAME = { world: 'Countries', usa: 'States', usc: 'State capitals', ny: 'Counties', nyc: 'Neighborhoods', nysub: 'Subway stations', nyhd: 'Historic districts', phi: 'Major islands', php: 'Provinces', mnl: 'Cities and towns' };
+  ['Philippines', ['phi', 'php', ['Metro Manila', ['mnl']], ['Baguio', ['bag']]]]];
+const LIST_NAME = { world: 'Countries', usa: 'States', usc: 'State capitals', ny: 'Counties', nyc: 'Neighborhoods', nysub: 'Subway stations', nyhd: 'Historic districts', phi: 'Major islands', php: 'Provinces', mnl: 'Cities and towns', bag: 'Barangays' };
 /* which top-level place (World, United States, New York, Philippines) a game belongs to */
 const placeOf = k => { const has = n => n.some(c => typeof c === 'string' ? c === k : has(c[1])); const t = TREE.find(([, kids]) => has(kids)); return t ? t[0] : '' };
 function renderList(q) {
@@ -1216,7 +1226,7 @@ function nextNear(f) {
   setSel(best.i, true); frameOn(best);
 }
 /* ---------- expandable progress: totals by borough / continent / subway line / region ---------- */
-const GROUP_LABEL = { world: 'By continent', usa: 'By region', usc: 'By region', ny: 'By region', nyc: 'By borough', nyhd: 'By borough', nysub: 'By line', phi: 'By island group', php: 'By island group', mnl: 'By district' };
+const GROUP_LABEL = { world: 'By continent', usa: 'By region', usc: 'By region', ny: 'By region', nyc: 'By borough', nyhd: 'By borough', nysub: 'By line', phi: 'By island group', php: 'By island group', mnl: 'By district', bag: 'By side of town' };
 /* group labels that would name an answer get a neutral name (Luzon and Mindanao are islands to name) */
 const GROUP_NAME = { phi: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' }, php: { Luzon: 'North', Visayas: 'Middle', Mindanao: 'South' },
   mnl: { 'Capital District': 'Centre', 'Northern Manila District (CAMANAVA)': 'North', 'Eastern Manila District': 'East', 'Southern Manila District': 'South' } };
@@ -1320,7 +1330,7 @@ function focusOn(f) {
    2) a summary fetched live, accepted only if it is not a disambiguation page and its coordinates
    fall inside (or right next to) the place that was tapped. Searched titles must prove location. */
 const WIKI = 'https://en.wikipedia.org/api/rest_v1/page/summary/';
-const WTOL = { world: 1, usa: .5, ny: .05, nyc: .03, nysub: .01, nyhd: .01, phi: .08, php: .08, mnl: .02 };
+const WTOL = { world: 1, usa: .5, ny: .05, nyc: .03, nysub: .01, nyhd: .01, phi: .08, php: .08, mnl: .02, bag: .003 };
 const inRing = (x, y, r) => { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-15) + xi) ins = !ins } return ins };
 function geoDist(polys, x, y) {
   let best = 1e9;
@@ -1365,7 +1375,7 @@ function learn(finished) {
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
-const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa', 'usc', 'ny', 'php', 'phi', 'mnl'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
+const loadFacts = k => window.KM_FACTS && KM_FACTS[k] ? Promise.resolve(KM_FACTS[k]) : (['world', 'usa', 'usc', 'ny', 'php', 'phi', 'mnl', 'bag'].includes(k) ? loadScript('maps/facts_' + k + '.js').then(() => window.KM_FACTS && KM_FACTS[k]).catch(() => null) : Promise.resolve(null));
 const nf = n => new Intl.NumberFormat('en-US').format(Math.round(n));
 const an = n => n >= 100 ? nf(n) : new Intl.NumberFormat('en-US', { maximumFractionDigits: n >= 10 ? 0 : 1 }).format(n);   /* small areas keep a decimal */
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');

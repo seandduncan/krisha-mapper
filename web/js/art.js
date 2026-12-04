@@ -1,6 +1,6 @@
 /* Per-location pixel art. window.KM_ART[key].deco(ctx) runs after the map pixels are painted and may
    change pixels in ctx.d (RGBA) where ctx.ids[i] < 0 (water/space; -2 = space around a globe).
-   Keys: home, world, usa, ny, nyc, nyhd, phi, php, mnl. Must be fast (runs up to 30x a second).
+   Keys: home, world, usa, ny, nyc, nyhd, phi, php, mnl, bag. Must be fast (runs up to 30x a second).
 
    ctx = { d, ids, sh, W, H, t, globe, view, theme }. Everything heavy (sprites, star fields, gradients,
    coast distance fields) is precomputed once per buffer size / per map view and cached in closures.
@@ -761,6 +761,65 @@ A.mnl = { deco(c) {
     for (let x = xa + 2, k = 0; x < xb - 2; x += 4, k++) { // 2x3 pennants, fluttering
       const y = Math.round(yAt(x)) + 1, c0 = FLAGS[k % FLAGS.length], fx = Math.round(Math.sin(wav + k * .9) * .7); if (nearSun(x, y, sun, 2.4)) continue;
       px(x, y, c0); px(x + 1, y, c0); px(x + fx, y + 1, c0); px(x + 1 + fx, y + 1, c0); px(x + (fx > 0 ? 1 : 0), y + 2, c0);
+    }
+  }
+} };
+/* ================= BAGUIO: pine hills, morning mist, blossoms, La Trinidad's strawberry rows =================
+   The city fills the view and is all playable, so everything here is drawn on the towns around it
+   (context land) and anchored to the map: it pans with the map and never covers a barangay. Nothing
+   travels: the mist breathes in place, so no sprite can cross the city or get cut off at its edge. */
+const BGP = { a: [62, 128, 90], A: [26, 80, 54], t: [92, 66, 44] };
+const PINE = SP(['..a..', '.aAa.', '..A..', '.aAa.', 'aAAAa', '..t..'], BGP), PINE_S = SP(['.a.', 'aAa', 'AAA', '.t.'], BGP);
+const BERRY = SP(['.lLl.', 'rRRRr', 'RyRRR', 'RRRyR', '.RRR.', '..R..'], { l: [120, 196, 110], L: [36, 110, 58], r: [244, 96, 108], R: [212, 38, 58], y: [255, 224, 130] });
+const FIELD = SP(['LlLlLlLlLlL', '.r..r..r..r', 'lLlLlLlLlLl', 'r..r..r..r.', 'LlLlLlLlLlL'], { l: [128, 190, 112], L: [58, 128, 72], r: [226, 44, 62] });
+const BLOOM = [[255, 214, 70], [250, 150, 190], [255, 250, 240], [236, 96, 110], [196, 160, 245]], BLOOM_C = [150, 96, 40], MISTC = [240, 246, 244];
+const STRAWBERRY_FIELDS = [120.582278, 16.452056];   /* La Trinidad Strawberry Farm (Barangay Betag, La Trinidad: the town north of Baguio) */
+/* the whole box on context land (one: on a single region, so no border line is covered) */
+function fitsCtx(x0, y0, w, h, one) {
+  const { W, H, ids } = C; if (x0 < 0 || y0 < 0 || x0 + w > W || y0 + h > H) return false;
+  const id0 = ids[y0 * W + x0];
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = y * W + x; if (!isCtx(i) || (one && ids[i] !== id0)) return false }
+  return true;
+}
+/* a sprite whose box was checked with fitsCtx */
+function blitCtx(sp, x0, y0) { const p = sp.p, L = sp.lut, d = C.d, W = C.W; for (let k = 0; k < p.length; k += 3) { const c = L[p[k + 2]]; if (!c) continue; const o = ((y0 + p[k + 1]) * W + x0 + p[k]) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2] } }
+A.bag = { deco(c) {
+  C = c; const s = state('bag'), T = still() ? 4000 : c.t, { d, ids, W, H } = c, v = c.view;
+  if (!c.feats || !v || !v.s || c.globe) return;
+  const k = v.s * v.z, ox = Math.round(v.cx * k - W / 2), oy = Math.round(v.cy * k - H / 2);
+  let sig = ox + ',' + oy + ',' + k; for (let q = 0; q < 24; q++) sig += ',' + ids[(hash(q, 5) * W * H) | 0];   /* the map under the art moved or changed */
+  if (s.sig !== sig) {
+    s.sig = sig; const trees = [], blooms = [], mist = []; let berry = null;
+    if (geo('bag', STRAWBERRY_FIELDS[0], STRAWBERRY_FIELDS[1])) {   /* only inside La Trinidad, and only where the whole patch fits */
+      const X = Math.round(GP[0]) - 8, Y = Math.round(GP[1]) - 3, i = Y * W + X, f = X >= 0 && Y >= 2 && X < W && Y < H ? c.feats[ids[i]] : null;
+      if (f && f.name === 'La Trinidad' && fitsCtx(X - 1, Y - 3, 19, 10, true)) berry = [X, Y];
+    }
+    const CELL = 12, hit = (x, y, w, h) => berry && x < berry[0] + 19 && x + w > berry[0] - 2 && y < berry[1] + 8 && y + h > berry[1] - 4;
+    for (let gy = Math.floor(oy / CELL); gy <= Math.floor((oy + H) / CELL); gy++) for (let gx = Math.floor(ox / CELL); gx <= Math.floor((ox + W) / CELL); gx++) {
+      const h = hash(gx, gy); if (h > .6) continue;
+      const x = gx * CELL - ox + (hash(gx + 91, gy) * (CELL - 5) | 0), y = gy * CELL - oy + (hash(gx, gy + 57) * (CELL - 6) | 0);
+      if (h < .08) { if (fitsCtx(x - 1, y - 1, 5, 5, true) && !hit(x - 1, y - 1, 5, 5)) blooms.push(x, y, (h * 1000 | 0) % BLOOM.length) }
+      else { const big = h < .36, sp = big ? PINE : PINE_S; if (fitsCtx(x - 1, y - 1, sp.w + 2, sp.h + 2, true) && !hit(x - 1, y - 1, sp.w + 2, sp.h + 2)) trees.push(x, y, big ? 1 : 0) }
+    }
+    const CM = 44;   /* mist: one puff in about every other 44 px cell, where its whole footprint (with its sway) is on the hills */
+    for (let gy = Math.floor(oy / CM); gy <= Math.floor((oy + H) / CM); gy++) for (let gx = Math.floor(ox / CM); gx <= Math.floor((ox + W) / CM); gx++) {
+      const h = hash(gx * 7 + 3, gy * 5 + 1); if (h > .5) continue;
+      const rx = 8 + (h * 14 | 0), ry = 2 + ((h * 100 | 0) & 1), x = gx * CM - ox + (hash(gx, gy + 11) * CM | 0), y = gy * CM - oy + (hash(gx + 13, gy) * CM | 0);
+      if (fitsCtx(x - rx - 3, y - ry - 1, 2 * rx + 7, 2 * ry + 3, false)) mist.push(x, y, rx, ry, h * 40);
+    }
+    s.trees = trees; s.blooms = blooms; s.mist = mist; s.berry = berry;
+  }
+  for (let q = 0; q < s.trees.length; q += 3) blitCtx(s.trees[q + 2] ? PINE : PINE_S, s.trees[q], s.trees[q + 1]);
+  for (let q = 0; q < s.blooms.length; q += 3) {   /* a four-petal blossom */
+    const x = s.blooms[q], y = s.blooms[q + 1], col = BLOOM[s.blooms[q + 2]], o = (y * W + x) * 4, set = (o2, cc) => { d[o2] = cc[0]; d[o2 + 1] = cc[1]; d[o2 + 2] = cc[2] };
+    set(o + 4, col); set(o + W * 4, col); set(o + W * 4 + 8, col); set(o + W * 8 + 4, col); set(o + W * 4 + 4, BLOOM_C);
+  }
+  if (s.berry) { blitCtx(FIELD, s.berry[0], s.berry[1]); blitCtx(BERRY, s.berry[0] + 12, s.berry[1] - 2) }
+  for (let q = 0; q < s.mist.length; q += 5) {   /* mist that thickens and thins in place, swaying a pixel or two */
+    const ph = s.mist[q + 4], rx = s.mist[q + 2], ry = s.mist[q + 3], x0 = s.mist[q] + Math.round(Math.sin(T / 4300 + ph * 2) * 2), y0 = s.mist[q + 1], a0 = .3 + .16 * Math.sin(T / 2600 + ph);
+    for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) {
+      const e = (xx * xx) / (rx * rx) + (yy * yy) / (ry * ry); if (e > 1 || (e > .4 && bay(x0 + xx, y0 + yy) < e - .3)) continue;
+      const o = ((y0 + yy) * W + x0 + xx) * 4, a = a0 * (1 - e * .45); d[o] += (MISTC[0] - d[o]) * a; d[o + 1] += (MISTC[1] - d[o + 1]) * a; d[o + 2] += (MISTC[2] - d[o + 2]) * a;
     }
   }
 } };

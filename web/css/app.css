@@ -392,7 +392,7 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 .wfacts tr+tr th,.wfacts tr+tr td{border-top:1px dashed var(--line)}
 .wfacts small{display:block;color:var(--dim);font-size:15px}
 .wfacts .bul{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:12px Silkscreen,monospace;margin:0 3px 3px 0}
-.wnav{display:flex;gap:10px;margin-top:10px}.wnav .btn{flex:1;min-height:44px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnav{display:flex;gap:10px;margin-top:10px}.wnav .btn{flex:1 1 0;min-width:0;min-height:44px;font-size:17px;line-height:1.15;padding-top:7px;padding-bottom:7px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}   /* long names wrap onto a second line instead of being cut off */
 #main.finished #dock{transform:none}
 #main .lchip{color:#120c08}
 

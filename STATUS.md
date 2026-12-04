@@ -22,11 +22,20 @@ Settings (gear) → tap the version number 7 times → "Almost finish this map" 
 - Data: built from official sources, own verify.py PASS on every level, plus an independent
   round-3 verifier (≈730 point tests, 162 area checks, full name lists): 0 blocking issues.
 
+## Baguio (added 2026-12-03)
+- New game: Baguio, all 129 barangays, after Metro Manila in the Philippines branch. Design, sources and checks: `docs/baguio.md`.
+- Boundaries are the unsimplified PSGC 3Q 2026 shapes; `pipeline/import_baguio.py` cuts them from the national shapefiles
+  (the two downloads and their checksums are named at the top of that script). Names and 2024 census counts are the PSA's own list.
+- To do on the Mac with internet: `python3 pipeline/wiki_bundle.py` also bundles the five Baguio cards that have a Wikipedia article.
+
 ## Known minor items
 - Very small countries (Monaco, Singapore, Maldives) are simplified at globe scale; they're played via tap squares.
 - Sibutu (island #32) is smaller in the map source than Wikipedia's figure.
 - 127 subway stations have no Wikipedia article, so no fact card.
 - Owner decisions: no Israel — its whole area is drawn and counted as Palestine; internationally recognized borders elsewhere (Crimea, Northern Cyprus, Golan…), except the de facto lines in Kashmir/Aksai Chin and the Kurils.
+- Baguio: Bagong Lipunan (the market area) has no residents but is still a barangay in the PSA list, so it is on the map (card shows 0).
+  The city has discussed merging barangays since 2025; nothing is enacted. Check the PSGC again before a later release.
+- Baguio: 51 of the 129 barangays are too small to tap at the whole-city view; they get the usual tap squares and are easy to tap after zooming in.
 - GitHub Actions is blocked by an account billing lock; the workflow is ready once that's cleared.
 
 ## Free public web version (Cloudflare Pages)

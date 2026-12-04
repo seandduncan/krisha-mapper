@@ -28,7 +28,7 @@ import geom as G
 GLOBE_W, GLOBE_H, FLAT_W, FLAT_H = 130, 220, 195, 330
 ZOOM = {"world": 1.15, "usa": 2.7, "usc": 2.7}
 # eps for the near-miss (sliver) test, degrees; well below each level's simplification tolerance
-EPS = {"world": 0.002, "usa": 0.002, "usc": 0.002, "ny": 0.0003, "nyc": 0.00004, "php": 0.0008, "phi": 0.0008, "mnl": 0.00008}
+EPS = {"world": 0.002, "usa": 0.002, "usc": 0.002, "ny": 0.0003, "nyc": 0.00004, "php": 0.0008, "phi": 0.0008, "mnl": 0.00008, "bag": 0.00002}
 # Real water narrower than eps between two regions (checked on the source data and satellite maps):
 # coastlines that face each other there are correct, not slivers.
 KNOWN_NARROW_WATER = {
@@ -39,7 +39,7 @@ KNOWN_NARROW_WATER = {
     ("ny", ("Orange", "Pennsylvania")): "Delaware River at Port Jervis (the state line runs mid-river; TIGER water is cut out)",
 }
 # fine raster resolution for the overlap test, degrees
-RES = {"world": 0.05, "usa": 0.02, "usc": 0.02, "ny": 0.002, "nyc": 0.0001, "php": 0.004, "phi": 0.004, "mnl": 0.0002}
+RES = {"world": 0.05, "usa": 0.02, "usc": 0.02, "ny": 0.002, "nyc": 0.0001, "php": 0.004, "phi": 0.004, "mnl": 0.0002, "bag": 0.0001}
 
 
 def check_seams(R, key, feats):

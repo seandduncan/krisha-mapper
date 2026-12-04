@@ -368,5 +368,86 @@
     "Malabon"
    ]
   ]
+ },
+ "bag_notes": [
+  "129 barangays and the 11 towns around them straight from the unsimplified PSGC 3Q 2026 shapes (shared borders, no conflation)",
+  "raster check at 4e-05 deg: city outline vs union of barangays differ by 0 m2; no pixel of the window is outside every shape (overlaps and slivers are tested by verify.py)",
+  "towns are cut at the edge of a window 0.07-0.08 deg around the city; beyond it, Natural Earth provinces"
+ ],
+ "bag": {
+  "required": 129,
+  "context": 19,
+  "small": 51,
+  "water": 0,
+  "bytes": 218013,
+  "view": {
+   "bbox": [
+    120.543784,
+    16.357483,
+    120.636048,
+    16.434519
+   ],
+   "scale": 2039.900036589701
+  },
+  "min_px": [
+   [
+    2.0,
+    "Bagong Lipunan"
+   ],
+   [
+    4.4,
+    "Upper Magsaysay"
+   ],
+   [
+    5.0,
+    "Bayan Park East"
+   ],
+   [
+    5.0,
+    "Harrison-Claudio Carantes"
+   ],
+   [
+    7.0,
+    "North Central Aurora Hill"
+   ]
+  ]
+ },
+ "nyhd": {
+  "required": 131,
+  "context": 275,
+  "small": 128,
+  "water": 0,
+  "bytes": 438625,
+  "view": {
+   "bbox": [
+    -74.144,
+    40.585812,
+    -73.732759,
+    40.903384
+   ],
+   "scale": 579.5077897985338
+  },
+  "min_px": [
+   [
+    0.0,
+    "Alice and Agate Courts"
+   ],
+   [
+    0.0,
+    "Charlton-King-Vandam"
+   ],
+   [
+    0.0,
+    "Chester Court"
+   ],
+   [
+    0.0,
+    "Hardenbergh/Rhinelander"
+   ],
+   [
+    0.0,
+    "MacDougal-Sullivan Gardens"
+   ]
+  ]
  }
 }

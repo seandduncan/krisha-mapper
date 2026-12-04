@@ -9,7 +9,7 @@ MAPS = os.path.join(ROOT, "web", "maps")
 def run():
     names = set()
     for fn in sorted(os.listdir(MAPS)):
-        if not fn.endswith(".js") or fn in ("answers.js", "wiki.js"):
+        if not fn.endswith(".js") or fn in ("answers.js", "wiki.js") or fn.startswith("facts_"):
             continue
         src = open(os.path.join(MAPS, fn), encoding="utf-8").read()
         i = src.find("]=") if "KM_DATA[" in src else src.find(".nysub=")

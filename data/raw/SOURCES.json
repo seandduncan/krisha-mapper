@@ -5,6 +5,18 @@
   "source": "U.S. Census Bureau cb_2023_us_county_500k (NY, NJ, PA, CT, MA, VT), via github.com/censusdis/shapefile-cache",
   "staged": "2026-12-03"
  },
+ "faeldon/psgc2026q3_full/baguio_area_municities.geojson": {
+  "bytes": 733243,
+  "sha256": "6b4da22e3e7a1f3b9c6e66b1e5195ce75d1eb4d2e0013d38fc96ffc22956a6dd",
+  "source": "faeldon/philippines-psgc-shapefiles v1.0.1 (PSGC 3Q 2026): PH_Adm3_MuniCities.shp.zip, the cities and municipalities within 0.12 deg of the City of Baguio, unsimplified, EPSG:32651 converted to longitude/latitude",
+  "staged": "2026-12-03"
+ },
+ "faeldon/psgc2026q3_full/baguio_barangays.geojson": {
+  "bytes": 237713,
+  "sha256": "c07f41667db4d47254c39e3e530be4e983418304f250da57499958454b7be451",
+  "source": "faeldon/philippines-psgc-shapefiles v1.0.1 (PSGC 3Q 2026): PH_Adm4_BgySubMuns.shp.zip, the 129 barangays with adm3_psgc 1430300000, unsimplified, EPSG:32651 converted to longitude/latitude",
+  "staged": "2026-12-03"
+ },
  "faeldon/psgc2026q3_hires/country/country.topo.0.1.json": {
   "bytes": 11766179,
   "sha256": "8d87fd567a1ca4ce92095d4679b20e86a8921816f12c1d35c1f2016823caf622",
@@ -165,6 +177,12 @@
   "bytes": 29324,
   "sha256": "7be89cbb5996278d8380555a5276994dd0f7fe8e1b2a1a29491221fd968a295c",
   "source": "Natural Earth 10m admin 0 disputed areas (Crimea, Golan Heights, Shebaa Farms, W. Sahara only)",
+  "staged": "2026-12-03"
+ },
+ "psa/psgc_2026q3_baguio.csv": {
+  "bytes": 5188,
+  "sha256": "a37df2d28c4d7e737fc327f20a23dc0d9899aa6b2332fb0e4a0d6311102a22c5",
+  "source": "Philippine Statistics Authority, Philippine Standard Geographic Code, 3Q 2026 publication (with 2024 Census of Population counts), rows of the City of Baguio; via faeldon/philippines-psgc-shapefiles data/psgc/2026-3q/psgc.csv",
   "staged": "2026-12-03"
  }
 }

@@ -15,6 +15,7 @@ A pixel-art geography game for iPhone, made for Krisha. Swipe through the games,
 | Historic NYC | LPC historic districts (appears once its data is downloaded, see below) |
 | Philippines | the biggest islands, then 82 provinces + Metro Manila |
 | Metro Manila | 16 cities + Pateros |
+| Baguio | all 129 barangays (design notes: [`docs/baguio.md`](docs/baguio.md)) |
 
 Everything (maps, fonts, art) is inside the app, so it works on the subway. Wikipedia fact cards are saved on the phone whenever it's online.
 
@@ -64,6 +65,7 @@ This checks every place's Wikipedia article (no disambiguation pages; the articl
 | NY counties | U.S. Census Bureau county boundaries; NYC's five counties from NYC Planning NTAs |
 | NYC neighborhoods | NYC Department of City Planning 2020 NTAs (197 residential; parks, airports and cemeteries shown but not required) |
 | Philippines | PSA PSGC 3Q 2026 boundaries via faeldon/philippines-json-maps (MIT) |
+| Baguio | unsimplified NAMRIA/PSA barangay boundaries (OCHA, CC BY-IGO) matched to the PSGC 3Q 2026 by faeldon/philippines-psgc-shapefiles (MIT); names and 2024 census counts from the PSA's PSGC publication |
 
 `pipeline/build.py` builds `web/maps/*.js` from `data/raw/`. `pipeline/verify.py` checks every level against the official lists in `pipeline/canonical.py` and against independent sources (Census counties inside their states, NYC Planning neighborhoods inside their Census borough, national and state capitals inside their country/state, Natural Earth provinces inside the PSGC province, island size order). Latest report: [`reports/verification.md`](reports/verification.md).
 
