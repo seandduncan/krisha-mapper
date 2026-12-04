@@ -395,3 +395,18 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 .wnav{display:flex;gap:10px;margin-top:10px}.wnav .btn{flex:1;min-height:44px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main.finished #dock{transform:none}
 #main .lchip{color:#120c08}
+
+/* region themes (js/themes.js): a row of choices in Settings, a small button on the map and on the game card */
+.thbox{padding:4px 0 10px;border-bottom:1px solid var(--line);text-align:left}
+.thhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 0 8px}
+.thhead span{font-size:15px;color:var(--dim)}
+.thlist{display:grid;gap:6px}
+.thopt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;background:color-mix(in srgb,var(--deep) 70%,#000);border:2px solid var(--line);border-radius:4px;color:var(--ink);text-align:left;font:18px "Jersey 10",sans-serif}
+.thopt[aria-checked=true]{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.thopt small{display:block;font-size:14px;color:var(--dim);line-height:1.15}
+.thsw{flex:none;display:grid;grid-template-columns:repeat(2,12px);grid-auto-rows:12px;border:2px solid #000}
+.thsw i{display:block}
+.thkey{margin:8px 0 0;font-size:14px;color:var(--dim)}
+.thmbtn svg{width:18px;height:18px;fill:currentColor;shape-rendering:crispEdges}
+.gamecard .cardtext{position:relative;padding-right:46px}
+.cthm{position:absolute;right:0;top:0;width:40px;height:40px}
