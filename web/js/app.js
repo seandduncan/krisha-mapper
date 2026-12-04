@@ -921,6 +921,18 @@ function guardText(t, L, self, fam) {
   for (let i = 0; i < keep.length; i += 2) if (keep[i].trim() && !bad(keep[i])) o += (o ? (keep[i - 1] || '-') : '') + keep[i];
   return o && !bad(o) && sigRun(wordsOf(o)) ? o : '';   /* never a lone common word ("Pier") */
 }
+/* does text t name an answer of another game (of this family) that is not finished yet? (this game's own names aside) */
+const sibSpoils = (t, L) => [...hitsIn(t, L, true)].some(x => x.sib && x.sib !== L.key && unnamed(x));
+/* the name a group of places shows: its own, or, when that is another unfinished game's answer (the boroughs are New
+   York counties), a neutral one by where the group lies on the map (North, South-west ...) */
+function groupName(L, k, rows) {
+  const fixed = (GROUP_NAME[L.key] || {})[k]; if (fixed) return fixed; if (L.key === 'nysub' || !sibSpoils(k, L)) return k;
+  const at = f => L.kind === 'globe' ? (f.c ? [f.c[0], -f.c[1]] : null) : f.pc, mid = list => { let x = 0, y = 0, n = 0; for (const f of list) { const p = at(f); if (p) { x += p[0]; y += p[1]; n++ } } return n ? [x / n, y / n] : [0, 0] };
+  const all = mid(L.req), span = Math.max(1e-9, ...L.req.map(f => { const p = at(f); return p ? Math.hypot(p[0] - all[0], p[1] - all[1]) : 0 }));
+  const dir = list => { const [x, y] = mid(list), dx = x - all[0], dy = y - all[1]; if (Math.hypot(dx, dy) < .12 * span) return 'Centre'; return ['East', 'South-east', 'South', 'South-west', 'West', 'North-west', 'North', 'North-east'][((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8] };
+  const names = rows.map(([g, list]) => [g, dir(list)]), nm = names.find(r => r[0] === k)[1], same = names.filter(r => r[1] === nm);
+  return same.length > 1 ? nm + ' ' + (same.findIndex(r => r[0] === k) + 1) : nm;
+}
 const REGION_ALIAS = { 'MIMAROPA Region': 'Region IV-B', 'Negros Island Region (NIR)': 'Region XVIII (NIR)' };   /* official region numbers */
 /* the label of a surrounding (not to name) place: its name, a shortened name, or '' (no label) */
 function ctxLabel(f, L) {
@@ -1679,7 +1691,7 @@ function renderGroups() {
   if (!P) return; const L = P.L, done = f => P.solved.has(f.id) || P.rev.has(f.id), n = L.req.filter(done).length, N = L.req.length, rows = groupTable(L);
   const row = (key, label, list) => { const d = list.filter(done).length, pct = Math.round(100 * d / list.length); return `<button class="grow2${d === list.length ? ' full' : ''}" data-g="${key}"><span class="gname">${label}</span><span class="gbar"><i style="width:${pct}%"></i></span><span class="gnum">${d}/${list.length}</span></button>` };
   $('#gpanel').innerHTML = `<div class="gtop"><b>${n} of ${N} named</b><span>${Math.round(100 * n / Math.max(1, N))}%</span></div>` +
-    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : (GROUP_NAME[L.key] || {})[k] || k, list)).join('') : '') +
+    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : esc(groupName(L, k, rows)), list)).join('') : '') +
     `<button class="link gfind" data-g="">Find one I missed</button>`;
 }
 function togglePanel(on) {
@@ -1883,7 +1895,7 @@ function factRows(f, L, d) {
    answer (Luzon, an island to name) have neutral names there, so while playing the kicker leaves them out; Learn shows them */
 function kicker(f, L) {
   let g = f.grp && L.key !== 'nysub' && !(GROUP_NAME[L.key] && !P.learn) ? f.grp : '';
-  if (g && guardText(g, L, f, true) !== g) g = '';   /* a group that is another unfinished game's answer (Luzon in Learn of the provinces) */
+  if (g && sibSpoils(g, L)) g = '';   /* a group that is another unfinished game's answer (Luzon in Learn of the provinces, Queens before NY counties is done) */
   return (g ? g + ' · ' : '') + L.unit;
 }
 function factHTML(r) {
@@ -1934,7 +1946,7 @@ function placeList(q) {
   const st = f => f.st && guardText(f.st, L, f, true) || '';   /* a capital's state: only once US states is finished (another game's answer) */
   const all = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), hit = f => !q || norm2(f.name).includes(q) || norm2(st(f)).startsWith(q);   /* names (and a capital's state) */
   let html = '', last = ''; const list = all.filter(hit); if (q) list.sort((a, b) => !norm2(a.name).startsWith(q) - !norm2(b.name).startsWith(q));
-  for (const f of list) { const c = norm2(f.name)[0].toUpperCase(); if (!q && c !== last) { html += `<h3>${esc(c)}</h3>`; last = c } html += `<button type="button" class="prow" data-id="${esc(f.id)}"><span>${esc(f.name)}</span><small>${esc(st(f) || f.grp || '')}</small></button>` }
+  for (const f of list) { const c = norm2(f.name)[0].toUpperCase(); if (!q && c !== last) { html += `<h3>${esc(c)}</h3>`; last = c } html += `<button type="button" class="prow" data-id="${esc(f.id)}"><span>${esc(f.name)}</span><small>${esc(st(f) || (f.grp && !sibSpoils(f.grp, L) ? f.grp : ''))}</small></button>` }
   $('#plist').innerHTML = html || `<p class="empty">No ${esc(L.unit)} called “${esc(q)}”.</p>`;
 }
 function openPlaces() { if (!P) return; $('#pltitle').textContent = `Find a ${P.L.unit}`; $('#psearch').value = ''; placeList(''); overlay('places', true); if (matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => $('#psearch').focus(), 50) }

@@ -17,7 +17,9 @@ What siblings share:
 - **Projection and bounds.** A flat sibling is projected (the cosine of the mean latitude) and bounded with all its
   siblings' places (`build` / `buildFlat(L, proj, sib)`), rounded so both games get the same numbers to the last bit.
   Views (`z`, `cx`, `cy`) and the home view are then interchangeable. The US globes fit their portrait home view to the
-  50 states, which both draw.
+  50 states, which both draw; on landscape screens both use `HOMEFIT.us` (`app.js` `globeFit`): the contiguous 48 in the
+  middle of the open map (between the header, the side arrows and the card), Alaska and Hawaii as far as a comfortable
+  zoom allows.
 - **Decorations.** Scenes key their placement on `L.geo || L.key` (`scene.js` `runFlat` / `runGlobe`), so in a theme
   both games use (Parol, Habagat, Fourth of July, Park Poster) every prop stays where it is. In the classic theme each
   game has its own scene, and those differ by design.

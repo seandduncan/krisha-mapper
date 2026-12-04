@@ -1,12 +1,12 @@
 """No game gives away another game's answers (the cross-game spoiler rule, web/js/app.js "spoiler guard").
 
 For every game, with no progress at all, the test opens its home screen, Play (at the home view and aimed at a
-spread of its places, zoomed in), Learn (labels, a few place cards: kicker and fact rows, and the A-Z place list),
+spread of its places, zoomed in), the "named" panel's group names, Learn (labels, a few place cards: kicker and fact rows, and the A-Z place list),
 and the done bar (this game finished, the others not). It records every text drawn on the label canvas and the text
 of those cards, and fails if any of it is an accepted answer (a name or an alternative, normalised) of another game
 that is not finished:
   - map labels: against every other game (a surrounding place is named only once each game it answers is done);
-  - card texts (kicker, fact rows, the place list): against the games of the same family (FAMILY in app.js).
+  - card texts (kicker, fact rows, group names, the place list): against the games of the same family (FAMILY in app.js).
 Names of the game's own places are allowed where that game shows them (Learn, the done bar, named places).
 Then, for each sibling pair, it finishes one game and checks that the other's map now names its places (the guard
 lifts once that game is done: the states on the capitals map after US States).
@@ -63,6 +63,8 @@ async def run(p, g, dev, fails, done_others=()):
     for t in ts: seen.setdefault(('card', t), phase)
   await pg.evaluate(STILL); await labels('home')
   await pg.click('#cplay'); await pg.wait_for_timeout(700); await pg.evaluate(STILL); await labels('play')
+  # the "named" panel: its group names (By borough, By island group ...)
+  texts('play groups panel', await pg.evaluate("() => { const b = document.querySelector('#lprog'); if (b) b.click(); return new Promise(r => setTimeout(() => { const t = [...document.querySelectorAll('#gpanel .gname')].map(e => e.textContent).filter(Boolean); if (b) b.click(); r(t) }, 300)) }"))
   ids = await pg.evaluate("__kmIds()")
   pick = [ids[i * len(ids) // 6][0] for i in range(6)] if ids else []
   for z in (3, 7):
@@ -74,7 +76,6 @@ async def run(p, g, dev, fails, done_others=()):
     if await pg.evaluate("([i, z]) => __kmAim(i, z)", [i, 4]): await labels('learn aimed')
     name = dict(ids)[i]; await pg.evaluate("n => __kmOpen(n)", name); await pg.wait_for_timeout(400)
     texts(f'learn card {name}', await pg.evaluate(CARD)); await pg.evaluate("() => document.querySelector('#wclose').click()"); await pg.wait_for_timeout(150)
-  await pg.evaluate("() => openPlaces && 0") if False else None
   smalls = await pg.evaluate("""() => { const b = [...document.querySelectorAll('button')].find(x => /find a place|places/i.test(x.textContent) && x.offsetParent); if (b) b.click(); return new Promise(r => setTimeout(() => r([...document.querySelectorAll('#plist .prow small')].map(e => e.textContent).filter(Boolean)), 300)) }""")
   texts('learn place list', smalls)
   # the done bar: this game finished
@@ -86,6 +87,7 @@ async def run(p, g, dev, fails, done_others=()):
   if errs: fails.append(f'{g} {dev}: page errors {errs[:2]}')
   bad = []
   for (kind, t), phase in seen.items():
+    if raw(t) in own: continue   # a place of this game, by its own name ("Upper West Side/Central Park West", a historic district)
     for part in [t] + parts(t):
       r = raw(part)
       if not r or (kind == 'label' and r in own) or (kind == 'card' and r in own): continue
