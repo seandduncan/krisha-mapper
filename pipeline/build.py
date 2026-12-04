@@ -759,6 +759,92 @@ def build_mnl():
     L.write()
 
 
+def build_bag():
+    """Baguio: the 129 barangays of the City of Baguio (PSGC 1430300000) and the towns around it,
+    from the unsimplified PSGC 3Q 2026 shapes (pipeline/import_baguio.py)."""
+    FULL = "faeldon/psgc2026q3_full"
+    bgy = load(f"{FULL}/baguio_barangays.geojson")["features"]
+    towns = load(f"{FULL}/baguio_area_municities.geojson")["features"]
+    if len(bgy) != C.BAGUIO_EXPECTED:
+        raise SystemExit(f"Baguio: {len(bgy)} barangays in the boundary file, expected {C.BAGUIO_EXPECTED}")
+    src_names = [f["properties"]["adm4_en"] for f in bgy]
+    if len(set(src_names)) != len(src_names) or set(C.BAGUIO) - set(src_names):
+        raise SystemExit(f"Baguio: name table does not match the boundary file: {sorted(set(C.BAGUIO) - set(src_names))}")
+    if any(int(f["properties"]["adm3_psgc"]) != C.BAGUIO_CODE or f["properties"]["geom_src"] != "source" for f in bgy):
+        raise SystemExit("Baguio: a barangay of another city, or one without a surveyed shape, is in the boundary file")
+    shapes = {f["properties"]["adm4_en"]: (int(f["properties"]["adm4_psgc"]), G.parts(f["geometry"])) for f in bgy}
+    cb = G.bbox([p for _, reg in shapes.values() for p in reg])
+    bb = [cb[0] - 0.08, cb[1] - 0.07, cb[2] + 0.08, cb[3] + 0.07]   # the towns around the city, wider than any screen at the default view
+    # Both files are cut from one national partition, so borders are already shared vertex for vertex:
+    # the shapes are used as vectors (no raster in between). A coarse raster only checks that claim.
+    g = Grid(bb, 0.00004, np.int16)   # 4.4 m
+    city_file, ctx = None, []
+    for f in towns:
+        pr = f["properties"]
+        reg = G.parts(f["geometry"])
+        if int(pr["adm3_psgc"]) == C.BAGUIO_CODE:
+            city_file = reg; continue
+        b = G.bbox(reg)
+        if b[2] < bb[0] or b[0] > bb[2] or b[3] < bb[1] or b[1] > bb[3]:
+            continue
+        cut = []
+        for poly in reg:
+            o = _clip_ring(poly[0], *bb)
+            if len(o) >= 4 and abs(G.ring_area(o)) > 1e-9:
+                cut.append([o] + [h for h in (_clip_ring(h, *bb) for h in poly[1:]) if len(h) >= 4])
+        if cut:
+            ctx.append(("ctx-" + pr["adm3_psgc"], re.sub(r"^City of ", "", pr["adm3_en"]), cut))
+    if city_file is None:
+        raise SystemExit("Baguio: the city is missing from the municipalities file")
+    city_m = g.mask(city_file)
+    union = np.zeros_like(city_m)
+    for name in sorted(shapes):
+        union |= g.mask(shapes[name][1])
+    around = np.zeros_like(city_m)
+    for _, _, cut in ctx:
+        around |= g.mask(cut)
+    px = 111320 * g.res * 110570 * g.res * math.cos(math.radians((cb[1] + cb[3]) / 2))
+    seam = int((city_m ^ union).sum())
+    gaps = int((~(union | around)).sum())
+    if seam * px > 5000:   # the two files describe the same city limit: allow half a hectare of raster rounding
+        raise SystemExit(f"Baguio: barangays and city outline differ by {seam * px / 1e4:.2f} ha")
+    if gaps:
+        raise SystemExit(f"Baguio: {gaps} pixels of the window are in no town and no barangay")
+    L = Level("bag", 6)   # 0.1 m: the smallest barangays are about 100 m across
+    far_context(L, admin1_items(["PHL"]), [cb[0] - 0.45, cb[1] - 0.4, cb[2] + 0.45, cb[3] + 0.4], bb, 0.002)
+    # which side of town (reading aid, see canonical.py)
+    c0 = G.interior_point(shapes["Session Road Area"][1])
+    kx = math.cos(math.radians(c0[1])) * 111.32
+
+    def side(reg):
+        c = G.interior_point(reg)
+        dx, dy = (c[0] - c0[0]) * kx, (c[1] - c0[1]) * 110.57
+        if math.hypot(dx, dy) <= C.BAGUIO_CENTRE_KM:
+            return "Centre"
+        a = math.degrees(math.atan2(dx, dy)) % 360
+        return "North" if a >= 315 or a < 45 else "East" if a < 135 else "South" if a < 225 else "West"
+    names = {}
+    for fid, name, cut in ctx:
+        L.add(fid, name, cut, False, 0.0002, min_area=1e-7)
+    for src in sorted(shapes):
+        code, reg = shapes[src]
+        game, alts, wiki = C.BAGUIO.get(src, (src, [], None))
+        alts = ([src] if src != game else []) + list(alts)
+        names[game] = alts
+        L.add("BG-" + str(code), game, reg, True, 0.000003, alts, wiki, min_area=4e-9, extra={"grp": side(reg)})
+    # every accepted name belongs to exactly one barangay (compared the way the game compares them)
+    key = lambda x: re.sub(r"[^a-z0-9]", "", x.lower().replace("ñ", "n"))
+    seen = {}
+    for game, alts in names.items():
+        for n in [game] + alts:
+            if seen.setdefault(key(n), game) != game:
+                raise SystemExit(f"Baguio: '{n}' is accepted for both {seen[key(n)]} and {game}")
+    REPORT["bag_notes"] = [f"{len(shapes)} barangays and the {len(ctx)} towns around them straight from the unsimplified PSGC 3Q 2026 shapes (shared borders, no conflation)",
+                           f"raster check at {g.res} deg: city outline vs union of barangays differ by {seam * px:.0f} m2; no pixel of the window is outside every shape (overlaps and slivers are tested by verify.py)",
+                           "towns are cut at the edge of a window 0.07-0.08 deg around the city; beyond it, Natural Earth provinces"]
+    L.write()
+
+
 def read_shapefile(base):
     """Minimal ESRI shapefile reader (polygons, type 5) + its .dbf attribute table. No external libraries."""
     import struct
@@ -858,7 +944,7 @@ def build_nyhd():
 
 
 LEVELS = {"world": build_world, "usa": build_usa, "usc": build_usc, "ny": build_ny, "nyc": build_nyc,
-          "php": build_php, "phi": build_phi, "mnl": build_mnl}
+          "php": build_php, "phi": build_phi, "mnl": build_mnl, "bag": build_bag}
 
 
 def main():

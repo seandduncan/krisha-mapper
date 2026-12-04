@@ -87,4 +87,4 @@ def run(keys):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1:] or ["world", "usa", "ny", "nyc", "phi", "php", "mnl", "nyhd"])
+    run(sys.argv[1:] or ["world", "usa", "ny", "nyc", "phi", "php", "mnl", "bag", "nyhd"])

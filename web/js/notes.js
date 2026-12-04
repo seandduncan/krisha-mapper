@@ -10,5 +10,6 @@ window.KM_NOTES = {
   nyhd: '',
   phi: '',
   php: '',
-  mnl: ''
+  mnl: '',
+  bag: ''
 };
