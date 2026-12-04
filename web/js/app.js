@@ -1418,13 +1418,15 @@ async function openWiki(f) {
       const rows = factRows(f, L, d); if (rows.length) { tb.innerHTML = rows.map(factHTML).join(''); tb.classList.remove('hide') }
     });
   }
-  $('#wtitle').textContent = f.name; $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
+  $('#wtitle').textContent = f.name; $('#wabout').classList.add('hide'); $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
   holdTimer(true); P.wikiHold = true; overlay('wiki', true);
   try {
     const e = await wikiGet(f, L);
     $('#wtext').textContent = e.x || 'No summary available.';
-    if (e.t && !norm2(f.name).includes(norm2(e.t.replace(/\s*\(.*?\)/g, '').split(',')[0])) && !norm2(e.t).includes(norm2(f.name.replace(/\s*\(.*?\)/g, '')))) $('#wtext').textContent = `From the Wikipedia article “${e.t}”: ` + $('#wtext').textContent;   /* a broader article: say so */
-    if (e.u) { $('#wlink').href = e.u; $('#wlink').classList.remove('hide') }
+    /* an article about something other than the place itself (a landmark inside it, or a broader area): say so above the picture */
+    const other = f.lm || (e.t && !norm2(f.name).includes(norm2(e.t.replace(/\s*\(.*?\)/g, '').split(',')[0])) && !norm2(e.t).includes(norm2(f.name.replace(/\s*\(.*?\)/g, ''))));
+    if (other) { const ab = $('#wabout'), t = (e.t || f.wiki).replace(/\s*\((Baguio|.*?)\)$/, ''); ab.textContent = ''; ab.append(f.lm ? `A landmark in this ${L.unit}: ` : 'From the Wikipedia article: '); const b = document.createElement('b'); b.textContent = t; ab.append(b); ab.classList.remove('hide') }
+    if (e.u) { $('#wlink').href = e.u; $('#wlink').textContent = f.lm ? 'Read about it on Wikipedia' : 'Read on Wikipedia'; $('#wlink').classList.remove('hide') }
     if (e.i && navigator.onLine) { const im = $('#wimg'); im.onload = () => im.classList.remove('hide'); im.onerror = () => im.classList.add('hide'); im.src = e.i }
   } catch (x) {
     $('#wtext').textContent = String(x.message) === 'unverified' ? '' : 'The Wikipedia summary will appear here the next time you’re online.';

@@ -405,3 +405,5 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 .prow:hover,.prow:focus-visible{border-color:var(--acc)}
 #dfind{font:inherit;color:var(--acc);text-decoration:underline;background:none;border:0;padding:0 2px;cursor:pointer}
 .htag{position:fixed;z-index:30;pointer-events:none;padding:3px 8px 4px;background:#0b0f18;color:#fff;border:2px solid #fff;box-shadow:3px 3px 0 rgba(0,0,0,.55);font:calc(16px*var(--ui,1))/1 "Jersey 10",sans-serif;white-space:nowrap;transform:translate(14px,-130%)}
+
+#wabout{margin:14px 0 6px;color:var(--gold);font:15px/1.3 "Jersey 10",sans-serif;letter-spacing:.02em}#wabout b{color:var(--ink);font-weight:inherit}   /* whose article this is, when it is not the place's own */

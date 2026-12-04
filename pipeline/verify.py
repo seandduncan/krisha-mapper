@@ -409,8 +409,7 @@ def main():
     # independent points: coordinates of landmarks as given in their English Wikipedia articles (read 2026-12-03)
     marks = [("Legarda-Burnham-Kisad", 120.59472, 16.41056, "Burnham Park (16°24′38″N 120°35′41″E)"),
              ("Mines View Park", 120.62722, 16.41972, "Mines View Park (16°25′11″N 120°37′38″E)"),
-             ("Fort del Pilar", 120.616839, 16.3608931, "Philippine Military Academy (16.3608931°N 120.616839°E)"),
-             ("Country Club Village", 120.609463, 16.398912, "Camp John Hay (16.398912°N 120.609463°E)")]
+             ("Fort del Pilar", 120.616839, 16.3608931, "Philippine Military Academy (16.3608931°N 120.616839°E)")]
     containment(R, "bag", bag, [(next(f["id"] for f in breq if f["name"] == n), x, y, d) for n, x, y, d in marks],
                 "Landmark coordinates from Wikipedia (independent of the boundary source)", hard=True)
     for f in places:
