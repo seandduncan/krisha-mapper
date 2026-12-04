@@ -13,7 +13,7 @@ The framework in section 4 replaces "search the screen every frame" with "declar
 
 1. **A pan is a rigid shift.** Every map-anchored pixel moves by exactly the pan. Measured on the reference implementation: 0 unexplained pixels per frame, against 40 to 7,700 today.
 2. **A view always looks the same**, however it was reached (pan, zoom, fresh start).
-3. **Nothing is half-drawn or pops.** A sprite is validated whole against the map before it may exist; visibility changes with zoom through an alpha ramp.
+3. **Nothing is half-drawn or pops.** A sprite is validated whole against the map before it may exist; visibility changes with zoom without a pop, and without a sprite left half-transparent at rest: crossing an item's zoom threshold fades it in or out over 160 ms of time (`zfade`), so at rest an item is whole or gone.
 
 The reference implementation (three games ported: Philippine islands, Baguio, NYC historic districts) passes all 36 motion checks; the current code passes 8 of 30. Frame cost is unchanged within noise.
 
@@ -195,7 +195,7 @@ KM_SCENE.define('phi', {
 | Kind | Anchor | Placement | Validated | Under pan | Under zoom |
 |---|---|---|---|---|---|
 | `field` | map pixel | none: `colour = f(X, Y, D, t)` | per pixel by surface | rigid | recomputed at the new scale |
-| `prop` | map point | authored lon/lat, or searched once on the home mask | whole box on its surface | rigid | same map point; alpha ramp at `kmin` |
+| `prop` | map point | authored lon/lat, or searched once on the home mask | whole box on its surface | rigid | same map point; shown from 0.95 `kmin`, a time fade when a zoom crosses it |
 | `mover` | map path | authored route, or a lane searched once | whole box along the whole path | rigid | same path; speed is in map units |
 | `scatter` | map cells | hash of the cell, per absolute level | whole box, on the level's mask tile | rigid | items stay; finer levels come in one by one |
 | `flier` | map path or screen path | declared | none: drawn over everything | rigid or fixed, as declared | as declared |
@@ -250,11 +250,11 @@ The framework turns `m` into a screen position with `toX(mx) = round(mx * k) - m
   avoid: (mx, my, r) => bool } // optional keep-out in map units
 ```
 
-Level `l` has scale `2 ** l` px per map unit. A cell holds at most one item, kept if its box plus margin lies on the surface in that level's tile, and if it does not overlap an item of the two coarser levels. Each item has its own scale of appearance, `k_i = 2 ** (l + u)` with `u` in [0, 1) from its hash, and an alpha ramp over the next 8 % of scale. So as the map is zoomed in, new items come in one at a time between the existing ones, which never move. Screen density stays between 0.33 and 0.42 of `p / cell²` at every zoom. The five levels below the current scale are drawn (coarser ones contribute under 0.3 %).
+Level `l` has scale `2 ** l` px per map unit. A cell holds at most one item, kept if its box plus margin lies on the surface in that level's tile, and if it does not overlap an item of the two coarser levels. Each item has its own scale of appearance, `k_i = 2 ** (l + u)` with `u` in [0, 1) from its hash, and it shows from that scale on, fading in or out over 160 ms of time when a zoom crosses `k_i` (no steady half-transparent sprite: in pixel art one reads as a rendering error). An optional `jit` (px) adds that much jitter either way to each item, for sprites larger than their cell (a dense stand of pines that would otherwise stand in rows). So as the map is zoomed in, new items come in one at a time between the existing ones, which never move. Screen density stays between 0.33 and 0.42 of `p / cell²` at every zoom. The five levels below the current scale are drawn (coarser ones contribute under 0.3 %).
 
 `speckle(cell, salt, fn)` is the same cell hash for single pixels (coral, glints, starlight), without tiles: the callback tests the pixel it is given against the distance field.
 
-**Fields.** `fields(c, D, T, cache)` loops over the screen and must use `(x + c.mox, y + c.moy)` wherever a position matters. `D` is the chamfer coast distance of the screen window taken from the padded buffer (`dist()`), exact for any window position up to `PAD - HEAL_MAX - 1` pixels and clamped there (the reference clamps at `PAD - 1`); a ramp must saturate by then. `openMask()` gives the "harbours and rivers, not gaps between neighbourhoods" mask the same way. Static layers may be cached in `cache`, keyed by `c.rv`.
+**Fields.** `fields(c, D, T, cache)` loops over the screen and must use `(x + c.mox, y + c.moy)` wherever a position matters. `D` is the chamfer coast distance of the screen window taken from the padded buffer (`dist()`), exact for any window position up to `PAD - HEAL_MAX - 1` pixels and clamped there (the reference clamps at `PAD - 1`); a ramp must saturate by then. `openMask()` gives the "harbours and rivers, not gaps between neighbourhoods" mask the same way. On a pan at the same scale both are shifted and only bands at the edges are worked out again (see `dist()` in scene.js). Static layers may be cached in `cache`, keyed by `c.rv`.
 
 **Alpha and fades.**
 
@@ -454,7 +454,7 @@ Each step ends with the checks that must be green. Work on a branch; run `python
    - a global cap of 64 mask tiles (least recently used out), instead of the per-mask caps;
    - `PAD` from `def.reach`; skip `dist()` when a scene has no `reach`;
    - the 160 ms fade for late tiles and for items after a re-placement (the reference shows them at once);
-   - `kmax` for movers: alpha ramps to 0 between 6 and 8 times `kmin` (a boat at 24x zoom would cross the screen in a second);
+   - `kmax` for movers: gone from 7 times `kmin` (a time fade when a zoom crosses it) (a boat at 24x zoom would cross the screen in a second);
    - kind `flier` and the `sky` helpers `starfield`, `snowfall`, `rain`, `birds`, ported from `art.js` with their surface masks;
    - the home tiles and the scatter tiles of the home view are made when the game is prepared, in the background slices the engine already uses.
 9. Globe support (section 4.5): padded `globeIds`, `globeFit`, `globeFindOpen`, alpha by `cz`.

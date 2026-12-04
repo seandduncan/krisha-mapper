@@ -209,8 +209,10 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
   need light land: relative luminance at least 0.78), and its skyline stands only on water and on the land outside
   the city, never on a borough, a line or a station;
 * on the historic-districts map the city round the districts is the boroughs' colour (the neighbourhoods map's
-  land), and the districts take a fill of their own that reads on it (dark brownstone by day, lilac at sunset, pale
-  lavender in the snow, brownstone at night).
+  land), and the districts take a fill of their own that reads on it (dark brownstone by day, lilac at sunset, a warm
+  rose-brick in the snow, brownstone at night). The checker requires that fill to be ΔE 20 or more from every other
+  land colour on the map (the city round the districts, parks, cemeteries, airports, the land outside), and 15 or more
+  under protanopia and deuteranopia (rule `playable~other land`): a park or cemetery must never pass for a district.
 
 1. **Classic** (original). The neighbourhoods map's night harbour, now on all three maps: navy water, slate city,
    dark-green land outside it, shore lights, the lit skyline with the Empire State Building's changing crown, the
@@ -219,7 +221,9 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
    cream and pale blue, a sepia engraving with brownstones and a paddle steamer), and the three maps felt like three
    regions; the user asked for one look per theme across the NYC maps, so the region's first map's look is the
    classic of all three, and the engraving, steamer and brownstone row were retired (the skyline is the prop of
-   every NYC theme). The subway keeps the MTA's line and station colours, which are the game itself.
+   every NYC theme). Round 2 considered bringing the brownstone row back as a shared prop in front of the skyline on
+   all three maps; it would cover the skyline's base along the same strip and need its own palette in every theme, so
+   the brownstone survives only as the district fill (Classic, Harbor Day) and its unused code was removed. The subway keeps the MTA's line and station colours, which are the game itself.
 2. **Harbor Day**. A clear day on the harbor: blue water with sparkles, the orange Staten Island Ferry (shown once
    the view is close enough for its whole route to fit on open water), gulls circling over open water spots of the
    harbour (fliers on map paths, so they never cross land, a line or a station), the skyline in daylight, warm
@@ -292,34 +296,44 @@ it uses the decoration framework (scatter on map cells, fields on the map's pixe
 view), so nothing jumps while panning or zooming.
 
 1. **City of Pines** (original). Pine hills, morning mist, blossoms and La Trinidad's strawberry rows.
-2. **Panagbenga**. Baguio's flower festival, from the first day of February to the first weekend of March. Its
+2. **Panagbenga**. Baguio's flower festival, from the first day of February into early March (2026: 1 February to
+   8 March). Its
    name is Kankanaey for "season of blooming"; its symbol is the wild sunflower (*Tithonia diversifolia*), in its
    logo as a spray of wild sunflowers, and its best-known event is the Grand Float Parade, floats covered in fresh
    flowers. The wild sunflowers bloom mostly before the festival (October to late January) and have grown scarce on
    the hills, so the theme does not say the hills are yellow: the sunflower is drawn as the festival's symbol, in a
    few thin drifts of small heads (each head whole, three by three pixels, on a 4 px lattice of the map), set in
-   Benguet's pine country (deep pine-green hills, many tall Benguet pines). Flower farms (beds of roses, everlastings
-   and chrysanthemums in rows with dark soil between) are in La Trinidad, which grows most of the country's cut
-   flowers; a rare plot elsewhere. Petals drift over the towns, and at the home view one float of flowers with a big
-   sunflower on top (no riders, no figures), kept clear of every label, the header, the answer panel and the home
+   Benguet's pine country (deep pine-green hills, many tall Benguet pines). Flower farms (a field of one flower,
+   roses, everlastings or chrysanthemums, dotted among their leaves in rows with dark soil between, a green field
+   edge; kept 6 px clear of every label and of the header at the home view) are in La Trinidad, which grows most of
+   the country's cut flowers; a rare plot elsewhere. Petals drift over the towns, and at the home view one float of
+   flowers with a big sunflower on top (no riders, no figures; a home-view emblem placed where it fits, which says
+   nothing about where the parade runs: through the city's streets), kept clear of every label, the header, the answer panel and the home
    screen's arrows, searched from the top right, twice the size on a phone's home screen. Blush land, mid-light
    festive named colours (rose red, plum, cobalt, teal, sky, tangerine), and a blink between dark slate-teal and
    bright lemon with a near-black outline.
 3. **Fog Season**. The rainy months (June to October), when Baguio, one of the wettest places in the country, is
    wrapped in fog so thick that it is "like walking on clouds". City of Pines (the original look) already has pines
    and puffs of morning mist; Fog Season is the wet season itself: a dark, rain-soaked teal, a dense stand of tall
-   Benguet pines (*Pinus kesiya*, the tree behind the "City of Pines" name: a tall, straight, bare trunk and an
-   irregular crown held high, some flat-topped, one young conical tree), low banks of fog lying across the hills and
+   Benguet pines (*Pinus kesiya*, the tree behind the "City of Pines" name: a straight trunk bare of branches for
+   about its lower half, and a full crown over the upper half, pyramidal when young and rounded with age; drawn as
+   clumps of needles in tiers, widest at or below the crown's middle and tapering into the trunk, nothing hanging
+   below the crown, so the tree never reads as a palm; three mature trees and about 30 % young conical ones, jittered
+   by up to 2 px in their cells so a stand reads as forest, not rows; sources: Wikipedia, Useful Tropical Plants), low banks of fog lying across the hills and
    drifting slowly east (pixel art: four steps, ordered-dithered on the map's grid, covering about a quarter to a
    third of the hills, thinning out within 8 px of the city so its edge always sits on dark pines), and a fine
    drizzle. The barangays stay clear and pale; the selected barangay blinks near-black and plum with a coral outline.
-4. **Hillside Lights**. Nightfall: "tiny lights flicker on one after another from the houses across Baguio City's
-   hills" (Lakad Pilipinas). The barangays are what you name, so the city's own lights are drawn as the city itself:
-   its land is lamplit amber, one even colour that follows no barangay border, and that glow spills onto the hills
-   along its edge in dithered steps that start at the border pixel. Around it the house lights of the neighbouring
-   towns, in settlements rather than a starfield: thickest in La Trinidad, the valley town against the city's
-   northern edge (part of Metro Baguio, about 2,000 people per km²), sparse hamlets in Tuba, Itogon and further out
-   (about 130 to 170 per km²); near the city a house shows as a pair of windows. Its own pine-night UI (blue-green,
+4. **Hillside Lights**. Nightfall: "tiny lights flicker on one after another from the houses … across Baguio City's
+   hills" (Lakad Pilipinas; the original reads "from the houses that sits on across"). The barangays are what you
+   name, so the city's own lights are drawn as the city itself: its land is a warm lamplit amber (212, 122, 52), one
+   even colour that follows no barangay border, and that glow spills onto the hills along its edge in dithered steps
+   that start at the border pixel. Around it the neighbouring towns as settlements rather than a starfield: each town
+   a compact cluster of steady warm lit houses, densest at its heart, over a faint warm glow on the ground (a pair of
+   windows once zoomed in); thickest in La Trinidad, the valley town against the city's northern edge (part of Metro
+   Baguio, about 2,000 people per km²), small hamlets in Tuba, Itogon and further out (about 130 to 170 per km²), and
+   a lone house now and then. Only the slopes facing the city twinkle a little (about one light in six), and the one
+   cool-white street light is used there only. The named gold was moved from orange to gold to leave room for the
+   amber. Its own pine-night UI (blue-green,
    not Bay Lights' navy), bright named colours that differ from the land in lightness, a white and slate blink with a
    magenta outline. No red and green "Christmas" lights (the source's simile is about December; the theme is any
    night). Considered: a view over the neighbouring valley only (no source ties the lights to La Trinidad as seen

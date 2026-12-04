@@ -122,9 +122,13 @@ let HEAL = 6;
    only on the land within mx / 3 px. So on a pan at the same scale (an integer shift of the map, the raster rigid) the
    fields are shifted, and only bands are worked out again: the strips that came in, the B px next to them (a value
    there may now come from land in the new strip) and the B px along the opposite edges (a value there may have come
-   from land that left the window), each on a rectangle B px larger, so every value is exactly what the whole window
-   would give. A zoom, a resize or a globe works out the whole window. (KM_SCENE.distCheck: compare with the whole
-   window after every incremental step, the count of differences in stats.distBad; for the tests.) */
+   from land that left the window), each on a rectangle B px larger, so every value is what the whole window would
+   give from the same raster. One caveat: the raster's pad ring is not itself rigid under a pan (healing at the window's
+   edge sees less), so a value kept from the previous window can differ there from a fresh one (it is the better one: it
+   was worked out from the interior). Measured over 90-frame pans on the NYC maps: 0 differences in the open-water mask
+   on the screen, and a few distance values at the screen's outermost px on one map. A zoom, a resize or a globe works
+   out the whole window. (KM_SCENE.distCheck: compare with the whole window after every incremental step; counts in
+   stats.distBad, dScr (on the screen), omScr; for the tests.) */
 const E_CAP = 21;
 function chamferRect(Dp, PW, x0, y0, x1, y1, init, tmp, mx, out0, out1) {
   /* the chamfer of the rectangle [x0, x1) x [y0, y1) of the padded window, written back only inside [out0, out1) (rows
@@ -169,11 +173,9 @@ function dist() {
     const init = i => idp[i] >= 0 ? 0 : 255, bs = bands(PW, PH, dx, dy, B); let tmp = g.dTmp || (g.dTmp = new Uint8Array(4096));
     for (const r of bs) { tmp = chamferRect(Dp, PW, Math.max(0, r[0] - B), Math.max(0, r[1] - B), Math.min(PW, r[2] + B), Math.min(PH, r[3] + B), init, tmp, mx, r, [r[2], r[3]]); g.dTmp = tmp }
     g.eInc = [dx, dy, bs, g.dv];   /* openMask works out the same bands, grown by its own reach, if its field is of the raster this one was shifted from */
-    if (S.distCheck) { const keep = Dp.slice(); distFull(g, n, mx); let bad = 0; for (let i = 0; i < n; i++) if (keep[i] !== Dp[i]) { bad++; { const x = i % PW, y = i / PW | 0, e = Math.min(x, y, PW - 1 - x, PH - 1 - y); if (e >= PAD) S.stats.dScr = (S.stats.dScr || 0) + 1; else if (e >= PAD - 8) S.stats.dNear = (S.stats.dNear || 0) + 1 } if (!S.stats.dBadAt) S.stats.dBadAt = [i % PW, i / PW | 0, keep[i], Dp[i], dx, dy, PW, PH] } S.stats.distBad = (S.stats.distBad || 0) + bad; S.stats.dpBad = (S.stats.dpBad || 0) + bad;
-      if (g.idpPrev) { let ib = 0; for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < PW && Y < PH && g.idpPrev[Y * PW + X] !== idp[y * PW + x]) { ib++; const e = Math.min(x, y, PW - 1 - x, PH - 1 - y); const h = S.stats.idpEdge || (S.stats.idpEdge = {}); h[e] = (h[e] || 0) + 1 } } S.stats.idpBad = (S.stats.idpBad || 0) + ib } }
+    if (S.distCheck) { const keep = Dp.slice(); distFull(g, n, mx); let bad = 0; for (let i = 0; i < n; i++) if (keep[i] !== Dp[i]) { bad++; { const x = i % PW, y = i / PW | 0, e = Math.min(x, y, PW - 1 - x, PH - 1 - y); if (e >= PAD) S.stats.dScr = (S.stats.dScr || 0) + 1; else if (e >= PAD - 8) S.stats.dNear = (S.stats.dNear || 0) + 1 } } S.stats.distBad = (S.stats.distBad || 0) + bad; S.stats.dpBad = (S.stats.dpBad || 0) + bad; }
   } else distFull(g, n, mx);
   for (let y = 0; y < H; y++) D.set(Dp.subarray((y + PAD) * PW + PAD, (y + PAD) * PW + PAD + W), y * W);
-  if (S.distCheck) g.idpPrev = idp.slice();
   g.dv = C.rv; g.dk = C.k; g.dmx = C.mox; g.dmy = C.moy; g.dPW = PW; g.dPH = PH; g.dmxv = mx; return D;
 }
 /* "open water" of the screen window: water within ~6 px of water that is 5 px or more from land (harbours and rivers,

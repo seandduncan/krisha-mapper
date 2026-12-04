@@ -186,30 +186,12 @@ S.define('ny', {
 
 /* ================= NEW YORK CITY: skylines (frame props along the bottom of the home view) ================= */
 const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96];
-function buildSkyline(W, H, hist) {
-  // pixel lists: idx, kind (0 body,1 window,2 lit crown,3 beacon,4 flame,5 statue,6 cable light,7 edge,8 stoop,9 lamp post,10 white crown)
+function buildSkyline(W, H) {
+  // pixel lists: idx, kind (0 body,1 window,2 lit crown,3 beacon,4 flame,5 statue,6 cable light,7 edge,10 white crown)
   const I = [], K = [], Hh = [], G = []; let grp = 0; const put = (x, h, k) => { if (x < 0 || x >= W || h < 0 || h >= H) return; I.push((H - 1 - h) * W + x); K.push(k); Hh.push((hash(x, h) * 255) | 0); G.push(grp) };
-  const r = rng(hist ? 77 : 19);
+  const r = rng(19);
   const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : (wx > 0 && wx < w - 1 && wx % 2 === 1 && y % 3 === 1 && y < h - 2) ? 1 : 0) } };
   const done = () => ({ I: Int32Array.from(I), K: Uint8Array.from(K), Hh: Uint8Array.from(Hh), G: Uint16Array.from(G), ng: grp + 1 });
-  if (hist) { // brownstone row: stoops, cornices, gas lamps
-    let x = 1;
-    while (x < W - 1) {
-      const w = 9 + (r() * 3 | 0), h = 15 + (r() * 5 | 0); grp++;
-      for (let xx = x; xx < x + w; xx++) for (let y = 0; y < h; y++) {
-        const wx = xx - x; let k = 0;
-        if (y === h - 1 || (y === h - 2 && (wx === 0 || wx === w - 1))) k = 7;
-        else if (y >= 5 && y < h - 3 && (wx === 2 || wx === 4 || wx === 6) && (y - 5) % 4 < 2) k = 1;
-        else if (y === 4 && wx >= w - 3) k = 7; // door lintel
-        else if (y < 4 && wx >= w - 4 && wx - (w - 4) >= y) k = 8;
-        put(xx, y, k);
-      }
-      x += w;
-      if (r() < .5) { for (let y = 0; y < 5; y++) put(x, y, 9); put(x, 5, 4) }
-      x += 1;
-    }
-    return done();
-  }
   // Statue of Liberty on her star-fort island, far left
   const sx = Math.max(6, Math.round(W * .06)); grp++;
   for (let x = sx - 6; x <= sx + 6; x++) put(x, 0, 0);
@@ -250,8 +232,8 @@ function buildSkyline(W, H, hist) {
 /* the skyline as frame props: one item per building group (a house, a tower, the bridge, the statue), each shown only
    if all of it (and its glow) stands over water at the home view. colour(kind, h, i, T, k): the pixel's colour;
    glow: [kind, colour, alpha] for the light round a flame */
-function skylineFrames(P, hist, colour, glow, pre) {
-  const { M, W, H, home } = P, sk = buildSkyline(W, H, hist), { I, K, Hh, G } = sk, groups = new Map();
+function skylineFrames(P, colour, glow, pre) {
+  const { M, W, H, home } = P, sk = buildSkyline(W, H), { I, K, Hh, G } = sk, groups = new Map();
   for (let k = 0; k < I.length; k++) { let g = groups.get(G[k]); if (!g) groups.set(G[k], g = []); g.push(k) }
   const out = [];
   for (const [g, ks] of groups) {
@@ -261,7 +243,7 @@ function skylineFrames(P, hist, colour, glow, pre) {
     if (!all.every(([x, y]) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) })) continue;   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
     const ve = pre ? pre(sk, ks) : null;
-    out.push({ id: (hist ? 'house' : 'sky') + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
+    out.push({ id: 'sky' + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
       for (let q = 0; q < ks.length; q++) { const k = ks[q], c0 = colour(K[k], Hh[k], I[k], T, k, ve); if (c0) px(X + pts[q][0] - x0, Y + pts[q][1] - y0, c0, a) }
       if (glow) for (const [x, y] of extra) px(X + x - x0, Y + y - y0, glow[1], glow[2] * a);
     } });
@@ -279,7 +261,7 @@ function shoreLights(c, D, T, frac, cols, amp, streak) {
   const { ids, W, H, mox, moy } = c, om = openMask(), nc = cols.length, n = W * H, y0 = streak ? -2 : 0;
   for (let y = y0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; let p;
-    if (y >= 0) { if (ids[i] !== -1 || !om[i]) continue; p = PXD[D[i]] } else { if (U.idAt(x, y) !== -1 || !U.omAt(x, y)) continue; p = PXD[U.dAt(x, y)] }   /* above the screen: its reflection may reach down onto it */
+    if (y >= 0) { const dv = D[i]; if (dv < 2 || dv > 7 || ids[i] !== -1 || !om[i]) continue; p = PXD[dv] } else {   /* the distance first: one read rejects almost every pixel (p 1 to 2 is D 2 to 7) */ if (U.idAt(x, y) !== -1 || !U.omAt(x, y)) continue; p = PXD[U.dAt(x, y)] }   /* above the screen: its reflection may reach down onto it */
     if (p < 1 || p > 2) continue;
     const X = x + mox, Y = y + moy, kk = X * 7919 + Y; if (hash(kk, 7) >= (p === 1 ? frac : frac * .45)) continue;
     const h = hash(kk, 3), q = Math.sin(T / (380 + h * 600) + h * 40), a = amp * (.6 + .4 * q), col = cols[(h * 97 | 0) % nc];
@@ -319,7 +301,7 @@ const nightHarbour = sub => ({
   },
   place(P) {
     const out = [], fe = ferryItem(P.L, P.fitLevel, true); if (fe) out.push(fe);
-    return out.concat(skylineFrames(sub ? Object.assign({}, P, { skyOutside: true }) : P, false, (kind, h, i, T) => {
+    return out.concat(skylineFrames(sub ? Object.assign({}, P, { skyOutside: true }) : P, (kind, h, i, T) => {
       switch (kind) {
         case 1: return ((h < 110) !== (hash(h + i, T / 1700 | 0) < .04)) ? (h < 30 ? WIN_C : WIN_W) : NIGHT_BODY;
         case 2: return (h & 3) ? ESB_CYCLE[(T / 4000 | 0) % 4] : NIGHT_EDGE;
@@ -842,8 +824,8 @@ S.define('nysummer', {
   cols: () => ({ boat: [SAIL.lut[119], SAIL.lut[107], SAIL.lut[104]], spark: [WHITE, WAKE2], fly: [GULL[0].lut[120]] })
 });
 
-/* ---------- New York City: skylines in other light (same silhouettes as the night harbor and the brownstones) ---------- */
-const skylinePal = (pal, hist) => (kind, h, i, T, k, ve) => {
+/* ---------- New York City: skylines in other light (the same silhouettes as the night harbor) ---------- */
+const skylinePal = pal => (kind, h, i, T, k, ve) => {
   switch (kind) {
     case 1: return h < pal.lit ? pal.win : pal.dark;
     case 2: return pal.top;
@@ -852,26 +834,26 @@ const skylinePal = (pal, hist) => (kind, h, i, T, k, ve) => {
     case 5: return h < 60 ? pal.statue[0] : pal.statue[1];
     case 6: return pal.cable;
     case 7: return pal.vedge && ve && ve.has(k) ? pal.vedge : pal.edge;
-    case 8: return pal.stoop || pal.body;
-    case 9: return pal.post || pal.body;
     case 10: return pal.crown;
-    default: return hist ? (h & 1 ? pal.body : pal.body2 || pal.body) : pal.body;
+    default: return pal.body;
   }
 };
 /* edges that run up a tower's side (One WTC's chamfer) take the body colour, so snow sits only on tops */
-function cityFrames(P, pal) { return skylineFrames(P, false, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
+function cityFrames(P, pal) { return skylineFrames(P, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
 const DAY = { body: [156, 168, 186], edge: [120, 132, 152], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
 const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
 const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
 /* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */
-const skyCols = p => [p.body, p.body2, p.dark, p.vedge, p.stoop, p.post].filter(Boolean);   /* the silhouettes */
+const skyCols = p => [p.body, p.dark, p.vedge].filter(Boolean);   /* the silhouettes */
 const skyLights = p => [p.edge, p.win, p.top, p.flame[0], p.flame[1], p.statue[0], p.statue[1], p.cable, p.crown, BEACON_ON];   /* 1-px roof lines, windows, lamps, the torch */
 const FERRYC = ['w', 'y', 'o', 'd', 'k'].map(ch => FERRY.lut[ch.charCodeAt(0)]);
 /* a warm sunset glow that rises from the bottom of the view (the skyline sits on that "horizon"): a sky tint on water */
 const HGLOW = [255, 160, 96];
 function hengeGlow(c, k) {   /* graded from the top to the bottom of the home view, on the map (it moves and zooms with the water it lies on) */
   const g = U.st(), r = g.kH ? c.k / g.kH : 1, y0 = (g.homeY || 0) * r - c.moy, h = c.H * r;
-  U.tint(HGLOW, 'water', (x, y) => { const f = Math.min(1, Math.max(0, (y - y0) / h)); return f * f * k });
+  const { ids, W, H, d } = c, R = HGLOW[0], G2 = HGLOW[1], B2 = HGLOW[2];   /* one alpha per row (it depends on y alone): a row loop, not a call per pixel */
+  for (let y = 0; y < H; y++) { const f = Math.min(1, Math.max(0, (y - y0) / h)), a = f * f * k; if (a <= .01) continue;
+    for (let x = 0, i = y * W; x < W; x++, i++) { if (ids[i] !== -1) continue; const o = i * 4; d[o] += (R - d[o]) * a; d[o + 1] += (G2 - d[o + 1]) * a; d[o + 2] += (B2 - d[o + 2]) * a } }
 }
 /* Manhattanhenge: the sun goes down in the west-northwest, straight down the cross streets (subSun, below); faint rays
    cross open water at the street grid's angle (29 degrees from east-west). On the home screen the lower 40 % is kept
@@ -894,21 +876,29 @@ function subSun(P) {
   const x0 = 8, x1 = W - (playing ? right || 0 : 0) - 8, y0 = top + 8, y1 = H - bot - 8, keep = uiKeep(P, 6, false);   /* on the home screen the arrows are kept clear as boxes, not as a whole column */
   let q = null;
   if (x1 - x0 >= 2 * (rMin + e) && y1 - y0 >= 2 * (rMin + e)) {
-    /* distance (chamfer, 3 per px) from every pixel of the window to the nearest pixel the sun must not cover: a place,
-       a borough, park, line or station, or a label box (so the search below needs no test of the boxes) */
-    const w = x1 - x0, h = y1 - y0, B = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(home.x + x0 + x, home.y + y0 + y), f = id >= 0 && feats[id]; B[y * w + x] = id === -1 || outsideF(f) ? 255 : 0 }
-    for (const b of keep) { const bx0 = Math.max(0, Math.floor(b[0] - home.x - x0)), by0 = Math.max(0, Math.floor(b[1] - home.y - y0)), bx1 = Math.min(w - 1, Math.ceil(b[2] - home.x - x0)), by1 = Math.min(h - 1, Math.ceil(b[3] - home.y - y0)); for (let y = by0; y <= by1; y++) B.fill(0, y * w + bx0, y * w + bx1 + 1) }
-    chamfer34(B, w, h);
-    const [mx, my] = L.P('', -73.985, 40.758), cx = mx * kH - home.x - x0, cy = my * kH - home.y - y0;   /* Midtown, in window pixels */
-    let best = -1e9;
-    for (let b = 280; b <= 318; b += 2) {
-      const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az);   /* screen: east is +x, north is -y */
-      for (let d = 20; d < W + H; d += 2) {
-        const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d); if (x < 0 || y < 0 || x >= w || y >= h) { if (d > 40) break; continue }
-        const r = Math.min(rMax, Math.floor(B[y * w + x] / 3 / 1.12) - e - CL); if (r < rMin || x - r - e < 0 || y - r - e < 0 || x + r + e >= w || y + r + e >= h) continue;
-        const sc = r / rMax * 6 - Math.abs(b - 299) / 19 * 3 - d / (W + H);
-        if (sc > best) { best = sc; q = [home.x + x0 + x, home.y + y0 + y, r] }
+    /* only the part of the window the search can reach is read from the mask (reading it rasterises mask tiles, the
+       cost of the first choice): the wedge of bearings 280 to 318 degrees from Midtown, grown by the largest disc */
+    const [mx, my] = L.P('', -73.985, 40.758), cxw = mx * kH - home.x, cyw = my * kH - home.y, gr = rMax + e + CL + 2;
+    let wx0 = 1e9, wy0 = 1e9, wx1 = -1e9, wy1 = -1e9;
+    for (let b = 280; b <= 318; b += 2) { const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az); for (const d of [20, W + H]) { const X = cxw + dx * d, Y = cyw + dy * d; wx0 = Math.min(wx0, X); wy0 = Math.min(wy0, Y); wx1 = Math.max(wx1, X); wy1 = Math.max(wy1, Y) } }
+    const ax0 = Math.max(x0, Math.floor(wx0 - gr)), ay0 = Math.max(y0, Math.floor(wy0 - gr)), ax1 = Math.min(x1, Math.ceil(wx1 + gr)), ay1 = Math.min(y1, Math.ceil(wy1 + gr));
+    if (ax1 - ax0 >= 2 * (rMin + e) && ay1 - ay0 >= 2 * (rMin + e)) {
+      /* distance (chamfer, 3 per px) from every pixel of that box to the nearest pixel the sun must not cover: a place,
+         a borough, park, line or station, or a label box (so the search below needs no test of the boxes) */
+      const w = ax1 - ax0, h = ay1 - ay0, B = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const id = M.id(home.x + ax0 + x, home.y + ay0 + y), f = id >= 0 && feats[id]; B[y * w + x] = id === -1 || outsideF(f) ? 255 : 0 }
+      for (const bx of keep) { const bx0 = Math.max(0, Math.floor(bx[0] - home.x - ax0)), by0 = Math.max(0, Math.floor(bx[1] - home.y - ay0)), bx1 = Math.min(w - 1, Math.ceil(bx[2] - home.x - ax0)), by1 = Math.min(h - 1, Math.ceil(bx[3] - home.y - ay0)); for (let y = by0; y <= by1; y++) if (bx1 >= bx0) B.fill(0, y * w + bx0, y * w + bx1 + 1) }
+      chamfer34(B, w, h);
+      const cx = cxw - ax0, cy = cyw - ay0;   /* Midtown, in box pixels */
+      let best = -1e9;
+      for (let b = 280; b <= 318; b += 2) {
+        const az = b * RAD, dx = Math.sin(az), dy = -Math.cos(az);   /* screen: east is +x, north is -y */
+        for (let d = 20; d < W + H; d += 2) {
+          const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d); if (x < 0 || y < 0 || x >= w || y >= h) continue;
+          const r = Math.min(rMax, Math.floor(B[y * w + x] / 3 / 1.12) - e - CL); if (r < rMin || x - r - e < 0 || y - r - e < 0 || x + r + e >= w || y + r + e >= h) continue;
+          const sc = r / rMax * 6 - Math.abs(b - 299) / 19 * 3 - d / (W + H);
+          if (sc > best) { best = sc; q = [home.x + ax0 + x, home.y + ay0 + y, r] }
+        }
       }
     }
   }
@@ -1204,7 +1194,8 @@ const BENGUET = pal => [
   SP(['..a..', '.aha.', '..A..', '.aha.', 'aahaa', '.AAA.', '..t..', '..T..'], pal)];
 
 /* ---------- Baguio: Panagbenga (the flower festival, February into early March) ----------
-   Panagbenga (Kankanaey, "season of blooming") runs from the first day of February to the first weekend of March;
+   Panagbenga (Kankanaey, "season of blooming") runs from the first day of February into early March (2026: 1 February
+   to 8 March);
    its symbol is the wild sunflower (Tithonia diversifolia), and its best-known event is the parade of floats covered
    in flowers. The hills are Benguet's pine country, not a meadow, and the wild sunflowers bloom mostly before the
    festival (October to late January) and have grown scarce on the hills: they are drawn as the festival's symbol,
@@ -1224,7 +1215,9 @@ const BEDS = BEDC.map(a => SP(['.LLLLLLL.', 'LaLaLaLaL', 'LsssssssL', 'LaLaLaLaL
 const PETALS = [[255, 170, 205], [255, 236, 120], [255, 250, 244]];
 /* the drifts of wild sunflowers: a smooth noise in map units (the same hills on every screen and at every zoom) */
 const driftAt = (mx, my) => { const s = 2 ** (U.st().lFloor + 3), u = mx * s, v = my * s; return fsin(u * .061 + v * .023) + fsin(v * .067 - u * .031 + 1.7) * .8 + fsin((u - v) * .13 + .4) * .35 };
-/* the float (side view): a big sunflower and a pink bloom on a deck heaped with rows of flowers, a leafy skirt */
+/* the float (side view): a big sunflower and a pink bloom on a deck heaped with rows of flowers, a leafy skirt. It is a
+   home-view emblem of the festival, placed wherever it fits on the surrounding towns; it does not say where the parade
+   runs (through the city's streets, Session Road, not La Trinidad) */
 const FLOAT_ROWS = [
   '.....yyy..................',
   '....yyyyy.................',
@@ -1273,11 +1266,11 @@ function floatFrame(P) {
   }
   return [];
 }
-/* the flower farms keep 6 px clear of every label and of the header at the home view (home-scale px, as uiKeep): the
+/* the flower farms keep 6 px clear of every label, of the header and of the float at the home view (home-scale px, as uiKeep): the
    boxes are made by place, on the scene's state with the town whose farms are drawn, and the farms' scatter lists are
    made again (they are made once and kept, and depend on these boxes) */
-function farmPlace(P, town) {
-  const g = U.st(); g.farmTown = town; g.farmKeep = uiKeep(P, 6, true).concat([[P.home.x - 8, P.home.y - 8, P.home.x + P.W + 8, P.safe.y0 + 6]]);
+function farmPlace(P, town, more) {
+  const g = U.st(); g.farmTown = town; g.farmKeep = uiKeep(P, 6, true).concat([[P.home.x - 8, P.home.y - 8, P.home.x + P.W + 8, P.safe.y0 + 6]], more || []);
   for (const key in g.lists) if (key.includes('|farms|')) delete g.lists[key];
 }
 const farmAvoid = (mx, my, r, f) => {
@@ -1315,7 +1308,7 @@ function drifts(c, cache) {
 }
 S.define('bagbloom', {
   fields(c, D, T, cache) { drifts(c, cache) },
-  place(P) { farmPlace(P, 'La Trinidad'); return floatFrame(P) },
+  place(P) { const fl = floatFrame(P); farmPlace(P, 'La Trinidad', fl.map(f => [P.home.x + f.x - 4, P.home.y + f.y - 4, P.home.x + f.x + f.sprite.w + 4, P.home.y + f.y + f.sprite.h + 4])); return fl },
   /* scatter: each tile's list is made once and kept, items stand on whole map cells */
   scatter: [
     { id: 'farms', cell: 16, surface: 'ctx', kinds: BEDS.map(b => kind(b, 1, true)), pick: h => h < .5 ? ((h * 1000) | 0) % 3 : -1, avoid: farmAvoid },

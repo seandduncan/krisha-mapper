@@ -5,7 +5,7 @@
    pixel-art scene to draw on water and space (`art[game]`, keys in web/js/art.js; the home globe uses 'home').
 
    note: one line about the idea for Settings; notes[game]: the same for one map where the shared line would not be true
-   there (the subway map has no towers or windows).
+   there (no theme needs it now: the NYC themes look the same on all three maps, so one note is true on each).
    Palette fields (see TH in app.js): oc = 3 water shades (light, mid, dark), land = unnamed place,
    ctx = surrounding land, rev = shown with "Show me", sel / sel2 = selected place (blink fill / outline; the fill blinks sel / selb, selb defaults to sel2),
    bord = border darkening, sol = 6 named-place colours, kc = colours by kind of surrounding feature (boro, park, cemetery,
