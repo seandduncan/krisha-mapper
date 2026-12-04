@@ -610,9 +610,8 @@ function rasterWin(L, k, X0, Y0, w, h, out, alphaOut, cx) {
   x.restore();
   const d = x.getImageData(0, 0, w, h).data, n = L.feats.length, m = out || new Int16Array(w * h);
   for (let i = 0; i < w * h; i++) m[i] = dec(d, i * 4, n);
-  thinLand(L, k, X0, Y0, m, d, w, h, 128);   /* coast pixels mostly covered by one place are that place */
   healSeams(m, d, w, h);
-  thinLand(L, k, X0, Y0, m, d, w, h, 16);    /* thin land keeps a one-pixel spine */
+  thinLand(L, k, X0, Y0, m, d, w, h, 8); thinLand(L, k, X0, Y0, m, d, w, h, 8);   /* thin land keeps a one-pixel spine (twice: the second pass sees what the first added) */
   if (alphaOut) for (let i = 0; i < w * h; i++) alphaOut[i] = d[i * 4 + 3];
   return m;
 }
@@ -660,8 +659,9 @@ function shiftIds(s, L, k, dx, dy, mox, moy) {
    channel): edgeId finds the one place whose code is that close and whose box holds the pixel.
    lo = 128 (before healing): a pixel at least half covered by one place against water becomes that place, like a pixel
      covered by two places becomes one of them (the majority rule; coasts neither grow nor erode).
-   lo = 16 (after healing): a pixel 6 to 50 % covered becomes land only where it is a bridge: two or more separate groups
-     of its four neighbours (corners link two neighbours) are the same place, a place bordering it in the data, or such
+   lo = 8 (after healing): a pixel 3 to 50 % covered (or less, when the land round it is all one place, which then owns
+     it) becomes land only where it is a bridge: its eight neighbours hold
+     two or more separate runs of pixels that are the same place, a place bordering it in the data, or such part-covered
      pixels themselves (a stronger one, or as strong and earlier). A one-pixel-wide spine so goes along any strip thinner
      than a pixel; an ordinary coast (its band of part-covered pixels has land on the inside) never grows; a real channel
      between two places that do not border each other is never closed.
@@ -688,8 +688,12 @@ function featAdj(L) {
 function thinLand(L, k, X0, Y0, m, d, W, H, lo) {
   if (L.kind === 'globe' || !L.feats.length) return;
   const n = L.feats.length, e = 1.5 / k, own = new Int16Array(W * H).fill(-1); let any = false;
-  for (let i = 0, N = W * H; i < N; i++) { if (m[i] >= 0) continue; const a = d[i * 4 + 3]; if (a < lo || a >= (lo === 128 ? 255 : 128)) continue;
-    const f = edgeId(L, d, i * 4, a, n, (X0 + i % W + .5) / k, (Y0 + (i / W | 0) + .5) / k, e); if (f >= 0) { own[i] = f; any = true } }
+  for (let i = 0, N = W * H; i < N; i++) { if (m[i] >= 0) continue; const a = d[i * 4 + 3]; if (!a || a === 255) continue;
+    let f = -1;
+    if (a >= lo) f = edgeId(L, d, i * 4, a, n, (X0 + i % W + .5) / k, (Y0 + (i / W | 0) + .5) / k, e);
+    else {   /* too faint to read its colour: the one place on the land round it, if there is just one */
+      const x = i % W, y = i / W | 0; for (let dy = -1; dy <= 1 && f !== -2; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const v = m[yy * W + xx]; if (v < 0 || v === f) continue; if (f >= 0) { f = -2; break } f = v } }
+    if (f >= 0) { own[i] = f; any = true } }
   if (!any) return;
   const fix = [];
   if (lo === 128) {   /* the place must be one of the pixel's eight neighbours, or the pixel has no land round it */
@@ -702,12 +706,10 @@ function thinLand(L, k, X0, Y0, m, d, W, H, lo) {
       const on = (xx, yy) => { if (xx < 0 || yy < 0 || xx >= W || yy >= H) return false; const q = yy * W + xx, v = m[q];
         if (v >= 0) return v === f || adj.has(f * 65536 + v);
         const g = own[q]; if (g < 0 || (g !== f && !adj.has(f * 65536 + g))) return false; const aq = al(q); return aq > ai || (aq === ai && q < i) };
-      const N4 = [on(x, y - 1), on(x + 1, y), on(x, y + 1), on(x - 1, y)], C4 = [on(x + 1, y - 1), on(x + 1, y + 1), on(x - 1, y + 1), on(x - 1, y - 1)];
-      /* groups among the present side neighbours, two sides linked by the corner between them */
-      let groups = 0; for (let s = 0; s < 4; s++) if (N4[s] && !(N4[(s + 3) % 4] && C4[(s + 3) % 4])) groups++;
-      if (groups === 0 && N4.every(Boolean)) groups = 1;
-      if (N4.every(Boolean) && C4.every(Boolean)) groups = 1;
-      if (groups >= 2) fix.push(i, f) }
+      /* runs of present pixels round the eight neighbours: two or more, and this pixel joins them */
+      const ring = [on(x, y - 1), on(x + 1, y - 1), on(x + 1, y), on(x + 1, y + 1), on(x, y + 1), on(x - 1, y + 1), on(x - 1, y), on(x - 1, y - 1)];
+      let runs = 0; for (let s = 0; s < 8; s++) if (ring[s] && !ring[(s + 7) % 8]) runs++;
+      if (runs >= 2) fix.push(i, f) }
   }
   for (let q = 0; q < fix.length; q += 2) m[fix[q]] = fix[q + 1];
 }
@@ -736,7 +738,7 @@ function healPick(m, i, x, y, W, H) {
    whole-city view) the blended patch is wider, so healing goes on while it still finds pixels, up to this many passes;
    only pixels that are mostly land (alpha >= 128) are ever filled, so coasts do not grow. */
 const HEAL_PASSES = 6;
-/* how far a pixel of the id raster can depend on its neighbours: the heal passes, plus one for each thinLand step */
+/* how far a pixel of the id raster can depend on its neighbours: the heal passes, plus one for each thinLand pass */
 const HEAL_MAX = HEAL_PASSES + 2;
 function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st bytes (st - 1 = its offset) */
   /* a seam pixel takes the most common of its four neighbours as they were before this pass: filling in place let one
@@ -2150,7 +2152,7 @@ if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.v
     else Object.assign(v, frameView(f, z));
     P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
   window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i),
-  window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms },   /* tests: the game state (selection, view), the home view now */
+  window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId,   /* tests: the game state (selection, view), the home view now */
   window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
     const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
     let at = null, crowded = false;
