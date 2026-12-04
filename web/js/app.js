@@ -1082,11 +1082,21 @@ function snapshot(now) {
 function leave() { snapshot(true) }
 function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').textContent = `${n} / ${N} named ▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
 let askNote = '', askT = 0;
-function say(msg, kind, ms) { askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, ms || 2400) }
+function say(msg, kind, ms) { if (P) P.confirm = null; askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, ms || 2400) }
+/* spelling help: the typed answer struck through, the name it matched beside it. Only while this shows does a second Guess accept it */
+const CONFIRM_MS = 6000;
+function askConfirm(f, typed) {
+  say('', 'good confirm', CONFIRM_MS); askNote = 'confirm'; P.confirm = { id: f.id, v: typed };
+  const a = $('#ask'), s = document.createElement('s'), b = document.createElement('b'), how = document.createElement('span');
+  s.textContent = typed.trim(); b.textContent = f.name; how.className = 'cfm'; how.textContent = `${TAP === 'Click' ? 'Enter' : 'Guess'} again to confirm`;
+  a.replaceChildren(s, document.createTextNode(' '), b, document.createTextNode('?'), how);
+  clearTimeout(askT); askT = setTimeout(endConfirm, CONFIRM_MS);
+}
+function endConfirm() { clearTimeout(askT); askNote = ''; if (P) { P.confirm = null; setAsk() } }
 const TAP = matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Click' : 'Tap', tap_ = TAP.toLowerCase();   /* the right verb for a mouse or a finger */
 function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = on ? (LY(P.L) && LY(P.L).ask ? LY(P.L).ask(P.L.feats[P.sel]) : `Which ${P.L.unit} is this?`) : `${TAP} ${an} ${P.L.unit} on the map`; }
 function setSel(i, keep) {
-  if (!keep) { askNote = ''; clearTimeout(askT) }
+  if (!keep) { askNote = ''; clearTimeout(askT); P.confirm = null }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
   $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); showKbd(on);
   setAsk(); $('#findbtn').classList.toggle('hide', on); $('#peek').classList.toggle('hide', !on); $('#peek').textContent = save.timer ? 'Stuck? Show me (+30 s)' : 'Stuck? Show me';
@@ -1437,6 +1447,7 @@ function typeKey(k) {
   if (k === 'hide') { setSel(-1); return }
   if (k === '⏎') { $('#sheet').requestSubmit ? $('#sheet').requestSubmit() : $('#sheet').dispatchEvent(new Event('submit', { cancelable: true })); return }
   if (P.sel < 0) return;
+  if (P.confirm) endConfirm();   /* changing the answer cancels the spelling suggestion */
   if (g.classList.contains('stale')) { g.classList.remove('stale'); if (k !== '⌫') g.value = '' }
   if (k === '⌫') g.value = g.value.slice(0, -1);
   else if (g.value.length < 40) { const v = g.value, start = !v || /[\s\-.]$/.test(v); g.value = v + (start ? k.toUpperCase() : k.toLowerCase()) }
@@ -1494,9 +1505,9 @@ $('#sheet').addEventListener('submit', e => {
   e.preventDefault(); if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
   const ok = check(g.value, f);
   if (ok === 'typo' && !(P.confirm && P.confirm.id === f.id && P.confirm.v === g.value)) {   /* spelling help: show the name it matched, a second Guess confirms */
-    P.confirm = { id: f.id, v: g.value }; blip(560, .06, 0, 'tap'); say(`Did you mean ${f.name}? Press Guess again to confirm`, 'good', 9000); return;
+    askConfirm(f, g.value); blip(560, .06, 0, 'tap'); return;
   }
-  P.confirm = null;
+  if (P.confirm) endConfirm();
   if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (save.auto !== false) { nextNear(f); say(`Yes! ${f.name}. Now the flashing one:`, 'good') } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale') }
 });

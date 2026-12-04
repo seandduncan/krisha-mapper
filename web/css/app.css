@@ -132,6 +132,9 @@ html.kb .sheet{padding-bottom:10px}
 .grow:disabled{opacity:.5}
 .empty{color:var(--dim)}
 #ask.pulse{animation:pl 1.2s ease-in-out 3}
+#ask.confirm s{color:#ff9d8a;text-decoration-thickness:2px;opacity:.9}
+#ask.confirm b{color:#fff;font-weight:inherit;background:rgba(124,240,160,.18);padding:0 4px;border-radius:2px}
+#ask.confirm .cfm{color:var(--dim,#9fb3c8);white-space:nowrap;margin-left:.5em}
 @keyframes pl{50%{color:var(--ink)}}
 @media (prefers-reduced-motion:reduce){#ask.pulse{animation:none}.gamecard{transition:none}}
 
@@ -280,7 +283,7 @@ button.brand{cursor:pointer;color:var(--ink);border-radius:0}
 /* landscape website: keep a strip of map visible above a compact keyboard */
 @media (orientation:landscape) and (max-height:500px){
   .key{height:30px;font-size:18px}
-  #main.playing:has(#dock.kb-on) #ask{display:none}
+  #main.playing:has(#dock.kb-on) #ask:not(.confirm){display:none}
   #main.playing:has(#dock.kb-on) .links{display:none}
   #main.playing:has(#dock.kb-on) .sheet{padding-top:6px;padding-bottom:6px}
   .krow{gap:3px;margin:2px 0}
