@@ -29,7 +29,7 @@
   <div id="card" class="gamecard only-browse">
     <div class="cardtext"><p class="kicker" id="cgroup"></p><h2 id="ctitle"></h2></div>
     <div class="statrow"><div class="pbar"><i id="cbar"></i><span id="cnum"></span></div><span id="cbest" class="cbest"></span></div>
-    <button id="cplay" class="btn playbtn">Play</button>
+    <div class="playrow"><button id="cplay" class="btn playbtn">Play</button><button id="crestart" class="btn ghostbtn restartbtn hide">Start over</button></div>
     <div id="dots" class="dots" aria-hidden="true"></div>
   </div>
   <div id="dock" class="dock only-play">
@@ -108,6 +108,13 @@
   <p class="ewarn">Your current progress on this device will be replaced by the backup.</p>
   <button id="igo" class="btn">Load backup</button>
   <button id="icancel" class="btn ghostbtn">Cancel</button>
+</div></div>
+
+<div id="restart" class="over dim hide" role="dialog" aria-modal="true" aria-labelledby="rhead"><div class="card">
+  <h2 id="rhead">Start over?</h2>
+  <p id="rinfo"></p>
+  <button id="rgo" class="btn">Start over</button>
+  <button id="rcancel" class="btn ghostbtn">Cancel</button>
 </div></div>
 
 <div id="erase" class="over dim hide" role="dialog" aria-modal="true" aria-labelledby="ehead"><div class="card erasecard">

@@ -769,16 +769,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CAROUSEL = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl'];
 /* [place (title), what you name (kicker), short name for arrows/headers] */
 const CARD = {
-  world: ['The World', n => `${n} countries`, 'World'],
-  usa: ['United States', n => `${n} states`, 'States'],
-  usc: ['United States', n => `${n} state capitals`, 'Capitals'],
-  ny: ['New York State', n => `${n} counties`, 'Counties'],
-  nyc: ['New York City', n => `${n} neighborhoods`, 'Neighborhoods'],
-  nysub: ['New York City', n => `${n} subway stations`, 'Subway'],
-  nyhd: ['New York City', n => `${n} historic districts`, 'Historic'],
-  phi: ['Philippines', n => `${n} major islands`, 'Islands'],
-  php: ['Philippines', n => `${n} provinces`, 'Provinces'],
-  mnl: ['Metro Manila', n => `${n} cities and towns`, 'Manila']
+  world: ['The World', n => `${n} countries`, 'The World'],
+  usa: ['United States', n => `${n} states`, 'US States'],
+  usc: ['United States', n => `${n} state capitals`, 'State Capitals'],
+  ny: ['New York State', n => `${n} counties`, 'NY Counties'],
+  nyc: ['New York City', n => `${n} neighborhoods`, 'NYC Neighborhoods'],
+  nysub: ['New York City', n => `${n} subway stations`, 'NYC Subway'],
+  nyhd: ['New York City', n => `${n} historic districts`, 'NYC Historic Districts'],
+  phi: ['Philippines', n => `${n} major islands`, 'Philippine Islands'],
+  php: ['Philippines', n => `${n} provinces`, 'Philippine Provinces'],
+  mnl: ['Metro Manila', n => `${n} cities and towns`, 'Metro Manila']
 };
 const SEARCH = { world: 'earth globe countries nations world', usa: 'usa america united states states', usc: 'capitals capital cities usa america states',
   ny: 'new york state counties upstate', nyc: 'nyc new york city neighborhoods neighbourhoods manhattan brooklyn queens bronx staten', nysub: 'subway train metro mta stations stops nyc',
@@ -790,7 +790,8 @@ const cardTitle = k => (CARD[k] || [LV[k].name])[0];
 
 function makeState(k, v, playing) {
   const L = LV[k], pr = progOf(k);
-  return { key: k, L, preview: !playing, sel: -1, solved: new Set(pr.s), rev: new Set(pr.r), base: pr.t || 0, t0: performance.now(), done: !!pr.done, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true, view: v };
+  return { key: k, L, preview: !playing, sel: -1, solved: new Set(playing ? pr.s : []), rev: new Set(playing ? pr.r : []),   /* the home screen shows the map blank: no hints from earlier games */
+    base: pr.t || 0, t0: performance.now(), done: !!pr.done, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true, view: v };
 }
 /* in play the answer panel covers the bottom of the stage: fit and centre maps in the part above it */
 /* height of the answer panel as it is now (with the keyboard when it is up), in game pixels */
@@ -837,6 +838,7 @@ function renderCard(k) {
   $('#cnum').textContent = done ? 'Complete!' : `${got} / ${n}`;
   $('#cbest').textContent = b ? 'Best ' + fmt(b.t) : '';
   $('#cplay').textContent = done ? 'Play again' : got ? 'Keep going' : 'Play';
+  $('#crestart').classList.toggle('hide', !got || !!done);
   const list = games(), i = list.indexOf(k), nm = j => (CARD[list[(j + list.length) % list.length]] || [])[2] || '';
   $('#dots').innerHTML = list.map((g, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('');
   $('#prevcap').textContent = nm(i - 1); $('#nextcap').textContent = nm(i + 1);
@@ -912,6 +914,8 @@ function play() {
   if (!P || busy) return; const k = P.key, L = P.L;
   let pr = progOf(k);
   if (pr.done || pr.s.length + pr.r.length >= L.req.length) { pr = save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false }
+  else { P.solved = new Set(pr.s); P.rev = new Set(pr.r); P.done = false }
+  P.lblDirty = P.miniDirty = P.dirty = P.redraw = true;
   P.preview = false; P.base = pr.t || 0; P.t0 = performance.now(); paused = false;
   if (pr.v) Object.assign(P.view, pr.v);
   const tt = CARD[k] ? CARD[k][0] : L.name, shared = CAROUSEL.some(o => o !== k && CARD[o] && CARD[o][0] === tt);
@@ -923,7 +927,7 @@ function play() {
 }
 /* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
 function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
-function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
+function toBrowse() { if (!P) return; snapshot(true); P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
 /* the game list is grouped by place, with cities nested inside their state or country */
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
@@ -1200,7 +1204,7 @@ async function openWiki(f) {
 }
 $('#wlink').addEventListener('click', e => { if (HAS_NATIVE) { e.preventDefault(); native('open', $('#wlink').href) } });
 $('#wclose').addEventListener('click', () => overlay('wiki', false));
-for (const id of ['import', 'erase', 'wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
+for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) $('#' + id).addEventListener('click', e => { if (e.target.id === id && !fresh(id)) { overlay(id, false); if (id === 'settings') renderCard() } });
 let dlRunning = false;
 async function downloadWiki(quiet) {
   if (dlRunning) return; dlRunning = true;
@@ -1281,7 +1285,7 @@ $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; render
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const id of ['import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { for (const id of ['restart', 'import', 'erase', 'wiki', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -1308,7 +1312,7 @@ $('#sspell').addEventListener('change', e => { save.spell = e.target.checked; pe
 $('#sauto').addEventListener('change', e => { save.auto = e.target.checked; persist() });
 $('#shaptic').addEventListener('change', e => { save.haptic = e.target.checked; persist(); buzz('tap') });
 $('#sdev').addEventListener('change', e => { save.dev = e.target.checked; persist(true) });
-$('#dsolve').addEventListener('click', () => { if (!P) return; const k = P.key, pr = progOf(k); pr.s = P.L.req.slice(0, -1).map(f => f.id); pr.r = []; pr.done = false; persist(true); P.solved = new Set(pr.s); P.rev = new Set(); P.lblDirty = P.miniDirty = true; overlay('settings', false); renderCard(); toast('All but one named — tap Keep going') });
+$('#dsolve').addEventListener('click', () => { if (!P) return; const k = P.key, pr = progOf(k); pr.s = P.L.req.slice(0, -1).map(f => f.id); pr.r = []; pr.done = false; persist(true); if (!P.preview) { P.solved = new Set(pr.s); P.rev = new Set() } P.lblDirty = P.miniDirty = true; overlay('settings', false); renderCard(); toast('All but one named — tap Keep going') });
 $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { toast('Connect to the internet to download', true); return } toast('Downloading summaries…'); downloadWiki(false) });
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
@@ -1344,9 +1348,18 @@ $('#igo').addEventListener('click', () => {
   overlay('import', false); overlay('settings', false);
   if (P && !P.preview) toBrowse();   /* first, so the game in progress is not saved over the backup */
   Object.assign(save, { best: {}, prog: {}, cur: null, unlocked: ['world'] }, clean); persist(true);
-  if (P) { const pr = progOf(P.key); P.solved = new Set(pr.s); P.rev = new Set(pr.r); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
+  if (P) { const pr = progOf(P.key); P.base = pr.t || 0; P.done = !!pr.done; P.lblDirty = P.miniDirty = P.dirty = true }
   renderCard(); toast('Backup loaded');
 });
+
+/* home card: start a map over (asks first) */
+$('#crestart').addEventListener('click', () => {
+  if (!P || busy) return; const k = P.key, pr = progOf(k), n = pr.s.length + pr.r.length, t = CARD[k] ? CARD[k][0] : P.L.name;
+  $('#rhead').textContent = `Start ${t} over?`; $('#rinfo').textContent = `The ${n} ${n === 1 ? P.L.unit || 'place' : P.L.units} you've named on this map and its timer will be cleared. Your best time stays.`;
+  overlay('restart', true);
+});
+$('#rcancel').addEventListener('click', () => overlay('restart', false));
+$('#rgo').addEventListener('click', () => { overlay('restart', false); if (!P) return; save.prog[P.key] = { s: [], r: [], t: 0 }; persist(true); P.done = false; play() });
 
 /* erasing everything needs the phrase typed out in a confirmation box */
 const ERASE_PHRASE = 'yes, delete all my data', eraseOk = () => $('#etext').value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '') === ERASE_PHRASE;
