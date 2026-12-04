@@ -356,3 +356,19 @@ header.bar,#dock,#card,.over>.card,#toast,.arrow,.zoom,#gpanel{zoom:var(--ui,1)}
 .srow span,.about,.cstat{font-size:16px}
 .fine{font-size:14px!important}
 .links .link{font-size:18px}
+
+/* finished map: the answer panel gives way to the run time and the ways on */
+.donebar{text-align:left}
+.donet{margin:0 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.donet b{font-size:22px;color:var(--gold)}.donet span{color:var(--ink);font-size:20px}
+.donehint{margin:0 0 10px;color:var(--dim);font-size:17px}
+.donebar .row{display:flex;gap:10px}.donebar .row .btn{flex:1;min-height:48px}
+#main.finished #sheet,#main.finished #kbd{display:none!important}
+#main:not(.finished) #donebar{display:none}
+#main.finished #donebar{display:block!important}
+/* pixel cursors on computers: an arrow, a pointing hand over anything you can click, an I-beam over text boxes */
+@media (hover:hover) and (pointer:fine){
+  html,body,canvas.px{cursor:url(../cursors/arrow.png) 0 0,default}
+  button,a,summary,label.tog,input[type=checkbox],.key,.gfind,[data-k],[data-g],.grow,#brand,canvas.px.can-pick{cursor:url(../cursors/hand.png) 11 1,pointer}
+  input[type=text],input[type=search],#guess,#etext,#gsearch{cursor:url(../cursors/text.png) 7 14,text}
+  button:disabled{cursor:url(../cursors/arrow.png) 0 0,default}
+}

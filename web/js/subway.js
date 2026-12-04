@@ -125,7 +125,11 @@ LAYERS.nysub = {
             const f = sl ? Math.min(1, q / sl) : 0, x = a[j * 2 - 2] + (a[j * 2] - a[j * 2 - 2]) * f, y = a[j * 2 - 1] + (a[j * 2 + 1] - a[j * 2 - 1]) * f;
             let dx = (a[j * 2] - a[j * 2 - 2]), dy = (a[j * 2 + 1] - a[j * 2 - 1]); const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
             const dir = (p.rev ? -1 : 1) * (back ? -1 : 1), X = ox + x * k, Y = oy + y * k, cars = lw === 1 ? 2 : 3;
-            for (let c = 0; c < cars; c++) plot(d, W, H, Math.round(X - dx * dir * c * lw), Math.round(Y - dy * dir * c * lw), c ? [214, 220, 228] : [255, 236, 120], lw);
+            /* a short silver train with a dark outline (so it reads on its coloured line) and a yellow headlight in front */
+            const cx = c => Math.round(X - dx * dir * c * (lw + 1)), cy = c => Math.round(Y - dy * dir * c * (lw + 1));
+            for (let c = 0; c < cars; c++) plot(d, W, H, cx(c) - 1, cy(c) - 1, [34, 36, 44], lw + 2);
+            for (let c = 0; c < cars; c++) plot(d, W, H, cx(c), cy(c), [214, 220, 228], lw);
+            plot(d, W, H, Math.round(X + dx * dir * lw * .5), Math.round(Y + dy * dir * lw * .5), [255, 236, 120], 1);
             break;
           }
           q -= sl;

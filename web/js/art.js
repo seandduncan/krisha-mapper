@@ -183,13 +183,13 @@ function shootingStar(T, period, seed, c) {
   const vx = dir * .85, vy = .52, hx = x0 + vx * L * Math.min(1, ph), hy = y0 + vy * L * Math.min(1, ph), fade = ph > 1 ? 1 - (ph - 1) * 4 : 1;
   for (let j = 0; j < 9; j++) pxS(hx - vx * j, hy - vy * j, c, (j === 0 ? 1 : (1 - j / 9) * .7) * fade);
 }
-const SAT = SP(['bb.o.bb'], { b: [80, 120, 210], o: [228, 228, 236] });
+const SAT = SP(['bbb...bbb', 'lbl.o.lbl', 'bbbsgsbbb', 'lbl.o.lbl', 'bbb...bbb'], { b: [60, 100, 200], l: [140, 175, 245], o: [210, 210, 220], s: [150, 150, 160], g: [240, 196, 60] });
 function satellite(T, R) {
   const a = T / 5200, cx = C.W / 2, cy = C.H / 2, ex = R * 1.32, ey = R * .3, tl = -.42;
   const ox = Math.cos(a) * ex, oy = Math.sin(a) * ey, x = cx + ox * Math.cos(tl) - oy * Math.sin(tl), y = cy + ox * Math.sin(tl) + oy * Math.cos(tl);
-  const p = SAT.p, X = Math.round(x) - 3, Y = Math.round(y);
+  const p = SAT.p, X = Math.round(x) - 4, Y = Math.round(y) - 2;
   for (let k = 0; k < p.length; k += 3) pxS(X + p[k], Y + p[k + 1], SAT.lut[p[k + 2]], 1);
-  if ((T / 500 | 0) % 2) pxS(X + 3, Y - 1, [255, 70, 60], 1);
+  if ((T / 500 | 0) % 2) pxS(X + 4, Y - 1, [255, 70, 60], 1);
 }
 /* realistic ocean on a globe: shallow shelves at coasts and the sun's specular glint */
 function globeOcean(T, shelf, glint) {
@@ -329,7 +329,7 @@ const RIP = [170, 200, 220];
 // floating maples, anchored on the Lakes, Lake Champlain and Long Island Sound (max 6)
 const LEAF_AT = [[-79.75, 42.4], [-78.1, 43.55], [-76.75, 43.62], [-73.33, 44.55], [-73.3, 41.03], [-72.7, 41.17]];
 const FALLS = [[230, 246, 252], [200, 230, 240], [150, 196, 220]], MIST = [236, 244, 248];
-const LAKER = SP(['w......kk', 'ww.....kk', 'rrrrrrrrr'], { w: [232, 230, 222], k: [64, 52, 50], r: [150, 60, 40] });
+const LAKER = SP(['ww.........', 'www......k.', 'wwwhhhhhhkk', 'rrrrrrrrrrr', '.rrrrrrrrr.'], { w: [240, 238, 230], k: [60, 50, 48], h: [96, 86, 80], r: [170, 50, 36] });
 const CANOPY = [[150, 96, 60], [176, 120, 50]];
 const SLOOP = SP(['...w...', '..ww...', '..www..', '.wwww..', '.wwwww.', '...k...', 'rkkkkkr', '.kkkkk.'], { w: [246, 240, 226], k: [70, 46, 34], r: [150, 40, 30] });
 A.ny = { deco(c) {
@@ -369,7 +369,7 @@ A.ny = { deco(c) {
     pxA(X - 1 + m, Y + 6, MIST, .55); pxA(X + 2, Y + 6 + m, MIST, .5); pxA(X + 5 - m, Y + 6, MIST, .55); pxA(X + 1 - m, Y + 4 - m * 5, MIST, .35); pxA(X + 4 + m, Y + 4 - m * 5, MIST, .35);
   }
   const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2; // a lake freighter crossing Lake Ontario
-  if (geo('ny', -79.1 + lu * 2.7, 43.47 + lu * .12)) { const X = GP[0] - 4, Y = GP[1] - 1; blit(LAKER, X, Y, 1, lf > .5); px(lf > .5 ? X + 9 : X - 1, Y + 2, RIP, .5) }
+  if (geo('ny', -79.1 + lu * 2.7, 43.47 + lu * .12)) { const X = GP[0] - 4, Y = GP[1] - 1; blit(LAKER, X - 1, Y - 2, 1, lf > .5); px(lf > .5 ? X + 10 : X - 2, Y + 2, RIP, .5) }
   const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2; // a Hudson River sloop tacking off the coast
   if (geo('ny', -73.75 + su * 1.5, 40.38 - su * .25)) { const X = GP[0] - 3, Y = GP[1] - 7 + Math.round(Math.sin(T / 800) * .6); blit(SLOOP, X, Y, 1, sf > .5); for (let j = 1; j < 4; j++) px(X + (sf > .5 ? 7 + j * 2 : -j * 2), Y + 7, RIP, .5 - j * .12) }
   const per = 26000, ph = (T % per) / 9000; // a skein of geese migrating south-west every ~26 s
@@ -451,7 +451,8 @@ function skyVis(s) {
   for (let g = 0; g < sk.ng; g++) vis[g] = tot[g] && wet[g] >= tot[g] * .92 ? 1 : 0;
   return vis;
 }
-const FERRY = SP(['.ccwcc.', 'hhhhhhh', '.hhhhh.'], { c: [255, 200, 150], w: [255, 240, 180], h: [255, 120, 40] });
+const FERRY = SP(['......f......', '.....www.....', '..wwwwwwwww..', '.wywywywywyw.', 'kooooooooooook', '.ooooooooooo.', '..ddddddddd..'],
+  { f: [230, 40, 40], w: [244, 244, 236], y: [255, 214, 110], o: [255, 122, 28], d: [176, 70, 20], k: [60, 30, 20] });
 const ESB_CYCLE = [[255, 60, 170], [60, 230, 255], [255, 230, 60], [240, 240, 255]];
 const SHORE_COLS = [[255, 206, 120], [255, 220, 150], [255, 236, 190], [255, 196, 110], [255, 150, 200], [140, 220, 255]];
 const WIN_W = [255, 214, 120], WIN_C = [170, 220, 255], BEACON_ON = [255, 50, 40], BEACON_OFF = [90, 20, 30], FL1 = [255, 140, 40], FL2 = [255, 210, 90], STAT1 = [92, 168, 148], STAT2 = [70, 140, 126], CABLE = [255, 240, 200], CROWN = [236, 236, 222];
@@ -479,8 +480,8 @@ A.nyc = { deco(c) {
   const f = (T % 36000) / 36000; let u = f < .08 ? 0 : f < .45 ? (f - .08) / .37 : f < .58 ? 1 : f < .95 ? 1 - (f - .58) / .37 : 0;
   u = u * u * (3 - 2 * u);
   if (geo('nyc', -74.0128 + (-74.0726 + 74.0128) * u, 40.7010 + (40.6437 - 40.7010) * u)) {
-    blit(FERRY, GP[0] - 3, GP[1] - 1, 1, f > .5);
-    if ((f > .08 && f < .45) || (f > .58 && f < .95)) { const wx = GP[0] + (f > .5 ? -5 : 5); px(wx, GP[1] + 1, [200, 210, 240], .5); px(wx + (f > .5 ? -2 : 2), GP[1] + 1, [200, 210, 240], .3) }
+    blit(FERRY, GP[0] - 6, GP[1] - 4, 1, f > .5);
+    if ((f > .08 && f < .45) || (f > .58 && f < .95)) { const wx = GP[0] + (f > .5 ? -8 : 8); px(wx, GP[1] + 1, [200, 210, 240], .5); px(wx + (f > .5 ? -2 : 2), GP[1] + 1, [200, 210, 240], .3) }
   }
   // the postcard skyline along the bottom edge
   if (!s.sky) s.sky = buildSkyline(W, H, false);
@@ -707,7 +708,7 @@ A.php = { deco(c) {
 } };
 
 /* ================= METRO MANILA: Manila Bay sunset + banderitas ================= */
-const SHIP = SP(['......s..', '.....wwh.', 'hhhhhhhhh', '.hhhhhhh.'], { h: [40, 40, 60], w: [200, 200, 210], s: [230, 40, 50] });
+const SHIP = SP(['.......s...', '......wws..', 'cbcgcbwww..', 'hhhhhhhhhhh', '.hhhhhhhhh.'], { h: [44, 48, 70], w: [226, 226, 234], s: [230, 40, 50], c: [220, 120, 40], b: [60, 140, 210], g: [70, 170, 100] });
 const PEN = [70, 80, 120];
 const FLAGS = [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [250, 250, 245], [240, 120, 200]];
 const STRING = [236, 226, 206], SHIPL1 = [255, 230, 140], SHIPL2 = [255, 120, 80], SHIPL3 = [255, 220, 130], GLIT2 = [255, 216, 130];

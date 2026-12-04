@@ -1040,7 +1040,7 @@ function play() {
 /* long game names ("Philippine Provinces") shrink to fit the header instead of being cut off */
 function fitTitle() { const e = $('#lname'); e.style.fontSize = ''; requestAnimationFrame(() => { const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * r * .98) + 'px' }) }
 let winT = 0;
-function toBrowse() { if (!P) return; clearTimeout(winT); snapshot(true); P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
+function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished'); snapshot(true); P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); Object.assign(P.view, homeView(P.L)); P.dirty = true; setMode('browse'); renderCard() }
 
 /* the game list is grouped by place, with cities nested inside their state or country */
 const TREE = [['The World', ['world']], ['United States', ['usa', 'usc']], ['New York', ['ny', ['New York City', ['nyc', 'nysub', 'nyhd']]]],
@@ -1409,6 +1409,18 @@ function showKbd(on) {
 }
 
 /* ---------- UI wiring ---------- */
+/* computers: the map shows the pointing-hand cursor over a place you can click (checked a few times a second) */
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  let hvT = 0; const cv = $('#pc');
+  cv.addEventListener('mousemove', e => {
+    if (hvT) return; hvT = setTimeout(() => { hvT = 0 }, 60);
+    let ok = false;
+    if (P && P.L.ready && mode === 'play' && !paused && !busy && !active) { const [gx, gy] = toGame(cv, e.clientX, e.clientY), id = pick(gx, gy); ok = id >= 0 && !!P.L.feats[id] && (P.L.feats[id].req || P.L.key === 'usc') }
+    else if (mode === 'browse') ok = true;   /* the home map plays the game */
+    cv.classList.toggle('can-pick', ok);
+  });
+  cv.addEventListener('mouseleave', () => cv.classList.remove('can-pick'));
+}
 /* on a computer, Enter or Space gets past the information pop-ups (welcome, how to play, pause, fact card, map complete) */
 document.addEventListener('keydown', e => {
   if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || (e.target && e.target.matches && e.target.matches('input, textarea'))) return;
@@ -1442,7 +1454,17 @@ $('#prestart').addEventListener('click', e => { const b = e.currentTarget; if (!
 $('#phome').addEventListener('click', toBrowse);
 $('#whome').addEventListener('click', () => { overlay('win', false); toBrowse() });
 /* stay on the finished map to look at it (back or the ← button goes home) */
-$('#wlook').addEventListener('click', () => { overlay('win', false); setSel(-1); showKbd(false); toast(`Your finished map · ${tap_} a place to see its name`) });
+/* a finished map: no answer box, just the time and the ways on (all games, the next game) */
+function doneMode(on) {
+  $('#main').classList.toggle('finished', !!on); if (!on) return;
+  const pr = progOf(P.key); $('#dtitle').textContent = `All ${P.L.req.length} ${P.L.units} named`; $('#dtime').textContent = 'in ' + fmt(pr.t || P.base || 0);
+  $('#dhint').textContent = `${TAP} any place to see its name${window.KM_WIKI || navigator.onLine ? ' and facts' : ''}.`;
+  const nb = $('#wkids button'); $('#dnext').textContent = nb ? nb.textContent.replace(/\s*›$/, '').replace(/\s*·.*$/, '') : 'Next game'; $('#dnext').dataset.k = nb ? nb.dataset.k : '';
+  setSel(-1); showKbd(false); P.lblDirty = true; LAY = null;
+}
+$('#wlook').addEventListener('click', () => { overlay('win', false); doneMode(true) });
+$('#dhome').addEventListener('click', () => { doneMode(false); toBrowse() });
+$('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k; doneMode(false); toBrowse(); if (k) goTo(k, true) });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(P.L.key === 'world' ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
@@ -1603,8 +1625,8 @@ gestures($('#pc'), {
     if (!f.req) { if (P.sel >= 0) { setSel(-1); return } toast(f.sir ? 'Staten Island Railway — not in the subway count' : spoils(f, P.L) ? 'Not part of this map' : f.name + ' — not part of this map'); return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();
-      if (P.lastTap && P.lastTap.id === f.id && now - P.lastTap.t < 2500 && wikiReady(f)) { P.lastTap = null; openWiki(f) }
-      else { P.lastTap = { id: f.id, t: now }; toast(f.name + (wikiReady(f) ? ` · ${tap_} again to read more` : '')); P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true }
+      P.flash = { id: f.id, until: now + 2000 }; P.lblDirty = true;
+      if (wikiReady(f)) openWiki(f); else toast(f.name);   /* one tap: the fact card (or just the name when none is available) */
       return;
     }
     if (P.done) return;

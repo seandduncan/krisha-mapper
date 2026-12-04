@@ -43,6 +43,11 @@
     <div class="row"><input id="guess" readonly inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type its name" aria-label="Your answer"><button class="btn" id="gb" disabled>Guess</button></div>
     <div class="row links"><button type="button" id="findbtn" class="link">Find one I missed</button><button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button></div>
   </form>
+  <div id="donebar" class="sheet donebar hide">
+    <p class="donet"><b id="dtitle">Map complete</b><span id="dtime"></span></p>
+    <p class="donehint" id="dhint">Tap any place to see its name and facts.</p>
+    <div class="row"><button type="button" id="dhome" class="btn ghostbtn">All games</button><button type="button" id="dnext" class="btn">Next game</button></div>
+  </div>
   <div id="kbd" class="kbd" aria-label="Keyboard">
     <div class="krow hide" id="knum">1234567890</div>
     <div class="krow">QWERTYUIOP</div><div class="krow">ASDFGHJKL</div><div class="krow">ZXCVBNM⌫</div>
