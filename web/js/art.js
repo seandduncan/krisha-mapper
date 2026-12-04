@@ -71,21 +71,32 @@ function blitAny(sp, x0, y0, a, flip, lut) {
 }
 const onWater = (x, y) => { if (x < 0 || y < 0 || x >= C.W || y >= C.H) return false; const i = y * C.W + x; return C.ids[i] === -1 && (!C.D || C.D[i] >= 3) };
 /* does a sprite placed at (x0, y0) sit wholly on water? (bounding box, 1 px margin from any coast) */
-function fits(sp, x0, y0) {
+function fits(sp, x0, y0, offOK) {   /* offOK: parts beyond the screen edge count as fine (a route that runs off-screen while dragging) */
   x0 = Math.round(x0); y0 = Math.round(y0);
-  for (let y = y0; y < y0 + sp.h; y++) for (let x = x0; x < x0 + sp.w; x++) if (!onWater(x, y)) return false;
+  for (let y = y0; y < y0 + sp.h; y++) for (let x = x0; x < x0 + sp.w; x++) if (!onWater(x, y) && !(offOK && (x < 0 || y < 0 || x >= C.W || y >= C.H))) return false;
   return true;
 }
 /* a geographic route (array of [lon, lat] samples): true when the sprite fits at every sample at this view */
 function routeFits(s, name, key, sp, pts, dx, dy) {
   const v = C.view || {}, sig = s.dv + '|' + C.W + 'x' + C.H + '|' + [v.cx, v.cy, v.z, v.s, v.lam, v.phi, v.zoom, v.R].join(',');
   const c = s['rt_' + name]; if (c && c.sig === sig) return c.ok;
-  let ok = true; for (const [lo, la] of pts) { if (!geo(key, lo, la) || !fits(sp, GP[0] + dx, GP[1] + dy)) { ok = false; break } }
+  let ok = true; for (const [lo, la] of pts) { geo(key, lo, la); if (!fits(sp, GP[0] + dx, GP[1] + dy, true)) { ok = false; break } }
   s['rt_' + name] = { sig, ok }; return ok;
 }
-/* a horizontal sailing lane: the longest stretch of open water near row yPref where the sprite fits all the way */
+/* screen <-> map units for flat maps: movers are anchored to the map, so dragging carries them along
+   instead of making them slide or jump across the screen */
+const flatK = () => { const v = C.view; return v && v.s && !C.globe ? v.s * v.z : 0 };
+const toMap = (x, y) => { const v = C.view, k = flatK(); return [(x - C.W / 2) / k + v.cx, (y - C.H / 2) / k + v.cy] };
+const toScr = (mx, my) => { const v = C.view, k = flatK(); return [C.W / 2 + (mx - v.cx) * k, C.H / 2 + (my - v.cy) * k] };
+/* a horizontal sailing lane: the longest stretch of open water near row yPref where the sprite fits all the way.
+   Found once in map units and kept while the zoom stays the same; panning just moves it with the map. */
 function lane(s, name, sp, yPref, lo, hi) {
-  const c = s['ln_' + name]; if (c && c.dv === s.dv && c.b === C.bottom) return c.l;
+  const c = s['ln_' + name], k = flatK();
+  if (c && c.k === k && c.W === C.W && c.H === C.H) {
+    if (!c.m) return c.miss && c.miss === s.dv ? null : (s['ln_' + name] = null, lane(s, name, sp, yPref, lo, hi));
+    const [xa, y] = toScr(c.m[0], c.m[2]), [xb] = toScr(c.m[1], c.m[2]);
+    return { x0: xa, x1: xb, y: Math.round(y), map: c.m };
+  }
   const W = C.W, H = C.H; let best = null, score = -1e9;
   lo = Math.max(1, Math.round(lo)); hi = Math.min(H - sp.h - 1, Math.round(hi));
   if (C.bottom && H - C.bottom - sp.h - 3 > lo + 8) hi = Math.min(hi, H - C.bottom - sp.h - 3);   /* stay above the answer panel, so it never sails out of sight */
@@ -96,8 +107,17 @@ function lane(s, name, sp, yPref, lo, hi) {
       if (ok) { if (!run) start = x; run++ } else if (run) { const sc = run - Math.abs(y - yPref) * .6; if (run >= sp.w * 4 && sc > score) { score = sc; best = { y, x0: start, x1: start + run } } run = 0 }
     }
   }
-  s['ln_' + name] = { dv: s.dv, b: C.bottom, l: best }; return best;
+  if (best && k) { const a = toMap(best.x0, best.y), b = toMap(best.x1, best.y); s['ln_' + name] = { k, W, H, m: [a[0], b[0], a[1]] }; return lane(s, name, sp, yPref, lo, hi) }
+  s['ln_' + name] = { k, W, H, m: null, miss: s.dv }; return null;   /* none here: look again only when the map changes */
 }
+/* a decoration spot (a sun in open sea) pinned to the map: kept while it is still valid on screen, so it moves
+   with the map while dragging instead of hopping from one open patch to another every frame */
+function keepSpot(s, name, valid) {
+  const c = s['sp_' + name], k = flatK(); if (!c || !k || c.k !== k) return null;
+  const [x, y] = toScr(c.m[0], c.m[1]), X = Math.round(x), Y = Math.round(y);
+  return X >= 0 && Y >= 0 && X < C.W && Y < C.H && valid(X, Y) ? [X, Y] : null;
+}
+function pinSpot(s, name, x, y) { const k = flatK(); if (k) s['sp_' + name] = { k, m: toMap(x, y) } }
 /* position on a lane: sails end to end and turns round; returns [x, y, facingLeft] */
 function sail(l, sp, T, speed, phase) {
   const len = Math.max(1, l.x1 - l.x0 - sp.w), per = len * 2 / speed, f = ((T / 1000 + phase * per) % per) / per, back = f > .5;
@@ -670,11 +690,13 @@ A.phi = { deco(c) {
   for (let k = 0; k < sf.length; k++) if (hash(sf[k], gk >> 1) < .06) { const o = sf[k] * 4; d[o] = 150; d[o + 1] = 224; d[o + 2] = 226 } // soft surf
   for (let k = 0; k < dp.length; k++) if (hash(dp[k], gk) < .036) { const o = dp[k] * 4; d[o] = 255; d[o + 1] = 255; d[o + 2] = 255 } // sun glints
   for (let f = 0; f < 4; f++) { // fish schools in deeper water
-    const r = rng(f + 1), cx = r() * W, cy = r() * H, R = 10 + r() * 14, a = T / (2600 + f * 500) + f * 2, dx = Math.cos(a + 1.6) > 0 ? 1 : -1;
+    const r = rng(f + 1), fk = 'fs' + f; if (!s[fk] || s[fk].k !== flatK()) { s[fk] = { k: flatK(), m: flatK() ? toMap(r() * W, r() * H) : null } } else { r(); r() }
+    const [cx, cy] = s[fk].m ? toScr(s[fk].m[0], s[fk].m[1]) : [W / 2, H / 2], R = 10 + r() * 14, a = T / (2600 + f * 500) + f * 2, dx = Math.cos(a + 1.6) > 0 ? 1 : -1;
     for (let j = 0; j < 5; j++) { const x = Math.round(cx + Math.cos(a - j * .13) * R + (j & 1)), y = Math.round(cy + Math.sin(a - j * .13) * R * .6 + (j % 3 - 1)); if (x < 0 || y < 0 || x >= W || y >= H || D[y * W + x] < 15) continue; px(x, y, FISH, .8); px(x + dx, y, FISH, .5) }
   }
   const tp = 30000, tf = (T % tp) / tp; // a pawikan (sea turtle) paddling by now and then
-  if (tf < .5) { const r = rng(T / tp | 0), x = W * (.1 + r() * .3) + tf * W * .9, y = H * (.2 + r() * .6) - tf * 30, sp = TURTLE[(T / 500 | 0) & 1]; if (fits(sp, x - 1, y - 1) && fits(sp, x + 1, y + 1)) blit(sp, x, y, .9, true) }   /* surfaces only in open sea */
+  if (tf < .5 && flatK()) { const cyc = T / tp | 0; if (!s.tt || s.tt.c !== cyc || s.tt.k !== flatK()) { const r = rng(cyc); s.tt = { c: cyc, k: flatK(), m: toMap(W * (.1 + r() * .3), H * (.2 + r() * .6)) } }   /* the turtle's start is pinned to the sea, not the screen */
+    const [x0, y0] = toScr(s.tt.m[0], s.tt.m[1]), x = x0 + tf * W * .9, y = y0 - tf * 30, sp = TURTLE[(T / 500 | 0) & 1]; if (fits(sp, x - 1, y - 1) && fits(sp, x + 1, y + 1)) blit(sp, x, y, .9, true) }   /* surfaces only in open sea */
   const bl = lane(s, 'bk', BANGKA, H * .64, H * .35, H * .9); // the bangka, on a lane of open sea
   if (bl) { const [bx, by, back] = sail(bl, BANGKA, T, 9, .2);
     blit(BANGKA, bx, by, 1, back);
@@ -685,7 +707,11 @@ A.phi = { deco(c) {
   }
   { /* the flag's sun and three stars, in open sea at the upper right (away from the palm and the game arrows) */
     const sr = Math.round(Math.min(W, H) * .045), need = sr * 2.2 * 2.6, top = (c.top || 0) + sr * 2.4; let sx = -1, sy = -1;
-    for (let y = Math.round(top); y < H * .45 && sx < 0; y += 2) for (let x = Math.round(W - (c.right || 0) - sr * 3.6); x > W * .55; x -= 2) if (D[y * W + x] >= need) { sx = x; sy = y; break }
+    const kp = keepSpot(s, 'sun', (x, y) => y >= (c.top || 0) && D[y * W + x] >= need * .6);   /* once placed it rides with the map; it is placed again only when it leaves the screen */
+    if (kp) [sx, sy] = kp; else {
+      for (let y = Math.round(top); y < H * .45 && sx < 0; y += 2) for (let x = Math.round(W - (c.right || 0) - sr * 3.6); x > W * .55; x -= 2) if (D[y * W + x] >= need) { sx = x; sy = y; break }
+      if (sx >= 0) pinSpot(s, 'sun', sx, sy);
+    }
     if (sx >= 0) {
       flagSun(sx, sy, sr);
       for (let k = 0; k < 3; k++) { const an = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(sx + Math.cos(an) * sr * 3.4) - 3, y = Math.round(sy + Math.sin(an) * sr * 3.4) - 3; if (y > (c.top || 0) && x > 0 && x < W - 7) { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) blit(STAR5I, x + dx, y + dy, 1); blit(STAR5, x, y, 1) } }
@@ -743,9 +769,12 @@ A.php = { deco(c) {
   let sx = Math.round(W * .26), sy = Math.round(Math.max(sr * 3.6 + (c.top || 0) + 4, H * .1));
   { /* open water for the sun and its rays (never on land), clear of the header, the side controls and the answer panel */
     const need = sr * 2.2 * 2.4, y0 = Math.round(sr * 3.6 + (c.top || 0) + 4), y1 = H - (c.bottom || 0) - sr * 3.6, xr = W - (c.right || 0) - sr * 3.6, xl = Math.round(sr * 3.6);
+    const kp = keepSpot(s, 'sun', (x, y) => y >= (c.top || 0) && D[y * W + x] >= need * .6);
+    if (kp) [sx, sy] = kp; else {
     const xs = W / H > 1.2 ? [[Math.round(xr), xl, -2], [xl, Math.round(xr), 2]] : [[xl, Math.round(xr), 2], [Math.round(xr), xl, -2]];
     let found = false;
     for (const [a0, a1, st] of xs) { for (let y = y0; y < y1 && !found; y += 2) for (let x = a0; st > 0 ? x <= a1 : x >= a1; x += st) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break } if (found) break }
+    if (found) pinSpot(s, 'sun', sx, sy); }
   }
   const sun = [sx, sy, sr]; skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
   for (let i = 0; i < n; i++) { if (ids[i] !== -1 || D[i] >= 4) continue; const o = i * 4; d[o] = Math.min(255, d[o] + 22); d[o + 1] = Math.min(255, d[o + 1] + 20); d[o + 2] = Math.min(255, d[o + 2] + 26) }
@@ -773,9 +802,12 @@ A.mnl = { deco(c) {
   { /* set the sun in open water (Manila Bay), never on land: first spot with room for its rays */
     const need = sr * 2.1 * 3; let found = false;
     const arrowBand = y => Math.abs(y - H * .5) < H * .15;   /* the left game arrow and its caption */
+    const kp = keepSpot(s, 'sun', (x, y) => y >= (c.top || 0) && D[y * W + x] >= need * .6);
+    if (kp) { [sx, sy] = kp; found = true }
     for (let y = sy; y < H * .6 && !found; y += 2) for (let x = Math.round(Math.max(sr * 2.3, W * .24)); x < W * .5; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
     for (let y = sy; y < H * .8 && !found; y += 2) if (!arrowBand(y)) for (let x = Math.round(sr * 2.3); x < W * .5; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
     for (let y = Math.round(sr * 2.3 + (c.top || 0)); y < H * .8 && !found; y += 2) for (let x = Math.round(W * .5); x < W - sr * 2.3; x += 2) if (D[y * W + x] >= need) { sx = x; sy = y; found = true; break }
+    if (found && !kp) pinSpot(s, 'sun', sx, sy);
   }
   const sun = [sx, sy, sr];
   skyFill(radialSky(s, 'pf' + sx + ',' + sy, sx, sy), D);
