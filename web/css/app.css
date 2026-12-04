@@ -59,6 +59,9 @@ html.kb .sheet{padding-bottom:10px}
 .prog{background:none;border:0;padding:2px 0;text-align:left;font-family:"Jersey 10",sans-serif;min-height:24px}
 .stage{position:relative;flex:1;overflow:hidden}
 .lbl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+/* switching between sibling games (one map, other borders): the old frame over the new one, dissolving on the pixel grid */
+canvas.xf{position:absolute;inset:0;pointer-events:none}
+.xf.hide,.xfl.hide{display:none}
 .mini{position:absolute;left:10px;top:10px;width:96px;height:96px;border:2px solid var(--line);border-radius:3px;background:var(--bg);image-rendering:pixelated;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.4)}
 .zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:8px}
 .sheet{padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:var(--deep);border-top:2px solid var(--line)}
@@ -191,14 +194,33 @@ html.kb #toast{bottom:150px}
 .dock.kb-on{transform:translateY(0)}
 @media (prefers-reduced-motion:reduce){.dock{transition:none}}
 .dock .sheet{border-top:2px solid var(--line);padding-bottom:10px;background:color-mix(in srgb,var(--deep) 94%,transparent)}
-.kbd{background:var(--deep);border-top:2px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
-.krow{display:flex;gap:4px;justify-content:center}
-.key{flex:1 1 0;max-width:40px;height:44px;border:0;border-radius:3px;background:color-mix(in srgb,var(--line) 70%,#fff 8%);color:var(--ink);font:24px "Jersey 10",sans-serif;box-shadow:0 3px 0 color-mix(in srgb,var(--line) 60%,#000);padding:0}
-.key:active,.key.down{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--line) 60%,#000);background:var(--acc);color:#000}
-.key.wide{max-width:60px;flex:1.5 1 0}
-.key.space{max-width:none;flex:4 1 0;font-size:18px}
-.key.go{max-width:none;flex:2.2 1 0;background:var(--hot);color:#1a0705;box-shadow:0 3px 0 color-mix(in srgb,var(--hot) 55%,#000)}
-.kbd.off .key{opacity:.45}
+/* the iPhone keyboard's layout and proportions (docs/keyboard.md). Every button fills its cell, gaps included (a tap
+   between two keys still types); the key you see is its .cap. One cell = a tenth of the row (10cqw):
+   --kg the gap between keys, --kh the key height, --kv the gap between rows (iPhone: 6, 42 to 43 and 11 to 12 pt) */
+.kbd{--kg:6px;--kh:42px;--kv:11px;--kr:5px;position:relative;background:color-mix(in srgb,var(--deep) 86%,#000);border-top:2px solid var(--line);padding:calc(6px - var(--kv) / 2) 2px calc(6px - var(--kv) / 2 + env(safe-area-inset-bottom));display:grid;gap:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+.krow{display:flex;justify-content:center;container-type:inline-size;width:100%}
+.krow.hide{display:none}
+.key{flex:0 0 10cqw;min-width:0;height:calc(var(--kh) + var(--kv));padding:calc(var(--kv) / 2) calc(var(--kg) / 2);margin:0;border:0;background:none;color:var(--ink);font:26px/1 "Jersey 10",sans-serif;display:flex;-webkit-tap-highlight-color:transparent}
+.key .cap{flex:1;min-width:0;display:grid;place-items:center;border-radius:var(--kr);background:color-mix(in srgb,var(--line) 62%,#fff 14%);box-shadow:0 1px 0 color-mix(in srgb,var(--deep) 55%,#000);white-space:nowrap;overflow:hidden;pointer-events:none}
+.key.fn .cap{background:color-mix(in srgb,var(--line) 70%,var(--deep))}   /* the darker function keys, as on iOS */
+/* a to l: nine keys, centred, so the row is set in by half a key */
+.k3 .kshift,.k3 .kdel{flex-basis:15cqw}         /* the shift and delete places: wider keys, a wider gap to z and m */
+.k3 .kshift .cap{margin-right:2.2cqw}.k3 .kdel .cap{margin-left:2.2cqw}
+.kbot .khide{flex-basis:12.5cqw}.kbot .kpun{flex-basis:10cqw}.kbot .space{flex:1 1 0}.kbot .go{flex-basis:25cqw}
+.key.space .cap{font-size:20px;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.key.go .cap{background:var(--hot);color:#1a0705;font-size:22px;box-shadow:0 1px 0 color-mix(in srgb,var(--hot) 45%,#000)}
+.key.kdel svg,.key.khide svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+.kbd.caps .klet .cap{text-transform:uppercase}
+/* the digit row: slim, where iOS shows its suggestion bar */
+.knum{--kh:30px;--kv:8px}
+.knum .key{font-size:21px}
+.knum .cap{background:color-mix(in srgb,var(--line) 45%,var(--deep));box-shadow:none}
+.key:active .cap,.key.down .cap{background:var(--acc);color:#000}
+.key.go:active .cap,.key.go.down .cap{background:color-mix(in srgb,var(--hot) 70%,#fff)}
+/* the key preview bubble over a pressed letter (touch screens) */
+.kpop{position:absolute;z-index:2;width:calc(var(--kw,32px) * 1.45);height:58px;transform:translate(-50%,calc(-100% + 8px));display:grid;place-items:center;border-radius:8px;background:linear-gradient(color-mix(in srgb,var(--line) 62%,#fff 24%),color-mix(in srgb,var(--line) 62%,#fff 24%)),var(--deep);color:var(--ink);font:38px/1 "Jersey 10",sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:none}
+.kbd.caps .kpop{text-transform:uppercase}
+.kbd.off .key .cap{opacity:.45}
 #guess[readonly]{caret-color:transparent}
 #guess.typing{outline:2px solid var(--acc);outline-offset:1px}
 .zoom{bottom:calc(var(--dockh,150px) + 10px);transition:bottom .22s steps(6)}
@@ -231,7 +253,7 @@ html.kb #toast{bottom:150px}
    keyboard and game card stay a comfortable reading width, centred */
 @media (min-width:700px){
   .kbd,.sheet{max-width:560px;margin-inline:auto}
-  .kbd .krow{max-width:480px;margin-inline:auto;width:100%}
+  .kbd .krow{max-width:520px;margin-inline:auto;width:100%}
   .gamecard>*{max-width:560px;margin-inline:auto}
   #toast{max-width:480px}
 }
@@ -247,10 +269,9 @@ html.hotwhite .btn{color:#fff}
 /* in play, messages sit just above the answer panel, never over the back/pause buttons */
 #main.playing ~ #toast{top:auto;bottom:calc(var(--dockh, 140px) + 10px)}
 /* short phones (iPhone SE/8): smaller keys, and no minimap while typing */
-@media (max-height:700px){.key{height:40px}}
+@media (max-height:700px){.kbd{--kh:39px;--kv:9px}.knum{--kh:28px;--kv:6px}}
 #main.playing:has(#dock.kb-on) #mini{display:none}
 
-.key.khide svg{width:18px;height:18px;fill:currentColor;shape-rendering:crispEdges}
 
 /* the birthday card: a pixel cake with flickering candles above the title */
 .wmsg{font-style:normal}
@@ -284,13 +305,12 @@ button.brand{cursor:pointer;color:var(--ink);border-radius:0}
 @media (max-height:700px){#main.playing:has(#dock.kb-on) .zoom{display:none}}
 /* landscape website: keep a strip of map visible above a compact keyboard */
 @media (orientation:landscape) and (max-height:500px){
-  .key{height:30px;font-size:18px}
+  .kbd{--kh:28px;--kv:6px;--kg:5px}.key{font-size:22px}.key.go .cap,.key.space .cap{font-size:18px}
   #main.playing:has(#dock.kb-on) #ask:not(.confirm){display:none}
   #main.playing:has(#dock.kb-on) .links{display:none}
   #main.playing:has(#dock.kb-on) .sheet{padding-top:6px;padding-bottom:6px}
-  .krow{gap:3px;margin:2px 0}
   #main.playing:has(#dock.kb-on) .zoom{display:none}
-  .key{height:26px}.kbd{gap:3px;padding-top:4px}
+  .kbd .knum{--kh:22px;--kv:4px}.knum .key{font-size:18px}
 }
 
 /* header in play: progress counter and the optional timer side by side */
@@ -331,7 +351,7 @@ html,body,button,a,label,summary{touch-action:manipulation}
 /* iPad and other wide touch screens: keep the keyboard and the play card a comfortable width */
 /* round 6 visual fixes */
 .sheet label.bad{color:color-mix(in srgb,var(--hot) 55%,#fff)}   /* readable wrong-answer text on every theme */
-html.hotwhite .key.go{color:#fff}
+html.hotwhite .key.go .cap{color:#fff}
 .mini{border-color:rgba(255,255,255,.75)}
 body:has(#win:not(.hide)) #dock,body:has(#win:not(.hide)) .zoom{visibility:hidden}
 /* computers (mouse/trackpad + a real keyboard): no on-screen keyboard, the map gets the room */

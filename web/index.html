@@ -23,7 +23,9 @@
   </header>
   <div class="stage" id="stage">
     <canvas id="pc" class="px" aria-label="Map"></canvas>
+    <canvas id="xf" class="px xf hide" aria-hidden="true"></canvas>
     <canvas id="lbl" class="lbl"></canvas>
+    <canvas id="xfl" class="lbl xfl hide" aria-hidden="true"></canvas>
     <canvas id="mini" class="mini hide" aria-hidden="true"></canvas>
     <div id="wipe" class="hide"><canvas id="dc" class="px"></canvas></div>
     <div id="pmsg" class="msg">loading the world…</div>
@@ -50,9 +52,10 @@
     <div class="row"><button type="button" id="dhome" class="btn ghostbtn">All games</button><button type="button" id="dnext" class="btn">Next game</button></div>
   </div>
   <div id="kbd" class="kbd" aria-label="Keyboard">
-    <div class="krow hide" id="knum">1234567890</div>
-    <div class="krow">QWERTYUIOP</div><div class="krow">ASDFGHJKL</div><div class="krow">ZXCVBNM⌫</div>
-    <div class="krow kbot"><button data-k="hide" class="key khide" aria-label="Hide keyboard"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM4 11h2v2H4zM6 13h4v2H6zM10 11h2v2h-2z"/></svg></button><button data-k="'" class="key">'</button><button data-k="-" class="key">-</button><button data-k="." class="key">.</button><button data-k=" " class="key space">space</button><button data-k="⏎" class="key go">Guess</button></div>
+    <div class="krow knum hide" id="knum">1234567890</div>
+    <div class="krow k1">QWERTYUIOP</div><div class="krow k2">ASDFGHJKL</div><div class="krow k3">-ZXCVBNM⌫</div>
+    <div class="krow kbot"><button type="button" data-k="hide" class="key fn khide" aria-label="Hide keyboard"><span class="cap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM4 11h2v2H4zM6 13h4v2H6zM10 11h2v2h-2z"/></svg></span></button><button type="button" data-k="'" class="key fn kpun" aria-label="Apostrophe"><span class="cap">'</span></button><button type="button" data-k=" " class="key space" aria-label="Space"><span class="cap">space</span></button><button type="button" data-k="." class="key fn kpun" aria-label="Full stop"><span class="cap">.</span></button><button type="button" data-k="⏎" class="key go" aria-label="Guess"><span class="cap">Guess</span></button></div>
+    <div id="kpop" class="kpop hide" aria-hidden="true"></div>
   </div>
   </div>
 </section>
