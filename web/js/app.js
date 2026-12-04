@@ -321,10 +321,12 @@ const CLOUD = (() => { const W = 96, H = 48, a = new Float32Array(W * H); let s 
 
 /* ---------- pixel renderer ---------- */
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32), bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
+/* bigger screens get bigger pixels, so the map keeps the same chunky look (and the same work per frame) as on a phone */
+const pxScale = (base, r) => Math.max(base, Math.round(base * Math.min(r.width, r.height) / 430));
 function surf(cv, px, rect) {
   const r = rect || cv.getBoundingClientRect(), W = Math.max(8, Math.round(r.width / px)), H = Math.max(8, Math.round(r.height / px));
   let s = cv._s;
-  if (!s || s.W !== W || s.H !== H) {
+  if (!s || s.W !== W || s.H !== H || s.px !== px) {
     cv.width = W; cv.height = H;
     const prevFull = s && s.fullH;
     const ctx = cv.getContext('2d');
@@ -1565,7 +1567,7 @@ function update(t) {
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)')) return moving ? 0 : -1;
-  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, globe ? 3 : 2, ly0.pc), v = P.view;
+  const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2, ly0.pc), ly0.pc), v = P.view;
   s.top = Math.max(0, Math.round(ly0.hdr / s.px));
   const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy;
   if (globe) {

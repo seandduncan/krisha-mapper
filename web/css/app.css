@@ -222,11 +222,13 @@ html.kb #toast{bottom:150px}
 .gsub{margin:8px 0 4px 10px;padding-left:10px;border-left:2px dashed var(--line)}
 .gsub h4{margin:6px 0 2px;font:400 12px Silkscreen,monospace;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
 
-/* in a wide browser window (the web version on a computer), show the app as a phone-sized column */
-@media (min-width:700px) and (hover:hover){
-  html{background:#000}
-  body{width:430px;margin:0 auto;transform:translateZ(0);box-shadow:0 0 0 1px #2a2a2a,0 0 60px rgba(0,0,0,.6)}
-  #toast{max-width:360px}
+/* wide screens (computers, tablets, landscape): the map fills the whole window; the answer panel,
+   keyboard and game card stay a comfortable reading width, centred */
+@media (min-width:700px){
+  .kbd,.sheet{max-width:560px;margin-inline:auto}
+  .kbd .krow{max-width:480px;margin-inline:auto;width:100%}
+  .gamecard>*{max-width:560px;margin-inline:auto}
+  #toast{max-width:480px}
 }
 
 /* text on the red/hot buttons: white where the accent is a deep red (flag red, US red) */
@@ -322,10 +324,10 @@ button.brand{cursor:pointer;color:var(--ink);border-radius:0}
 html,body,button,a,label,summary{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){.offarrow{animation:none}}
 /* iPad and other wide touch screens: keep the keyboard and the play card a comfortable width */
-@media (min-width:700px) and (hover:none){.kbd,.sheet{max-width:560px;margin-inline:auto}.gamecard>*{max-width:560px;margin-inline:auto}}
 /* round 6 visual fixes */
 .sheet label.bad{color:color-mix(in srgb,var(--hot) 55%,#fff)}   /* readable wrong-answer text on every theme */
 html.hotwhite .key.go{color:#fff}
 .mini{border-color:rgba(255,255,255,.75)}
 body:has(#win:not(.hide)) #dock,body:has(#win:not(.hide)) .zoom{visibility:hidden}
-@media (min-width:700px) and (hover:none){.kbd .krow{max-width:440px;margin-inline:auto;width:100%}}
+/* computers (mouse/trackpad + a real keyboard): no on-screen keyboard, the map gets the room */
+@media (hover:hover) and (pointer:fine){.kbd{display:none}}
