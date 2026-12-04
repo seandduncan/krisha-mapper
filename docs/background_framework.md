@@ -190,7 +190,7 @@ KM_SCENE.define('phi', {
 });
 ```
 
-**The seven kinds.** Everything a scene shows is one of these. There is no eighth.
+**The seven kinds.** Everything a scene shows is one of these. There is no eighth. (An eighth, `veil`, was added later for light that has to cross playable land; it is the only kind allowed there, under the contract of section 10.)
 
 | Kind | Anchor | Placement | Validated | Under pan | Under zoom |
 |---|---|---|---|---|---|
@@ -479,7 +479,7 @@ Each step ends with the checks that must be green. Work on a branch; run `python
 
 **Rules for anyone adding a scene later**
 
-- Pick the kind first. If a thing does not fit one of the seven kinds, change the thing.
+- Pick the kind first. If a thing does not fit one of the seven kinds (or a `veil`, section 10), change the thing.
 - Never call `ids`, `D` or any screen search to decide *where* something goes. Use `place` with the masks.
 - Declare the full reach of a sprite's extras in `ext`.
 - A field may use `x`, `y` only as `x + c.mox`, `y + c.moy`.
@@ -562,3 +562,92 @@ by definition. `run.py` runs the motion suite for every theme (`--themes`) and t
 - Pinch / wheel zoom (no scatter item vanishes), double-tap tween and the fit button, resize and back (same picture as a fresh open), keyboard dock (no re-placement, props keep their map places), clock stepped through 150 s: guard 0 everywhere.
 - Memory: under 1 MB growth over six 80-frame drags in every flat game (php and mnl were +84 MB).
 - Scene cost, phone, panning, median: 0.1-1.2 ms in every game and theme; whole frame 1.3-4.7 ms on this VM.
+
+## 10. The `veil` kind: light over playable land
+
+Added 2026-12-04 for the Aurora theme of the world globe. The owner's feedback: "the aurora should be over the land
+right?". It should: the northern auroral oval (about 23° from the geomagnetic pole at 80.7° N 72.7° W) runs mostly
+over Alaska, northern Canada, Greenland, northern Scandinavia and Siberia. Every other kind keeps off the places to be
+named, so the ring stopped at every coast. A `veil` is the one kind that may draw over playable land, under a
+readability contract that the framework enforces and `tools/check_themes.py` checks.
+
+### 10.1 Declaration
+
+```js
+KM_SCENE.define('aurora', {
+  veil: { land: .14,           // alpha cap on playable land (the framework clamps it to .25)
+          ctx: .1,             // alpha cap on surrounding land (Antarctica; clamped to .4)
+          coast: .07,          // optional: cap on water touching land (default land / 2)
+          line: .28,           // optional: cap for pixels of a dotted 1-px line (clamped to .4)
+          clear: 5,            // px round the selected place that fade the light to 0
+          draw(c, T, V, U) { … V(i, col, a, line) … } },
+  cols: th => ({ …, veil: [{ col, land, ctx, line }] })   // what the checker evaluates
+});
+```
+
+| | |
+|---|---|
+| Anchor | map (a function of the map pixel on flat maps, of the point on the globe on globes) and time, like a field |
+| Order in a frame | after fields, scatter, props, movers and frame props; before `sky`. The engine draws markers, labels and the subway layer afterwards, so they stay crisp |
+| Under pan / zoom / rotate | recomputed per frame from the view, so rigid under a pan and exactly projected on a globe |
+| Reduced motion | `T` is fixed by the framework; the scene must not use any other clock |
+
+### 10.2 The contract (enforced in `veilPx`, `web/js/scene.js`)
+
+1. **Water** (id -1): blended (`lerp`) as the scene asks, alpha up to 1. Water is not a place to name.
+   **Water touching land** (4-neighbour) is capped at `coast` and screen-blended, so a bright line never runs into a
+   coastline: the coast keeps a dim gap.
+2. **Playable land**: alpha capped at `land` (at most 0.25) and **screen-blended**, `c + (255 - c) * col / 255 * a`.
+   Screen only brightens: hue order, borders (fill x `bord`, under the same light) and lightness steps survive.
+3. **Surrounding land**: capped at `ctx`.
+4. **Dotted line**: a call with `line = true` may use the `line` cap instead, for pixels of a line at most 2 px wide
+   lit on every other pixel (a checkerboard on the scene's own grid). The mean over an area stays within `land`
+   (`line / 2 <= land`, checked), and the fill shows between the dots.
+5. **Selection**: never on the selected place (`c.sel`, a new field of the scene context: the engine's `P.sel`), so its
+   blink fill and outline are exactly the engine's; within `clear` px of it the alpha fades to 0 (a chamfer distance
+   over the selection's bounding box plus the margin, built once per frame only while something is selected).
+6. **Space and the atmosphere rim**: never (light in space is a `sky` or a field matter).
+7. `KM_SCENE.stats.veil` counts the playable-land pixels touched in the last frame (for tests).
+
+### 10.3 Readability rule (`tools/check_themes.py`, "scene glow over playable land")
+
+For every `cols().veil` entry, every fill is blended at half and at the full cap and compared, under normal vision and
+simulated protanopia, deuteranopia and tritanopia, with the fills both with and without the glow (a country half
+under the ring): land~named ≥ 20 (≥ 12), named~named ≥ 15, named~sea and coast water under the glow ≥ 15 (≥ 10),
+outline~named ≥ 25 (≥ 12), outline~land ≥ 25, one blink fill ≥ 30 from glowing land, blink fills ≥ 20 from glowing
+named colours, sea~land ≥ 20, "Show me" ≥ 10 from land and ≥ 15 from named, surrounding~named ≥ 15 (≥ 10),
+surrounding~land ≥ 10, borders ≥ 1.3:1; alpha cap ≤ 0.25; for a dotted line `line / 2` ≤ the cap and each dot
+ΔE ≥ 15 from the outline and both blink fills. The selected place is not veiled, so its own colours are compared as
+drawn.
+
+### 10.4 The aurora (`web/js/art.js`)
+
+The ring is a per-pixel field on the globe. For a unit vector `Q`, `Q · p = qe e + qn n + qz cz` at the screen point
+`(e, n)` of the disc, so the angle to the geomagnetic pole is three multiplications per pixel (no inverse
+projection), and the southern oval is the same test with `|Q · p|` (its pole is the antipode). Per pixel: `d`, the
+distance from the ring in px (`(cos 23° - |P·p|) / sin 23° * R`) and `s`, the position along it (`atan2` on two
+tangent vectors, times `R sin 23°`). The bright core is `|d| <= max(.75, R * .004)` px plus one px; the glow falls
+off over `max(4, .05 R)` px towards the equator and `max(2.5, .02 R)` px towards the pole, brightens and dims in slow
+waves along the ring, and is dithered between alpha steps of 0.04 with the Bayer matrix on the ring's own `(s, d)`
+grid, so the pixel pattern turns with the Earth instead of crawling. The rays against space at the limb are kept
+(`auroraRays`, kind `sky` masked to space).
+
+### 10.5 Measurements (2026-12-04, 2-vCPU VM, headless Chromium, shared with other jobs)
+
+Conformance (`globe_conf.py`, kept with the acceptance harness outside the repository; frozen clock, real input),
+world game and home globe, phone 390x844 and desktop 1280x800:
+
+| Check | Result |
+|---|---|
+| rotate (drag, 117-195 frames): land pixels changed outside the band's reach of the projected oval | 0 in every frame |
+| rotate: core-line pixels on visible land that were lit | 100 % in every frame |
+| zoom (wheel 28 steps / pinch, R 65-238 px): stray pixels; frame-to-frame jumps of the lit count (outside 0.5x-2x) | 0; 0 |
+| history: the same view reached by dragging and set directly | 0 px differ |
+| selected Canada, Norway, Russia: pixels of the selected country changed / 1-px margin changed | 0 / 0 |
+| guard, page errors | 0, none |
+| reduced motion: two frames 1.5 s apart | identical |
+
+Cost of the veil (`auroraVeil`, median / p90): home 0.1 / 0.2 ms, north-pole view 0.2-0.3 / 0.3-0.4 ms, zoomed
+over Canada (2.6x) 0.3-0.6 / 0.4-2 ms, 6x 0.6-0.7 / 0.8-1.1 ms. Whole aurora scene, median while rotating: 0.4-1.0 ms
+(budget 1.5 ms); before the change 0.2-0.3 ms. Whole frame median 1.9-3.2 ms (budget 4 ms). The band is only
+evaluated on the rows and x spans the projected rings can reach.

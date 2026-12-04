@@ -466,11 +466,11 @@ function featColors(L, st, t, globe, bigR) {
 }
 /* [framework] the scene drawn now (a theme brings its own) and what it is told (scene.js, docs/background_framework.md 4.2 E7) */
 const artNow = () => (th.arts && th.arts[artKey]) || artKey;
-function sceneCtx(s, L, t, globe, key, mox, moy) {
+function sceneCtx(s, L, t, globe, key, mox, moy, st) {
   const v = P && P.view, play = !!(P && !P.preview);
   return { d: s.img.data, ids: s.ids, sh: s.sh, W: s.W, H: s.H, t, globe, view: v, theme: th, feats: L.feats, L, key, mox, moy,
     k: !globe && v && v.s ? v.s * v.z : 0, idp: s.idp, PW: s.PW, PH: s.PH, PAD: s.PAD, rv: s.rv, home: P ? (globe ? homeView(L) : P.home || homeView(L)) : null,   /* flat maps: the view the game was opened at (P.home), so the frame props show there */
-    playing: play, preview: !!(P && P.preview),
+    playing: play, preview: !!(P && P.preview), sel: st && st.sel >= 0 ? st.sel : -1,   /* the selected place (index into feats): a veil keeps clear of it */
     animate: () => { if (P) P.redraw = P.anim = true }, css: 1 / s.px,
     top: s.top || 0, right: Math.ceil(((play ? lay().zoomW + 14 : 64) * UI) / s.px), left: play ? 0 : Math.ceil(64 * UI / s.px),
     bottom: Math.ceil(play ? visDockG(s) : 0), dock: Math.ceil(play ? dockG(s) : 0) };   /* bottom: the panel as it shows now, with the keyboard when it is up; dock: without the keyboard */
@@ -498,7 +498,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
-  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
+  if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy, st)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
 /* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
