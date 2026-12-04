@@ -18,16 +18,23 @@ jobs:
       - run: pip install numpy scipy pillow
       - name: Build map data from data/raw
         run: python pipeline/build.py
+      - name: Refresh the offline service worker for the rebuilt files
+        run: python pipeline/make_sw.py
       - name: Verify map data (fails the run on any error)
         run: python pipeline/verify.py
       - name: Verify and bundle Wikipedia summaries
         run: python pipeline/wiki_bundle.py
+      - name: Refresh the service worker again and re-verify (the bundle changes web/maps/wiki.js)
+        run: |
+          python pipeline/make_sw.py
+          python pipeline/verify.py
       - name: Commit generated files
         run: |
           git config user.name "krisha-mapper-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add web/maps reports
+          git add web/maps web/sw.js reports
           git diff --cached --quiet || git commit -m "Rebuild verified map data and Wikipedia bundle [bot]"
+          git pull --rebase -q origin main
           git push origin HEAD:main
   ios:
     needs: data

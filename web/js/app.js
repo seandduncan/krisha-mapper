@@ -68,7 +68,7 @@ function sanitize(sv) {
   if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
-  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev']) if (k in sv) out[k] = !!sv[k];
+  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev', 'wlock']) if (k in sv) out[k] = !!sv[k];
   /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
      rather than dropped, and KM_THEMES.current() still ignores anything unknown when it is used */
   if (isObj(sv.theme)) out.theme = window.KM_THEMES ? KM_THEMES.clean(sv.theme) : Object.fromEntries(Object.entries(sv.theme).filter(([, v]) => typeof v === 'string'));
@@ -77,7 +77,7 @@ function sanitize(sv) {
 }
 /* belt and braces at start-up: if checking ever throws, retry without the optional parts, so the game still opens */
 function loadSafe(sv) { try { return sanitize(sv) } catch (e) { try { return sanitize(isObj(sv) ? Object.assign({}, sv, { theme: null, sfx: null }) : {}) } catch (e2) { return {} } } }
-const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true }, loadSafe(store.get('save', {})));
+const save = Object.assign({ unlocked: ['world'], best: {}, prog: {}, cur: null, dev: false, sound: true, haptic: true, spell: true, tip: false, timer: true, wlock: false }, loadSafe(store.get('save', {})));
 let saveTimer = 0;
 const persist = now => { clearTimeout(saveTimer); if (now) store.set('save', save); else saveTimer = setTimeout(() => store.set('save', save), 400) };
 const wikiCache = store.get('wiki', {});
@@ -114,8 +114,12 @@ const TH = {
     sol: [[204, 64, 40], [232, 140, 40], [242, 196, 70], [126, 90, 150], [60, 110, 60], [60, 150, 150]], deco: 'leaves', dc: [[230, 120, 40], [200, 60, 40], [240, 190, 60]], css: ['#120c08', '#24180f', '#4a3220', '#f0a43a', '#d8452b'], lab: '#24180f' },
   nyc: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [112, 118, 150], ctx: [38, 70, 56], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
     sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
-  nyhd: { oc: [[78, 100, 114], [64, 86, 100], [56, 76, 90]], land: [178, 92, 58], ctx: [214, 198, 162], rev: [140, 150, 190], sel: [255, 255, 255], sel2: [60, 200, 255], bord: .5,
-    sol: [[240, 150, 170], [96, 132, 56], [212, 158, 36], [116, 70, 146], [90, 200, 170], [196, 64, 120]], deco: 'lights', dc: [[255, 220, 150], [255, 200, 120]], css: ['#140d0a', '#2a1c16', '#5a3a2c', '#e0b070', '#c8563a'], lab: '#140d0a' },
+  /* the historic districts share the NYC region's original look (the night harbour of the neighbourhoods map): the
+     city round the districts is the neighbourhoods' slate, the land outside the city and its parks the same dark
+     green; the districts themselves are brownstone (kc: app.js fcol) */
+  nyhd: { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [140, 96, 88], ctx: [38, 70, 56], rev: [200, 190, 170], sel: [255, 255, 255], sel2: [255, 120, 40], bord: .45,
+    kc: { boro: [112, 118, 150], park: [38, 70, 56], cemetery: [38, 70, 56], outside: [38, 70, 56], airport: [38, 70, 56] },
+    sol: [[255, 60, 170], [60, 230, 255], [255, 230, 60], [150, 255, 90], [180, 110, 255], [70, 140, 255]], deco: 'lights', dc: [[255, 230, 120], [120, 230, 255], [255, 90, 190]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#05050d' },
   phi: { oc: [[52, 196, 210], [30, 160, 196], [20, 124, 176]], land: [240, 222, 160], ctx: [150, 140, 110], rev: [160, 170, 170], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
     sol: [[206, 17, 38], [252, 209, 22], [0, 56, 168], [60, 170, 100], [240, 110, 170], [255, 150, 60]], deco: 'glints', dc: [[255, 255, 255], [210, 250, 250]], css: ['#04161c', '#0a2b33', '#1b5560', '#5fe0e6', '#ff6e5a'], lab: '#04161c' },
   php: { oc: [[22, 52, 140], [12, 38, 108], [8, 26, 76]], land: [240, 206, 146], ctx: [170, 150, 120], rev: [110, 110, 150], sel: [255, 255, 255], sel2: [24, 18, 36], bord: .55,
@@ -126,9 +130,12 @@ const TH = {
   bag: { oc: [[150, 188, 204], [134, 176, 196], [120, 164, 188]], land: [216, 224, 202], ctx: [104, 146, 112], rev: [168, 160, 178], sel: [255, 255, 255], sel2: [150, 50, 255], bord: .5,
     sol: [[224, 60, 72], [250, 204, 60], [40, 170, 160], [70, 140, 225], [245, 130, 175], [240, 140, 50]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 240]], css: ['#0b1611', '#14281e', '#2f5140', '#f6c945', '#e0465c'], lab: '#0b1611' }
 };
-/* NYC subway: the MTA map's palette (cream land, pale-blue water, black-and-white signage UI) */
-TH.nysub = { oc: [[188, 221, 238], [176, 212, 232], [162, 201, 225]], land: [243, 238, 224], ctx: [243, 238, 224], rev: [150, 150, 150], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8,
-  sol: [[238, 53, 46], [0, 147, 60], [0, 98, 207], [235, 104, 0], [246, 188, 38], [154, 56, 161]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 255]], css: ['#0d0d0d', '#1b1b1b', '#3a3a3a', '#f6bc26', '#ee352e'], lab: '#151517' };
+/* NYC subway: the region's original look (the neighbourhoods map's night harbour), with the boroughs a pale moonlit
+   grey so the MTA's line colours and black-and-white stations read as on the MTA map; parks a lighter green than the
+   land outside the city (kc: app.js fcol) */
+TH.nysub = { oc: [[16, 18, 44], [11, 13, 33], [7, 9, 24]], land: [230, 232, 242], ctx: [230, 232, 242], rev: [150, 150, 150], sel: [255, 255, 255], sel2: [255, 40, 140], bord: .8,
+  kc: { boro: [230, 232, 242], park: [70, 112, 88], cemetery: [92, 128, 106], outside: [38, 70, 56], airport: [196, 198, 214] },
+  sol: [[238, 53, 46], [0, 147, 60], [0, 98, 207], [235, 104, 0], [246, 188, 38], [154, 56, 161]], deco: 'glints', dc: [[255, 255, 255], [230, 245, 255]], css: ['#05050d', '#121226', '#2e2e55', '#3ce6ff', '#ff3caa'], lab: '#151517' };
 TH.usc = TH.usa;
 /* optional per-level drawing/picking hook (web/js/subway.js documents the contract) */
 const LY = L => (L && window.KM_LAYERS && KM_LAYERS[L.key]) || null;
@@ -473,9 +480,15 @@ function spaceBg(s, sp) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) s.bg.set(y / H * 1.15 > bay(x, y) ? a : b, (y * W + x) * 3);
 }
 const CTXDIM = [0, 0, 0];
+/* a surrounding feature's own colour (subway map: boroughs, parks, cemeteries ...), which a theme may replace per kind (th.kc) */
+/* A theme's kc colours the surrounding features of the NYC maps by kind, so a theme looks the same on all three maps:
+   boro (the subway's boroughs; the neighbourhoods around the historic districts, kind nta), park, cemetery, airport,
+   outside (the land outside the city: a feature with no kind, or rural). Without kc, a feature keeps its own colour. */
+const KIND_AS = { nta: 'boro', rural: 'outside' };   /* tools/dump_themes.js reads this line, so the checker uses the same mapping */
+const fcol = f => { const kc = th.kc; if (kc) { const k = f.kind ? (KIND_AS[f.kind] || f.kind) : 'outside'; if (Object.prototype.hasOwnProperty.call(kc, k)) return kc[k] } return f.col };   /* own keys only: a kind named "constructor" never finds a function */
 function colorOf(L, i, st, t, bio) {
   const f = L.feats[i];
-  if (!f.req) { if (f.col) return f.col; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
+  if (!f.req) { const kcl = fcol(f); if (kcl) return kcl; if (bio !== undefined && !th.flat) { const b = BIOME[bio]; CTXDIM[0] = b[0] * .62 + 30; CTXDIM[1] = b[1] * .62 + 30; CTXDIM[2] = b[2] * .62 + 34; return CTXDIM } return th.ctx }
   if (st.sel === i) return (t / 260 | 0) % 2 ? th.sel : (th.selb || th.sel2);   /* blink: sel / selb (a theme may give the fill its own second colour; the outline stays sel2) */
   if (st.solved.has(f.id)) return th.sol[f.ci ?? i % 6];
   if (st.rev.has(f.id)) return th.rev;
@@ -489,7 +502,7 @@ function featColors(L, st, t, globe, bigR) {
   const n = L.feats.length; if (FKIND.length < n) FKIND = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const f = L.feats[i];
-    if (!f.req) { if (f.col) { FKIND[i] = 0; FCOL[i] = f.col } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
+    if (!f.req) { const kcl = fcol(f); if (kcl) { FKIND[i] = 0; FCOL[i] = kcl } else if (globe && !th.flat) FKIND[i] = 1; else { FKIND[i] = 0; FCOL[i] = th.ctx } continue }
     if (st.sel === i || st.solved.has(f.id) || st.rev.has(f.id) || !(globe && L.key === 'world') || th.flat) { FKIND[i] = 0; FCOL[i] = colorOf(L, i, st, t) }
     else if (bigR && f.c) { /* zoomed in: one landscape colour per country (its centre's), so no seams cut a country */ FKIND[i] = 0; FCOL[i] = BIOME[f.bc ?? (f.bc = biomeAt(f.c[1], f.c[0]))] }
     else FKIND[i] = 2;
@@ -881,10 +894,15 @@ function textCtx(c) {
     }
   };
 }
-/* names that are answers in any game: a neighbouring place with such a name is drawn but not labelled,
-   so one game never gives away another (state names on the capitals map, Canada on the US map ...) */
-const ANS = new Set();
+/* names that are answers in any game, and the games they answer: a neighbouring place with such a name is drawn but
+   not labelled until every game it answers is finished, so one game never gives away another (state names on the
+   capitals map, Canada on the US map ...) */
+const ANS = new Set(), ANS_IN = new Map();
 for (const n of window.KM_ANSWERS || []) { ANS.add(norm(n)); ANS.add(raw(n)) }
+{ const A = window.KM_ANSWERS || []; for (const [k, idx] of Object.entries(window.KM_ANSWERS_IN || {})) for (const i of idx) for (const key of [norm(A[i]), raw(A[i])]) { let g = ANS_IN.get(key); if (!g) ANS_IN.set(key, g = new Set()); g.add(k) } }
+const gameDone = k => !!(save.prog[k] && save.prog[k].done);
+/* x answers a game that is still to finish (a name of no game, or of finished games only, is free to show) */
+const openAnswer = x => { if (!ANS.has(norm(x)) && !ANS.has(raw(x))) return false; const g = new Set([...(ANS_IN.get(norm(x)) || []), ...(ANS_IN.get(raw(x)) || [])]); return !g.size || [...g].some(k => !gameDone(k)) };
 /* ---------- spoiler guard: map labels of surrounding places, fact rows and card kickers never give an answer away ----------
    A text gives away an answer of game L when
      1. one of its word runs is an accepted answer (L's keys: names, alternatives, the name parts and first words a guess may use),
@@ -925,8 +943,9 @@ function hitsIn(t, L, fam) {
   }
   return out;
 }
-/* is answer x (a place of this game, or a name from a game next to it) still to name? */
-const unnamed = x => !P || P.learn ? false : x.sib ? !(save.prog[x.sib] && save.prog[x.sib].done) : !(P.done || P.solved.has(x.id) || P.rev.has(x.id));
+/* is answer x (a place of this game, or a name from a game next to it) still to name?
+   Learn shows this game's own names (that is what it is for), never another game's before that game is finished */
+const unnamed = x => !P ? false : x.sib && x.sib !== P.key ? !gameDone(x.sib) : !(P.learn || P.done || (x.id !== undefined && (P.solved.has(x.id) || P.rev.has(x.id))));
 /* text t with the parts that give an answer away removed ('' when nothing safe is left); self: the place the text describes */
 function guardText(t, L, self, fam) {
   if (!t) return t; const bad = s => [...hitsIn(s, L, fam)].some(x => x !== self && !(self && x.name === self.name) && unnamed(x));
@@ -937,12 +956,23 @@ function guardText(t, L, self, fam) {
   for (let i = 0; i < keep.length; i += 2) if (keep[i].trim() && !bad(keep[i])) o += (o ? (keep[i - 1] || '-') : '') + keep[i];
   return o && !bad(o) && sigRun(wordsOf(o)) ? o : '';   /* never a lone common word ("Pier") */
 }
+/* does text t name an answer of another game (of this family) that is not finished yet? (this game's own names aside) */
+const sibSpoils = (t, L) => [...hitsIn(t, L, true)].some(x => x.sib && x.sib !== L.key && unnamed(x));
+/* the name a group of places shows: its own, or, when that is another unfinished game's answer (the boroughs are New
+   York counties), a neutral one by where the group lies on the map (North, South-west ...) */
+function groupName(L, k, rows) {
+  const fixed = (GROUP_NAME[L.key] || {})[k]; if (fixed) return fixed; if (L.key === 'nysub' || !sibSpoils(k, L)) return k;
+  const at = f => L.kind === 'globe' ? (f.c ? [f.c[0], -f.c[1]] : null) : f.pc, mid = list => { let x = 0, y = 0, n = 0; for (const f of list) { const p = at(f); if (p) { x += p[0]; y += p[1]; n++ } } return n ? [x / n, y / n] : [0, 0] };
+  const all = mid(L.req), span = Math.max(1e-9, ...L.req.map(f => { const p = at(f); return p ? Math.hypot(p[0] - all[0], p[1] - all[1]) : 0 }));
+  const dir = list => { const [x, y] = mid(list), dx = x - all[0], dy = y - all[1]; if (Math.hypot(dx, dy) < .12 * span) return 'Centre'; return ['East', 'South-east', 'South', 'South-west', 'West', 'North-west', 'North', 'North-east'][((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8] };
+  const names = rows.map(([g, list]) => [g, dir(list)]), nm = names.find(r => r[0] === k)[1], same = names.filter(r => r[1] === nm);
+  return same.length > 1 ? nm + ' ' + (same.findIndex(r => r[0] === k) + 1) : nm;
+}
 const REGION_ALIAS = { 'MIMAROPA Region': 'Region IV-B', 'Negros Island Region (NIR)': 'Region XVIII (NIR)' };   /* official region numbers */
 /* the label of a surrounding (not to name) place: its name, a shortened name, or '' (no label) */
 function ctxLabel(f, L) {
   const n = f.name.replace(/,\s*[A-Z]{2}$/, '');
-  if (L.key === 'usc' && L.req.some(c => c.st === f.name)) return n;   /* the states around the capitals are the question itself */
-  const any = x => ANS.has(norm(x)) || ANS.has(raw(x));   /* an answer in any game */
+  const any = openAnswer;   /* an answer in a game still to finish (the states on the capitals map until US states is done) */
   if (any(n)) return '';
   const ps = partsOf(n), safe = ps.length > 1 ? ps.filter(p => !any(p)) : ps;
   const t = safe.length === ps.length ? n : safe.join('-');
@@ -950,6 +980,7 @@ function ctxLabel(f, L) {
 }
 function spoils(f, L) { return !f.req && ctxLabel(f, L) !== f.name.replace(/,\s*[A-Z]{2}$/, '') }
 window.KM_SPOILS = spoils;
+window.KM_CTXLABEL = (f, L) => ctxLabel(f, L).replace(/ County.*$/, '');   /* the text a surrounding place is labelled with on a flat map ('' = none): scenes keep their props off it */
 /* places still to name that are out of view on the US globes (Alaska, Hawaii): a small unlabeled arrow at the
    screen edge points at them (no names: that would give answers away); tapping it turns the globe there */
 const OFF_GAMES = {};   /* turned off by the owner (distracting): the overview map and "Find one I missed" lead to Alaska and Hawaii */
@@ -990,6 +1021,7 @@ function offArrows(s, L, globe, sx, sy) {
     b.style.transform = `rotate(${it.a * 180 / Math.PI + 90}deg)`; b.setAttribute('aria-label', 'A place to name lies ' + ['to the right', 'below', 'to the left', 'above'][((Math.round(it.a / (Math.PI / 2)) % 4) + 4) % 4]);
   });
 }
+const CTX_MIN_PX = 16;   /* a surrounding place is named only when its land covers this many map pixels at the view */
 function drawLabels() {
   const cv = $('#lbl'), s = $('#pc')._s; if (!s || !P) return;
   const dpr = Math.min(3, window.devicePixelRatio || 1), r = lay().lbl, F = lblFont(), O = Math.max(3, Math.round(F / 5)), HB = Math.ceil(F * .55) + O;
@@ -1032,6 +1064,7 @@ function drawLabels() {
     for (const f of L.feats) {
       const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id));
       if (!f.c || (f.req && !done) || (!f.req && L.key === 'world') || f.farDup) continue;
+      if (!f.req && landDeg(f) * (RAD * g.R) ** 2 < CTX_MIN_PX) continue;   /* a speck of surrounding land (atolls spread over an ocean): no name */
       const nm = f.req ? f.name : ctxLabel(f, L); if (!nm) continue;
       const [x, y, z] = gproj(g, f.c[0], f.c[1], s.W, s.H); if (z < .3) continue;
       lo = f.c[0]; la = f.c[1];
@@ -1043,6 +1076,7 @@ function drawLabels() {
   const order = flash ? [L.feats.find(f => f.id === flash), ...L.feats] : L.feats;
   for (const f of order) {
     const done = f.req && (P.solved.has(f.id) || P.rev.has(f.id)); if ((f.req && !done) || f.id === 'ctx-small' || f.farDup) continue;
+    if (!f.req && landPx(f) * k * k < CTX_MIN_PX) continue;
     const nm = f.req ? f.name : ctxLabel(f, L).replace(/ County.*$/, ''); if (!nm) continue;
     const x = (W2(s) + (f.pc[0] - v.cx) * k) * sx, y = (H2(s) + (f.pc[1] - v.cy) * k) * sy, room = (f.bb[2] - f.bb[0]) * k * sx;
     put(nm, x, y, room, !f.req, f.id === flash);
@@ -1107,7 +1141,7 @@ function drawMini() {
   if (!P.miniBase || (P.miniDirty && !tweens.length)) {
     const k = Math.min(cv.width / (B[2] - B[0]), cv.height / (B[3] - B[1])), ox = (cv.width - (B[2] - B[0]) * k) / 2, oy = (cv.height - (B[3] - B[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
-    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`;
+    const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : fcol(f) || th.ctx})`;   /* as colorOf: a kind colour, the feature's own, or the surrounding land */
     if (globe) {
       const X = lo => ox + (lo - mb.x0) * mb.cm * k, Y = la => oy + (mb.y1 - la) * k;
       for (const f of L.feats) { c.fillStyle = fill(f); c.beginPath(); for (const p of f.p || []) for (const r of p) { if (!r.length) continue; c.moveTo(X(r[0][0]), Y(r[0][1])); for (let j = 1; j < r.length; j++) { if (Math.abs(r[j][0] - r[j - 1][0]) > 180) c.moveTo(X(r[j][0]), Y(r[j][1])); else c.lineTo(X(r[j][0]), Y(r[j][1])) } c.closePath() } c.fill('evenodd') }
@@ -1240,10 +1274,13 @@ function fitZoom() {
   const need = n => (n * 44 + (n - 1) * 8 + 10) * UI + 6, m = room >= need(3) ? '' : room >= need(1) ? 'row' : 'off';
   if (z.classList.contains('row') !== (m === 'row') || z.classList.contains('off') !== (m === 'off')) { z.classList.toggle('row', m === 'row'); z.classList.toggle('off', m === 'off'); LAY = null }
 }
+/* the side arrows (home screen) cover the map's edges: how far in from the left and the right, CSS px */
+function sides(pc) { const e = q => { const el = $(q); if (!el || el.offsetParent === null) return null; const r = el.getBoundingClientRect(); return r.width ? r : null }, a = e('#prev'), c = e('#next');
+  return [a ? Math.max(0, a.right - pc.left) : 0, c ? Math.max(0, pc.right - c.left) : 0] }
 function lay() {
   if (LAY) return LAY;
   const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
-  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
 }
 if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
   const ro = new ResizeObserver(() => { if (LAY) relayout(); else { fitZoom(); homeFit() } }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
@@ -1251,6 +1288,36 @@ const visDockG = s => mode === 'play' && s ? (lay().sheetH + ($('#dock').classLi
 const dockG = s => mode === 'play' && s ? lay().sheetH / s.px : 0;
 const zoomG = s => mode === 'play' && s ? (lay().zoomW + 10) / s.px : 0;
 const flatFit = (L, s) => Math.min((s.W - 4 - zoomG(s)) / (L.b[2] - L.b[0]), (s.fullH - dockG(s)) / (L.b[3] - L.b[1])) * .97;
+/* where a globe game opens, by its geo (shared by siblings, so usa <-> usc never moves): the main land (`main`, lon/lat
+   points round the contiguous 48) is the visual centre of the open map (between the header, the side arrows or the
+   zoom buttons, and the game card or the answer panel). The outlying land (`out`: Alaska, Hawaii) is all kept in view
+   when that still leaves the main land at a comfortable size (`ease` of the closest zoom that fits it); else the view
+   stops at that comfortable zoom, with as much of the outlying land as comes into view there (no arrows to it).
+   Landscape screens only: portrait phones keep their own fit of all 50 (homeView). */
+const HOMEFIT = { us: { c: [-96, 38], ease: .6,
+  main: [[-124.7, 48.4], [-124.4, 40.4], [-117.1, 32.5], [-106.5, 31.8], [-97.4, 25.8], [-81.8, 24.5], [-80.1, 26.5], [-75.5, 35.2], [-67, 44.8], [-69.2, 47.4], [-95.2, 49.4], [-110, 49], [-87.5, 30.2]],
+  out: [[-168.1, 65.6], [-156.8, 71.4], [-141, 69.6], [-130, 55.9], [-163, 54.8], [-152.4, 57.2], [-160.2, 22.2], [-154.8, 19.5], [-155.7, 18.9]] } };
+/* the open part of the map, in surface pixels: [x0, y0, x1, y1] */
+function openBox(s) {
+  const l = lay(), k = 1 / s.px, play = mode === 'play';
+  return [play ? 0 : l.side[0] * k, l.hdr * k, s.W - (play ? zoomG(s) : l.side[1] * k), s.H - visDockG(s)];
+}
+function globeFit(F, s) {
+  const b = openBox(s), mx = (b[2] - b[0]) * .05, my = (b[3] - b[1]) * .05, T = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const oy = mode === 'play' ? -Math.round(visDockG(s) / 2) : 0, R0 = Math.min(s.W, s.fullH - dockG(s)) * .44;
+  /* turn the globe so that at(v) (a screen point) lands on T */
+  const aim = (z, at) => { const v = { lam: F.c[0], phi: F.c[1], R: R0 * z, oy };
+    for (let i = 0; i < 40; i++) { const [x, y] = at(v), dx = x - T[0], dy = y - T[1]; if (Math.abs(dx) + Math.abs(dy) < .01) break; v.lam += dx / (v.R * Math.cos(v.phi * RAD)) / RAD * .9; v.phi = Math.max(-80, Math.min(80, v.phi - dy / v.R / RAD * .9)) }
+    return v };
+  const pr = (v, p) => gproj(v, p[0], p[1], s.W, s.H);
+  const onC = v => pr(v, F.c), all = F.main.concat(F.out);
+  const fits = (v, pts) => pts.every(p => { const [x, y, c] = pr(v, p); return c > .1 && x > b[0] + mx && x < b[2] - mx && y > b[1] + my && y < b[3] - my });
+  const best = (pts, at) => { for (let i = 0; i <= 120; i++) { const z = Math.round((6 - i * .05) * 100) / 100; if (z < .8) break; const v = aim(z, at); if (fits(v, pts)) return [z, v] } return [.8, aim(.8, at)] };
+  const main = best(F.main, onC), cen = best(all, onC);
+  if (cen[0] >= main[0] * F.ease) return outV(cen[1], cen[0]);
+  const z = Math.round(main[0] * F.ease * 20) / 20; return outV(aim(z, onC), z);   /* the outlying land as far as it comes into view */
+}
+const outV = (v, z) => ({ lam: +v.lam.toFixed(4), phi: +v.phi.toFixed(4), zoom: z, R: 0 });
 /* where a flat game opens (lon0, lat0, lon1, lat1); "Show the whole map" still shows everything */
 const HOMEBOX = { nyhd: [-74.025, 40.665, -73.935, 40.81] };
 function homeView(L, whole) {
@@ -1262,7 +1329,7 @@ function homeView(L, whole) {
   }
   if (L.kind === 'globe') {
     const a = ANCH[L.key] || [L.center[0], L.center[1], L.zoom || 1.15], wide = s0 && s0.W / Math.max(1, s0.fullH) > 1.25;
-    if (wide && (L.key === 'usa' || L.key === 'usc')) return { lam: -114, phi: 45, zoom: 2.2, R: 0 };   /* landscape: Alaska and Hawaii in view too */
+    if (wide && HOMEFIT[L.geo]) return globeFit(HOMEFIT[L.geo], s0);   /* landscape: the main land in the middle of the open map, one view for every game on this globe (siblings) */
     if (!wide && s0 && (L.key === 'usa' || L.key === 'usc') && L.req) {   /* portrait phones: the closest zoom that still shows all 50, Hawaii and Alaska too (no arrows) */
       const v = { lam: -116, phi: 40, zoom: a[2], oy: 0 };
       const fit = L.feats.filter(f => /^(ctx-)?US-/.test(f.id) && f.id !== 'US-DC' && f.id !== 'ctx-US-DC');   /* the 50 states, which both US games draw: one home view for both */
@@ -1299,7 +1366,7 @@ function renderCard(k) {
   const r = document.documentElement.style, [, , ln, a, h] = thOf(k).css; r.setProperty('--acc', a); r.setProperty('--hot', h); r.setProperty('--line', ln);
 }
 async function preview(k, v, quiet) {
-  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else artKey = k;
+  const L = LV[k]; await prepare(L); if (!quiet) theme(k); else { th = thOf(k); artKey = k }   /* quiet (the globe during a fly-over): its own palette at once, the page's colours untouched, so no colour of the map left behind (an NYC kind colour) reaches it */
   const h0 = homeView(L); P = makeState(k, Object.assign({}, h0, v || {}), false); P.home = h0; if (quiet) P.transit = true; else renderCard(k); setMode('browse');
 }
 const nearAngle = (from, to) => { while (to - from > 180) to -= 360; while (to - from < -180) to += 360; return to };
@@ -1625,6 +1692,15 @@ function neighbours(L) {
   }
   return (L.nbr = nb);
 }
+/* "Earn the facts" (Settings, off by default): while a map is being played, a place's Wikipedia summary stays locked until
+   the places around it are named, since summaries name their neighbours. Shapes use the shared borders; a place with no
+   border counts the 3 nearest places when it is a point (capitals, stations); an island with no border is never locked. Learn and a finished map never lock. */
+function factLock(f, L) {
+  if (!save.wlock || !P || P.L !== L || P.learn || P.done) return [];
+  let around = [...(neighbours(L).get(f) || [])];
+  if (!around.length && f.c && !(f.p && f.p.length)) around = L.req.filter(o => o !== f && o.c).sort((a, b) => Math.hypot(a.c[0] - f.c[0], a.c[1] - f.c[1]) - Math.hypot(b.c[0] - f.c[0], b.c[1] - f.c[1])).slice(0, 3);
+  return around.filter(o => !P.solved.has(o.id) && !P.rev.has(o.id));
+}
 /* after a correct answer, keep going: the next place borders the last one where possible, and among those the one
    most surrounded by places already named (so no gaps are left behind); otherwise the nearest, again preferring holes */
 function nextNear(f) {
@@ -1660,7 +1736,7 @@ function renderGroups() {
   if (!P) return; const L = P.L, done = f => P.solved.has(f.id) || P.rev.has(f.id), n = L.req.filter(done).length, N = L.req.length, rows = groupTable(L);
   const row = (key, label, list) => { const d = list.filter(done).length, pct = Math.round(100 * d / list.length); return `<button class="grow2${d === list.length ? ' full' : ''}" data-g="${key}"><span class="gname">${label}</span><span class="gbar"><i style="width:${pct}%"></i></span><span class="gnum">${d}/${list.length}</span></button>` };
   $('#gpanel').innerHTML = `<div class="gtop"><b>${n} of ${N} named</b><span>${Math.round(100 * n / Math.max(1, N))}%</span></div>` +
-    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : (GROUP_NAME[L.key] || {})[k] || k, list)).join('') : '') +
+    (rows.length > 1 ? `<p class="ghead">${GROUP_LABEL[L.key] || 'Groups'} · tap one to find a missing place</p>` + rows.map(([k, list]) => row(k, L.key === 'nysub' ? lineBullet(k) : esc(groupName(L, k, rows)), list)).join('') : '') +
     `<button class="link gfind" data-g="">Find one I missed</button>`;
 }
 function togglePanel(on) {
@@ -1863,7 +1939,8 @@ function factRows(f, L, d) {
 /* the line above a card's title: "<group> · <unit>", the group as the "named" panel shows it. Groups that would name an
    answer (Luzon, an island to name) have neutral names there, so while playing the kicker leaves them out; Learn shows them */
 function kicker(f, L) {
-  const g = f.grp && L.key !== 'nysub' && !(GROUP_NAME[L.key] && !P.learn) ? f.grp : '';
+  let g = f.grp && L.key !== 'nysub' && !(GROUP_NAME[L.key] && !P.learn) ? f.grp : '';
+  if (g && sibSpoils(g, L)) g = '';   /* a group that is another unfinished game's answer (Luzon in Learn of the provinces, Queens before NY counties is done) */
   return (g ? g + ' · ' : '') + L.unit;
 }
 function factHTML(r) {
@@ -1894,7 +1971,10 @@ async function openWiki(f) {
   $('#wtitle').textContent = f.name; $('#wabout').classList.add('hide'); $('#wtext').textContent = 'Loading…'; $('#wfine').classList.remove('hide'); $('#wimg').classList.add('hide'); $('#wlink').classList.add('hide');
   holdTimer(true); P.wikiHold = true; overlay('wiki', true); fitWords($('#wtitle'));
   try {
-    const e = await wikiGet(f, L);
+    const lock = factLock(f, L);
+    if (lock.length) { const n = lock.length; $('#wtext').textContent = `🔒 Name the ${n === 1 ? 'last place' : n + ' places'} around ${f.name} to unlock its summary.`; $('#wtext').classList.add('locked'); $('#wfine').classList.add('hide'); return }
+    $('#wtext').classList.remove('locked');
+    const e = await wikiGet(f, L); if (P.wcard !== f) return;
     $('#wtext').textContent = e.x || 'No summary available.';
     /* an article about something other than the place itself (a landmark inside it, or a broader area): say so above the picture */
     const other = f.lm || (e.t && !norm2(f.name).includes(norm2(e.t.replace(/\s*\(.*?\)/g, '').split(',')[0])) && !norm2(e.t).includes(norm2(f.name.replace(/\s*\(.*?\)/g, ''))));
@@ -1911,9 +1991,10 @@ $('#wclose').addEventListener('click', () => overlay('wiki', false));
 /* Learn: every place A-Z with a search box; picking one moves the map there and opens its card */
 function placeList(q) {
   if (!P) return; const L = P.L; q = norm2(q);
-  const all = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), hit = f => !q || norm2(f.name).includes(q) || norm2(f.st || '').startsWith(q);   /* names (and a capital's state) */
+  const st = f => f.st && guardText(f.st, L, f, true) || '';   /* a capital's state: only once US states is finished (another game's answer) */
+  const all = L.req.slice().sort((a, b) => a.name.localeCompare(b.name)), hit = f => !q || norm2(f.name).includes(q) || norm2(st(f)).startsWith(q);   /* names (and a capital's state) */
   let html = '', last = ''; const list = all.filter(hit); if (q) list.sort((a, b) => !norm2(a.name).startsWith(q) - !norm2(b.name).startsWith(q));
-  for (const f of list) { const c = norm2(f.name)[0].toUpperCase(); if (!q && c !== last) { html += `<h3>${esc(c)}</h3>`; last = c } html += `<button type="button" class="prow" data-id="${esc(f.id)}"><span>${esc(f.name)}</span><small>${esc(f.st || f.grp || '')}</small></button>` }
+  for (const f of list) { const c = norm2(f.name)[0].toUpperCase(); if (!q && c !== last) { html += `<h3>${esc(c)}</h3>`; last = c } html += `<button type="button" class="prow" data-id="${esc(f.id)}"><span>${esc(f.name)}</span><small>${esc(st(f) || (f.grp && !sibSpoils(f.grp, L) ? f.grp : ''))}</small></button>` }
   $('#plist').innerHTML = html || `<p class="empty">No ${esc(L.unit)} called “${esc(q)}”.</p>`;
 }
 function openPlaces() { if (!P) return; $('#pltitle').textContent = `Find a ${P.L.unit}`; $('#psearch').value = ''; placeList(''); overlay('places', true); if (matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(() => $('#psearch').focus(), 50) }
@@ -2081,7 +2162,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key 
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
-  sfxLoad(); $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false;
+  sfxLoad(); $('#stimer').checked = !!save.timer; $('#shaptic').checked = save.haptic; $('#sspell').checked = save.spell; $('#sauto').checked = save.auto !== false; $('#swlock').checked = !!save.wlock;
   $('#hapticrow').classList.toggle('hide', !HAS_NATIVE); $('#devbox').classList.toggle('hide', !save.dev && !devShown);
   $('#ver').textContent = 'Krisha Mapper ' + VERSION;
   const n = games().reduce((a, k) => a + (LV[k].req ? LV[k].req.filter(f => f.wiki).length : 0), 0);
@@ -2108,6 +2189,7 @@ function tickTimer() {
 }
 setInterval(tickTimer, 500);
 $('#sspell').addEventListener('change', e => { save.spell = e.target.checked; persist() });
+$('#swlock').addEventListener('change', e => { save.wlock = e.target.checked; persist() });
 $('#sauto').addEventListener('change', e => { save.auto = e.target.checked; persist() });
 $('#shaptic').addEventListener('change', e => { save.haptic = e.target.checked; persist(); buzz('tap') });
 $('#sdev').addEventListener('change', e => { save.dev = e.target.checked; persist(true) });
@@ -2116,7 +2198,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme', 'wlock'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -2189,13 +2271,13 @@ window.KM_HOST = { key: () => P && P.key, save, persist, toast, retheme, thFor: 
   land: BIOME[3], busy: () => busy,
   /* bare T may switch themes only where no answer can be typed: the home screen, Learn and a finished map */
   answering: () => mode === 'play' && !!P && !P.learn && !P.done };
-if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() },
+if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.view }, sel: P.sel >= 0 ? P.L.feats[P.sel].name : null, key: P.key }, window.__kmOpen = n => openWiki(P.L.req.find(f => f.name === n)), window.__kmSolve = n => { const f = P.L.req.find(f => f.name === n); if (f) P.solved.add(f.id) }, window.__kmCheck = g => { for (const f of P.L.req) { const v = check(g, f); if (v) return [f.name, v] } const n = raw(g), f = P.L.req.slice().sort((a, b) => Math.min(...a.keys.map(k => near(k, n))) - Math.min(...b.keys.map(k => near(k, n))))[0]; return [null, f.name, hint(g, f)] }, window.__kmSet = o => { Object.assign(P.view, o); P.dirty = P.lblDirty = P.redraw = true; wake() },
   /* sweep test: aim the view at a place (as auto-next does: above the answer panel) at zoom z, then look at what is drawn there */
   window.__kmAim = (id, z) => { const f = P.L.req.find(q => q.id === id), v = P.view, s = $('#pc')._s; if (!f || !s) return false; tweens.length = 0;
     if (P.L.kind === 'globe') { if (!f.c) return false; Object.assign(v, frameView(f, z)) }
     else Object.assign(v, frameView(f, z));
     P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
-  window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i),
+  window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i), window.__kmLearn = done => learn(done),
   window.__kmP = () => P, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
   window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
     const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
@@ -2256,7 +2338,7 @@ gestures($('#pc'), {
     if (id === -2) return;
     if (id < 0) { setSel(-1); return }
     const f = P.L.feats[id];
-    if (!f.req && P.L.key === 'usc') { const cap = P.L.req.find(c => c.st === f.name); if (cap) { if (P.solved.has(cap.id) || P.rev.has(cap.id)) { toast(`${cap.name}, ${f.name}`) } else { setSel(cap.i); blip(440, .05); buzz('tap'); focusOn(cap) } return } }
+    if (!f.req && P.L.key === 'usc') { const cap = P.L.req.find(c => c.st === f.name); if (cap) { if (P.solved.has(cap.id) || P.rev.has(cap.id)) { toast(guardText(f.name, P.L, cap, true) ? `${cap.name}, ${f.name}` : cap.name) } else { setSel(cap.i); blip(440, .05); buzz('tap'); focusOn(cap) } return } }
     if (!f.req) { if (P.sel >= 0) { setSel(-1); return } { const nm = ctxLabel(f, P.L); toast(f.sir ? 'Staten Island Railway — not in the subway count' : !nm ? 'Not part of this map' : nm + ' — not part of this map') } return }
     if (P.solved.has(f.id) || P.rev.has(f.id)) {
       const now = performance.now();

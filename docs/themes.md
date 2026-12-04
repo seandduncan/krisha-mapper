@@ -12,7 +12,7 @@ map or poster. Themes belong to a **region**, not to a game, so maps of the same
 | New York City | nyc, nysub, nyhd | Classic (original) · Harbor Day · Manhattanhenge · First Snow |
 | Philippines | phi, php | Classic (original) · Parol Season · Habagat |
 | Metro Manila | mnl | Manila Bay Sunset (original) · Laguna Dawn · Bay Lights |
-| Baguio | bag | its original look only (no theme button) |
+| Baguio | bag | City of Pines (original) · Panagbenga · Fog Season · Hillside Lights |
 
 Metro Manila stays its own region (as New York City is separate from New York State): its map is a city and a
 bay, and its original look (the Manila Bay sunset) is already a scene of its own; the country-wide Philippine
@@ -21,10 +21,8 @@ shoreline.
 
 Baguio (added on main after round 1) is not part of the Philippines region: it is a mountain city with no sea,
 and the Philippine themes are scenes on open sea (lanterns over the water, monsoon rain on the sea), so they would
-have nothing to draw on and would change its own pine-and-mist look for no reason. Like Metro Manila it would be
-its own region; for now it has only its original look, so the theme button is hidden on its card and map and
-Settings shows no theme list for it. Themes for it (Panagbenga flower season, the fog of the "City of Pines")
-can be added later as a `bag` region in `themes.js`.
+have nothing to draw on. Like Metro Manila it is its own region, with themes of its own (below, added on branch
+`bthemes`).
 
 Round 1 of the reviews cut one theme (Alitaptap, mangrove fireflies, Philippines): in play it looked almost the
 same as Parol Season, and its fireflies blinked along every coastline right beside the selection blink. A saved
@@ -45,6 +43,11 @@ choice of it falls back to the region's original look.
 * Switching is instant: the palette is re-resolved, the space background and the minimap are rebuilt, labels are
   redrawn, and the new scene keeps its own cached rasters (coast distance fields, star fields) per scene key.
   No per-frame cost is added to the original themes; the new scenes use the same cached helpers as the originals.
+* `kc` (NYC maps): colours per kind of surrounding feature (`boro`, `park`, `cemetery`, `outside`, `airport`), so a
+  theme colours the parks, the land outside the city and the city round the historic districts the same on all three
+  NYC maps; on the subway map they replace the data's own fixed colours (`col` in `maps/nysub.js`). `fcol()` in
+  `app.js`: a neighbourhood round the historic districts counts as `boro`, a feature with no kind as `outside`.
+* `notes[game]` (optional): the Settings line for one map, where the theme's shared `note` would not be true there.
 * Engine additions used by themes (all optional, original palettes do not set them): `flat` (plain land colours on
   a globe instead of the realistic landscape), `sp` (two space colours), `rim` (two atmosphere colours), `hw`
   (white text on buttons), `selb` (the selected place's second blink colour; without it the fill blinks
@@ -70,8 +73,10 @@ choice of it falls back to the region's original look.
 ### Choosing a theme
 
 * **Settings → Theme** (with a small paint-palette icon): the current region's themes (on the home screen, the
-  region of the game on the card; in play, the game being played), each with a four-square swatch (sea, land, two
-  named colours), its name and one line about the idea. It is a radio group: one tab stop, the arrow keys move
+  region of the game on the card; in play, the game being played), each with a four-square swatch of colours the map
+  really shows (sea, land, two named colours; Baguio has no sea, so its first square is the surrounding towns; the
+  subway map's places are its stations, so it shows water, boroughs, parks and the land outside the city), its name
+  and one line about the idea (the theme's `note`, or `notes[game]` where a map needs its own). It is a radio group: one tab stop, the arrow keys move
   the choice, and focus stays on the chosen theme.
 * **The palette button in the header**, next to Settings and Pause, the same size and style (44 × 44 px), on the
   home screen and in a game. One tap moves to the next theme of the current region; a short message names it,
@@ -80,7 +85,7 @@ choice of it falls back to the region's original look.
   view is flying to another game the button already follows the game on the card and is dimmed; a tap then is
   kept (the button gets an accent border, the tooltip says "Next theme on arrival") and applied when the flight
   ends. The icon is a painter's palette (thumb hole, four paint dots) on a 16-pixel grid, drawn at whole device
-  pixels at any UI zoom (`--ico`). It is hidden on maps without themes (Baguio). On phones 360 px wide
+  pixels at any UI zoom (`--ico`). It is hidden on a map without themes (every region has them now). On phones 360 px wide
   or less it shows on the home screen and in Learn only: in a game the header has no room for a fourth button
   without squeezing the map name and the count (Settings and Alt+T still work there). It is not on the map's zoom column
   (it pushed the zoom buttons under the header on landscape phones) nor on the game card.
@@ -103,7 +108,8 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
 * Selection: the two blink colours differ by ΔE 30 to 65 (clear, but no harsh white/black flashing over a
   large area); one of them is ΔE ≥ 30 from the land; the outline is ΔE ≥ 25 from the land, from every sea shade
   and from every named colour (≥ 12 under each deficiency); each blink colour is ΔE ≥ 20 from every named colour
-  and from the sea. Where the land is pale (snow, daylight, mist) the blink is dark.
+  and from the sea, and ΔE ≥ 25 from every named colour (so a selected place never looks named in either phase).
+  Where the land is pale (snow, daylight, mist) the blink is dark.
 * "Show me" colour ΔE ≥ 10 from the land and ≥ 15 from every named colour.
 * Every sea shade ΔE ≥ 20 from the land; surrounding land (Antarctica on the globes too) ΔE ≥ 10 from land and sea.
 * Scene colours: water a scene recolours next to the coast (shore ice, poster bands, mist) ΔE ≥ 15 from the land,
@@ -119,6 +125,8 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
   land and named colours (ΔE ≥ 12), one of them being what fills the screen in play.
 * Named and selection colours were first chosen by hand for the idea, then nudged by `tools/tune_palette.py`
   (each colour moves only a little) until every rule passes.
+* Baguio has no water anywhere on its map, so the rules that compare with the sea are not applied there; its
+  distinctness rule counts the land, the surrounding towns (which fill much of the screen) and the named colours.
 * Markers for tiny places, the minimap frame (white with a dark edge) and the Subway game's black-and-white
   stations are drawn the same way in every theme; a selected marker's outline is the theme's selection outline,
   which is checked against the sea above.
@@ -193,31 +201,52 @@ or text; it never adds the stereotyped Native American imagery some period poste
 
 ### New York City (neighborhoods, subway, historic districts)
 
-1. **Classic** (original). Each map keeps its own original look: the night harbor with the skyline and the
-   Staten Island Ferry (neighborhoods), the MTA map palette (subway), the sepia engraving with brownstones
-   (historic districts).
-2. **Harbor Day**. A clear day on the harbor: blue water with sparkles, the orange Staten Island Ferry (shown only
-   when its whole route fits on open water at the current view), gulls, and the same skyline in daylight (grey
-   towers, sky-reflecting windows, the Statue of Liberty's green copper), warm sunlit land and bright named
-   colours. Historic districts get brownstones in daylight, a pale sage surrounding land (so it is clearly not the
-   beige engraving) and a harbor steamer on the longest stretch of open water above the answer panel; the subway
-   map gets the same deep harbor blue.
-3. **Manhattanhenge**. The few evenings a year (around late May and mid-July) when the setting sun lines up with
-   Manhattan's cross streets (the grid is turned about 29° from true north): a rose-and-gold glow rising from the
-   horizon, the skyline as a dark-plum silhouette with gold edges, and the sun itself going down to the west-northwest: it
-   is placed at the upper-left (west first, then north) of the view, on open water only, never on land of any kind
-   (on the historic-districts map the surrounding land is the city itself), as large as the water there allows,
-   above the answer panel (on the home screen, above the game card). Where no disc fits on open water there is no
-   sun, only the glow. Faint rays
-   cross open water at the street grid's angle, as if the light were pouring down the cross streets; they never
-   touch land. The subway map gets rose water and warm cream land.
-4. **First Snow**. A snowy winter night: navy water, cool snow-white land, a wintry palette for named places
-   (cranberry, spruce, ink blue, lamp gold, plum, frost teal), falling snow, snow on the rooftops and cornices,
-   warm windows and lit street lamps along the brownstones. The selected neighborhood blinks lamp-yellow and a
-   clear harbor blue (apart from the slate surrounding land) with a peach outline.
+The three NYC maps share their themes completely: the user asked for the same theme to look the same on all three.
+Each theme has one water colour and water texture, one colour for the land outside the city, one for the parks and
+cemeteries, the same sky, sun and props, on every NYC map. Only what a map's readability needs differs:
 
-The subway map always keeps light land and the MTA's black-and-white stations and line colours, which are the
-game itself; only water, land and the scene change.
+* the subway's boroughs are a lighter tone of the same colour (the MTA's line colours and black-and-white stations
+  need light land: relative luminance at least 0.78), and its skyline stands only on water and on the land outside
+  the city, never on a borough, a line or a station;
+* on the historic-districts map the city round the districts is the boroughs' colour (the neighbourhoods map's
+  land), and the districts take a fill of their own that reads on it (dark brownstone by day, lilac at sunset, a warm
+  rose-brick in the snow, brownstone at night). The checker requires that fill to be ΔE 20 or more from every other
+  land colour on the map (the city round the districts, parks, cemeteries, airports, the land outside), and 15 or more
+  under protanopia and deuteranopia (rule `playable~other land`): a park or cemetery must never pass for a district.
+
+1. **Classic** (original). The neighbourhoods map's night harbour, now on all three maps: navy water, slate city,
+   dark-green land outside it, shore lights, the lit skyline with the Empire State Building's changing crown, the
+   Staten Island Ferry. On the subway map the boroughs are a pale moonlit grey; on the historic-districts map the
+   districts are brownstone. Decision: before, each map kept its own original look (night harbour, the MTA map's
+   cream and pale blue, a sepia engraving with brownstones and a paddle steamer), and the three maps felt like three
+   regions; the user asked for one look per theme across the NYC maps, so the region's first map's look is the
+   classic of all three, and the engraving, steamer and brownstone row were retired (the skyline is the prop of
+   every NYC theme). Round 2 considered bringing the brownstone row back as a shared prop in front of the skyline on
+   all three maps; it would cover the skyline's base along the same strip and need its own palette in every theme, so
+   the brownstone survives only as the district fill (Classic, Harbor Day) and its unused code was removed. The subway keeps the MTA's line and station colours, which are the game itself.
+2. **Harbor Day**. A clear day on the harbor: blue water with sparkles, the orange Staten Island Ferry (shown once
+   the view is close enough for its whole route to fit on open water), gulls circling over open water spots of the
+   harbour (fliers on map paths, so they never cross land, a line or a station), the skyline in daylight, warm
+   sunlit land, vivid green parks and a neutral warm-grey land outside the city (not green, so New Jersey never reads
+   as one huge park).
+3. **Manhattanhenge**. The few evenings a year (late May and mid-July; 2026: full sun May 29 and July 11, AMNH) when
+   the setting sun lines up with Manhattan's cross streets (the grid is turned about 29 to 30° from true north; the
+   sun sets at an azimuth of about 299°, seen "across the Hudson River to New Jersey", AMNH): rose water, a glow
+   rising from the horizon, the skyline as a dark-plum silhouette with gold edges, peach boroughs, olive parks,
+   grey-brown land outside the city, and the sun going down where it really does, west-northwest of Midtown: it is
+   searched once along bearings 280 to 318° from Midtown, on open water or on the land outside the city (not an
+   answer), never on a borough, neighbourhood, district, park, line or station, 8 px or more inside the safe area
+   (clear of the header and the zoom buttons) and clear of labels and the home screen's arrows; where none fits there
+   is no disc, only the glow. Faint rays cross open water at the street grid's angle.
+4. **First Snow**. A snowy winter night: slate-navy water with a few small ice floes (irregular plates fixed to the
+   water away from the shores, sparse: river ice needs a cold snap, as in January 2026, NASA), snow-white city, pale
+   snowy parks, slate land outside the city, warm lights along the shore, the skyline's windows, falling snow.
+
+Checker rules for the subway map: the boroughs stay light, parks and cemeteries are apart from the boroughs, the land
+outside the city is apart from the boroughs (ΔE 15) and from the parks and cemeteries (12), every kind is apart from
+the water, every water shade is ΔE 12 or more from every MTA line colour, and two subway themes differ in the water
+(ΔE 15) and in the land outside or the parks. The kind and line colours are read from `maps/nysub.js`. On the other
+two NYC maps the rules that compare with the surrounding land check every kind colour the map shows.
 
 ### Philippines (major islands and provinces)
 
@@ -259,7 +288,109 @@ communities and were not verified), flag elements in new themes, and religious f
    scattered (random positions in longitude and latitude with a minimum distance, so they keep their places on
    the map), never by any one city's shore. Warm lights along the shore and starlight on the water.
 
+### Baguio
+
+The map is landlocked and every barangay is a place to name, so every theme draws only on the towns around the city
+(context land: La Trinidad, Tuba, Itogon, Sablan, Tublay and further out) and in the sky, never on a barangay. All of
+it uses the decoration framework (scatter on map cells, fields on the map's pixel grid, a frame prop at the home
+view), so nothing jumps while panning or zooming.
+
+1. **City of Pines** (original). Pine hills, morning mist, blossoms and La Trinidad's strawberry rows.
+2. **Panagbenga**. Baguio's flower festival, from the first day of February into early March (2026: 1 February to
+   8 March). Its
+   name is Kankanaey for "season of blooming"; its symbol is the wild sunflower (*Tithonia diversifolia*), in its
+   logo as a spray of wild sunflowers, and its best-known event is the Grand Float Parade, floats covered in fresh
+   flowers. The wild sunflowers bloom mostly before the festival (October to late January) and have grown scarce on
+   the hills, so the theme does not say the hills are yellow: the sunflower is drawn as the festival's symbol, in a
+   few thin drifts of small heads (each head whole, three by three pixels, on a 4 px lattice of the map), set in
+   Benguet's pine country (deep pine-green hills, many tall Benguet pines). Flower farms (a field of one flower,
+   roses, everlastings or chrysanthemums, dotted among their leaves in rows with dark soil between, a green field
+   edge; kept 6 px clear of every label and of the header at the home view) are in La Trinidad, which grows most of
+   the country's cut flowers; a rare plot elsewhere. Petals drift over the towns, and at the home view one float of
+   flowers with a big sunflower on top (no riders, no figures; a home-view emblem placed where it fits, which says
+   nothing about where the parade runs: through the city's streets), kept clear of every label, the header, the answer panel and the home
+   screen's arrows, searched from the top right, twice the size on a phone's home screen. Blush land, mid-light
+   festive named colours (rose red, plum, cobalt, teal, sky, tangerine), and a blink between dark slate-teal and
+   bright lemon with a near-black outline.
+3. **Fog Season**. The rainy months (June to October), when Baguio, one of the wettest places in the country, is
+   wrapped in fog so thick that it is "like walking on clouds". City of Pines (the original look) already has pines
+   and puffs of morning mist; Fog Season is the wet season itself: a dark, rain-soaked teal, a dense stand of tall
+   Benguet pines (*Pinus kesiya*, the tree behind the "City of Pines" name: a straight trunk bare of branches for
+   about its lower half, and a full crown over the upper half, pyramidal when young and rounded with age; drawn as
+   clumps of needles in tiers, widest at or below the crown's middle and tapering into the trunk, nothing hanging
+   below the crown, so the tree never reads as a palm; three mature trees and about 30 % young conical ones, jittered
+   by up to 2 px in their cells so a stand reads as forest, not rows; sources: Wikipedia, Useful Tropical Plants), low banks of fog lying across the hills and
+   drifting slowly east (pixel art: four steps, ordered-dithered on the map's grid, covering about a quarter to a
+   third of the hills, thinning out within 8 px of the city so its edge always sits on dark pines), and a fine
+   drizzle. The barangays stay clear and pale; the selected barangay blinks near-black and plum with a coral outline.
+4. **Hillside Lights**. Nightfall: "tiny lights flicker on one after another from the houses … across Baguio City's
+   hills" (Lakad Pilipinas; the original reads "from the houses that sits on across"). The barangays are what you
+   name, so the city's own lights are drawn as the city itself: its land is a warm lamplit amber (212, 122, 52), one
+   even colour that follows no barangay border, and that glow spills onto the hills along its edge in dithered steps
+   that start at the border pixel. Around it the neighbouring towns as settlements rather than a starfield: each town
+   a compact cluster of steady warm lit houses, densest at its heart, over a faint warm glow on the ground (a pair of
+   windows once zoomed in); thickest in La Trinidad, the valley town against the city's northern edge (part of Metro
+   Baguio, about 2,000 people per km²), small hamlets in Tuba, Itogon and further out (about 130 to 170 per km²), and
+   a lone house now and then. Only the slopes facing the city twinkle a little (about one light in six), and the one
+   cool-white street light is used there only. The named gold was moved from orange to gold to leave room for the
+   amber. Its own pine-night UI (blue-green,
+   not Bay Lights' navy), bright named colours that differ from the land in lightness, a white and slate blink with a
+   magenta outline. No red and green "Christmas" lights (the source's simile is about December; the theme is any
+   night). Considered: a view over the neighbouring valley only (no source ties the lights to La Trinidad as seen
+   from the city), and replacing the theme with the cool season (no source for frost at Baguio itself); the lit city
+   follows the source most closely.
+
+Considered and not made: **Strawberry season** (La Trinidad's strawberry farms are in the town north of Baguio, not
+in the city, and the original look already shows a strawberry field there); a **cloud sea** seen from the hills (no
+source found that ties it to the view around Baguio itself, as opposed to Mt. Pulag or Mt. Ulap further away); a
+**night lights over the city itself, house by house** (they would have to be drawn on the barangays; the city is
+lamplit as a whole instead).
+
+Cultural notes. Nothing Ibaloi or Cordilleran is drawn: no textiles, costumes, dances or ritual imagery. The
+Panagbenga street dance draws on the Ibaloi Bendian and its dancers wear costumes based on it; it is left out, and
+the theme is about the flowers, the sunflower symbol and the floats. Kankanaey is named only to explain the
+festival's name. No jeepneys, no tourist shorthand. The fog is weather, not a hazard (no landslides or road closures).
+
+Sources:
+
+* Panagbenga Festival, Wikipedia: <https://en.wikipedia.org/wiki/Panagbenga_Festival> (Kankanaey name, February,
+  floats "covered mostly with flowers", sunflower logo, everlasting and sunflower, the Bendian-based street dance).
+* "The great Baguio debate: Everlasting or sunflower?", Inquirer:
+  <https://newsinfo.inquirer.net/1943772/the-great-baguio-debate-everlasting-or-sunflower> (the sunflower is
+  *Tithonia diversifolia*, the symbol of Panagbenga).
+* "Where Have All The Sunflowers Gone?", Eurasia Review: <https://www.eurasiareview.com/?p=235388> (wild sunflowers
+  on the Cordillera mountainsides, blooming from October to late January; the festival's logo).
+* "Valentine's Day, Panagbenga driving demand for Benguet cut flowers", Inquirer:
+  <https://newsinfo.inquirer.net/2034503/valentines-day-panagbenga-driving-demand-for-benguet-cut-flowers/amp>
+  (Benguet's roses and chrysanthemums; floats "adorned with fresh blooms").
+* "Fog and fireplaces: 10 reasons to go to Baguio now", Rappler:
+  <https://www.rappler.com/life-and-style/travel/66694-fog-fireplaces-travel-baguio-rainy-days/> (June to October,
+  fog "so thick", "like walking on clouds", the wettest city).
+* Baguio, Wikipedia: <https://en.wikipedia.org/wiki/Baguio> (rainy season June to October, coolest November to
+  February, the city built on hilly terrain, "City of Pines", the Ibaloi as its original inhabitants).
+* Pinus kesiya, Wikipedia: <https://en.wikipedia.org/wiki/Pinus_kesiya> (Benguet pine: up to 30 to 35 m, a straight,
+  cylindrical trunk, branchlets horizontal to upcurved; Baguio's large stands of it).
+* La Trinidad, Benguet, Wikipedia: <https://en.wikipedia.org/wiki/La_Trinidad,_Benguet> (borders Baguio, part of Metro
+  Baguio, about 2,041 people per km², supplies most of the country's strawberries and cut flowers). Tuba, Benguet:
+  <https://en.wikipedia.org/wiki/Tuba,_Benguet> and Itogon: <https://en.wikipedia.org/wiki/Itogon> (about 166 and 133
+  per km²).
+* "The Lights Across Baguio's Hills", Lakad Pilipinas:
+  <https://www.lakadpilipinas.com/2011/06/baguio-lights-across-baguios-hills.html> (houses on the hills lighting up
+  at nightfall, "twinkling like Christmas lights on December nights").
+
 ## Review status
+
+The Baguio themes and the stronger subway themes (branch `bthemes`): the builder's self-critique is
+`docs/theme_reviews/bag_selfcritique.md`; round 1 of the independent review (culture and accuracy, visual design, UX,
+performance and code) is `docs/theme_reviews/bag_round1_*.md`, and what was changed for each item is
+`bag_round1_response.md`. Round 2 is to be saved as `bag_round2_*.md`. The NYC region was unified across its three
+maps at the user's request during that revision (see the NYC section).
+
+NYC sources added: Manhattanhenge, AMNH Hayden Planetarium: <https://www.amnh.org/research/hayden-planetarium/manhattanhenge>
+(2026 dates, the grid "rotated east of north by about 30 degrees", azimuth 299.1°, the view across the Hudson to New
+Jersey); "Chilled New York City", NASA Earth Observatory, 28 January 2026:
+<https://science.nasa.gov/earth/earth-observatory/chilled-new-york-city/> (ice on the Hudson and East River after more
+than a week below freezing).
 
 Round 1 (cultural sensitivity and accuracy; visual design, distinctiveness and colour access; UX, performance
 and code) is in `docs/theme_reviews/round1_*.md`; what was changed for each item is in
@@ -309,7 +440,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0e6c8 |
 | surrounding land | #b8ae94 |
 | shown with “Show me” | #9696aa |
-| selected (blink / outline) | #281e3c ↔ #d10b5f / #7c055f |
+| selected (blink / outline) | #261c3b ↔ #940027 / #7c055f |
 | borders | land × 0.55 |
 | named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #df75ab #268ea4 |
 | label outline (text #ffffff) | #2a1d12 |
@@ -387,7 +518,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eedaaa |
 | surrounding land | #968c70 |
 | shown with “Show me” | #9696aa |
-| selected (blink / outline) | #e7e3e0 ↔ #633c1b / #1d1207 |
+| selected (blink / outline) | #e7e3e0 ↔ #5b3a09 / #1d1207 |
 | borders | land × 0.55 |
 | named (6) | #c24420 #526b49 #fd9115 #5d62a5 #b44c97 #769537 |
 | label outline (text #ffffff) | #1e1a12 |
@@ -403,7 +534,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eedaaa |
 | surrounding land | #968c70 |
 | shown with “Show me” | #9696aa |
-| selected (blink / outline) | #e7e3e0 ↔ #633c1b / #1d1207 |
+| selected (blink / outline) | #e7e3e0 ↔ #5b3a09 / #1d1207 |
 | borders | land × 0.55 |
 | named (6) | #c24420 #526b49 #fd9115 #5d62a5 #b44c97 #769537 |
 | label outline (text #ffffff) | #1e1a12 |
@@ -434,9 +565,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #e4eaf0 |
 | surrounding land | #8c94a0 |
 | shown with “Show me” | #9696be |
-| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8523 |
+| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8624 |
 | borders | land × 0.6 |
-| named (6) | #bd1542 #1b34ab #0da17f #774a61 #8b7215 #5f3e21 |
+| named (6) | #be1042 #1935be #0da17f #844e65 #8a7623 #4e3517 |
 | label outline (text #ffffff) | #101826 |
 | UI bg / panel / line / accent / button | #0b1320 / #16243a / #355180 / #a8d8ff / #ff8a3d (button text #1a0705) |
 | scene (web/js/art.js) | `nysnow` |
@@ -451,7 +582,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #a0a0be |
 | selected (blink / outline) | #fdfffc ↔ #ff2a8f / #e003ff |
 | borders | land × 0.55 |
-| named (6) | #d02d2d #ffb402 #723852 #f8bad2 #e97b2a #1e5a28 |
+| named (6) | #ce2826 #ffb402 #723852 #f8bad2 #e97b2a #1e5a28 |
 | label outline (text #ffffff) | #14301e |
 | UI bg / panel / line / accent / button | #0a1d13 / #153222 / #2f5e3e / #ffd23f / #3cc4ff (button text #1a0705) |
 | scene (web/js/art.js) | `nysummer` |
@@ -475,30 +606,32 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #bcddee #b0d4e8 #a2c9e1 |
-| unnamed land | #f3eee0 |
-| surrounding land | #f3eee0 |
+| sea (light/mid/dark) | #10122c #0b0d21 #070918 |
+| unnamed land | #e6e8f2 |
+| surrounding land | #e6e8f2 |
+| subway map: boro / park / cemetery / outside / airport | #e6e8f2 / #467058 / #5c806a / #264638 / #c4c6d6 |
 | shown with “Show me” | #969696 |
 | selected (blink / outline) | #ffffff ↔ #ff288c / #ff288c |
 | borders | land × 0.8 |
 | named (6) | #ee352e #00933c #0062cf #eb6800 #f6bc26 #9a38a1 |
 | label outline (text #ffffff) | #151517 |
-| UI bg / panel / line / accent / button | #0d0d0d / #1b1b1b / #3a3a3a / #f6bc26 / #ee352e (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Classic** · `nyhd` (original palette)
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #4e6472 #405664 #384c5a |
-| unnamed land | #b25c3a |
-| surrounding land | #d6c6a2 |
-| shown with “Show me” | #8c96be |
-| selected (blink / outline) | #ffffff ↔ #3cc8ff / #3cc8ff |
-| borders | land × 0.5 |
-| named (6) | #f096aa #608438 #d49e24 #744692 #5ac8aa #c44078 |
-| label outline (text #ffffff) | #140d0a |
-| UI bg / panel / line / accent / button | #140d0a / #2a1c16 / #5a3a2c / #e0b070 / #c8563a (button text #1a0705) |
+| sea (light/mid/dark) | #10122c #0b0d21 #070918 |
+| unnamed land | #8c6058 |
+| surrounding land | #264638 |
+| subway map: boro / park / cemetery / outside / airport | #707696 / #264638 / #264638 / #264638 / #264638 |
+| shown with “Show me” | #c8beaa |
+| selected (blink / outline) | #ffffff ↔ #ff7828 / #ff7828 |
+| borders | land × 0.45 |
+| named (6) | #ff3caa #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
+| label outline (text #ffffff) | #05050d |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Harbor Day** · `nyc`
@@ -507,11 +640,12 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #60a0d2 #5292c6 #4684ba |
 | unnamed land | #eee2c4 |
-| surrounding land | #a0b094 |
+| surrounding land | #b0b2a8 |
+| subway map: boro / park / cemetery / outside / airport | #eee2c4 / #80c668 / #b0d496 / #b0b2a8 / #c8ccc4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1e1e32 ↔ #fe6c74 / #ff3cb3 |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff3cb3 |
 | borders | land × 0.55 |
-| named (6) | #d8051f #0a3fb7 #f0ac00 #1c7e36 #8211af #ed955c |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
 | label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -521,12 +655,13 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #60a0d2 #5292c6 #4684ba |
-| unnamed land | #fcfbf6 |
-| surrounding land | #ecf0e6 |
+| unnamed land | #faf4e2 |
+| surrounding land | #b0b2a8 |
+| subway map: boro / park / cemetery / outside / airport | #faf4e2 / #80c668 / #b0d496 / #b0b2a8 / #d8dcd2 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1e1e32 ↔ #fe6c74 / #ff288c |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff288c |
 | borders | land × 0.8 |
-| named (6) | #d8051f #0a3fb7 #f0ac00 #1c7e36 #8211af #ed955c |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
 | label outline (text #ffffff) | #151517 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -536,13 +671,14 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #60a0d2 #5292c6 #4684ba |
-| unnamed land | #c8805c |
-| surrounding land | #c8dec4 |
+| unnamed land | #603c34 |
+| surrounding land | #b0b2a8 |
+| subway map: boro / park / cemetery / outside / airport | #eee2c4 / #80c668 / #b0d496 / #b0b2a8 / #c8ccc4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #fefffc ↔ #58545a / #020724 |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff3cb3 |
 | borders | land × 0.55 |
-| named (6) | #ffb9dc #3e6329 #ecdb61 #7e33bb #3bd4cd #bb316f |
-| label outline (text #ffffff) | #1c120c |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
 
@@ -553,10 +689,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #f6be96 |
 | surrounding land | #b49a8a |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #484856 / #070827 |
+| selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
-| named (6) | #325bb7 #d4089c #11827d #6d1b95 #c20013 #336c2d |
+| named (6) | #275ed3 #d4089c #11827d #7600b4 #c20013 #336c2d |
 | label outline (text #ffffff) | #2a1020 |
 | UI bg / panel / line / accent / button | #190b13 / #2e1622 / #6a3442 / #ffb347 / #ff6a4a (button text #1a0705) |
 | scene (web/js/art.js) | `hdhenge`, `nychenge`, `subhenge` |
@@ -565,13 +702,14 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #ce8878 #c27668 #b4685e |
-| unnamed land | #fceed4 |
-| surrounding land | #f6e6cc |
+| sea (light/mid/dark) | #ba6864 #a0545e #804054 |
+| unnamed land | #ffe4c8 |
+| surrounding land | #b49a8a |
+| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #ceba8c / #b49a8a / #e8c6ac |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #484856 / #ff288c |
+| selected (blink / outline) | #ffffff ↔ #474753 / #ff288c |
 | borders | land × 0.8 |
-| named (6) | #325bb7 #d4089c #11827d #6d1b95 #c20013 #336c2d |
+| named (6) | #275ed3 #d4089c #11827d #7600b4 #c20013 #336c2d |
 | label outline (text #ffffff) | #151517 |
 | UI bg / panel / line / accent / button | #190b13 / #2e1622 / #6a3442 / #ffb347 / #ff6a4a (button text #1a0705) |
 | scene (web/js/art.js) | `hdhenge`, `nychenge`, `subhenge` |
@@ -580,14 +718,15 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #562848 #4a203e #3e1a34 |
-| unnamed land | #b47e96 |
-| surrounding land | #f4beaa |
+| sea (light/mid/dark) | #ba6864 #a0545e #804054 |
+| unnamed land | #d8c8e6 |
+| surrounding land | #b49a8a |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
 | shown with “Show me” | #968caa |
-| selected (blink / outline) | #ffffff ↔ #3a3e44 / #2e1c00 |
+| selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
-| named (6) | #ba8bf8 #26570d #ffe470 #6d4aa3 #6bd3c8 #901c3e |
-| label outline (text #ffffff) | #1e0e10 |
+| named (6) | #275ed3 #d4089c #11827d #7600b4 #c20013 #336c2d |
+| label outline (text #ffffff) | #2a1020 |
 | UI bg / panel / line / accent / button | #190b13 / #2e1622 / #6a3442 / #ffb347 / #ff6a4a (button text #1a0705) |
 | scene (web/js/art.js) | `hdhenge`, `nychenge`, `subhenge` |
 
@@ -595,13 +734,14 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #1c2846 #141e38 #0d142a |
+| sea (light/mid/dark) | #36486e #2e3e62 #263456 |
 | unnamed land | #e6ecf5 |
 | surrounding land | #606a7e |
+| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ece687 ↔ #0070b0 / #ffab81 |
+| selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
 | borders | land × 0.6 |
-| named (6) | #a3123a #1f5e4a #360db7 #a78f00 #673978 #3f9ba6 |
+| named (6) | #a3123a #1a6550 #360db7 #a18915 #7d40a4 #5ea09f |
 | label outline (text #ffffff) | #0a1022 |
 | UI bg / panel / line / accent / button | #060b18 / #101a30 / #2c3e66 / #bfe3ff / #ff8f5a (button text #1a0705) |
 | scene (web/js/art.js) | `hdsnow`, `nycsnow`, `subsnow` |
@@ -610,13 +750,14 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #2c3e64 #243458 #1c2a4c |
+| sea (light/mid/dark) | #36486e #2e3e62 #263456 |
 | unnamed land | #f6f8fc |
-| surrounding land | #e2e6ee |
+| surrounding land | #606a7e |
+| subway map: boro / park / cemetery / outside / airport | #f6f8fc / #a4bad8 / #b6c6e0 / #606a7e / #bec8dc |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #0070b0 / #ff288c |
+| selected (blink / outline) | #ffffff ↔ #0578bb / #ff288c |
 | borders | land × 0.8 |
-| named (6) | #a3123a #1f5e4a #360db7 #a78f00 #673978 #3f9ba6 |
+| named (6) | #a3123a #1a6550 #360db7 #a18915 #7d40a4 #5ea09f |
 | label outline (text #ffffff) | #151517 |
 | UI bg / panel / line / accent / button | #060b18 / #101a30 / #2c3e66 / #bfe3ff / #ff8f5a (button text #1a0705) |
 | scene (web/js/art.js) | `hdsnow`, `nycsnow`, `subsnow` |
@@ -625,14 +766,15 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #1c2846 #141e38 #0d142a |
-| unnamed land | #b86850 |
-| surrounding land | #dee4ee |
+| sea (light/mid/dark) | #36486e #2e3e62 #263456 |
+| unnamed land | #d2c8e6 |
+| surrounding land | #606a7e |
+| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #fffee9 ↔ #605057 / #be8a00 |
+| selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
 | borders | land × 0.6 |
-| named (6) | #f5afc2 #235204 #ffeb6f #6f51a3 #3ecbb6 #a22269 |
-| label outline (text #ffffff) | #160e10 |
+| named (6) | #a3123a #1a6550 #360db7 #a18915 #7d40a4 #5ea09f |
+| label outline (text #ffffff) | #0a1022 |
 | UI bg / panel / line / accent / button | #060b18 / #101a30 / #2c3e66 / #bfe3ff / #ff8f5a (button text #1a0705) |
 | scene (web/js/art.js) | `hdsnow`, `nycsnow`, `subsnow` |
 
@@ -704,7 +846,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #544b4f / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #534a48 / #100f1b |
 | borders | land × 0.55 |
 | named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
 | label outline (text #ffffff) | #162426 |
@@ -719,7 +861,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #544b4f / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #534a48 / #100f1b |
 | borders | land × 0.55 |
 | named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
 | label outline (text #ffffff) | #162426 |
@@ -749,7 +891,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #eee4d0 |
 | surrounding land | #b8b6ac |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #242442 ↔ #c844ff / #ff53a8 |
+| selected (blink / outline) | #1a1f3b ↔ #d762ff / #ff549b |
 | borders | land × 0.55 |
 | named (6) | #b22837 #1459db #e19a03 #2f825c #823e93 #ad602f |
 | label outline (text #ffffff) | #202838 |
@@ -764,11 +906,71 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #bcb6d0 |
 | surrounding land | #46425c |
 | shown with “Show me” | #827c96 |
-| selected (blink / outline) | #fbfcfd ↔ #1c5aa1 / #edff4a |
+| selected (blink / outline) | #fbfcfd ↔ #1759a0 / #edff4a |
 | borders | land × 0.55 |
 | named (6) | #ca2053 #0f99fa #ed9e06 #3aa54f #943ecb #e6661e |
 | label outline (text #ffffff) | #0a0e22 |
 | UI bg / panel / line / accent / button | #05081a / #0e1430 / #283466 / #ffcf5a / #ff5a8a (button text #1a0705) |
 | scene (web/js/art.js) | `mnlnight` |
+
+**City of Pines** · `bag` (original palette)
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #96bccc #86b0c4 #78a4bc (not on this map: Baguio has no water) |
+| unnamed land | #d8e0ca |
+| surrounding land | #689270 |
+| shown with “Show me” | #a8a0b2 |
+| selected (blink / outline) | #ffffff ↔ #9632ff / #9632ff |
+| borders | land × 0.5 |
+| named (6) | #e03c48 #facc3c #28aaa0 #468ce1 #f582af #f08c32 |
+| label outline (text #ffffff) | #0b1611 |
+| UI bg / panel / line / accent / button | #0b1611 / #14281e / #2f5140 / #f6c945 / #e0465c (button text #ffffff) |
+| scene (web/js/art.js) | the game’s own |
+
+**Panagbenga** · `bag`
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #78aad2 #689ec8 #5a92be (not on this map: Baguio has no water) |
+| unnamed land | #fcece6 |
+| surrounding land | #3e6e4c |
+| shown with “Show me” | #a096b4 |
+| selected (blink / outline) | #294a4f ↔ #e2f060 / #161428 |
+| borders | land × 0.55 |
+| named (6) | #d63460 #963282 #3462d6 #169696 #28aaf0 #ec7020 |
+| label outline (text #ffffff) | #1c2410 |
+| UI bg / panel / line / accent / button | #10150a / #1d2812 / #45602a / #ffd23f / #e0466c (button text #1a0705) |
+| scene (web/js/art.js) | `bagbloom` |
+
+**Fog Season** · `bag`
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #96aabe #8aa0b6 #7e96ae (not on this map: Baguio has no water) |
+| unnamed land | #e0e4ea |
+| surrounding land | #3e585c |
+| shown with “Show me” | #a0a0ba |
+| selected (blink / outline) | #10110f ↔ #5d166a / #ed704a |
+| borders | land × 0.55 |
+| named (6) | #b23146 #efb424 #208b80 #485ec3 #b160a5 #96630e |
+| label outline (text #ffffff) | #141c20 |
+| UI bg / panel / line / accent / button | #0b1012 / #162024 / #34484e / #cfe3e8 / #ff9a52 (button text #1a0705) |
+| scene (web/js/art.js) | `bagfog` |
+
+**Hillside Lights** · `bag`
+
+| part | colours |
+|---|---|
+| sea (light/mid/dark) | #14282c #102226 #0c1c20 (not on this map: Baguio has no water) |
+| unnamed land | #b08264 |
+| surrounding land | #102022 |
+| shown with “Show me” | #78808c |
+| selected (blink / outline) | #fefdfd ↔ #333a56 / #de029c |
+| borders | land × 0.55 |
+| named (6) | #fce86e #ffa6c1 #6fcefe #78e8a0 #ffa71a #286edc |
+| label outline (text #ffffff) | #08181a |
+| UI bg / panel / line / accent / button | #061210 / #0c211e / #25504a / #ffc46a / #ff9a5a (button text #1a0705) |
+| scene (web/js/art.js) | `baglights` |
 
 <!-- /palettes -->

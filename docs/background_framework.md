@@ -13,7 +13,7 @@ The framework in section 4 replaces "search the screen every frame" with "declar
 
 1. **A pan is a rigid shift.** Every map-anchored pixel moves by exactly the pan. Measured on the reference implementation: 0 unexplained pixels per frame, against 40 to 7,700 today.
 2. **A view always looks the same**, however it was reached (pan, zoom, fresh start).
-3. **Nothing is half-drawn or pops.** A sprite is validated whole against the map before it may exist; visibility changes with zoom through an alpha ramp.
+3. **Nothing is half-drawn or pops.** A sprite is validated whole against the map before it may exist; visibility changes with zoom without a pop, and without a sprite left half-transparent at rest: crossing an item's zoom threshold fades it in or out over 160 ms of time (`zfade`), so at rest an item is whole or gone.
 
 The reference implementation (three games ported: Philippine islands, Baguio, NYC historic districts) passes all 36 motion checks; the current code passes 8 of 30. Frame cost is unchanged within noise.
 
@@ -195,7 +195,7 @@ KM_SCENE.define('phi', {
 | Kind | Anchor | Placement | Validated | Under pan | Under zoom |
 |---|---|---|---|---|---|
 | `field` | map pixel | none: `colour = f(X, Y, D, t)` | per pixel by surface | rigid | recomputed at the new scale |
-| `prop` | map point | authored lon/lat, or searched once on the home mask | whole box on its surface | rigid | same map point; alpha ramp at `kmin` |
+| `prop` | map point | authored lon/lat, or searched once on the home mask | whole box on its surface | rigid | same map point; shown from 0.95 `kmin`, a time fade when a zoom crosses it |
 | `mover` | map path | authored route, or a lane searched once | whole box along the whole path | rigid | same path; speed is in map units |
 | `scatter` | map cells | hash of the cell, per absolute level | whole box, on the level's mask tile | rigid | items stay; finer levels come in one by one |
 | `flier` | map path or screen path | declared | none: drawn over everything | rigid or fixed, as declared | as declared |
@@ -250,11 +250,11 @@ The framework turns `m` into a screen position with `toX(mx) = round(mx * k) - m
   avoid: (mx, my, r) => bool } // optional keep-out in map units
 ```
 
-Level `l` has scale `2 ** l` px per map unit. A cell holds at most one item, kept if its box plus margin lies on the surface in that level's tile, and if it does not overlap an item of the two coarser levels. Each item has its own scale of appearance, `k_i = 2 ** (l + u)` with `u` in [0, 1) from its hash, and an alpha ramp over the next 8 % of scale. So as the map is zoomed in, new items come in one at a time between the existing ones, which never move. Screen density stays between 0.33 and 0.42 of `p / cell²` at every zoom. The five levels below the current scale are drawn (coarser ones contribute under 0.3 %).
+Level `l` has scale `2 ** l` px per map unit. A cell holds at most one item, kept if its box plus margin lies on the surface in that level's tile, and if it does not overlap an item of the two coarser levels. Each item has its own scale of appearance, `k_i = 2 ** (l + u)` with `u` in [0, 1) from its hash, and it shows from that scale on, fading in or out over 160 ms of time when a zoom crosses `k_i` (no steady half-transparent sprite: in pixel art one reads as a rendering error). An optional `jit` (px) adds that much jitter either way to each item, for sprites larger than their cell (a dense stand of pines that would otherwise stand in rows). So as the map is zoomed in, new items come in one at a time between the existing ones, which never move. Screen density stays between 0.33 and 0.42 of `p / cell²` at every zoom. The five levels below the current scale are drawn (coarser ones contribute under 0.3 %).
 
 `speckle(cell, salt, fn)` is the same cell hash for single pixels (coral, glints, starlight), without tiles: the callback tests the pixel it is given against the distance field.
 
-**Fields.** `fields(c, D, T, cache)` loops over the screen and must use `(x + c.mox, y + c.moy)` wherever a position matters. `D` is the chamfer coast distance of the screen window taken from the padded buffer (`dist()`), exact for any window position up to `PAD - HEAL_MAX - 1` pixels and clamped there (the reference clamps at `PAD - 1`); a ramp must saturate by then. `openMask()` gives the "harbours and rivers, not gaps between neighbourhoods" mask the same way. Static layers may be cached in `cache`, keyed by `c.rv`.
+**Fields.** `fields(c, D, T, cache)` loops over the screen and must use `(x + c.mox, y + c.moy)` wherever a position matters. `D` is the chamfer coast distance of the screen window taken from the padded buffer (`dist()`), exact for any window position up to `PAD - HEAL_MAX - 1` pixels and clamped there (the reference clamps at `PAD - 1`); a ramp must saturate by then. `openMask()` gives the "harbours and rivers, not gaps between neighbourhoods" mask the same way. On a pan at the same scale both are shifted and only bands at the edges are worked out again (see `dist()` in scene.js). Static layers may be cached in `cache`, keyed by `c.rv`.
 
 **Alpha and fades.**
 
@@ -454,7 +454,7 @@ Each step ends with the checks that must be green. Work on a branch; run `python
    - a global cap of 64 mask tiles (least recently used out), instead of the per-mask caps;
    - `PAD` from `def.reach`; skip `dist()` when a scene has no `reach`;
    - the 160 ms fade for late tiles and for items after a re-placement (the reference shows them at once);
-   - `kmax` for movers: alpha ramps to 0 between 6 and 8 times `kmin` (a boat at 24x zoom would cross the screen in a second);
+   - `kmax` for movers: gone from 7 times `kmin` (a time fade when a zoom crosses it) (a boat at 24x zoom would cross the screen in a second);
    - kind `flier` and the `sky` helpers `starfield`, `snowfall`, `rain`, `birds`, ported from `art.js` with their surface masks;
    - the home tiles and the scatter tiles of the home view are made when the game is prepared, in the background slices the engine already uses.
 9. Globe support (section 4.5): padded `globeIds`, `globeFit`, `globeFindOpen`, alpha by `cz`.
@@ -562,6 +562,44 @@ by definition. `run.py` runs the motion suite for every theme (`--themes`) and t
 - Pinch / wheel zoom (no scatter item vanishes), double-tap tween and the fit button, resize and back (same picture as a fresh open), keyboard dock (no re-placement, props keep their map places), clock stepped through 150 s: guard 0 everywhere.
 - Memory: under 1 MB growth over six 80-frame drags in every flat game (php and mnl were +84 MB).
 - Scene cost, phone, panning, median: 0.1-1.2 ms in every game and theme; whole frame 1.3-4.7 ms on this VM.
+
+### 9.6 Later additions (branch `bthemes`)
+
+- Baguio's theme scenes need "how far is this pixel of the surrounding towns from the city". They do not compute it
+  from the screen: `cityGrid()` (in `art.js`, called from `place`) reads a mask level at half to a quarter of the
+  home scale once per layout and runs a chamfer on it; `cityDist()` reads that grid bilinearly per screen pixel. So
+  the hillside glow and the light density are functions of the map position alone (rigid under a pan, the same
+  however the view was reached) and a border pixel that the rasteriser places differently (L6) changes nothing. A
+  first version took the distance from the padded screen raster; it failed `zoomtrip` (25 px of glow changed with
+  the L6 jitter of the city's edge).
+- Smooth fields (the fog banks) are evaluated once per 2 x 2 block of the map's pixel grid (`(X >> 1, Y >> 1)`),
+  which keeps them functions of the map pixel at a quarter of the cost.
+- Round 1 of the Baguio review (`theme_reviews/bag_round1_*.md`, response in `bag_round1_response.md`):
+  - `cityDist()` no longer works out the whole window on every pan frame. A pixel's value depends only on its map
+    pixel and the scale, so after a pan (same scale, an integer shift of `mox`/`moy`) the cached buffer is shifted
+    with `copyWithin` and only the rows and columns that came in are computed; a zoom computes the whole window. The
+    row and column coordinate arrays are kept in the cache (nothing is allocated per frame), and the glow loop tests
+    the town before reading the distance. Fog Season uses the same buffer to thin its fog near the city.
+  - Panagbenga's sunflower drifts are small heads on a 4 px lattice of the map's pixel grid; each 64 px tile's list
+    of heads is made once per scale and kept (a pan makes only the tiles that come in), instead of a per-pixel list
+    rebuilt on every raster version. Its flower farms and pines are scatter, whose tile lists are made once.
+  - Scatter `avoid(mx, my, r, f)` now also gets the feature under the item's centre, so a scene can keep a kind of
+    item in one town (Panagbenga's flower farms: La Trinidad, a rare plot elsewhere) without a test of its own.
+  - The Staten Island Ferry's level on the subway map is a data constant (`FERRY_L` in `art.js`): choosing Harbor
+    Day no longer rasterises the harbour at nine levels (55-156 ms on first use). With `?dbg` the full `fitLevel`
+    search runs once too and a mismatch is a console error, which the `errors` suite reports.
+  - Frame props found at the home view keep clear of the place labels (`KM_CTXLABEL`, exported by `app.js`, gives a
+    surrounding place's label text) and of the home screen's arrows and their captions, read from the page once per
+    layout (`uiKeep()` in `art.js`).
+- The NYC maps share their themes completely (the user asked for the same look on all three): one scene per theme
+  is defined three times from a factory (`nyc*`, `sub*`, `hd*`), and the classic look is the neighbourhoods map's
+  night harbour on all three (`nightHarbour()`). A theme's `kc` colours the surrounding features of every NYC map by
+  kind (`fcol()` in `app.js`: boro, park, cemetery, airport, outside; a neighbourhood round the historic districts
+  counts as boro, a feature with no kind as outside), so the land outside the city, the parks and the city round the
+  historic districts are the same colour on every map. On the subway map the skyline frames stand only on water and
+  on the land outside the city (`skyOutside`).
+- Scene cost per pan frame after round 1, see `theme_reviews/bag_round1_response.md` (Manhattanhenge's sun and
+  rays and `reach: 12` cost about as much on every NYC map).
 
 ## 10. The `veil` kind: light over playable land
 

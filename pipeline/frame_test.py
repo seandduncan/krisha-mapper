@@ -10,6 +10,8 @@ game's own pixel buffer (the pixels whose id is the place) and checks that
   2. its size (the larger of width / open width and height / open height) is between 6 % and 55 %, unless the
      zoom is at its limit (the closest zoom of the game, or the whole map), where it cannot be. On flat maps the box of
      the outline itself may stand in for the pixel box (islets smaller than a pixel at this zoom are not drawn).
+On a globe only the pixels of the place's main body count (app.js globeExt: the biggest part and the parts near
+it), which is what auto-next centres: Portugal's Azores and Madeira, France's French Guiana are left out.
 A place with no pixels of its own (a marker, or a subway station, drawn by the subway layer) is checked by the
 position of its marker or station instead, and has no size check.
 Needs Playwright with Chromium. Usage: python3 pipeline/frame_test.py [game,game,...|all] [phone|desk|both|<W>x<H>,...] [steps]
@@ -35,7 +37,13 @@ MEASURE = """() => {
   if (seen(mi)) { const m = mi.getBoundingClientRect(); if (m.bottom < (top + bot) / 2) top = Math.max(top, m.bottom) }
   const vis = { l: r.left, t: top, r: right, b: bot };
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, c = 0;
-  for (let i = 0; i < s.W * s.H; i++) if (s.ids[i] === f.i) { const x = i % s.W, y = i / s.W | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; c++ }
+  /* on a globe, the place's main body (app.js globeExt: its biggest part and the parts near it, not the Azores or French
+     Guiana, which auto-next does not centre): only its pixels count */
+  let near = () => true;
+  if (P.L.kind === 'globe' && f.gc && f.gx) { const R = Math.PI / 180, la = f.gc[1] * R, lo = f.gc[0] * R, lam = v.lam * R, ph = v.phi * R;
+    const gx = s.W / 2 + v.R * Math.cos(la) * Math.sin(lo - lam), gy = s.H / 2 + (v.oy || 0) - v.R * (Math.cos(ph) * Math.sin(la) - Math.sin(ph) * Math.cos(la) * Math.cos(lo - lam));
+    const ex = .75 * f.gx[0] * R * v.R + 2, ey = .75 * f.gx[1] * R * v.R + 2; near = (x, y) => Math.abs(x - gx) <= ex && Math.abs(y - gy) <= ey }
+  for (let i = 0; i < s.W * s.H; i++) if (s.ids[i] === f.i && near(i % s.W, i / s.W | 0)) { const x = i % s.W, y = i / s.W | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; c++ }
   let box = c >= 6 ? { l: r.left + x0 * sx, t: r.top + y0 * sy, r: r.left + (x1 + 1) * sx, b: r.top + (y1 + 1) * sy } : null, pt = null;
   if (!box) {   /* a marker or a station: where it is drawn */
     if (f.sp) { const k = v.s * v.z; pt = [r.left + (s.W / 2 + (f.sp[0].x - v.cx) * k) * sx, r.top + (s.H / 2 + (f.sp[0].y - v.cy) * k) * sy] }

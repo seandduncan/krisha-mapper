@@ -83,12 +83,12 @@ def vanished(a, b, kinds=ANCHORED, amin=.99):
 
 
 def ramp(a, b):
-    """the largest alpha step the framework's zoom ramp allows between two frames: a scattered item fades in over 8 % of
-    scale (0.9 to 1 times its kmin), a mover out over 25 % (kmax); an 8 % wheel step may take it most of the way"""
+    """the largest alpha step a zoom may make between two frames: the framework shows a thing by scale thresholds and
+    fades it over 160 ms of time (none with KM_SCENE.instant), so any change of scale may switch an item on or off at
+    once; only frames of the same scale are judged"""
     ka, kb = geom(a)[0], geom(b)[0]
     if not ka or not kb: return 0
-    r = abs(np.log(kb / ka))
-    return min(1, r / np.log(1.08) * 1.05) if r > 1e-9 else 0
+    return 1 if abs(np.log(kb / ka)) > 1e-9 else 0
 
 
 def pops(frames, kinds=('prop', 'mover', 'scatter'), amin=.5, follow=True):
