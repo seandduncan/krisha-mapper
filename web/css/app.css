@@ -255,9 +255,11 @@ html.hotwhite .btn{color:#fff}
 .grow2 .gname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* edge arrows toward places out of view (Alaska, Hawaii) */
-.offarrow{position:absolute;z-index:3;width:40px;height:40px;border:2px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(5,10,20,.55);color:#fff;display:grid;place-items:center;padding:0;animation:offpulse 1.2s steps(2) infinite}
+.offarrow{position:absolute;z-index:3;width:40px;height:40px;border:2px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(5,10,20,.55);color:#fff;display:grid;place-items:center;padding:0}
+.offarrow::after{content:'';position:absolute;inset:-2px;border:2px solid var(--acc);border-radius:50%;opacity:0;animation:offpulse 1.2s steps(2) infinite;will-change:opacity}
 .offarrow svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges}
-@keyframes offpulse{50%{border-color:var(--acc)}}
+@keyframes offpulse{50%{opacity:1}}   /* opacity runs on the compositor: no work for the page while it pulses */
+body:has(.over.dim:not(.hide)) .offarrow{display:none}
 #main.browse ~ * .offarrow,#main.browse .offarrow{display:none}
 
 /* a downward swipe on the answer panel hides the keyboard: the browser must not take it as a scroll */

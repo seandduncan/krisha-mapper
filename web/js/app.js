@@ -305,9 +305,11 @@ function biomeAt(la, lo) {
 const BIOMAPS = {};
 function biomeMap(W, H, tick) {
   return BIOMAPS[W] || (BIOMAPS[W] = (async () => {
-    const b = new Uint8Array(W * H);
+    /* the noise is constant over 4x4 blocks anyway: compute one value per block (16x less work), then expand */
+    const b = new Uint8Array(W * H), w = W >> 2, h4 = H >> 2, lo = new Uint8Array(w * h4);
     const hsh = (a, c) => { let h = (a * 374761393 + c * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
-    for (let y = 0; y < H; y++) { const la = 90 - (y + .5) / H * 180; for (let x = 0; x < W; x++) b[y * W + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 3, (x + .5) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 3); if (tick && (y & 31) === 31) await tick() }
+    for (let y = 0; y < h4; y++) { const la = 90 - (y * 4 + 2) / H * 180; for (let x = 0; x < w; x++) lo[y * w + x] = biomeAt(la + (hsh(x, y) - .5) * 3, (x * 4 + 2) / W * 360 - 180 + (hsh(y, x) - .5) * 3); if (tick && (y & 31) === 31) await tick() }
+    for (let y = 0; y < H; y++) { const r = lo.subarray((y >> 2) * w, (y >> 2) * w + w), o = y * W; for (let x = 0; x < W; x++) b[o + x] = r[x >> 2] }
     return b;
   })());
 }
@@ -735,7 +737,7 @@ function drawMini() {
   const ar = (B[2] - B[0]) / (B[3] - B[1]), W = ar > 1.6 ? 132 : 96, H = Math.round(Math.max(48, Math.min(140, W / ar)));
   if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; cv.style.width = W + 'px'; cv.style.height = H + 'px'; P.miniBase = null }
   const c = cv.getContext('2d', { willReadFrequently: true });
-  if (!P.miniBase || P.miniDirty) {
+  if (!P.miniBase || (P.miniDirty && !tweens.length)) {
     const k = Math.min(cv.width / (B[2] - B[0]), cv.height / (B[3] - B[1])), ox = (cv.width - (B[2] - B[0]) * k) / 2, oy = (cv.height - (B[3] - B[1]) * k) / 2;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${th.oc[1]})`; c.fillRect(0, 0, cv.width, cv.height);
     const fill = f => `rgb(${f.req ? (P.solved.has(f.id) ? th.sol[f.ci ?? f.i % 6] : P.rev.has(f.id) ? th.rev : th.land) : f.col || th.ctx})`;
@@ -795,7 +797,8 @@ function gestures(cv, h) {
     else if (pts.size === 1) { const [q] = pts.values(); start = { x: q.x, y: q.y, t: 0, far: 99 }; dragging = true }  /* after a pinch, the finger left keeps panning smoothly */
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); wake(); h.zoom(Math.exp(-e.deltaY * .002), { x: e.clientX, y: e.clientY }) }, { passive: false });
+  let wheelT = 0;
+  cv.addEventListener('wheel', e => { e.preventDefault(); active = true; clearTimeout(wheelT); wheelT = setTimeout(() => { if (!pts.size) { active = false; h.up && h.up() } }, 150); wake(); h.zoom(Math.exp(-e.deltaY * .002), { x: e.clientX, y: e.clientY }) }, { passive: false });
 }
 const toGame = (cv, cx, cy) => { const r = cv.getBoundingClientRect(), s = cv._s; return [(cx - r.left) / r.width * s.W, (cy - r.top) / r.height * s.H] };
 
@@ -1527,12 +1530,15 @@ setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 200
    what is on screen calls wake(). */
 let lastT = 0, lastPaint = 0, lastLbl = 0;
 const SPIN_MS = 50, AMBIENT_MS = 110;
+let lastInput = performance.now();
+const ambient = () => REDUCED || performance.now() - lastInput > 30000 ? 400 : AMBIENT_MS;   /* idle: the water and stars move slower, to save battery */
+for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => { lastInput = performance.now() }, { passive: true, capture: true });
 function wake() { clearTimeout(napT); napT = 0; if (!rafId) rafId = requestAnimationFrame(frame) }
 function frame(t) {
   rafId = 0;
   const ms = update(t);
   if (ms === 0) rafId = requestAnimationFrame(frame);
-  else if (ms > 0) napT = setTimeout(wake, Math.max(0, ms - 12));   /* -12: the next vsync rounds it up */
+  else if (ms > 0) napT = setTimeout(wake, Math.max(0, ms - 4));
 }
 function update(t) {
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i], k = Math.min(1, (t - w.t0) / w.ms), e = ease(k); for (const q in w.to) w.o[q] = (q === 'z' || q === 'zoom') && w.fr[q] > 0 && w.to[q] > 0 ? w.fr[q] * (w.to[q] / w.fr[q]) ** e : w.fr[q] + (w.to[q] - w.fr[q]) * e;   /* zoom eases evenly in scale, so big zooms don't lurch */ if (k >= 1) { tweens.splice(i, 1); w.r() } }
@@ -1559,7 +1565,7 @@ function update(t) {
   }
   const ly = LY(L), marks = ly && ly.draw ? true : !P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5);
   const blink = (P.sel >= 0 ? t / 260 | 0 : 0) + (marks ? (t / 400 | 0) * 1e6 : 0);
-  if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= AMBIENT_MS - 8) {
+  if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= ambient() - 17) {
     P.blink = blink; P.redraw = false;
     if (globe) globeIds(s, L, v, t);   /* returns at once when the view has not changed */
     else if (P.dirty || (s.fr && s.fr.inc && !moving)) { flatIds(s, L, v, active && !tweens.length); P.dirty = false }   /* a slid raster is redrawn in full once the map settles */
@@ -1573,7 +1579,7 @@ function update(t) {
   if (moving) return 0;
   if (spin) return SPIN_MS;
   if (P.parts.length || P.lblDirty) return 33;
-  let ms = AMBIENT_MS - (t - lastPaint);
+  let ms = ambient() - (t - lastPaint);
   if (P.sel >= 0) ms = Math.min(ms, 260 - t % 260);
   if (marks) ms = Math.min(ms, 400 - t % 400);
   return Math.max(1, ms);
@@ -1603,7 +1609,7 @@ loadScript('maps/wiki.js').catch(() => {});
 (async () => {
   await Promise.all(CAROUSEL.filter(k => LV[k] && LV[k].optional).map(k => loadScript('maps/' + k + '.js').catch(() => {})));
   const start = save.cur && LV[save.cur] && available(save.cur) ? save.cur : 'world';
-  try { await prepare(LV.world); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').innerHTML = 'Could not load the map data. <button id="bootreset" class="btn small">Reset saved data</button>'; const b = $('#bootreset'); if (b) b.onclick = () => { try { localStorage.removeItem('km:save') } catch (x) {} if (HAS_NATIVE) native('kv', { k: 'save', v: '{}' }); location.reload() } }
+  try { await prepare(LV.world); await prepare(LV[start], true); await preview(start); $('#pmsg').textContent = '' } catch (e) { $('#pmsg').innerHTML = 'Could not load the map data. <button id="bootreset" class="btn small">Reset saved data</button>'; const b = $('#bootreset'); if (b) b.onclick = () => { try { localStorage.removeItem('km:save') } catch (x) {} if (HAS_NATIVE) native('kv', { k: 'save', v: '{}' }); location.reload() } }
   for (const k of games()) await prepare(LV[k], true).catch(() => {});   /* one at a time, time-sliced, so the globe keeps spinning */
 })();
 setTimeout(() => { if (navigator.onLine !== false) downloadWiki(true) }, 6000);
