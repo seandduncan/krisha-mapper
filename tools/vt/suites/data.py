@@ -38,6 +38,7 @@ async def run(C, job):
         await g.pg.click('#back'); await g.pg.wait_for_timeout(600); await g.enter('learn')
         spoil = set(await g.ev("""() => { const i = window.__KM_IN(), L = i.P.L, A = new Set((window.KM_ANSWERS || []).map(n => n.toLowerCase()));
             const own = new Set(L.req.map(f => f.name.toLowerCase()));   /* a label with the name of a place of this map is that place */
+            for (const c of L.req) if (c.st) own.add(String(c.st).toLowerCase());   /* the capitals game: the state is the question ("the capital of Texas"), not a spoiler */
             return L.feats.filter(f => !f.req && !own.has(f.name.replace(/ County.*$/, '').toLowerCase()) && (A.has(f.name.toLowerCase()) || A.has(f.name.replace(/ County.*$/, '').toLowerCase()) || A.has(f.name.replace(/,\\s*[A-Z]{2}$/, '').toLowerCase()))).map(f => f.name.replace(/ County.*$/, '')) }"""))
         drawn = set()
         for z in (1, 2.5, 6):

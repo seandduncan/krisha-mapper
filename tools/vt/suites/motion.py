@@ -281,7 +281,7 @@ async def pinch(C, job, g, geo, px, cx, cy):
     id_ = cid('motion', 'pinch', job)
     if not g.is_touch: return C.rep.add(id_, 'motion', 'skip', 'no touch on this viewport (see motion.wheel)', **tags(job))
     await g.cap_start(); await g.pinch(cx, cy, 80, 240, 16, settle=False); await g.pinch(cx, cy, 240, 90, 16); fr = fill(await g.cap_stop(('base', 'after', 'ids', 'fin')))
-    items_or_sig(C, id_, job, g, fr, 'pinch out and in, 16 steps each', [('anchors', anchor_probs(fr)), ('zoom in', vanish_probs(fr)), ('pops', pop_probs(fr))])
+    items_or_sig(C, id_, job, g, fr, 'pinch out and in, 16 steps each', [('anchors', anchor_probs(fr)), ('zoom in', vanish_probs(fr)), ('pops', '' if job['game'] in C.globes else pop_probs(fr))])   # globes: items fade by their angle to the viewer, which a zoom changes; not judged here (rotate does)
 
 
 async def wheel(C, job, g, geo, px, cx, cy):
@@ -289,7 +289,7 @@ async def wheel(C, job, g, geo, px, cx, cy):
     id_ = cid('motion', 'wheel', job)
     if g.is_touch: return C.rep.add(id_, 'motion', 'skip', 'touch viewport (see motion.pinch)', **tags(job))
     await g.cap_start(); await g.wheel(cx, cy, [-40] * 14 + [40] * 14); fr = fill(await g.cap_stop(('base', 'after', 'ids', 'fin')))
-    items_or_sig(C, id_, job, g, fr, 'wheel 14 steps in and out', [('anchors', anchor_probs(fr)), ('zoom in', vanish_probs(fr)), ('pops', pop_probs(fr))])
+    items_or_sig(C, id_, job, g, fr, 'wheel 14 steps in and out', [('anchors', anchor_probs(fr)), ('zoom in', vanish_probs(fr)), ('pops', '' if job['game'] in C.globes else pop_probs(fr))])
 
 
 async def idle(C, job, g, geo, px, cx, cy):

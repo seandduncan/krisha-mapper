@@ -153,6 +153,7 @@ async def execute(S, rep, store, cfg, args, info, root, jobs, ab=False, label=''
             rep.add(f'{su}.harness.{job["game"]}.{job["vp"]}' + (f'.{job["theme"][1]}' if job.get('theme') else ''), su, 'fail', 'the test itself failed: ' + tb.strip().splitlines()[-1][:300], metrics={'trace': tb[-1500:]}, game=job['game'], viewport=job['vp'])
         rep.timing[su] = rep.timing.get(su, 0) + time.time() - ts
         done[0] += 1
+        if done[0] % 25 == 0 and getattr(rep, 'partial', None): rep.partial()   # a run that dies (OOM, a restart) still leaves its results so far
         if not args.quiet and done[0] % 10 == 0: print(f'--- {label}{done[0]}/{n} jobs, {time.time() - t0:.0f} s'); sys.stdout.flush()
 
     async def worker():
@@ -208,6 +209,7 @@ async def main():
             print(len(jobs), 'jobs'); return
         print(f'tier {tier}: {len(games)} games, viewports {cfg["viewports"]}, suites {cfg["suites"]}, {len(jobs)} jobs, chromium {S.version}, hook: {info.get("hook")}')
         st = store_mod.Store(args, rep, S.version)
+        rep.partial = lambda: rep.write({'commit': commit_id(root), 'tier': tier, 'partial': True, 'games': games, 'viewports': cfg['viewports'], 'suites': cfg['suites'], 'jobs': len(jobs)})
         if args.against:
             sha = git('rev-parse', '--short', args.against)
             if not sha: print('unknown ref', args.against); sys.exit(2)

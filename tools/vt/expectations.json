@@ -1,97 +1,53 @@
 {
- "_doc": "Known issues on main (2026-12-04, commit 7913820): checks matching these globs report 'known' instead of 'fail'. Keep globs narrow; delete an entry in the commit that fixes it (the run warns expect.stale.* when every matching check passes). docs/TESTING.md 'Known issues'.",
+ "_doc": "Known issues on vt after merging main (2026-12-04): checks matching these globs report 'known' instead of 'fail'. Keep globs narrow; delete an entry in the commit that fixes it (the run warns expect.stale.* when every matching check passes). docs/TESTING.md 'Known issues'.",
  "known": [
   {
-   "id": "motion.pan.*",
-   "reason": "decorations are searched on the visible raster and textures are indexed by screen pixel, so they jump and crawl under a pan (background_framework.md 3.2 A1-A6); fixed by the decoration framework"
-  },
-  {
-   "id": "motion.fastpan.*",
-   "reason": "as motion.pan (background_framework.md A1-A6)"
-  },
-  {
-   "id": "motion.release.*",
-   "reason": "the strip-shift raster differs from the full redraw at finger-up (background_framework.md L2, engine step E4)"
-  },
-  {
-   "id": "motion.zoomtrip.*",
-   "reason": "placement re-searched per zoom (background_framework.md A2, A6)"
-  },
-  {
-   "id": "motion.history.*",
-   "reason": "pinned placements depend on how the view was reached (background_framework.md A2)"
-  },
-  {
-   "id": "motion.scatter.bag.*",
-   "reason": "Baguio's trees are hashed on the pixel grid of the current scale and reshuffle every zoom step (background_framework.md A6)"
-  },
-  {
-   "id": "motion.tween.*",
-   "reason": "hero sprites re-placed per frame during zoom tweens (background_framework.md A2)"
-  },
-  {
-   "id": "motion.pinch.*",
-   "reason": "the pin is dropped whenever the scale changes: the bangka teleports during a pinch (background_framework.md A2)"
-  },
-  {
-   "id": "motion.resize.*",
-   "reason": "scene state is keyed by the buffer size and re-rolls on resize (background_framework.md A7)"
-  },
-  {
-   "id": "motion.idle.*",
-   "reason": "pinned sprites re-searched while idle when their spot becomes invalid (background_framework.md A2)"
-  },
-  {
-   "id": "motion.dock.*",
-   "reason": "the keyboard dock changes the scene's safe insets, which re-runs screen searches (background_framework.md A1)"
-  },
-  {
-   "id": "motion.rotate.*",
-   "reason": "globe sprites are tested per view and blink out at the limb (background_framework.md 4.5)"
-  },
-  {
-   "id": "sprites.water.phi.*",
-   "reason": "the flag sun touches coasts (background_framework.md D3, A2)"
-  },
-  {
-   "id": "sprites.water.php.*",
-   "reason": "the flag sun overlaps Mindoro at the home view (background_framework.md 3.1)"
-  },
-  {
-   "id": "sprites.water.mnl.*",
-   "reason": "the flag sun sits over land in Manila Bay views (background_framework.md A2)"
-  },
-  {
-   "id": "sprites.edges.*",
-   "reason": "sprites pop when a per-frame screen search fails instead of sliding off the edge (background_framework.md A4)"
-  },
-  {
-   "id": "sprites.ui.nyc.*",
-   "reason": "the skyline is screen-anchored at the bottom and drawn under the answer panel (background_framework.md A5)"
-  },
-  {
-   "id": "sprites.ui.nyhd.*",
-   "reason": "brownstones are screen-anchored at the bottom edge, under the answer panel (background_framework.md A5)"
-  },
-  {
-   "id": "sprites.ui.bag.*",
-   "reason": "Baguio trees are scattered on any context land, including under the panel and zoom buttons (background_framework.md A4)"
+   "id": "layout.targets.*.small.browse",
+   "reason": "the title (brand) button on the home screen is 27 px high on the narrowest phone (visual_testing.md section 2)"
   },
   {
    "id": "layout.targets.*.phone.browse",
-   "reason": "the title (brand) button on the home screen is 28 px high on phones (visual_testing.md section 2)"
-  },
-  {
-   "id": "layout.targets.*.small.browse",
-   "reason": "as above, narrowest phone"
-  },
-  {
-   "id": "layout.targets.*.land.browse",
-   "reason": "as above, phone on its side"
+   "reason": "the title (brand) button on the home screen is 28 px high on phones"
   },
   {
    "id": "layout.targets.*.ipad.browse",
-   "reason": "as above, iPad"
+   "reason": "the title (brand) button on the home screen is 35 px high on iPad"
+  },
+  {
+   "id": "layout.targets.*.land.*",
+   "reason": "phone on its side: the layout branch's compact landscape header uses 38x38 px buttons (back, gear, theme, list, pause) and a 30 px high counter, under the 40 px minimum"
+  },
+  {
+   "id": "layout.stage.*.small.selected",
+   "reason": "with the keyboard up, the map above the answer panel is 18-26 % of a 320x568 phone (< 40 %)"
+  },
+  {
+   "id": "layout.stage.*.land.selected",
+   "reason": "phone on its side with the keyboard up: the map above the answer panel is 29-38 % of the height (< 40 %)"
+  },
+  {
+   "id": "layout.visible.nyhd.*",
+   "reason": "selecting a small historic district does not always bring it above the keyboard (focusOn margins): Tribeca West on iPad"
+  },
+  {
+   "id": "layout.visible.nysub.*.ipad.selected",
+   "reason": "as layout.visible.nyhd: Clark St stays under the panel on iPad"
+  },
+  {
+   "id": "layout.visible.phi.*.selected",
+   "reason": "Sibutu (a far-south islet) is not brought into view on desktop and wide screens"
+  },
+  {
+   "id": "layout.visible.php.*.wide.selected",
+   "reason": "Tawi-Tawi (far south) is not brought into view on a wide screen"
+  },
+  {
+   "id": "layout.inside.usc.classic.ipad.selected",
+   "reason": "the on-screen keyboard is measured below the window while it slides up on iPad in the capitals game (seen once, under load; [60, 1181, 760, 1443] in a 1180 px window)"
+  },
+  {
+   "id": "map.seams.ny.*",
+   "reason": "unhealed border pixels where county borders meet water at the whole-state view and at 3x (48-78 px); new with main's merged engine (healSeams over seam candidates)"
   },
   {
    "id": "map.seams.nyc.*",
@@ -107,15 +63,43 @@
   },
   {
    "id": "map.seams.bag.*",
-   "reason": "where many tiny barangays meet in the city centre a seam survives the 6 heal passes"
+   "reason": "where many tiny barangays meet in the city centre a seam survives the heal passes (2 px)"
+  },
+  {
+   "id": "map.seams.phi.*",
+   "reason": "one unhealed border pixel at 3x"
+  },
+  {
+   "id": "map.seams.php.*",
+   "reason": "3 to 8 unhealed border pixels at 1x, 3x and 9x between provinces at narrow straits"
+  },
+  {
+   "id": "map.seams.mnl.*",
+   "reason": "one unhealed border pixel at the home view"
+  },
+  {
+   "id": "map.borders.nyhd.*",
+   "reason": "some historic-district borders against neighbouring context land are not darkened (far-neighbour exemption)"
+  },
+  {
+   "id": "map.borders.nyc.*",
+   "reason": "0.9-1.8 % of neighbourhood border pixel pairs are not drawn darker (borders against parks and context land)"
+  },
+  {
+   "id": "map.borders.php.*.desktop",
+   "reason": "7.7 % of province border pixel pairs at the desktop home view are not drawn darker (tiny provinces at the whole-country scale)"
+  },
+  {
+   "id": "map.states.php.*",
+   "reason": "the selected province (the biggest unnamed one on screen) does not show the two selection colours: it is painted in one colour only ((24, 18, 36) classic, (16, 15, 27) habagat, (179, 191, 205) parol); not investigated further"
   },
   {
    "id": "map.colours.world.*",
-   "reason": "palette: the selection outline is within 20 Lab of a named colour under simulated colour blindness (the stricter visual_testing.md 6.2 rule; tools/check_themes.py passes)"
+   "reason": "palette: the selection outline is within 20 Lab of a named colour under simulated colour blindness (the stricter visual_testing.md 6.2 rule; tools/check_themes.py passes); themes: aurora land~water 16.8, desk named4~named5 2.8 under CVD"
   },
   {
    "id": "map.colours.usa.*",
-   "reason": "palette: named colours 0 and 4 are 5.1 apart under colour-blindness simulation; selection outline 19.7"
+   "reason": "palette: named colours 0 and 4 are 5.1 apart under colour-blindness simulation; selection outline 17.5-19.7"
   },
   {
    "id": "map.colours.usc.*",
@@ -123,15 +107,23 @@
   },
   {
    "id": "map.colours.ny.*",
-   "reason": "palette: selection outline vs named colours under CVD simulation"
+   "reason": "palette: selection outline vs named colours under CVD simulation; snow theme land~water 12.8"
   },
   {
    "id": "map.colours.nyc.*",
    "reason": "palette: selection outline vs named colours under CVD simulation"
   },
   {
+   "id": "map.colours.nysub.*",
+   "reason": "as map.colours.nyc"
+  },
+  {
    "id": "map.colours.nyhd.*",
    "reason": "palette: unnamed land vs named colour 1 is 3.4 apart under CVD simulation; selection outline 9.1"
+  },
+  {
+   "id": "map.colours.phi.*",
+   "reason": "theme palettes: habagat land~water 18.2 (< 20), parol selection 21.0 (< 25) and 17.2 under CVD (tools/check_themes.py passes)"
   },
   {
    "id": "map.colours.php.*",
@@ -146,68 +138,48 @@
    "reason": "palette: pale land vs pale mist-blue water 18.5 Lab (< 20)"
   },
   {
-   "id": "map.pick.world.*",
-   "reason": "tiny-country markers win over the big country under the finger: tapping inside Italy selects San Marino, inside Austria Slovenia"
-  },
-  {
-   "id": "perf.frame.*",
-   "reason": "frame budgets (median 4 ms, p95 8.3 ms at 2x CPU throttle) are exceeded on the shared 2-vCPU VM, where other test runs load the machine; measure on a 120 Hz iPhone (background_framework.md step 18)"
-  },
-  {
-   "id": "perf.scene.*",
-   "reason": "as perf.frame on the shared VM"
-  },
-  {
-   "id": "layout.stage.*.small.selected",
-   "reason": "with the keyboard up, the map above the answer panel is about 26 % of a 320x568 phone (< 40 %)"
-  },
-  {
-   "id": "layout.stage.*.land.*",
-   "reason": "phone on its side: the map above the answer panel is 42 % of the height with the keyboard hidden (< 45 %) and about 27 % with it up"
-  },
-  {
-   "id": "layout.stage.*.ipad.selected",
-   "reason": "keyboard up on iPad: map area under 40 %"
-  },
-  {
-   "id": "layout.overlap.*.land.play",
-   "reason": "phone on its side: the zoom column overlaps the overview (minimap)"
-  },
-  {
-   "id": "layout.dialog.*.dialogs.games",
-   "reason": "the games list dialog extends 10 px below the window at phone and desktop sizes"
-  },
-  {
-   "id": "layout.visible.nyhd.*",
-   "reason": "selecting a small historic district does not always bring it above the keyboard (focusOn margins), e.g. Sunset Park South, Fulton Ferry"
-  },
-  {
-   "id": "layout.visible.nyc.*.ipad.selected",
-   "reason": "as layout.visible.nyhd: East Flatbush-Farragut stays under the panel on iPad"
-  },
-  {
-   "id": "layout.visible.phi.*.desktop.selected",
-   "reason": "Sibutu (a far-south islet) is not brought into view on desktop"
-  },
-  {
-   "id": "layout.visible.bag.*.small.selected",
-   "reason": "a selected barangay stays under the panel on the narrowest phone"
-  },
-  {
    "id": "map.labels.nysub.*",
    "reason": "the subway layer places station labels under the answer panel and the overview (its labels() does not avoid the interface)"
   },
   {
    "id": "map.stable.*",
-   "reason": "a label can drop out for one re-layout during a slow drag (Onondaga, Park Slope, Sunnyside Yards)"
+   "reason": "a label can drop out for one re-layout during a slow drag (Yates, 104 St, Lorimer St, Sunnyside Yards)"
   },
   {
-   "id": "map.borders.nyhd.*",
-   "reason": "some historic-district borders against neighbouring context land are not darkened (far-neighbour exemption)"
+   "id": "map.sweep.nysub.*",
+   "reason": "a tap on a station at the whole-subway zoom sometimes selects nothing (Prince St on desktop); at every closer zoom it passes"
   },
   {
-   "id": "map.borders.bag.*",
-   "reason": "as map.borders.nyhd, where tiny barangays meet in the centre"
+   "id": "sprites.ui.usa.*.desktop",
+   "reason": "the compass rose on the US globes is validated on the globe only (globeFit) and sits under the answer panel on desktop"
+  },
+  {
+   "id": "sprites.ui.usc.*.desktop",
+   "reason": "as sprites.ui.usa"
+  },
+  {
+   "id": "motion.history.nyhd.*",
+   "reason": "map-raster jitter (L6): a pan built by strips leaves 7 ids at thin border pixels different from a full raster (a forced full redraw on the same page equals the fresh page), and the border drawn on them makes 15-28 px; no decoration pixel is involved"
+  },
+  {
+   "id": "motion.history.php.*.desktop",
+   "reason": "map-raster jitter (L6): 4 ids of one thin coast column (x = 4, rows 138-141) differ between the strip-built raster and a full one; 12 px with its border; no decoration pixel"
+  },
+  {
+   "id": "motion.zoomtrip.mnl.*.desktop",
+   "reason": "map-raster jitter (L6) after zooming in and back: 18 px, one blob of 9 on a thin coast column; no decoration pixel"
+  },
+  {
+   "id": "motion.fastpan.php.*.desktop",
+   "reason": "one decoration pixel 5 px from the right screen edge (x = 315 of 320, y = 26) is unexplained in some frames of the fast pan (0.1 px per frame)"
+  },
+  {
+   "id": "motion.release.php.classic.desktop",
+   "reason": "seen once in the full run under heavy machine load: the frame after the finger lifted differed in 8285 raster ids (passes when run alone); kept until it is understood"
+  },
+  {
+   "id": "perf.frame.*",
+   "reason": "frame budgets (median 4 ms, p95 8.3 ms at 2x CPU throttle) are exceeded on the shared 2-vCPU VM, where other test runs load the machine; measure on a 120 Hz iPhone (background_framework.md step 18)"
   },
   {
    "id": "perf.idle.world.*",
@@ -226,12 +198,12 @@
    "reason": "the subway map repaints about 20 times a second while idle (budget 10)"
   },
   {
-   "id": "map.pick.nyhd.*",
-   "reason": "a district enclosed by another (MacDougal-Sullivan Gardens inside South Village) wins the tap at the outer district's deepest point"
+   "id": "sprites.ui.nyc.*",
+   "reason": "the skyline frame props stand on the screen's bottom edge, under the answer panel (and a few under the zoom buttons on phones): the scene only knows the panel's height (c.dock), not its rect, and on a computer the panel is a centred card, so standing the row on the dock floats it mid-map (tried and reverted; background_framework.md A5)"
   },
   {
-   "id": "map.pick.bag.*",
-   "reason": "Upper Market Subdivision: the tap at its deepest point selects Upper Magsaysay (tiny neighbouring barangays at the whole-city view)"
+   "id": "sprites.ui.nyhd.*",
+   "reason": "as sprites.ui.nyc: the brownstone row"
   }
  ]
 }

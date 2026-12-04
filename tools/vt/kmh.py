@@ -129,6 +129,10 @@ class Game:
 
     async def close(self):
         if self.ctx: await self.ctx.close(); self.ctx = None
+        # Playwright keeps closed pages (and the listeners above, which hold this object) until the browser closes:
+        # drop the captured frames a suite left on the game, or a full run grows by gigabytes
+        for k in [k for k, v in self.__dict__.items() if k not in ('S', 'browser', 'errors', 'blocked') and not isinstance(v, (str, int, float, bool, type(None), tuple))]:
+            if k not in ('pg', 'cdp', 'ctx'): setattr(self, k, None)
 
     # ---------- state ----------
     async def ev(self, js, arg=None):

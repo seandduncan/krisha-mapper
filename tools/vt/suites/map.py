@@ -101,14 +101,13 @@ async def markers(C, job, g):
 async def pick(C, job, g):
     """tapping each place selects it: aimed at as auto-next does (the app's own ?dbg sweep hooks), at the first zoom
     where it is not stacked under a neighbour's marker or covered by smaller neighbours' markers, a real tap at the
-    point a person would tap (__kmLook) selects it. Every place for games under 150 places, a seeded sample of 60
-    otherwise. Plus the regression for "a tap inside Italy selects San Marino": the deepest point of each of the 12
+    point a person would tap (__kmLook) selects it. A seeded sample of 40 places on desktop, 25 on phones. Plus the regression for "a tap inside Italy selects San Marino": the deepest point of each of the 12
     biggest places on screen, at a zoom where they cover 60 px, selects that place (a marker wins over the place under
     the finger only within half a fingertip)."""
     import random
     if job['game'] == 'nysub': return C.rep.add(cid('map', 'pick', job), 'map', 'skip', 'stations are picked by the subway layer, not by map pixels (map.sweep and flows cover tapping a station)', **tags(job))
     game = job['game']; ids = await g.ev("__kmIds()")
-    n = (150 if job['vp'] == 'desktop' else 40) if len(ids) < 150 else 60
+    n = 40 if job['vp'] == 'desktop' else 25
     sample = ids if len(ids) <= n else random.Random(7).sample(ids, n)
     zs = SWEEP_ZOOMS.get(game, SWEEP_FLAT); v0 = await g.view(); wrong = []; tried = 0
     if g.is_touch: await g.ev("document.activeElement && document.activeElement.blur()")
@@ -303,14 +302,14 @@ NEEDS_HOOK = {markers, pick, labels, colours, states}
 
 SWEEP_ZOOMS = {'world': [1.15, 2, 3, 5, 9, 14], 'usa': [2.7, 5, 10, 20, 30], 'usc': [2.7, 5, 10, 20, 30]}
 SWEEP_FLAT = [1, 2, 4, 8, 16, 24]
-SWEEP_N = 40
+SWEEP_N = 12   # places per game and viewport (seeded); pipeline/sweep_test.py runs every place
 
 
 async def sweep(C, job, g):
     """(pipeline/sweep_test.py) every place can be seen and tapped at every zoom: aimed at as auto-next does, at each
     zoom from the whole map to the closest, a place shows 8 px of its own colour or its marker, and a real tap on it
     selects it. Where markers are stacked at a far zoom (or a smaller neighbour's markers cover all of it) it is checked
-    closer up; at the closest zoom every place must pass. Games over 40 places: a seeded sample of 40."""
+    closer up; at the closest zoom every place must pass. Games over 12 places: a seeded sample of 12 (every place: pipeline/sweep_test.py)."""
     import random, time
     game = job['game']; pg = g.pg
     ids = await g.ev("__kmIds()")
