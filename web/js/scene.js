@@ -324,10 +324,12 @@ function runFlat(def, c, T0) {
   const atHome = Math.abs(c.k / kH - 1) < 1e-9 && c.mox === G.homeX && c.moy === G.homeY;
   /* the layout: everything searched is searched again only when this changes (window size, panels, game). The
      keyboard is not part of it (c.dock, not c.bottom): typing an answer never moves a decoration */
-  const sig = [c.L.key, c.W, c.H, kH, G.homeX, G.homeY, c.top, c.right, c.dock, c.playing].join(',');
+  /* games that are one map with other borders (L.geo: Philippine islands and provinces) share one placement: switching
+     between them keeps every item where it is (docs/siblings.md) */
+  const sig = [c.L.geo || c.L.key, c.W, c.H, kH, G.homeX, G.homeY, c.top, c.right, c.dock, c.playing].join(',');
   if (G.sig !== sig) {
-    const again = G.game === c.L.key && G.placed && G.placed.length;   /* a re-placement in the same game fades its items in */
-    G.sig = sig; G.game = c.L.key; G.fade = {}; G.late = {}; G.made = 0; S.stats.place++;
+    const again = G.game === (c.L.geo || c.L.key) && G.placed && G.placed.length;   /* a re-placement in the same game fades its items in */
+    G.sig = sig; G.game = c.L.geo || c.L.key; G.fade = {}; G.late = {}; G.made = 0; S.stats.place++;
     const M = maskAt(kH), safe = { x0: G.homeX + 2, y0: G.homeY + (c.top || 0) + 2, x1: G.homeX + c.W - (c.right || 0) - 2, y1: G.homeY + c.H - (c.dock || 0) - 2 };
     const t0 = performance.now();
     G.placed = def.place ? def.place({ M, safe, kH, W: c.W, H: c.H, top: c.top || 0, right: c.right || 0, dock: c.dock || 0, left: c.left || 0, playing: c.playing, feats: c.feats, L: c.L, findOpen, findSprite, findLane, laneMover, maskAt, fitLevel, keep: [], home: { x: G.homeX, y: G.homeY } }) || [] : [];
@@ -507,7 +509,7 @@ function runGlobe(def, c, T0) {
   const v = c.view; if (!v || !v.R || !c.home) { if (def.sky) { surf = SURF.any; def.sky(c, T0, U) } return }
   const hz = c.home.zoom || v.zoom, R0 = v.R / v.zoom * hz, oy0 = c.playing ? -Math.round((c.dock || 0) / 2) : 0;
   G.R0 = R0; G.hv = { lam: c.home.lam, phi: c.home.phi, R: R0, oy: oy0 };
-  const sig = [c.L.key, c.W, c.H, c.home.lam, c.home.phi, R0, oy0, c.top, c.right, c.dock, c.playing].join(',');
+  const sig = [c.L.geo || c.L.key, c.W, c.H, c.home.lam, c.home.phi, R0, oy0, c.top, c.right, c.dock, c.playing].join(',');   /* siblings share one placement */
   if (G.sig !== sig) {
     G.sig = sig; G.game = c.L.key; G.fade = {}; S.stats.place++;
     G.placed = def.place ? def.place({ globe: true, L: c.L, R0, home: G.hv, W: c.W, H: c.H, top: c.top || 0, right: c.right || 0, left: c.left || 0, dock: c.dock || 0, feats: c.feats, playing: c.playing, globeFit, globeRmin, globeFindOpen, spBox, keep: [] }) || [] : [];
