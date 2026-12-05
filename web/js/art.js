@@ -276,7 +276,10 @@ function uiBoxes(P) {
 function skylineFrames(P, colour, glow, pre) {
   const { M, W, H, home } = P, ui = uiBoxes(P);
   const okPx = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) };   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
-  const underUi = (x0, y0, x1, y1) => ui.some(b => x0 < b[2] && x1 + 1 > b[0] && y0 < b[3] && y1 + 1 > b[1]) || (typeof lblHit === 'function' && lblHit(x0, y0, x1 + 1, y1 + 1));   /* the interface, or a map label (app.js) */
+  /* the interface only: the map labels give way to the skyline (app.js drawLabels reads KM_SCENE.frames), not the other
+     way round. Reading the labels here made the skyline depend on whether the labels of this layout had been drawn yet
+     (on a fresh page they had not, so a tower and a label such as "Monmouth" took the same place) */
+  const underUi = (x0, y0, x1, y1) => ui.some(b => x0 < b[2] && x1 + 1 > b[0] && y0 < b[3] && y1 + 1 > b[1]);
   const fits = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { if (!okPx(x, y)) return false; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) } return !underUi(x0, y0, x1, y1) };
   const sk = buildSkyline(W, H, fits), { I, K, Hh, G } = sk, groups = new Map();
   for (let k = 0; k < I.length; k++) { let g = groups.get(G[k]); if (!g) groups.set(G[k], g = []); g.push(k) }
