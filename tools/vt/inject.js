@@ -78,6 +78,13 @@
   cap.stop = () => { cap.on = false; return cap.frames.length };
   cap.meta = () => cap.frames.map(f => ({ items: f.items || null, k: f.k, mox: f.mox, moy: f.moy, guard: f.guard, key: f.key, t: f.t, W: f.W, H: f.H, globe: f.globe, view: f.view, top: f.top, right: f.right, bottom: f.bottom, decoMs: f.decoMs, n: f.n, frameMs: f.frameMs, dbg: f.dbg, px: f.px, fullH: f.fullH, strip: f.strip, lblXf: f.lblXf, lblN: f.lblN, lblRedraw: f.lblRedraw, lbl: f.lbl, mini: f.mini, rt: f.rt, has: { base: !!f.base, after: !!f.after, ids: !!f.ids, fin: !!f.fin } }));
   cap.pull = (i, what) => { const f = cap.frames[i]; return b64(f[what]) };
+  /* many planes at once, deflated (lossless; pixel art packs 10x and more): [[frame, plane], ...] -> {lens, z}.
+     The CDP string channel is the bottleneck of a capture, so this is about 3x faster than pull() per plane. */
+  cap.pullz = async spec => {
+    const parts = spec.map(([i, w]) => { const u8 = cap.frames[i] && cap.frames[i][w]; return u8 ? new Uint8Array(u8.buffer, u8.byteOffset, u8.byteLength) : new Uint8Array(0) });
+    const z = new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    return { lens: parts.map(p => p.byteLength), z: b64(z) };
+  };
   /* one frame's pixels and ids right now, without the capture loop (for goldens) */
   cap.snap = () => { const pc = document.querySelector('#pc'), s = pc && pc._s; if (!s) return null; return { W: s.W, H: s.H, px: s.px, fin: b64(s.ctx.getImageData(0, 0, s.W, s.H).data), ids: b64(s.ids) } };
   /* wait for n animation frames (of the page's own loop or not) */
