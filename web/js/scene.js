@@ -386,7 +386,7 @@ function runVeil(def, T0) {
   CUR = 'veil'; veilPrep(def.veil); surf = SURF.any; def.veil.draw(C, T0, veilPx, U); S.stats.veil = VL.n;
 }
 function run(key, c) {
-  S.frames = [];   /* frame props shown at this view (buffer px boxes): the engine keeps labels off them */
+  S.frames = []; S.fpx = [];   /* frame props shown at this view (buffer px boxes): the engine keeps labels off them */
   const def = S.defs[key]; if (!def) return;
   C = c; G = state(key); S.guard = 0; if (S.record) S.items = [];
   HEAL = window.KM_ENGINE ? KM_ENGINE.HEAL() : 6;
@@ -451,7 +451,8 @@ function runFlat(def, c, T0) {
     if (atHome) S.frames.push([it.x, it.y, it.x + sp0.w, it.y + sp0.h]);   /* where it stands, faded in or not yet */
     const a = fadeTo(it.id, atHome ? 1 : 0, G.again ? 0 : undefined) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
     /* validated whole at the home view: guarded there; while it fades out after the view left, masked */
-    surf = SURF[it.surface || 'water']; const sp = sp0, P = atHome ? px : pxm;
+    surf = SURF[it.surface || 'water']; const sp = sp0, P0 = atHome ? px : pxm;
+    const P = S.record && atHome ? (x, y, col, aa) => { S.fpx.push(Math.round(x), Math.round(y), col[0], col[1], col[2], aa === undefined ? 1 : aa); P0(x, y, col, aa) } : P0;   /* tools/vt map.props: what each frame pixel was meant to be */
     if (sp.p.length) blitWith(P, sp, it.x, it.y, a, false, it.lut); note(it.id, 'frame', it.x, it.y, sp.w, sp.h, a);
     if (it.extra) it.extra(it.x, it.y, a, T0, false, P, blit, U);
   }

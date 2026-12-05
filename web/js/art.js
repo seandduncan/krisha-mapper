@@ -381,21 +381,36 @@ const VINTA = SP(['...ry........', '...rywg......', '...rywgbr....', '...rywgbry
   { r: [230, 40, 50], y: [255, 210, 30], w: [250, 250, 240], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], H: [150, 96, 56], k: [60, 36, 24], o: [90, 60, 40], f: [214, 190, 130] });
 const TPAL = { f: [60, 130, 90], s: [110, 90, 50], S: [150, 130, 70], h: [70, 150, 100] };
 const TURTLE = [SP(['.f.f.', '.sss.', 'hsSs.', '.sss.', '.f.f.'], TPAL), SP(['f...f', '.sss.', 'hsSs.', '.sss.', 'f...f'], TPAL)];
-/* the sun as nature shows it, not the flag's emblem: a round disc with two hard-edged glow rings (whole pixels, no
-   partial alpha, no rays, no stars). pal: [disc, inner ring, outer ring] */
-const SUN_LOW = [[255, 170, 84], [246, 138, 58], [226, 104, 50]];    /* a low, hazy orange sun over the sunset sea (the field round it is a darker orange, so values fall off outward) */
-const SUN_HIGH = [[255, 246, 204], [255, 222, 124], [236, 198, 112]]; /* a high, pale sun on the islands' bright sea */
-const SUNS = new Map();
-function sunDisc(r, pal) {
-  if (!SUNS.has(pal)) SUNS.set(pal, {}); const memo = SUNS.get(pal); if (memo[r]) return memo[r];
-  const r1 = r + Math.max(1, Math.round(r * .22)), r2 = r1 + Math.max(2, Math.round(r * .3)), out = [];
-  for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { const d = Math.sqrt(dx * dx + dy * dy); if (d <= r2 + .3) out.push(dx, dy, d <= r + .3 ? 0 : d <= r1 + .3 ? 1 : 2) }
-  return (memo[r] = SPL(out, pal));
+/* the sun of the flag (the owner's choice, 2026-12-05: docs/art/decisions-needed.md item 16): the eight-ray sun, each
+   ray a tapered main beam between two thin side rays, and on the islands and provinces the three stars round it, as
+   one sprite: 0 = gold, 1 = dark-gold outline. stars: a bit mask of the stars shown (7 = all three) */
+const PF_Y = [252, 209, 22], PF_INK = [176, 120, 0];
+const STAR = ['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', 'xx...xx'];
+const SUNS = {};
+function sunSprite(r, stars) {
+  const key = r + '|' + stars; if (SUNS[key]) return SUNS[key];
+  const m = new Map(), put = (X, Y) => m.set(Math.round(X) + ',' + Math.round(Y), 1), L = r * 2.2, Lm = r * 1.75;
+  for (let q = 0; q < 8; q++) {
+    const a0 = q * Math.PI / 4;
+    { const ca = Math.cos(a0), sa = Math.sin(a0); for (let j = r - 1; j <= L; j += .5) { const ww = Math.max(.6, (1 - (j - r) / (L - r)) * r * .16); for (let o = -ww; o <= ww; o += .5) put(ca * j - sa * o, sa * j + ca * o) } }
+    for (const da of [-.19, .19]) { const ca = Math.cos(a0 + da), sa = Math.sin(a0 + da); for (let j = r + 2; j <= Lm; j += .5) put(ca * j, sa * j) }
+  }
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) put(dx, dy);
+  for (let k = 0; k < 3; k++) if (stars & (1 << k)) { const an = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(Math.cos(an) * r * 3.4) - 3, y = Math.round(Math.sin(an) * r * 3.4) - 3; STAR.forEach((row, yy) => { for (let xx = 0; xx < 7; xx++) if (row[xx] === 'x') put(x + xx, y + yy) }) }
+  const list = [];
+  for (const kk of m.keys()) { const [x, y] = kk.split(',').map(Number); list.push(x, y, 0); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (!m.has((x + dx) + ',' + (y + dy))) list.push(x + dx, y + dy, 1) }
+  const seen = new Set(), out = []; for (let k = 0; k < list.length; k += 3) { const kk = list[k] + ',' + list[k + 1]; if (list[k + 2] === 0 || !m.has(kk)) { if (list[k + 2] === 1 && seen.has(kk)) continue; seen.add(kk); out.push(list[k], list[k + 1], list[k + 2]) } }
+  if (stars && stars !== 7) { const full = sunSprite(r, 7); out.push(-full.ox, -full.oy, -1, full.w - 1 - full.ox, full.h - 1 - full.oy, -1) }   /* the same box as with all stars (transparent corners), so the anchor stays put */
+  return (SUNS[key] = SPL(out, [PF_Y, PF_INK]));
 }
-/* the sun searched once on the home mask; returns the item or null */
-function sunDiscItem(P, sr, prefer, pal) {
-  const sp = sunDisc(sr, pal), at = P.findSprite(P.M, P.reg || P.safe, prefer, sp, sp.ox, sp.oy, 1, P.keep, Math.round(sr * 1.2));   /* every pixel of the sun and its rings on open water */
-  return at ? { id: 'sun', kind: 'prop', sprite: sp, m: [at[0] / P.kH, at[1] / P.kH], ax: sp.ox, ay: sp.oy, kmin: P.kH, at, sr } : null;
+/* the sun searched once on the home mask (with its stars if they fit, else alone); returns the item or null.
+   sprite: a sprite function of time to draw in place of the still one (php: the stars blink, one at a time) */
+function flagSunItem(P, sr, prefer, stars, sprite) {
+  for (const st of stars ? [7, 0] : [0]) {
+    const sp = sunSprite(sr, st), at = P.findSprite(P.M, P.reg || P.safe, prefer, sp, sp.ox, sp.oy, 1, P.keep, Math.round(sr * 1.2));   /* every pixel of the sun and its stars on open water */
+    if (at) return { id: 'sun', kind: 'prop', sprite: st && sprite ? sprite : sp, m: [at[0] / P.kH, at[1] / P.kH], ax: sp.ox, ay: sp.oy, kmin: P.kH, at, stars: st, sr };
+  }
+  return null;
 }
 const PALM = (() => {   /* a coconut palm leaning in from the left edge */
   const p = [], put = (x, y, k) => p.push(x, y, k), cx = 17, cy = 9;
@@ -424,7 +439,7 @@ S.define('phi', {
   },
   place(P) {
     const { M, safe, kH, W, H, L, findLane, laneMover, fitLevel, home, keep } = P, out = [], sr = Math.round(Math.min(W, H) * .045);
-    const sun = sunDiscItem(P, sr, [home.x + W * .76, home.y + H * .26], SUN_HIGH); if (sun) out.push(sun);   /* a pale high sun in open sea at the upper right of the home view */
+    const sun = flagSunItem(P, sr, [home.x + W * .76, home.y + H * .26], true); if (sun) out.push(sun);   /* the flag's sun and its three stars (still) in open sea at the upper right of the home view */
     const ln = findLane(M, { x0: safe.x0, x1: safe.x1, y0: home.y + Math.round(H * .35), y1: Math.min(safe.y1, home.y + Math.round(H * .9)) }, home.y + H * .64, BANGKA.w, BANGKA.h, BANGKA.w * 4, keep, 10);
     if (ln) out.push(laneMover('bangka', BANGKA, ln, kH, 9, .2, { ext: 12,   /* the bangka sails a lane of open sea */
       extra(X, Y, a, T, back, px) { for (let j = 1; j < 7; j++) px(Math.round(back ? X + BANGKA.w + j * 1.6 : X - j * 1.6), Y + BANGKA.h - 1 + (j & 1), j < 4 ? WAKE : FOAM, a) } }));   /* opaque wake: white, then sea foam */
@@ -473,12 +488,12 @@ S.define('php', {
   place(P) {
     const { W, H, kH, home, safe } = P, sr = Math.round(Math.min(W, H) * .055), g = U.st();
     const prefer = W / H > 1.2 ? [home.x + W * .78, home.y + H * .25] : [home.x + W * .26, home.y + Math.max(sr * 3.6 + P.top + 4, H * .1)];
-    const sun = sunDiscItem(P, sr, prefer, SUN_LOW);   /* a low hazy sun on the sea, nothing blinking */
+    const sun = flagSunItem(P, sr, prefer, true, T => sunSprite(sr, [0, 1, 2].reduce((m, k) => ((T / 1100 + k * 1.7) | 0) % 6 ? m | (1 << k) : m, 0)));   /* the stars blink, one at a time */
     g.sunM = sun ? sun.m : [prefer[0] / kH, prefer[1] / kH];
     if (!sun) return [];
-    const Lg = Math.max(12, Math.round(home.y + H * .62) - (sun.at[1] + Math.round(sr * 1.7)));   /* the glitter path below the sun, as long as at the home view */
+    const Lg = Math.max(12, Math.round(home.y + H * .62) - (sun.at[1] + Math.round(sr * 2.4)));   /* the glitter path below the sun, as long as at the home view */
     sun.extra = (X, Y, a, T) => {   /* glitter on open water below the sun, hashed on rows relative to the sun (it rides with it) */
-      const c = U.ctx(), D = U.dist(), W = c.W, sx = X + sun.ax, sy = Y + sun.ay, tk = T / 220 | 0, Y0 = sy + Math.round(sr * 1.7);
+      const c = U.ctx(), D = U.dist(), W = c.W, sx = X + sun.ax, sy = Y + sun.ay, tk = T / 220 | 0, Y0 = sy + Math.round(sr * 2.4);
       for (let ry = 0; ry < Lg; ry += 4) {
         const y = Y0 + ry, f = ry / Lg, hw = sr * .5 + f * sr * 1.3; if (y < 0 || y >= c.H) continue;
         for (let j = 0; j < 3; j++) { const h = hash(ry * 3 + j, tk); if (h > .7 - f * .25) continue; const x = Math.round(sx + (hash(ry + j * 999, tk) * 2 - 1) * hw), len = 1 + (h * 3 | 0); let ok = true; for (let q = 0; q < len; q++) { const xx = x + q; if (xx < 0 || xx >= W || D[y * W + xx] < 8) { ok = false; break } } if (ok) for (let q = 0; q < len; q++) blend((y * W + x + q) * 4, [255, 250, 225], (.5 - f * .3) * a) }
@@ -518,12 +533,12 @@ S.define('mnl', {
     const { M, W, H, kH, home, safe, L, fitLevel, keep } = P, sr = Math.round(Math.min(W, H) * .06), g = U.st(), out = [];
     /* the sun in open water (Manila Bay), never on land, clear of the home screen's arrows */
     P.reg = { x0: safe.x0 + (P.left || 0), y0: safe.y0, x1: safe.x1, y1: safe.y1 };
-    const prefer = [home.x + Math.max(sr * 2.3, W * .3), home.y + Math.max(sr * 2.3 + P.top + 2, H * .35)], sun = sunDiscItem(P, Math.round(sr), prefer, SUN_LOW);
+    const prefer = [home.x + Math.max(sr * 2.3, W * .3), home.y + Math.max(sr * 2.3 + P.top + 2, H * .35)], sun = flagSunItem(P, Math.round(sr), prefer, false);
     g.sunM = sun ? sun.m : [prefer[0] / kH, prefer[1] / kH];
     if (sun) {
-      const Lg = Math.max(12, Math.round(home.x + W * .55) - (sun.at[0] + Math.round(sr * 1.7)));   /* the glitter path running east from the sun */
+      const Lg = Math.max(12, Math.round(home.x + W * .55) - (sun.at[0] + Math.round(sr * 2.4)));   /* the glitter path running east from the sun */
       sun.ext = Lg + sr * 3; sun.extra = (X, Y, a, T, f, px) => {
-        const sx = X + sun.ax, sy = Y + sun.ay, tk = T / 240 | 0, X0 = Math.round(sun.sr * 1.7);
+        const sx = X + sun.ax, sy = Y + sun.ay, tk = T / 240 | 0, X0 = Math.round(sun.sr * 2.4);
         for (let rx = X0; rx < X0 + Lg; rx += 2) {
           const ff = (rx - X0) / Lg, hh = sr * .4 + ff * sr * .9;
           for (let j = 0; j < 2; j++) { const h = hash(rx * 3 + j, tk); if (h > .75 - ff * .35) continue; const y = sy + (hash(rx + j * 777, tk) * 2 - 1) * hh; U.setSurf('water'); px(sx + rx, y, GLIT2, (.9 - ff * .6) * a); px(sx + rx + 1, y, GLIT2, (.6 - ff * .5) * a) }
@@ -914,9 +929,12 @@ const skylinePal = pal => (kind, h, i, T, k, ve) => {
 };
 /* edges that run up a tower's side (One WTC's chamfer) take the body colour, so snow sits only on tops */
 function cityFrames(P, pal) { return skylineFrames(P, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
-const DAY = { body: [131, 141, 157], edge: [171, 180, 194], shade: [103, 112, 130], win: [200, 228, 246], dark: [101, 110, 127], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
-const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], shade: [56, 22, 44], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
-const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], shade: [24, 27, 54], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
+/* one shading ramp in every light, as the night harbour (the reference): roof line and left edge lit (edge), body, right
+   side in shade (shade), every value a step apart, and the body at least 1.6:1 in luminance against the water and the
+   land the towers stand on (Harbor Day's grey body was 1.0:1 against its blue water: the towers read only by hue) */
+const DAY = { body: [96, 106, 126], edge: [150, 160, 178], shade: [74, 82, 100], win: [200, 228, 246], dark: [80, 88, 106], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [56, 62, 76], crown: [238, 238, 240] };
+const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], shade: [56, 22, 44], win: [255, 196, 120], dark: [72, 30, 54], lit: 64, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
+const NSNOW = { body: [24, 27, 54], edge: [232, 238, 248], vedge: [36, 42, 74], shade: [17, 19, 42], win: [255, 212, 136], dark: [24, 27, 54], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
 /* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */
 const skyCols = p => [p.body, p.dark, p.vedge, p.shade].filter(Boolean);   /* the silhouettes */
 const skyLights = p => [p.edge, p.win, p.top, p.flame[0], p.flame[1], p.statue[0], p.statue[1], p.cable, p.crown, BEACON_ON];   /* 1-px roof lines, windows, lamps, the torch */
