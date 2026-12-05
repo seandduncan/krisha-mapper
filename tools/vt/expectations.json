@@ -94,16 +94,16 @@
    "reason": "palette: selection outline vs named colours under CVD simulation; snow theme land~water 12.8"
   },
   {
-   "id": "map.colours.nyc.*",
-   "reason": "palette: selection outline vs named colours under CVD simulation"
+   "id": "map.colours.nyc.classic.*",
+   "reason": "palette (app.js TH.nyc, the original look): the selection outline (orange) is 18.6 from named colour 0 (pink) under CVD simulation (< 20); the other NYC themes pass since the 2026-12-05 art pass"
   },
   {
    "id": "map.colours.nysub.*",
    "reason": "as map.colours.nyc"
   },
   {
-   "id": "map.colours.nyhd.*",
-   "reason": "palette: unnamed land vs named colour 1 is 3.4 apart under CVD simulation; selection outline 9.1"
+   "id": "map.colours.nyhd.classic.*",
+   "reason": "as map.colours.nyc.classic (app.js TH.nyhd)"
   },
   {
    "id": "map.colours.phi.*",
@@ -160,14 +160,6 @@
   {
    "id": "perf.idle.nysub.*",
    "reason": "the subway map repaints about 20 times a second while idle (budget 10)"
-  },
-  {
-   "id": "sprites.ui.ny[cs]*",
-   "reason": "the skyline frame props (nyc, and nysub since the bthemes merge) stand on the screen's bottom edge, under the answer panel (and a few under the zoom buttons on phones): the scene only knows the panel's height (c.dock), not its rect, and on a computer the panel is a centred card, so standing the row on the dock floats it mid-map (tried and reverted; background_framework.md A5)"
-  },
-  {
-   "id": "sprites.ui.nyhd.*",
-   "reason": "as sprites.ui.nyc: the brownstone row"
   },
   {
    "id": "map.borders.phi.*.phone",
