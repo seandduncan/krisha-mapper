@@ -429,7 +429,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | borders | land × 0.4 |
 | named (6) | #21c5d2 #ffe246 #ff69b4 #a587ff #ff8c32 #eb3746 |
 | label outline (text #ffffff) | #0b1a33 |
-| UI bg / panel / line / accent / button | #050a14 / #0b1a33 / #1f3b66 / #2fd3e0 / #ff6b5a (button text #1a0705) |
+| UI bg / panel / line / accent / button | #050a14 / #0b1a33 / #1f3b66 / #21c5d2 / #ff6b5a (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Aurora** · `world`
@@ -615,7 +615,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | borders | land × 0.45 |
 | named (6) | #ff6dd1 #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
 | label outline (text #ffffff) | #05050d |
-| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff6dd1 (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Classic** · `nysub` (original palette)
@@ -647,7 +647,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | borders | land × 0.45 |
 | named (6) | #ff6dd1 #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
 | label outline (text #ffffff) | #05050d |
-| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff6dd1 (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Harbor Day** · `nyc`

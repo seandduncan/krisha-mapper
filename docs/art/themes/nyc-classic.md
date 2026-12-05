@@ -35,7 +35,7 @@
   `docs/art/reviews/2026-12-05/nyc/nyc-siblings-after.png`). Fixed 2026-12-05 (app.js `TH.nyc` and `TH.nyhd`): the
   neon pink found / named colour 255,60,170 -> 255,109,209 (#FF6DD1, lifted from L* 59 to 67, same hot-pink hue), so
   it no longer sinks into the slate land 112,118,150 under protanopia and sits at least 20 Lab from the orange
-  selection outline under simulated colour blindness (was 18.6). The orange outline itself is unchanged.
+  selection outline under simulated colour blindness (was 18.6). The orange outline itself is unchanged. The UI button colour (`css[4]`), which was the old pink exactly, follows it on nyc and nyhd: #ff3caa -> #ff6dd1 (the subway map keeps its own copy, #ff3caa).
   `map.colours.nyc/nyhd.classic.*` are no longer known issues. Sean's decision for the 2026-12-05 run: player-facing
   colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
 - **Do-not list for this theme:**
