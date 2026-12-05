@@ -302,6 +302,7 @@ function bind() {
 }
 if (typeof document !== 'undefined' && document.addEventListener) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind() }
 window.KM_PLAZA = { frame, layout, reduce, open, close, raise, refresh, wake: () => { if (S && S.sleeping) kick() },
+  relayout: () => { if (!S) return; kick(); for (const ms of [120, 260]) setTimeout(() => { if (S) { S.next = 0; kick() } }, ms) },   /* the panel slides (0.22 s): follow it */
   isOpen: () => !!S && !S.closing, covers: () => !!S && !!S.full,
   /* tests (?dbg): the state, and a way to hold the scene clock */
   state: () => S && { W: S.W, H: S.H, px: S.px, scroll: S.scroll, max: maxScroll(), full: !!S.full, n: S.L && S.L.n, gy: S.L && S.L.gy, top: S.top, vb: S.vb, raising: [...S.raising.keys()] },

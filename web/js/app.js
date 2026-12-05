@@ -1618,7 +1618,7 @@ function play() {
   $('#lname').textContent = shared ? ({ world: 'The World', usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
   fitTitle();
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08, 0, 'move');
-  if (L.flag) { flagNext(); warmFlags(L); plazaIn() }   /* the flag game: a flag to name from the start (the panel is up and the keyboard with it), in the UN plaza */
+  if (L.flag) { P.kbOff = SHORT_SCREEN(); flagNext(); warmFlags(L); plazaIn() }   /* the flag game: a flag to name from the start (the panel is up and the keyboard with it), in the UN plaza */
   if (L.kind !== 'globe' || L.key === 'usa' || L.key === 'usc') { const h = homeView(L); if (L.kind !== 'globe') P.home = Object.assign({}, h); if (!pr.v) Object.assign(P.view, h) }   /* refit with room for the answer panel (US globes on a phone: all 50 states); [framework] P.home: the view this game opens at */
   if (L.flag ? !save.tipFlag : !save.tip) { $('#tip').dataset.kind = L.flag ? 'flag' : ''; $('.how:not(.flaghow)').classList.toggle('hide', !!L.flag); $('.flaghow').classList.toggle('hide', !L.flag); overlay('tip', true) }   /* World Flags has its own: it is played with a flag, not a map */
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
@@ -1713,7 +1713,7 @@ function flagImg(c) {
 }
 const flagMode = () => !!(P && P.L.flag && !P.learn && !P.done && !P.preview);
 function flagScale() {   /* css pixels per flag pixel: a whole number of device pixels, about 3 on a phone (2 on a landscape phone) */
-  const dpr = devicePixelRatio || 1, small = matchMedia('(orientation:landscape) and (max-height:500px)').matches || matchMedia('(hover:hover) and (pointer:fine)').matches;   /* a landscape phone or a computer: no keyboard to share the height with, but less of it to spare */
+  const dpr = devicePixelRatio || 1, small = matchMedia('(orientation:landscape) and (max-height:500px)').matches || matchMedia('(hover:hover) and (pointer:fine)').matches || Math.min(innerWidth, innerHeight) >= 700 || innerHeight < 600;   /* (a tablet's UI zoom would make it huge; a small phone has no room) */   /* a landscape phone or a computer: no keyboard to share the height with, but less of it to spare */
   return Math.max(1, Math.round((small ? 2 : 3) * (UI || 1) * dpr)) / dpr;
 }
 async function drawFlag(f) {
@@ -1775,6 +1775,11 @@ async function plazaOut(then) {   /* Back: the plaza dissolves into the globe ov
   if (P && P.L.flag && v && !REDUCED) { busy = true; P.transit = true; $('#card').classList.add('busy'); Object.assign(P.view, v); try { const h = homeView(P.L); await flyGlobe([h.lam, h.phi, h.zoom]) } catch (e) {} if (P) { resetHome(); P.transit = false } busy = false; $('#card').classList.remove('busy'); renderCard() }
   if (typeof then === 'function') then();
 }
+/* a short screen (a small phone, a phone on its side): the keyboard and the flag panel would leave the plaza too little
+   room, so World Flags starts with the keyboard down there; a tap on the answer box or the flag brings it up */
+const SHORT_SCREEN = () => innerHeight < 700;
+function flagKbd() { if (!flagMode() || $('#dock').classList.contains('kb-on') || !matchMedia('(pointer:coarse)').matches) return; P.kbOff = false; showKbd(true) }
+$('#guess').addEventListener('click', flagKbd); $('#flagbox').addEventListener('click', flagKbd);
 function plazaRaise(f) { if (plazaOn()) KM_PLAZA.raise(f.id); else flagShow(f) }
 /* a right answer or "Show me": turn the globe so the country comes to the middle (the zoom stays), so you see where it is */
 function flagShow(f) {
@@ -1784,7 +1789,7 @@ function flagShow(f) {
 function setSel(i, keep) {
   if (!keep) { askNote = ''; clearTimeout(askT); P.confirm = null }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
-  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); kbCaps(); showKbd(on);
+  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); kbCaps(); showKbd(on && !(P.L.flag && P.kbOff));   /* World Flags: the keyboard stays down once put down (short screens start with it down) */
   setAsk(); syncFlag(); $('#findbtn').classList.toggle('hide', !!(on || (P.L.flag && !P.done))); $('#peek').classList.toggle('hide', !on); $('#peek').textContent = save.timer ? 'Stuck? Show me (+30 s)' : 'Stuck? Show me';
   if (P) P.lblDirty = true;
 }
@@ -2260,7 +2265,7 @@ for (const r of document.querySelectorAll('.krow:not(.kbot)')) r.innerHTML = [..
 function kbCaps() { const v = $('#guess').value, st = $('#guess').classList.contains('stale'); $('#kbd').classList.toggle('caps', st || !v || /[\s\-.]$/.test(v)) }
 function typeKey(k) {
   if (!P || P.preview || paused) return; const g = $('#guess');
-  if (k === 'hide') { if (!P.L.flag || P.learn || P.done) setSel(-1); return }
+  if (k === 'hide') { if (flagMode()) { P.kbOff = true; showKbd(false) } else setSel(-1); return }
   if (k === '⏎') { $('#sheet').requestSubmit ? $('#sheet').requestSubmit() : $('#sheet').dispatchEvent(new Event('submit', { cancelable: true })); return }
   if (P.sel < 0) return;
   if (P.confirm) endConfirm();   /* changing the answer cancels the spelling suggestion */
@@ -2291,6 +2296,7 @@ document.addEventListener('keydown', e => {
 });
 function numRow(L) { const need = !!(L && L.req && L.req.some(f => /\d/.test(f.name))); $('#knum').classList.toggle('hide', !need) }
 function showKbd(on) {
+  if (window.KM_PLAZA) KM_PLAZA.relayout();   /* the plaza's open part follows the panel */
   if (on && P) numRow(P.L);
   const d = $('#dock'), kb = $('#kbd'); d.style.setProperty('--kbh', kb.offsetHeight + 'px'); d.classList.toggle('kb-on', on);
   document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px'); LAY = null;
@@ -2817,7 +2823,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {   /* a computer:
 { /* drag the answer panel down to hide the keyboard */
   let y0 = null; const d = $('#dock');
   d.addEventListener('pointerdown', e => { if (!e.target.closest('.key')) y0 = e.clientY }, { passive: true });
-  d.addEventListener('pointermove', e => { if (y0 !== null && e.clientY - y0 > 40 && P && P.sel >= 0 && !flagMode()) { y0 = null; setSel(-1) } }, { passive: true });
+  d.addEventListener('pointermove', e => { if (y0 !== null && e.clientY - y0 > 40 && P && P.sel >= 0) { y0 = null; if (flagMode()) { P.kbOff = true; showKbd(false) } else setSel(-1) } }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) d.addEventListener(ev, () => { y0 = null }, { passive: true });
 }
 })();

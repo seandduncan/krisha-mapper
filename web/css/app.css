@@ -627,7 +627,7 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 .flagbox{display:flex;align-items:center;justify-content:center;margin:0 0 8px}
 .flagbox.hide{display:none}
 #flagc{display:block;image-rendering:pixelated;border:2px solid var(--line);box-shadow:0 3px 0 rgba(0,0,0,.4);background:#fff}
-#main.flagging .khide{display:none}
+
 @media not all and (orientation:landscape) and (max-height:500px){   /* the flag beside the question and the answer box, the links under both: the panel is only a little taller than in the other games */
   #main.flagging #sheet{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
   #main.flagging .flagbox{grid-column:1;grid-row:1 / span 2;margin:0}
