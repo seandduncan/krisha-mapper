@@ -193,6 +193,8 @@ S.define('ny', {
    443 m; Chrysler 319 m (CTBUH). The statue and the bridge are nearer the viewer, so drawn about three times larger.
    Light from the top left, as in every scene: roof lines and left-hand edges lit (7), right-hand columns in shade (11). */
 const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96], NIGHT_SHADE = [22, 23, 52];
+/* the colour keys of the landmark exports (art/nyc/landmarks/*.png.keys.json) -> skyline pixel kinds */
+const LM_KIND = { body: 0, win: 1, top: 2, beacon: 3, flame: 4, statue: 5, cable: 6, edge: 7, crown: 10, shade: 11, statue_shade: 13 };
 function buildSkyline(W, H) {
   // pixel lists: idx, kind (0 body, 1 window, 2 lit crown, 3 beacon, 4 flame, 5 statue, 6 cable light, 7 lit roof or left edge,
   // 10 white crown, 11 shaded right side, 13 statue in shade)
@@ -201,18 +203,16 @@ function buildSkyline(W, H) {
   const win = (x, x0, x1, y, top) => x > x0 && x < x1 && (x - x0) % 2 === 1 && y % 3 === 1 && y < top - 2;
   const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : wx === w - 1 && w > 2 ? 11 : win(x, x0, x0 + w - 1, y, h) ? 1 : 0) } };
   const done = () => ({ I: Int32Array.from(I), K: Uint8Array.from(K), Hh: Uint8Array.from(Hh), G: Uint16Array.from(G), ng: grp + 1 });
+  /* the landmarks are drawn in Aseprite (art/nyc/landmarks/<id>.aseprite) and come from the generated module
+     web/js/gen/landmarks.js (tools/aseprite/png_to_sp.py; never edit it): stamp(name, cx) stands one on the ground
+     centred on column cx, each pixel's colour key turned into its kind so the themes recolour it */
+  const stamp = (name, cx) => { const g = window.KM_GEN && window.KM_GEN[name]; if (!g) return; grp++; const rows = g.frames[0], x0 = cx - (g.w >> 1);
+    for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) { const ch = rows[r][c]; if (ch !== '.') put(x0 + c, g.h - 1 - r, LM_KIND[g.legend[ch]]) } };
   // the Statue of Liberty on Fort Wood's star walls, far left; she faces the viewer, so the torch (her right hand) is on our left
-  const sx = Math.max(7, Math.round(W * .06)); grp++;
-  for (let x = sx - 6; x <= sx + 6; x++) put(x, 0, x === sx + 6 ? 11 : 0);
-  for (let x = sx - 4; x <= sx + 4; x++) put(x, 1, x === sx - 4 ? 7 : x === sx + 4 ? 11 : 0);
-  for (let y = 2; y < 10; y++) { const hw = y < 4 ? 3 : 2; for (let x = sx - hw; x <= sx + hw; x++) put(x, y, y === 9 || y === 3 ? 7 : x === sx + hw ? 11 : x === sx - hw ? 7 : 0) }   /* the pedestal, about as tall as the figure */
-  /* the figure, drawn in art/nyc/skyline/landmarks.aseprite (s copper in light, t in shade, f the flame): the torch
-     raised in her right hand, the rays of the crown, the tablet in her left arm, the robe flaring to the hem */
-  const FIG = ['.f......', 'fff.....', '.s......', '.s.s.s..', '.s.sst..', '.s..st..', '.sssst..', '..ssstt.', '..ssstt.', '..ssst..', '..ssst..', '..sssst.', '.ssssstt'];
-  for (let r = 0; r < FIG.length; r++) for (let c = 0; c < 8; c++) { const ch = FIG[r][c]; if (ch !== '.') put(sx - 4 + c, 10 + FIG.length - 1 - r, ch === 's' ? 5 : ch === 't' ? 13 : 4) }
+  stamp('NYC_STATUE', Math.max(7, Math.round(W * .06)));
   // Lower Manhattan round One World Trade Center, the Brooklyn Bridge to its right, Midtown behind and right of the bridge;
   // everything iconic ends by W-24, clear of the zoom buttons
-  const b0 = Math.round(W * .31), b1 = Math.round(W * .36), b2 = Math.round(W * .47), b3 = Math.round(W * .52);
+  const bc = Math.round(W * .415), bw = window.KM_GEN && window.KM_GEN.NYC_BRIDGE ? window.KM_GEN.NYC_BRIDGE.w >> 1 : 21, b0 = bc - bw, b3 = bc + bw;   /* the bridge's ends */
   const chr = Math.min(Math.round(W * .7), W - 29), esb = Math.min(Math.round(W * .6), chr - 12), wtc = Math.min(Math.round(W * .22), b0 - 7);
   const dt = xx => 5 + 15 * Math.exp(-(((xx - wtc) / (W * .06)) ** 2)), mt = xx => 5 + 13 * Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2));
   const fill = (xa, xb, prof) => { let x = xa; while (x < xb) {
@@ -220,27 +220,15 @@ function buildSkyline(W, H) {
     const w = Math.min(3 + (r() * 5 | 0), xb - x); if (w < 2) break; const h = Math.round(prof(x) * (.6 + r() * .6)); box(x, w, h); if (r() < .25 && w > 3) box(x + 1, w - 2, h + 3); x += w + (r() < .35 ? 1 : 0) } };
   fill(Math.round(W * .14), b0 - 1, dt);
   fill(b3 + 2, W, mt);
-  // the Brooklyn Bridge: two granite towers with their pair of gothic arches, the necklace-lit cables, the deck
-  grp++; const deck = 4, tw = 12;
-  for (let x = b0; x <= b3; x++) put(x, deck, 0);
-  for (const tx of [b1, b2]) for (let y = 0; y < tw; y++) for (let x = tx - 2; x <= tx + 2; x++) if (!((x === tx - 1 || x === tx + 1) && y > deck && y < tw - 3)) put(x, y, y === tw - 1 || x === tx - 2 ? 7 : x === tx + 2 ? 11 : 0);
-  const cable = (xa, ha, xb, hb, sag) => { for (let x = xa; x <= xb; x++) { const f = (x - xa) / (xb - xa), h = Math.round(ha + (hb - ha) * f - sag * 4 * f * (1 - f)); put(x, h, (x & 1) ? 6 : 0) } };
-  cable(b1 + 3, tw - 1, b2 - 3, tw - 1, tw - deck - 3); cable(b0, deck + 1, b1 - 3, tw - 1, 1); cable(b2 + 3, tw - 1, b3, deck + 1, 1);
-  // One World Trade Center: the chamfered taper and the spire (roof row 36, tip 46)
-  grp++;
-  for (let y = 0; y < 36; y++) { const hw = Math.round(4.4 - y * 2.2 / 36); for (let xx = wtc - hw; xx <= wtc + hw; xx++) put(xx, y, xx === wtc - hw || y === 35 ? 7 : xx === wtc + hw ? 11 : win(xx, wtc - hw, wtc + hw, y, 36) ? 1 : 0) }
-  for (let y = 36; y < 46; y++) put(wtc, y, y === 45 ? 3 : 0);
-  // the Empire State Building: the base, the shaft, the setbacks of the 72nd, 81st and 86th floors, the mast and the
-  // antenna; its top 30 floors lit in the colours of the night (from row 23)
-  grp++; let ya = 0; for (const [hw, top] of [[5, 3], [4, 23], [3, 26], [2, 28], [1, 33]]) { for (let y = ya; y < top; y++) for (let xx = esb - hw; xx <= esb + hw; xx++) put(xx, y, y >= 23 ? 2 : y === top - 1 || xx === esb - hw ? 7 : xx === esb + hw ? 11 : win(xx, esb - hw, esb + hw, y, top) ? 1 : 0); ya = top }
-  for (let y = 33; y < 39; y++) put(esb, y, y === 38 ? 3 : 2);
-  // the Chrysler Building: the base, the shaft, the terraced crown of arches with its triangular windows in white light, the needle (tip row 28)
-  grp++; for (let y = 0; y < 20; y++) { const hw = y < 5 ? 4 : 3; for (let xx = chr - hw; xx <= chr + hw; xx++) put(xx, y, y === 4 && Math.abs(xx - chr) === 4 ? 7 : xx === chr - hw ? 7 : xx === chr + hw ? 11 : win(xx, chr - hw, chr + hw, y, 20) ? 1 : 0) }
-  for (let y = 20; y < 26; y++) { const hw = 3 - ((y - 20) >> 1); for (let xx = chr - hw; xx <= chr + hw; xx++) put(xx, y, ((y - 20) & 1) || Math.abs(xx - chr) === hw ? 10 : 0) }   /* the arches' rims and bands lit, the triangular windows dark between them */
-  for (let y = 26; y < 29; y++) put(chr, y, 10);
+  // the Brooklyn Bridge: two granite towers with their pair of gothic arches, the necklace-lit cables, the deck; one
+  // fixed size, centred between Lower Manhattan and Midtown
+  stamp('NYC_BRIDGE', bc);
+  // One World Trade Center: the chamfered taper and the spire; the Empire State Building: the setbacks of the 72nd,
+  // 81st and 86th floors, its top 30 floors lit in the colours of the night; the Chrysler Building: the terraced crown
+  // of arches with its triangular windows in white light, the needle
+  stamp('NYC_ONE_WTC', wtc); stamp('NYC_ESB', esb); stamp('NYC_CHRYSLER', chr);
   return done();
 }
-if (typeof window !== 'undefined') window.KM_NYC_SKYLINE = buildSkyline;   /* for tools/check_skyline.py: the landmarks against their Aseprite source (art/nyc/skyline) */
 /* the skyline as frame props: one item per building group (a house, a tower, the bridge, the statue), each shown only
    if all of it (and its glow) stands over water at the home view. colour(kind, h, i, T, k): the pixel's colour;
    glow: [kind, colour, alpha] for the light round a flame. A group that would stand under the interface (the answer

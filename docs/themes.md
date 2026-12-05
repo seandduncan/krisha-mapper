@@ -248,8 +248,8 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
 north: the Statue of Liberty, One World Trade Center, the Brooklyn Bridge, the Empire State and Chrysler Buildings in
 their real west-to-east order and with the towers' heights to one scale (One WTC tallest, the Chrysler shortest); the
 statue faces the viewer (torch on the left); light from the top left in every palette (roofs and left edges lit, right
-columns in shade). The landmarks are drawn in `art/nyc/landmarks/*.aseprite` (`tools/check_skyline.py` checks that
-`art.js` draws exactly their exports). A skyline group that would stand under the answer panel, the zoom buttons or the
+columns in shade). The landmarks are drawn in `art/nyc/landmarks/*.aseprite` and reach the game only through the
+generated module `web/js/gen/landmarks.js` (`tools/aseprite/png_to_sp.py`; their colour keys become the theme roles). A skyline group that would stand under the answer panel, the zoom buttons or the
 header is left out (it showed through the panel as a ghost). Colour-blind fixes inside the theme tables: Harbor Day's
 selection outline is now near-black and its purple darker; Manhattanhenge's and First Snow's land outside the city
 moved away from the water under simulation, and the historic districts' lilac and snow outline followed.
