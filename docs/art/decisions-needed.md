@@ -74,3 +74,29 @@ They read clearly apart in play (night land and glowing rings vs realistic land)
 
 ## 15. Part of the art tooling is now committed
 To merge the app icon's export path, the three Lua export scripts (`tools/aseprite/{export_theme,globe_frames,icon_layers}.lua`) are committed, byte-identical to the uncommitted copies; `art/themes.json` (it was `{}`) is replaced by the committed manifest. Backups of the originals were kept outside the repo during the run. The rest of item 1 stays uncommitted.
+
+## 16. The flag's sun and stars as scenery (Philippines Classic, Metro Manila Classic)
+**What:** `cultural-reviewer` put both themes on HOLD. The php scene shows the flag and coat-of-arms heraldry as a full-screen background (eight-ray sun, three stars), and the stars blink out one at a time, which alters the symbol. The phi scene floats the emblem on the sea, and in mnl the flag sun is the setting sun. This is probably legal under RA 8491 Sec. 34 for a free, non-commercial game, but it goes against Sec. 2 ("reverence ... at all times") and the project's "no flag as wallpaper" rule.
+**Done in this run (the reviewer's option A):** replaced it with a natural low, hazy sun disc over the sunset sea in phi, php and mnl. The sunset gradient stays. The do-not lists are updated.
+**Other option (B):** keep the emblem as a deliberate patriotic nod in one scene only, with a reason: php or mnl, since Manila and Laguna are two of the eight rays. Draw all three stars always, never blinking, write the meaning into the doc, and get sign-off from a Filipino reviewer.
+**Recommendation:** keep A unless Sean and Krisha want B.
+
+## 17. Easter egg: open choices
+- In spring her polka-dot top shows with no jacket on an April evening, chosen so her outfit is recognisable. Recommendation: keep; a light open jacket is the alternative.
+- There is no walk-in arrival: they are seated from the first frame. Recommendation: keep for now (idea logged).
+- `web/js/gen/egg_figures.js` is about 815 KB of text rows, and it is precached. Recommendation: add a packed or run-length encoding to `png_to_sp.py` after the birthday.
+- The couple frames hold 52 colours (both people, two outfits), so they are registered against a whitelist palette, `palettes/egg-couple.hex`, rather than a 16-colour theme palette.
+
+## 18. Metro Manila Dawn and Night need sources for two claims
+`cultural-reviewer` asked for a source for the egrets at Laguna de Bay (Dawn) and for "dozens of ships at anchor at night" (Night). The fix stream looks for citable sources. If none can be verified, the claim is softened in the doc and the art is left as it is. Recommendation: have someone from Metro Manila confirm both.
+
+## 19. The UI font is not yet drawn in Aseprite
+**What:** Sean's scope rule puts the UI font in Aseprite. It was not drawn in this run: building a font from a glyph sheet (`font_from_sheet.py`) needs `fontTools`, which is not installed, and a full glyph sheet did not fit in the fix rounds. Silkscreen (titles) and Jersey 10 (body) are kept. The new `tools/vt/glyphs.py` lists the characters they lack: Jersey 10 lacks ʻ ồ ²; Silkscreen lacks ā ă č đ ł ș ʻ ồ. Separately, the font sizes are not multiples of the fonts' pixel grids (Silkscreen at 13 and 15 px, with a UI zoom of 1.25), so glyph pixels come out uneven on computers.
+**Options:** (a) draw `art/ui/font/*.aseprite` and build the font once fontTools is allowed, with `glyphs.py` as the acceptance test; (b) keep the current fonts and patch in the missing glyphs.
+**Recommendation:** (a).
+
+## 20. UI states are CSS colour swaps around one drawn frame
+The frame (`art/ui/frame.aseprite`) is drawn in Aseprite and used as a mask. Its state colours (pressed, disabled, correct, wrong, focus) come from each theme's CSS, not from palette-swapped exports for each state, because there are 24 themes. Recommendation: keep this.
+
+## 21. The iPhone app is locked to portrait
+`Info.plist` allows portrait only, though the web layout handles landscape. The iOS Simulator could not run here: Xcode 15.4 has no iOS runtime, a multi-GB download. Recommendation: install a runtime or test on a phone, then enable landscape.

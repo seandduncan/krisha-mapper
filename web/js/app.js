@@ -453,8 +453,18 @@ const CLOUD = (() => { const W = 96, H = 48, a = new Float32Array(W * H); let s 
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32), bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
 /* bigger screens get bigger pixels, so the map keeps the same chunky look (and the same work per frame) as on a phone */
 const pxScale = base => Math.min(Math.round(base * 2.5), Math.max(base, Math.round(base * Math.min(innerWidth, innerHeight) / 430)));   /* from the window, so home and play match */
+/* The map canvas (#pc) is scaled by a whole number of DEVICE pixels per game pixel (D = px x devicePixelRatio, rounded)
+   and starts on a whole device pixel: every game pixel is exactly D x D device pixels, so nothing shimmers or blurs as
+   the map moves. The canvas covers the stage (rect: the stage, with ox/oy the shift to the device-pixel grid), may run
+   up to one game pixel past its right and bottom edges (the stage clips it), and the label and transition canvases
+   take the same box (--cw, --ch, --cx, --cy on #stage). It used to stretch round(stage / px) pixels over the whole
+   stage, 4.003 or 9.99 device pixels each on computers and tablets and on the globes (tools/vt motion.align). */
 function surf(cv, px, rect) {
-  const r = rect || cv.getBoundingClientRect(), W = Math.max(8, Math.round(r.width / px)), H = Math.max(8, Math.round(r.height / px));
+  const r = rect || cv.getBoundingClientRect(), pc = cv.id === 'pc' && rect, dpr = window.devicePixelRatio || 1;
+  if (pc) px = Math.max(1, Math.round(px * dpr)) / dpr;
+  const ox = pc ? r.ox || 0 : 0, oy = pc ? r.oy || 0 : 0;
+  const W = Math.max(8, pc ? Math.ceil((r.width - ox) / px - 1e-6) : Math.round(r.width / px)), H = Math.max(8, pc ? Math.ceil((r.height - oy) / px - 1e-6) : Math.round(r.height / px));
+  if (pc) { const key = [W, H, px, ox, oy].join(); if (cv._css !== key) { cv._css = key; const st = $('#stage').style; st.setProperty('--cw', W * px + 'px'); st.setProperty('--ch', H * px + 'px'); st.setProperty('--cx', ox + 'px'); st.setProperty('--cy', oy + 'px'); LAY = null } }
   let s = cv._s;
   if (!s || s.W !== W || s.H !== H || s.px !== px) {
     cv.width = W; cv.height = H;
@@ -1347,8 +1357,10 @@ function sides(pc) { const e = q => { const el = $(q); if (!el || el.offsetParen
   return [a ? Math.max(0, a.right - pc.left) : 0, c ? Math.max(0, pc.right - c.left) : 0] }
 function lay() {
   if (LAY) return LAY;
-  const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
-  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0, av: arrowBoxes(pc) });
+  const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const snap = a => (Math.floor(a * dpr + 1e-6) - a * dpr) / dpr;   /* back to the device-pixel grid (0 or a fraction of a pixel up/left) */
+  (LAY = { pc: { width: st.width, height: st.height, ox: snap(st.left), oy: snap(st.top) },   /* the map canvas covers the stage (surf) */ lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+  LAY.av = placeArrows(LAY) ? [] : arrowBoxes(st); return LAY;
 }
 /* the home screen's side arrows and their captions, [x0, y0, x1, y1] in CSS px from the map's top left (the home globe keeps clear of them) */
 const arrowBoxes = pc => ['#prev', '#next', '#prevcap', '#nextcap'].map(q => { const e = $(q); if (!e || e.offsetParent === null) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? [r.left - pc.left, r.top - pc.top, r.right - pc.left, r.bottom - pc.top] : null }).filter(Boolean);
@@ -1358,9 +1370,14 @@ const arrowBoxes = pc => ['#prev', '#next', '#prevcap', '#nextcap'].map(q => { c
    space (a portrait phone has no such room: there the arrows stand on its rim). { R, oy } in game pixels, with the
    disc's top on a whole pixel. Cached per layout. */
 function homeDisc(s) {
-  const l = lay(), k = 1 / s.px, key = s.W + 'x' + s.fullH + '/' + s.px + '/' + l.hdr + '/' + l.av.map(b => b.map(Math.round).join()).join(';');
+  const l = lay(), key = s.W + 'x' + s.fullH + '/' + s.px + '/' + l.hdr + '/' + l.av.map(b => b.map(Math.round).join()).join(';');
   if (s.hd && s.hd.key === key) return s.hd;
-  const W = s.W, H = s.fullH, RIMW = 3, y0 = Math.ceil((l.hdr + 16) * k) + RIMW, y1 = Math.floor((l.pc.height - 24) * k) - RIMW, m = 4 * k + RIMW, cx = W / 2;   /* the atmosphere rim stands RIMW px outside the disc */
+  const out = discFit(s.W, s.fullH, s.px, l);
+  return (s.hd = { key, R: out.R, oy: out.top + out.R - s.H / 2 });
+}
+const RIMW = 3;   /* the atmosphere rim stands RIMW px outside the disc */
+function discFit(W, H, px, l) {
+  const k = 1 / px, y0 = Math.ceil((l.hdr + 16) * k) + RIMW, y1 = Math.floor((l.pc.height - 24) * k) - RIMW, m = 4 * k + RIMW, cx = W / 2;
   let D = Math.min(Math.floor(W - 32 * k) - 2 * RIMW, y1 - y0); if ((D - W) & 1) D--;
   const clear = (R, cy) => l.av.every(b => { const x0 = b[0] * k - m, x1 = b[2] * k + m, ya = b[1] * k - m, yb = b[3] * k + m, dx = Math.max(x0 - cx, 0, cx - x1), dy = Math.max(ya - cy, 0, cy - yb); return dx * dx + dy * dy > R * R });
   let out = null;
@@ -1368,8 +1385,19 @@ function homeDisc(s) {
     const lo = y0, hi = y1 - d, mid = Math.round((lo + hi) / 2), tol = Math.round((y1 - y0) * .1);
     for (let j = 0; j <= Math.min(tol, hi - lo) && !out; j++) for (const top of j ? [mid - j, mid + j] : [mid]) if (top >= lo && top <= hi && clear(d / 2, top + d / 2)) { out = { R: d / 2, top }; break }
   }
-  if (!out) out = { R: D / 2, top: Math.round((y0 + y1 - D) / 2) };
-  return (s.hd = { key, R: out.R, oy: out.top + out.R - s.H / 2 });
+  return out || { R: D / 2, top: Math.round((y0 + y1 - D) / 2) };
+}
+/* Portrait phones have no room beside the home globe: there the side arrows and their captions stand in the starfield
+   under it (8 CSS px below its rim), on every card, so they never jump while the carousel turns. Returns whether. */
+function placeArrows(l) {
+  const els = [$('#prev'), $('#next')].filter(Boolean), W = l.pc.width, H = l.pc.height, px = pxScale(3);
+  let y = null;
+  if (W > 0 && H > W * 1.25 && W < 600) {
+    const Wg = Math.max(8, Math.round(W / px)), Hg = Math.max(8, Math.round(H / px)), f = discFit(Wg, Hg, px, { hdr: l.hdr, pc: l.pc, av: [] }), ah = els[0] ? els[0].offsetHeight : 56;
+    const yy = (f.top + 2 * f.R + RIMW) * px + 8; if (yy + ah + 22 <= H - 4) y = Math.round(yy);   /* the caption under it still clears the game card */
+  }
+  for (const e of els) { e.style.top = y === null ? '' : y + 'px'; e.style.transform = y === null ? '' : 'none' }
+  return y !== null;
 }
 if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
   const ro = new ResizeObserver(() => { if (LAY) relayout(); else { fitZoom(); homeFit() } }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
@@ -1936,7 +1964,7 @@ function focusOn(f) {
     const dlat = 0;  /* the globe is lifted above the answer panel while playing, so the place goes in the middle */
     tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1] - dlat)) }, 380).then(() => P && (P.lblDirty = true)); return;
   }
-  const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
+  const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) * UI / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
   /* the place's lower edge (at most a third of the open map below its centre) must clear the panel too, not only its centre */
   const yb = Math.min(y + (f.bb[3] - f.pc[1]) * k, y + s.H * vis / 3), top = (s.top || 0) + s.H * .04;
   if (x < s.W * .12 || x > s.W * .88 || y < Math.max(s.H * .08, top) || yb > s.H * (vis - .04)) tween(v, { cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, 300).then(() => { if (P) P.dirty = P.lblDirty = true });

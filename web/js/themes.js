@@ -81,7 +81,7 @@ const GROUPS = {
         css: ['#190b13', '#2e1622', '#6a3442', '#ffb347', '#ff6a4a'], hw: false },
       per: { nysub: { land: [255, 228, 200], sel2: [255, 40, 140], bord: .8, lab: '#151517',
           kc: { boro: [255, 228, 200], park: [166, 160, 118], cemetery: [186, 166, 118], outside: [196, 172, 166], airport: [232, 198, 172] } },
-        nyhd: { land: [210, 198, 246] } },
+        nyhd: { land: [196, 180, 238] } },
       art: { nyc: 'nychenge', nysub: 'subhenge', nyhd: 'hdhenge' } },
     { id: 'snow', name: 'First Snow', note: 'A snowy winter night: warm windows, lights along the shore, a little ice on the rivers',
       all: { oc: [[54, 72, 110], [46, 62, 98], [38, 52, 86]], land: [230, 236, 245], ctx: [114, 118, 138], rev: [150, 150, 180], sel: [236, 230, 135], sel2: [255, 171, 129], selb: [5, 120, 187], bord: .6,

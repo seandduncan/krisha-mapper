@@ -18,3 +18,5 @@ jobs:
         run: python3 tools/aseprite/png_to_sp.py --selftest
       - name: Generated sprite modules match their exports
         run: python3 tools/aseprite/png_to_sp.py --check
+      - name: The bench couple's frames and timeline (docs/easter_egg.md)
+        run: python3 tools/checks/egg_motion.py --frames-only

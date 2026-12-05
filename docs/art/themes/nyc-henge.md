@@ -16,8 +16,10 @@
   - Land outside the city (`ctx`, `kc.outside`, on all three maps) B49A8A -> C4ACA6: the grey-brown fell into the rose
     water under protanopia (CIE76 12.7 < 20, vt `map.colours` `land~water`). A lighter, pinker greige keeps New Jersey
     quiet and apart from the water, the subway's cream boroughs (dE00 15+) and the olive parks.
-  - Historic districts (nyhd `land`) D4C2E6 -> D2C6F6: the new outside colour came within dE00 20 of the old lilac
-    (rule `playable~other land`); a slightly bluer lilac restores it.
+  - Historic districts (nyhd `land`) D4C2E6 -> C4B4EE: the new outside colour came within dE00 20 of the old lilac
+    (rule `playable~other land`); a bluer lilac restores it, and the later step down to C4B4EE (art-director, round 1)
+    moves it nearer the greige land outside the city in lightness (L* 76 against 72; it was 82). The districts and that
+    land are close in greyscale and told apart mainly by hue (lilac against greige); the vt colour-blind rules still pass.
 - **Distinctness vs siblings:** warm rose/peach hue (land 62, water 15 degrees), dominant L* 63. `check_distinct.py
   nyc`: vs Classic dE00 40, vs Harbor Day 20, vs First Snow 26 (warning: values only 3 L* apart; the hues are 93
   degrees apart, warm rose vs cold navy, and under every simulation they stay 22+ apart, so it is kept and noted).
