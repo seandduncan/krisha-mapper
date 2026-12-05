@@ -29,3 +29,4 @@ Ideas noticed during art passes. One line each: value / effort.
 - An inclined orbit for the satellite. Low value; low effort.
 - Lower the home globe's cloud threshold so clouds cover more than the Pacific. Low value; low effort.
 - A lighter heart colour in the tinted iOS icon, so the heart stays solid. Low value; low effort.
+- Home globe: a cleanup pass after projection near the pole for the last lone cloud and coast pixels (art-director low follow-up). Low value; low effort.

@@ -585,7 +585,7 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 .btn:not(.ghostbtn):focus-visible{outline:none;box-shadow:none;background-color:var(--ink);color:#05080f}
 #guess:focus,#guess.typing,#gsearch:focus-visible,#psearch:focus-visible,#etext:focus-visible{outline:none;border-color:var(--acc)}
 /* the side arrows keep their caption outside the button, so they are square instead of masked; no blur behind them */
-.arrow{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+.arrow{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;background:color-mix(in srgb,var(--bg) 78%,#fff)}   /* solid fill: nothing shows through */
 .offarrow{border-radius:0}.offarrow::after{border-radius:0}
 /* switches in Settings: a pixel box (the browser's own rounded checkbox differed per device); on = an accent square inside */
 .tog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--acc);background:color-mix(in srgb,var(--bg) 85%,#000);-webkit-mask-box-image:url(../ui/frame.png) 3 fill / 3px;mask-border:url(../ui/frame.png) 3 fill / 3px}
