@@ -219,6 +219,7 @@ From `KM_TEST.items()`; no colour matching.
 | `under ui` | At the home view of every viewport: no mover's path box and no prop intersects the sheet, zoom column, minimap, header or arrows |
 | `edges` | During `motion.pan`: an item whose box crosses a screen edge is still in the list (it slides off; it does not vanish early) |
 | `count` | The number of distinct items at the home view is at least the scene's declared minimum (a scene that silently places nothing fails) |
+| `path` | `tools/vt/spath.py`, also per theme: the scene is drawn synchronously with its clock stepped (100 ms over 120 s, then 8.33 ms around each turn, flip, fade, entry or big step; items that show only closer in again at their scale). Every moving item: whole-pixel positions; no step over max(2, 3 x median) px; at least 2 px of travel between two reversals of direction; mirrored only where it turns round (for items with a facing); no alpha jump over .35 and no appearing or vanishing away from a screen edge; cut-sprite counter 0 |
 
 ### 6.5 `themes`: every theme of every game
 

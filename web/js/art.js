@@ -83,8 +83,9 @@ function graticule(cache, c) {
   }
   return (cache.gr = Int32Array.from(out));
 }
-const BIPLANE = [SP(['..k......', 'kkkkkkkr.', '.rrrrrrrw', 'kkkkkkkr.', '..k..k...'], { k: [110, 40, 34], r: ARED, w: PAPER }),
-  SP(['.........', 'kkkkkkkr.', '.rrrrrrrw', 'kkkkkkkr.', '..k..k...'], { k: [110, 40, 34], r: ARED, w: PAPER })];
+/* an airmail biplane, nose to the right: upper and lower wing with struts, tail fin, the propeller flickering */
+const BIPLANE = [SP(['....rrrr..', 'r...k..k.w', 'rrrrrrrrk.', 'r...kkkk.w', '.....k.k..'], { k: [110, 40, 34], r: [196, 58, 48], w: [246, 234, 204] }),
+  SP(['....rrrr..', 'r...k..k..', 'rrrrrrrrkw', 'r...kkkk..', '.....k.k..'], { k: [110, 40, 34], r: [196, 58, 48], w: [246, 234, 204] })];
 const atlas = capitals => ({
   reach: 11,
   fields(c, D, T, cache) {
@@ -114,7 +115,7 @@ const atlas = capitals => ({
       const c = U.ctx(); gproj(c.view, -90, 25.4, c.W, c.H); const cz = GP[2], al = U.smooth(cz, .2, .4); if (al <= 0) return;
       const cx = GP[0], cy = GP[1], a = T / 2600, rx = 16, ry = 5, fl = (T / 90 | 0) & 1, back = Math.sin(a) > 0;
       U.setSurf('sea'); for (let j = 2; j < 26; j += 2) { const q = a - j * .07; if ((j >> 1) & 1) U.pxm(cx + Math.cos(q) * rx, cy + Math.sin(q) * ry, INK, (.55 - j * .018) * al) }
-      U.setSurf('any'); U.blitm(BIPLANE[fl], cx + Math.cos(a) * rx - 4, cy + Math.sin(a) * ry - 2, al, back);   /* a plane flies over land too */
+      U.setSurf('any'); const bx = Math.round(cx + Math.cos(a) * rx) - 5, by = Math.round(cy + Math.sin(a) * ry) - 2; U.blitm(BIPLANE[fl], bx, by, al, back); U.note('biplane', 'flier', bx, by, BIPLANE[0].w, BIPLANE[0].h, al, 0, back);   /* a plane flies over land too */
     } });
     return out;
   },
@@ -133,9 +134,12 @@ const GOOSE = [SP(['x...x', '.x.x.', '..x..'], { x: [236, 228, 210] }), SP(['...
 const RIP = [170, 200, 220];
 const LEAF_AT = [[-79.75, 42.4], [-78.1, 43.55], [-76.75, 43.62], [-73.33, 44.55], [-73.3, 41.03], [-72.7, 41.17]];   /* on the Lakes, Lake Champlain and Long Island Sound */
 const FALLS = [[230, 246, 252], [200, 230, 240], [150, 196, 220]], MIST = [236, 244, 248];
-const LAKER = SP(['ww.........', 'www......k.', 'wwwhhhhhhkk', 'rrrrrrrrrrr', '.rrrrrrrrr.'], { w: [240, 238, 230], k: [60, 50, 48], h: [96, 86, 80], r: [170, 50, 36] });
+/* a Great Lakes freighter (laker), bow to the right: the pilothouse forward, a long low hold, the engine house and
+   funnel aft */
+const LAKER = SP(['.k...........ww.', '.k..........www.', 'wwwhhhhhhhhhhwww', 'rrrrrrrrrrrrrrrr', '.rrrrrrrrrrrrr..'], { h: [96, 86, 80], k: [60, 50, 48], r: [170, 50, 36], w: [240, 238, 230] });
 const CANOPY = [[150, 96, 60], [176, 120, 50]];
-const SLOOP = SP(['...w...', '..ww...', '..www..', '.wwww..', '.wwwww.', '...k...', 'rkkkkkr', '.kkkkk.'], { w: [246, 240, 226], k: [70, 46, 34], r: [150, 40, 30] });
+/* a Hudson River sloop, bow to the right: one mast well forward, a big gaff mainsail and a jib */
+const SLOOP = SP(['...wwk...', '..wwwk...', '.wwwwkw..', '.wwwwkww.', 'wwwwwkwww', 'kkkkkk...', 'rkkkkkkkr', '.kkkkkkk.'], { k: [70, 46, 34], r: [150, 40, 30], w: [246, 240, 226] });
 /* little 3-px tree clumps on the surrounding land (never on counties) */
 const CLUMP = { w: 2, h: 2, cx: 0, cy: 0, m: 2, one: false, draw(X, Y, a, T, h, px) { const c0 = CANOPY[(h * 997) % 1 < .5 ? 0 : 1]; px(X, Y, c0, .75 * a); px(X + 1, Y, c0, .75 * a); px(X, Y + 1, CANOPY[0], .5 * a) } };
 S.define('ny', {
@@ -167,19 +171,19 @@ S.define('ny', {
         for (let xx = -1; xx < 6; xx++) px(X + xx, Y + 5, MIST, .7 * a);
         px(X - 1 + m, Y + 6, MIST, .55 * a); px(X + 2, Y + 6 + m, MIST, .5 * a); px(X + 5 - m, Y + 6, MIST, .55 * a); px(X + 1 - m, Y + 4 - m * 5, MIST, .35 * a); px(X + 4 + m, Y + 4 - m * 5, MIST, .35 * a);
       } }) }
-    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-79.1 + u * 2.7, 43.47 + u * .12])), kl = fitLevel(routeTest(rt, LAKER.w + 4, LAKER.h + 2, 7, 4, 1), 'laker');   /* a lake freighter crossing Lake Ontario */
-      if (kl) out.push({ id: 'laker', kind: 'mover', sprite: LAKER, ax: 5, ay: 3, kmin: kl, ext: 3, pos(T) { const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2, p = along(rt, lu); return [p[0], p[1], lf > .5] },
-        extra(X, Y, a, T, fl, px) { px(fl ? X + 11 : X - 1, Y + 4, RIP, .5 * a) } }) }
-    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-73.75 + u * 1.5, 40.38 - u * .25])), kl = fitLevel(routeTest(rt, SLOOP.w + 2, SLOOP.h + 3, 4, 8, 1), 'sloop');   /* a Hudson River sloop tacking off the coast */
-      if (kl) out.push({ id: 'sloop', kind: 'mover', sprite: SLOOP, ax: 3, ay: 7, kmin: kl, ext: 7, bob: T => Math.round(Math.sin(T / 800) * .6), pos(T) { const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2, p = along(rt, su); return [p[0], p[1], sf > .5] },
-        extra(X, Y, a, T, fl, px) { for (let j = 1; j < 4; j++) px(X + (fl ? 7 + j * 2 : -j * 2), Y + 7, RIP, (.5 - j * .12) * a) } }) }
+    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-79.1 + u * 2.7, 43.47 + u * .12])), kl = fitLevel(routeTest(rt, LAKER.w + 4, LAKER.h + 2, 10, 4, 1), 'laker');   /* a lake freighter crossing Lake Ontario */
+      if (kl) out.push({ id: 'laker', kind: 'mover', sprite: LAKER, ax: 8, ay: 3, kmin: kl, ext: 3, pos(T) { const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2, p = along(rt, lu); return [p[0], p[1], lf > .5] },
+        extra(X, Y, a, T, fl, px) { px(fl ? X + LAKER.w : X - 1, Y + 4, RIP, .5 * a) } }) }
+    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-73.75 + u * 1.5, 40.38 - u * .25])), kl = fitLevel(routeTest(rt, SLOOP.w + 2, SLOOP.h + 3, 5, 8, 1), 'sloop');   /* a Hudson River sloop tacking off the coast */
+      if (kl) out.push({ id: 'sloop', kind: 'mover', sprite: SLOOP, ax: 4, ay: 7, kmin: kl, ext: 7, bob: T => Math.round(Math.sin(T / 800) * .6), pos(T) { const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2, p = along(rt, su); return [p[0], p[1], sf > .5] },
+        extra(X, Y, a, T, fl, px) { for (let j = 1; j < 4; j++) px(X + (fl ? SLOOP.w + j * 2 : -j * 2), Y + 7, RIP, (.5 - j * .12) * a) } }) }
     return out;
   },
   sky(c, T) {   /* a skein of geese migrating south-west every ~26 s (fliers on a screen path) */
     const per = 26000, ph = (T % per) / 9000, { W, H } = c;
     if (ph < 1 && !still()) {
       const r = rng(Math.floor(T / per) + 5), x0 = W + 10 - ph * (W + 50), y0 = H * (.35 + r() * .4) + ph * H * .12, fl = (T / 260 | 0) & 1;
-      U.setSurf('any'); for (let j = 0; j < 7; j++) { const side = j & 1 ? 1 : -1, rank = (j + 1) >> 1; U.blitm(GOOSE[(fl + j) & 1], x0 + rank * 5, y0 + side * rank * 3.2, .95) }
+      U.setSurf('any'); for (let j = 0; j < 7; j++) { const side = j & 1 ? 1 : -1, rank = (j + 1) >> 1, gx = Math.round(x0 + rank * 5), gy = Math.round(y0 + side * rank * 3.2); U.blitm(GOOSE[(fl + j) & 1], gx, gy, .95); U.note('goose' + j, 'flier', gx, gy, 5, 3, .95) }
     }
   }
 });
@@ -250,8 +254,9 @@ function skylineFrames(P, colour, glow, pre) {
   }
   return out;
 }
-const FERRY = SP(['......f......', '.....www.....', '..wwwwwwwww..', '.wywywywywyw.', 'kooooooooooook', '.ooooooooooo.', '..ddddddddd..'],
-  { f: [230, 40, 40], w: [244, 244, 236], y: [255, 214, 110], o: [255, 122, 28], d: [176, 70, 20], k: [60, 30, 20] });
+/* the Staten Island Ferry: orange from the waterline up, double-ended (a pilothouse at each end, so it never turns
+   round), one mast amidships */
+const FERRY = SP(['......f......', '..ow..k..ow..', '.ooooooooooo.', '.oyoyoyoyoyo.', 'ooooooooooooo', '.ddddddddddd.', '..kkkkkkkkk..'], { d: [176, 70, 20], f: [230, 40, 40], k: [60, 30, 20], o: [255, 122, 28], w: [244, 244, 236], y: [255, 214, 110] });
 const ESB_CYCLE = [[255, 60, 170], [60, 230, 255], [255, 230, 60], [240, 240, 255]];
 const SHORE_COLS = [[255, 206, 120], [255, 220, 150], [255, 236, 190], [255, 196, 110], [255, 150, 200], [140, 220, 255]];
 const WIN_W = [255, 214, 120], WIN_C = [170, 220, 255], BEACON_ON = [255, 50, 40], BEACON_OFF = [90, 20, 30], FL1 = [255, 140, 40], FL2 = [255, 210, 90], STAT1 = [92, 168, 148], STAT2 = [70, 140, 126], CABLE = [255, 240, 200], CROWN = [236, 236, 222];
@@ -319,8 +324,9 @@ S.define('nysub', nightHarbour(true));
 S.define('nyhd', nightHarbour(false));
 
 /* ================= PHILIPPINES islands: tropical turquoise sea ================= */
-const BANGKA = SP(['......r.......', '......ry......', '......ryy.....', '......ryyb....', '......ryybb...', '......ryybbb..', '......m.......', 'pppppppppppppp', '.h.wwwwwwwww.h', '..hhhhhhhhhh..', 'ff..........ff'],
-  { r: [230, 50, 60], y: [255, 206, 50], b: [40, 90, 200], m: [90, 60, 40], p: [214, 190, 130], h: [120, 70, 40], w: [250, 250, 240], f: [214, 190, 130] });
+/* a paraw-style bangka: a slim painted hull with upswept bow and stern, a bamboo
+   outrigger float (katig) along the waterline on its crossbeams, a tall sail with a red foot (no flag stripes) */
+const BANGKA = SP(['......m.......', '......mw......', '......mww.....', '......mwww....', '......mwwww...', '......mrrrrr..', 'h.....m......h', '.hwwwwwwwwwwh.', '.fbbbbbbbbbbf.', 'ffffffffffffff'], { b: [40, 90, 200], f: [214, 190, 130], h: [120, 70, 40], m: [90, 60, 40], r: [230, 50, 60], w: [250, 250, 240] });
 const VINTA = SP(['..ry.......', '..rygb.....', '..rygbry...', '..rygbrygb.', '..rygbrygb.', '..rygbryg..', '....m......', 'khhhhhhhhhk', '.hhhhhhhhh.'],
   { r: [230, 40, 50], y: [255, 210, 30], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], k: [60, 36, 24] });
 const TPAL = { f: [60, 130, 90], s: [110, 90, 50], S: [150, 130, 70], h: [70, 150, 100] };
@@ -816,7 +822,7 @@ S.define('nysummer', {
     SAILS.forEach(([lo, la], k) => {   /* sailing small loops round their spots, wholly on open water */
       const [mx, my] = L.P('', lo, la), kl = fitLevel((Mk, kk) => Mk.boxWater(Math.round(mx * kk) - 8, Math.round(my * kk) - 8, 16, 12, 1), 'sail' + k);
       if (kl) out.push({ id: 'sail' + k, kind: 'prop', sprite: SAIL, m: [mx, my], ax: 2, ay: 5, kmin: kl, ext: 5,
-        wob: T => { const a = T / (7000 + k * 900) + k; return [Math.round(Math.cos(a) * 4), Math.round(Math.sin(a * .7) * 1.5), Math.cos(a) < 0] },
+        wob: T => { const a = T / (7000 + k * 900) + k; return [Math.round(Math.cos(a) * 4), Math.round(Math.sin(a * .7) * 1.5), Math.sin(a) > 0] },   /* x = 4 cos a moves left while sin a > 0: it turns round at either end of the swing */
         extra(X, Y, a, T, fl, px) { px(X + 2 + (fl ? 4 : -2), Y + 6, WAKE2, .5 * a) } });
     });
     return out;

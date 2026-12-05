@@ -323,7 +323,7 @@ function zfade(key, on, was) {
 /* something validated at kmin (shown from 0.95 kmin: it fits from 0.9) and gone by kmax (from 0.875 kmax) */
 const zoomOn = (k, kmin, kmax) => k >= .95 * kmin && (!kmax || k < .875 * kmax);
 const zoomA = (kmin, kmax, id) => { const on = zoomOn(C.k, kmin, kmax), was = G.pk === undefined ? on : zoomOn(G.pk, kmin, kmax); return on === was && !G.zf.size ? (on ? 1 : 0) : zfade('z|' + (id || kmin + ',' + kmax), on, was) };
-function note(id, kind, x, y, w, h, a, e) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100, e: e || 0 }) }   /* e: the reach of its extras (glow, wake) included in the box */
+function note(id, kind, x, y, w, h, a, e, f) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100, e: e || 0, f: f ? 1 : 0 }) }   /* e: the reach of its extras (glow, wake) included in the box; f: drawn mirrored (tools/vt sprites.path: a sprite turns only where it turns round) */
 /* time fade towards a target (only for things that are not a function of the view: frame props, tiles that arrived
    late, items after a re-placement). from: where a fade that has no state yet starts */
 function fadeTo(id, target, from) {
@@ -436,7 +436,7 @@ function runFlat(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e, flip);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   for (const it of G.placed) {
@@ -455,7 +455,7 @@ function flier(it, T0) {
   const p = it.pos(T0); if (!p) return;
   const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, X = (it.screen ? Math.round(p[0]) : toX(p[0])) - (it.ax || 0), Y = (it.screen ? Math.round(p[1]) : toY(p[1])) - (it.ay || 0);
   const a = it.screen ? 1 : zoomA(it.kmin || G.kH, it.kmax || 0, it.id); if (a <= 0) return;
-  surf = SURF.any; blit(sp, X, Y, a, !!p[2], it.lut); note(it.id, 'flier', X, Y, sp.w, sp.h, a);
+  surf = SURF.any; blit(sp, X, Y, a, !!p[2], it.lut); note(it.id, 'flier', X, Y, sp.w, sp.h, a, 0, p[2]);
   if (it.extra) it.extra(X, Y, a, T0, !!p[2], pxm, blit, U);
 }
 
@@ -612,7 +612,7 @@ function runGlobe(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e, flip);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   runVeil(def, T0);
@@ -692,6 +692,7 @@ function satellite(T, R) {
   const put1 = (xx, yy, c) => { if (front || (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 > R2) { surf = SURF.any; pxm(xx, yy, c, 1) } };
   const p = SAT.p; for (let k = 0; k < p.length; k += 3) put1(X + p[k], Y + p[k + 1], SAT.lut[p[k + 2]]);
   if ((T / 500 | 0) % 2) put1(X + 4, Y - 1, [255, 70, 60]);
+  note('satellite', 'flier', X, Y, SAT.w, SAT.h, 1);
 }
 /* realistic ocean on a globe: shallow shelves at coasts (a field on the globe raster) and the sun's specular glint
    (lighting is fixed to the screen, like the shading) */

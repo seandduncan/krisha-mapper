@@ -22,6 +22,18 @@ async def run(C, job):
     await golden.run(C, dict(job, states=['browse', 'play', 'named'] if full else ['play']))
     await motion.run(C, dict(job, cases=THEME_MOTION if full else ['pan', 'release', 'guard']))
     await mapsuite.run(C, dict(job, checks=['colours', 'states', 'labels']))
+    await sprites_path(C, job)
+
+
+async def sprites_path(C, job):
+    """the theme's moving sprites at 120 Hz (spath.py), at its home view"""
+    from spath import run_path
+    g = await C.S.game(job['game'], job['vp'], theme=job.get('theme'))
+    try:
+        await g.ev("if (window.KM_SCENE) { KM_SCENE.instant = true; KM_SCENE.record = true }")
+        await g.freeze(200000); await g.repaint()
+        await run_path(C, cid('sprites', 'path', job), job, g)
+    finally: await g.close()
 
 
 def check_themes(C, job):
