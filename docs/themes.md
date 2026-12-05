@@ -275,8 +275,12 @@ two NYC maps the rules that compare with the surrounding land check every kind c
    Philippines is home to many faiths, including the Muslim communities of Mindanao, and nothing here suggests the
    country is defined by one.
 3. **Habagat**. The southwest monsoon, the rainy season (roughly June to October) whose name is a household word in
-   the Philippines: a warm grey-green sea and thin, steady rain blowing in from the west and southwest (it drifts
-   east as it falls, the opposite of the amihan, the northeast monsoon), with the rings of raindrops on the water.
+   the Philippines: a dark grey-green sea and thin, steady rain blowing in from the west and southwest (it drifts
+   east as it falls, the opposite of the amihan, the northeast monsoon), with the rings of raindrops on the water, and
+   rain squalls (the darker patches of heavier rain seen on the sea from above) stretched southwest to northeast and
+   drifting slowly northeast with the wind (one flat darker tone in two ordered-dither steps on the map's own grid).
+   PAGASA announces the monsoon's start every year (2026: 30 May; source:
+   <https://pagasa.dost.gov.ph/press-release/179>). Theme doc: `docs/art/themes/philippines-habagat.md`.
    Kept calm on purpose, so it evokes the everyday rainy season rather than the floods it can also bring: no storm
    or typhoon imagery, which would make light of real disasters.
 
@@ -827,7 +831,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #22184e #19113e #110b30 |
 | unnamed land | #ead8ac |
 | surrounding land | #625a70 |
-| shown with “Show me” | #968caa |
+| shown with “Show me” | #907898 |
 | selected (blink / outline) | #ffffff ↔ #2ab0c4 / #b3bfcd |
 | borders | land × 0.55 |
 | named (6) | #d6283e #1e77db #fc9e00 #1f995b #b249b8 #ea6e1e |
@@ -842,7 +846,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #22184e #19113e #110b30 |
 | unnamed land | #ead8ac |
 | surrounding land | #625a70 |
-| shown with “Show me” | #968caa |
+| shown with “Show me” | #907898 |
 | selected (blink / outline) | #ffffff ↔ #2ab0c4 / #b3bfcd |
 | borders | land × 0.55 |
 | named (6) | #d6283e #1e77db #fc9e00 #1f995b #b249b8 #ea6e1e |
@@ -854,13 +858,13 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #4a7276 #40666c #365a62 |
+| sea (light/mid/dark) | #3a6068 #32565e #2a4c56 |
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #534a48 / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #564a49 / #030012 |
 | borders | land × 0.55 |
-| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
+| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1878 #d15393 |
 | label outline (text #ffffff) | #162426 |
 | UI bg / panel / line / accent / button | #0b1416 / #16262a / #38545a / #8fe3d0 / #ffb03a (button text #1a0705) |
 | scene (web/js/art.js) | `habagat` |
@@ -869,13 +873,13 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #4a7276 #40666c #365a62 |
+| sea (light/mid/dark) | #3a6068 #32565e #2a4c56 |
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #534a48 / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #564a49 / #030012 |
 | borders | land × 0.55 |
-| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
+| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1878 #d15393 |
 | label outline (text #ffffff) | #162426 |
 | UI bg / panel / line / accent / button | #0b1416 / #16262a / #38545a / #8fe3d0 / #ffb03a (button text #1a0705) |
 | scene (web/js/art.js) | `habagat` |
@@ -963,7 +967,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #e0e4ea |
 | surrounding land | #3e585c |
 | shown with “Show me” | #a0a0ba |
-| selected (blink / outline) | #10110f ↔ #5d166a / #ed704a |
+| selected (blink / outline) | #10110f ↔ #5d166a / #ec7b59 |
 | borders | land × 0.55 |
 | named (6) | #b23146 #efb424 #208b80 #485ec3 #b160a5 #96630e |
 | label outline (text #ffffff) | #141c20 |
@@ -977,7 +981,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #14282c #102226 #0c1c20 (not on this map: Baguio has no water) |
 | unnamed land | #d47a34 |
 | surrounding land | #102022 |
-| shown with “Show me” | #78808c |
+| shown with “Show me” | #787868 |
 | selected (blink / outline) | #fefdfd ↔ #333a56 / #de029c |
 | borders | land × 0.55 |
 | named (6) | #faee77 #ffaac4 #6fcefe #78e8a0 #ffc300 #286edc |

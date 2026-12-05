@@ -1025,24 +1025,23 @@ for (const [key, sub] of [['nyc', false], ['nysub', true], ['nyhd', false]]) {
    lantern is a prop on open water, searched once on the home view, clear of the others and of the place labels'
    anchors. */
 const PAROL_C = [[255, 166, 24], [255, 96, 96], [110, 196, 255], [255, 140, 220], [140, 255, 170]];
-const PAROL = (() => {   /* a five-pointed star 13 px across, its outline, a ring around it, two tails from the lower points */
-  const R = 6.4, r = 2.6, pts = []; for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, m = q & 1 ? r : R; pts.push([Math.cos(a) * m, Math.sin(a) * m]) }
-  const inside = (x, y) => { let c = false; for (let i = 0, j = 9; i < 10; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c };
-  const fill = [], edge = [], ring = [];
-  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
-    if (inside(x, y)) fill.push(x, y, Math.hypot(x, y) < 2 ? 1 : 0); else if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)) edge.push(x, y);
-    else { const q = Math.hypot(x, y); if (q > 7.5 && q <= 8.5) ring.push(x, y) }
-  }
-  return { fill: Int8Array.from(fill), edge: Int8Array.from(edge), ring: Int8Array.from(ring), tails: [[-4, 7], [4, 7]] };
+/* the lantern body, drawn pixel by pixel (these rows are its source). A = the dark of the lantern's colour (the round
+   frame and the star's outline; the star's five tips touch the frame, as on a parol's bamboo hoop), B = its colour,
+   C = the lit centre. 21 x 21, centre (10, 10) */
+const PAROL_ROWS = ['.....................', '.......AAAAAAA.......', '.....AA...A...AA.....', '....A....ABA....A....', '...A.....ABA.....A...', '..A......ABA......A..', '..A.....ABBBA.....A..',
+  '.A...AAAABBBAAAA...A.', '.A..ABBBBBBBBBBBA..A.', '.A...ABBBCCCBBBA...A.', '.A....ABBCCCBBA....A.', '.A.....ABCCCBA.....A.', '.A....ABBBBBBBA....A.', '.A....ABBBABBBA....A.',
+  '..A..ABBBA.ABBBA..A..', '..A..ABBA...ABBA..A..', '...A.AA.......AA.A...', '....A...........A....', '.....AA.......AA.....', '.......AAAAAAA.......', '.....................'];
+const PAROL = (() => {   /* the rows as offsets from the centre: fill (x, y, lit centre?) and the dark edge and ring */
+  const fill = [], edge = []; PAROL_ROWS.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const ch = row[x]; if (ch === 'A') edge.push(x - 10, y - 10); else if (ch !== '.') fill.push(x - 10, y - 10, ch === 'C' ? 1 : 0) } });
+  return { fill: Int8Array.from(fill), edge: Int8Array.from(edge), tails: [[-4, 7], [4, 7]] };   /* tails hang from the two lower tips */
 })();
 const STRING2 = [214, 200, 170], STARLIT = [255, 244, 214], PAROL_MID = [255, 252, 230];
 const PCOL = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];   /* this frame's lantern colour, its dark edge and its pale tassel tips (reused, no allocation) */
 const PSTR = 8;   /* the string: a short stub with a hook above the ring */
 function parol(px, x, y, col, T, k, al) {
   const dk = PCOL[1], tip = PCOL[2]; for (let j = 0; j < 3; j++) { dk[j] = col[j] * .45; tip[j] = col[j] + (255 - col[j]) * .5 }
-  for (let j = 0; j < PSTR; j++) px(x, y - 9 - j, STRING2, .55 * al); px(x + 1, y - 9 - PSTR, STRING2, .55 * al); px(x + 1, y - 10 - PSTR, STRING2, .4 * al);   /* the string and its hook */
-  for (let a = 0; a < 26; a++) { const q = a / 26 * 6.2832; px(x + Math.round(Math.cos(q) * 10), y + Math.round(Math.sin(q) * 10), col, .14 * al) }   /* soft glow */
-  const Rg = PAROL.ring; for (let j = 0; j < Rg.length; j += 2) px(x + Rg[j], y + Rg[j + 1], dk, al);
+  for (let j = 0; j < PSTR - 1; j++) px(x, y - 10 - j, STRING2, .55 * al); px(x + 1, y - 9 - PSTR, STRING2, .55 * al); px(x + 1, y - 10 - PSTR, STRING2, .4 * al);   /* the string and its hook */
+  for (let a = 0; a < 30; a++) { const q = a / 30 * 6.2832; px(x + Math.round(Math.cos(q) * 11), y + Math.round(Math.sin(q) * 11), col, .14 * al) }   /* soft glow */
   const E = PAROL.edge; for (let j = 0; j < E.length; j += 2) px(x + E[j], y + E[j + 1], dk, al);
   const F = PAROL.fill; for (let j = 0; j < F.length; j += 3) px(x + F[j], y + F[j + 1], F[j + 2] ? PAROL_MID : col, al);
   for (const [tx, ty] of PAROL.tails) for (let j = 0; j < 10; j++) { const sw = Math.round(fsin(T / 500 + j * .7 + k) * (.4 + j * .09)); px(x + tx + sw, y + ty + j, j > 6 ? tip : col, (.95 - j * .07) * al); if (j > 6) { px(x + tx + sw - 1, y + ty + j, tip, .5 * al); px(x + tx + sw + 1, y + ty + j, tip, .5 * al) } }   /* tails with a fringed end */
@@ -1072,8 +1071,17 @@ S.define('parol', {
 });
 
 /* ---------- Philippines: Habagat (the southwest monsoon: steady rain on the sea) ----------
-   The habagat blows from the west and southwest, so the rain drifts east (to the right) as it falls. */
-const RAIN = [150, 190, 196];
+   The habagat blows from the west and southwest, so the rain drifts east (to the right) as it falls, and the rain
+   squalls (the dark grey patches of heavier rain seen on the sea from above) drift slowly northeast with the wind.
+   A squall is one flat darker tone of the sea in two ordered-dither steps on the map's own pixel grid (the pattern
+   stays on the map; only the squall's edge moves), so the sea never shimmers. */
+const RAIN = [196, 224, 224], SQUALL = [30, 46, 54], SQ_A = .42;
+const SQ_B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];   /* 4x4 Bayer thresholds */
+function squall(X, Y, d) {   /* 0..1 how deep in a squall the map pixel (X, Y) is at drift d (map px moved to the NE) */
+  const x = X - d, y = Y + d * .6;
+  const n = fsin(x * .052 + y * .028) + fsin(x * .019 - y * .061 + 2.1) + .55 * fsin((x + y) * .09 + 4.2);
+  return n < .8 ? 0 : n > 1.4 ? 1 : (n - .8) / .6;
+}
 S.define('habagat', {
   reach: 4,
   fields(c, D, T) {   /* raindrop rings on spots fixed to the sea, a few new ones every 160 ms */
@@ -1081,8 +1089,12 @@ S.define('habagat', {
     speckle(8, 77, (i, x, y, h, a) => { if (U.idAt(x, y) !== -1 || U.dAt(x, y) < 9) return; const hk = (h * 1e6) | 0;
       for (let back = 0; back < 3; back++) { if (hash(hk, slot - back) >= .05) continue; const r = back + 1, al = (.4 - back * .12) * a; U.setSurf('water'); U.pxm(x - r, y, RAIN, al); U.pxm(x + r, y, RAIN, al); U.pxm(x, y - r, RAIN, al * .7); U.pxm(x, y + r, RAIN, al * .7) } }, 4, 4);
   },
-  sky(c, T) { U.rain(T, 1 / 130, RAIN, 5, 'open') },
-  cols: th => ({ fx: [mix(th.oc[1], RAIN, .5)] })   /* streaks are drawn at most half opaque */
+  sky(c, T) {
+    const d = Math.round((still() ? 0 : T) / 4000), mx = c.mox, my = c.moy;   /* 15 map px a minute */
+    U.tint(SQUALL, 'water', (x, y) => { const X = x + mx, Y = y + my, v = squall(X, Y, d), q = v < .33 ? 0 : v < .8 ? 8 : 16; return q > SQ_B4[(Y & 3) * 4 + (X & 3)] ? SQ_A : 0 });   /* edge: half the pixels, core: all */
+    U.rain(T, 1 / 110, RAIN, 5, 'open');
+  },
+  cols: th => ({ fx: [mix(th.oc[1], RAIN, .5), mix(th.oc[1], SQUALL, SQ_A)], coast: [mix(th.oc[0], SQUALL, SQ_A)] })   /* streaks are drawn at most half opaque */
 });
 
 /* ---------- Metro Manila: Laguna Dawn (mist on the lake, the low sun's reflection, egrets, bamboo fish pens) ---------- */
