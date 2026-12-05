@@ -78,20 +78,20 @@
    "reason": "the selected province (the biggest unnamed one on screen) does not show the two selection colours: it is painted in one colour only ((24, 18, 36) classic, (16, 15, 27) habagat, (179, 191, 205) parol); not investigated further"
   },
   {
-   "id": "map.colours.world.*",
-   "reason": "palette: the selection outline is within 20 Lab of a named colour under simulated colour blindness (the stricter visual_testing.md 6.2 rule; tools/check_themes.py passes); themes: aurora land~water 16.8, desk named4~named5 2.8 under CVD"
+   "id": "map.colours.world.classic.*",
+   "reason": "palette (app.js TH.world, the original look): the selection outline is within 20 Lab of the ocean and a named colour under simulated colour blindness (16.2, 19.6; the stricter visual_testing.md 6.2 rule). The Aurora and Desk Globe themes pass since 2026-12-05"
   },
   {
-   "id": "map.colours.usa.*",
-   "reason": "palette: named colours 0 and 4 are 5.1 apart under colour-blindness simulation; selection outline 17.5-19.7"
+   "id": "map.colours.usa.classic.*",
+   "reason": "palette (app.js TH.usa, the original look): named colours 0 and 4 are 5.1 apart under colour-blindness simulation; selection outline 11.8-19.7 from the sea and a named colour. Fourth of July and Park Poster pass since 2026-12-05"
   },
   {
-   "id": "map.colours.usc.*",
+   "id": "map.colours.usc.classic.*",
    "reason": "same palette as usa"
   },
   {
-   "id": "map.colours.ny.*",
-   "reason": "palette: selection outline vs named colours under CVD simulation; snow theme land~water 12.8"
+   "id": "map.colours.ny.classic.*",
+   "reason": "palette (app.js TH.ny, the original look): selection outline vs named colours under CVD simulation (15.8). Lake-Effect Snow and Great Lakes Summer pass since 2026-12-05"
   },
   {
    "id": "map.colours.nyc.classic.*",

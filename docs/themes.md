@@ -434,11 +434,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #163a5c #0e2a48 #081a32 |
 | unnamed land | #6c7880 |
-| surrounding land | #4a4f58 |
+| surrounding land | #4a474b |
 | shown with “Show me” | #c9b98f |
 | selected (blink / outline) | #ffffff ↔ #776977 / #f4f5ff |
 | borders | land × 0.4 |
-| named (6) | #ffd640 #ff6eb8 #65cafe #d291fc #ff923b #f04653 |
+| named (6) | #ffd640 #ff6eb8 #65cafe #d190fc #ff923b #f04653 |
 | label outline (text #ffffff) | #06141a |
 | UI bg / panel / line / accent / button | #030b0c / #0a1d20 / #21504c / #5cffb0 / #ff7aa8 (button text #1a0705) |
 | space / atmosphere | #02090c #051418 / #a88cff #5a46b4 |
@@ -454,7 +454,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #9696aa |
 | selected (blink / outline) | #261c3b ↔ #940027 / #7c055f |
 | borders | land × 0.55 |
-| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #df75ab #268ea4 |
+| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #e16fac #2e8da2 |
 | label outline (text #ffffff) | #2a1d12 |
 | UI bg / panel / line / accent / button | #140d08 / #2a1c12 / #5c4128 / #e8c070 / #c0503a (button text #ffffff) |
 | space / atmosphere | #281b14 #36251b / #d6ac54 #966c2c |
@@ -498,7 +498,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ccd0de |
 | surrounding land | #48506c |
 | shown with “Show me” | #8c84a8 |
-| selected (blink / outline) | #fcfdfc ↔ #11677d / #e4ff00 |
+| selected (blink / outline) | #fcfdfc ↔ #11677d / #edf007 |
 | borders | land × 0.55 |
 | named (6) | #df303d #4395ff #e09924 #d05baa #1a9678 #7c2bbe |
 | label outline (text #ffffff) | #0c1024 |
@@ -514,7 +514,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ccd0de |
 | surrounding land | #48506c |
 | shown with “Show me” | #8c84a8 |
-| selected (blink / outline) | #fcfdfc ↔ #11677d / #e4ff00 |
+| selected (blink / outline) | #fcfdfc ↔ #11677d / #edf007 |
 | borders | land × 0.55 |
 | named (6) | #df303d #4395ff #e09924 #d05baa #1a9678 #7c2bbe |
 | label outline (text #ffffff) | #0c1024 |
@@ -575,9 +575,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #6082a0 #547696 #486a8c |
 | unnamed land | #e4eaf0 |
-| surrounding land | #8c94a0 |
+| surrounding land | #a8b0be |
 | shown with “Show me” | #9696be |
-| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8624 |
+| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8c28 |
 | borders | land × 0.6 |
 | named (6) | #be1042 #1935be #0da17f #844e65 #8a7623 #4e3517 |
 | label outline (text #ffffff) | #101826 |
@@ -594,7 +594,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #a0a0be |
 | selected (blink / outline) | #fdfffc ↔ #ff2a8f / #e003ff |
 | borders | land × 0.55 |
-| named (6) | #ce2826 #ffb402 #723852 #f8bad2 #e97b2a #1e5a28 |
+| named (6) | #da0b18 #ffb402 #723852 #f8bad2 #e97b2a #1c5a2b |
 | label outline (text #ffffff) | #14301e |
 | UI bg / panel / line / accent / button | #0a1d13 / #153222 / #2f5e3e / #ffd23f / #3cc4ff (button text #1a0705) |
 | scene (web/js/art.js) | `nysummer` |
