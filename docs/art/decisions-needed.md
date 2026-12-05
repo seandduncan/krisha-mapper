@@ -89,3 +89,14 @@ To merge the app icon's export path, the three Lua export scripts (`tools/asepri
 
 ## 18. Metro Manila Dawn and Night need sources for two claims
 `cultural-reviewer` asked for a source for the egrets at Laguna de Bay (Dawn) and for "dozens of ships at anchor at night" (Night). The fix stream looks for citable sources. If none can be verified, the claim is softened in the doc and the art is left as it is. Recommendation: have someone from Metro Manila confirm both.
+
+## 19. The UI font is not yet drawn in Aseprite
+**What:** Sean's scope rule puts the UI font in Aseprite. It was not drawn in this run: building a font from a glyph sheet (`font_from_sheet.py`) needs `fontTools`, which is not installed, and a full glyph sheet did not fit in the fix rounds. Silkscreen (titles) and Jersey 10 (body) are kept. The new `tools/vt/glyphs.py` lists the characters they lack: Jersey 10 lacks ʻ ồ ²; Silkscreen lacks ā ă č đ ł ș ʻ ồ. Separately, the font sizes are not multiples of the fonts' pixel grids (Silkscreen at 13 and 15 px, with a UI zoom of 1.25), so glyph pixels come out uneven on computers.
+**Options:** (a) draw `art/ui/font/*.aseprite` and build the font once fontTools is allowed, with `glyphs.py` as the acceptance test; (b) keep the current fonts and patch in the missing glyphs.
+**Recommendation:** (a).
+
+## 20. UI states are CSS colour swaps around one drawn frame
+The frame (`art/ui/frame.aseprite`) is drawn in Aseprite and used as a mask. Its state colours (pressed, disabled, correct, wrong, focus) come from each theme's CSS, not from palette-swapped exports for each state, because there are 24 themes. Recommendation: keep this.
+
+## 21. The iPhone app is locked to portrait
+`Info.plist` allows portrait only, though the web layout handles landscape. The iOS Simulator could not run here: Xcode 15.4 has no iOS runtime, a multi-GB download. Recommendation: install a runtime or test on a phone, then enable landscape.

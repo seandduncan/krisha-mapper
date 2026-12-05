@@ -129,8 +129,10 @@ async def release(C, job, g, geo, px, cx, cy):
     await g.frames(4); await g.repaint(); b = [f for f in await g.cap_stop(('after', 'ids', 'fin')) if f.fin is not None]
     fa, fb = a[-1], b[-1]; X = np.any(buf(fa) != buf(fb), axis=2); rd = detect.raster_diff(fa, fb)
     bad = int(X.sum()) > TH['release_px'] or rd['diff'] > TH['release_ids']
-    C.rep.add(id_, 'motion', 'fail' if bad else 'pass', f'{int(X.sum())} px changed when the finger lifted ({rd["diff"]} raster ids, {rd["border"]} on borders)' if bad else '',
-              metrics={'px_changed': int(X.sum()), 'ids_changed': rd['diff'], 'border_ids': rd['border']},
+    oa, ob = (fa.off() if fa.k() else None), (fb.off() if fb.k() else None)
+    shift = (round(ob[0] - oa[0], 3), round(ob[1] - oa[1], 3)) if oa and ob else None
+    C.rep.add(id_, 'motion', 'fail' if bad else 'pass', f'{int(X.sum())} px changed when the finger lifted ({rd["diff"]} raster ids, {rd["border"]} on borders; view moved by {shift} px, scale {fa.k():.4g} -> {fb.k():.4g})' if bad else '',
+              metrics={'px_changed': int(X.sum()), 'ids_changed': rd['diff'], 'border_ids': rd['border'], 'view_shift': shift},
               images=[C.rep.img(id_, np.hstack([buf(fa), buf(fb), (X[:, :, None] * np.array([255, 60, 40])).astype(np.uint8)]), 2)] if bad else [], **tags(job))
 
 
@@ -407,5 +409,78 @@ async def guard(C, job, g, geo, px, cx, cy):
     C.rep.add(id_, 'motion', 'fail' if gd else 'pass', f'{gd} sprite pixels were cut by the surface guard over all cases' if gd else '', metrics={'guard': gd}, **tags(job))
 
 
-CASES = {'pan': pan, 'fastpan': fastpan, 'release': release, 'zoomtrip': zoomtrip, 'history': history, 'scatter': scatter, 'tween': tween, 'fit': fit,
+ALIGN_HIDE = ("#lbl,#xf,#xfl,header.bar,#dock,.zoom,#mini,#card,.arrow,.offarrow,#spot,#gpanel,#toast,#wipe,#pmsg,.over"
+              "{visibility:hidden!important}")
+GEOM_JS = """(() => { const c = document.querySelector('#pc'), s = c._s, r = c.getBoundingClientRect(), st = document.querySelector('#stage').getBoundingClientRect(), v = __kmDbg().v, d = devicePixelRatio || 1;
+  const k = v.s ? v.s * v.z : 0; return { W: s.W, H: s.H, dpr: d, l: r.left, t: r.top, w: r.width, h: r.height, st: [st.left, st.top, st.right, st.bottom], k,
+    ox: k ? v.cx * k - s.W / 2 : null, oy: k ? v.cy * k - s.H / 2 : null, fr: s.fr ? [s.fr.mox, s.fr.moy] : null, transform: getComputedStyle(c).transform } })()"""
+
+
+async def align_once(C, job, g, what):
+    """one look at the screen: whole device pixels per game pixel, from a whole device pixel; a flat map's camera on whole
+    game pixels; and every sampled device pixel of the screen shows the colour of the game pixel the tap maths (the
+    canvas rect, as toGame()) maps it to: the pixel whose id the hit test reads"""
+    import random, io, base64
+    from PIL import Image
+    probs = []; G = await g.ev(GEOM_JS); d = G['dpr']
+    sx, sy = G['w'] * d / G['W'], G['h'] * d / G['H']
+    if abs(sx - round(sx)) > 1e-3 or abs(sy - round(sy)) > 1e-3 or abs(sx - sy) > 1e-3: probs.append(f'{what}: {sx:.4f} x {sy:.4f} device px per game pixel (not a whole number)')
+    if abs(G['l'] * d - round(G['l'] * d)) > 1e-3 or abs(G['t'] * d - round(G['t'] * d)) > 1e-3: probs.append(f'{what}: the map starts between device pixels ({G["l"] * d:.3f}, {G["t"] * d:.3f})')
+    if G['transform'] not in ('none', ''): probs.append(f'{what}: the map canvas is transformed ({G["transform"]})')
+    if G['k'] and job['game'] not in C.globes:
+        if abs(G['ox'] - round(G['ox'])) > 1e-6 or abs(G['oy'] - round(G['oy'])) > 1e-6: probs.append(f'{what}: the camera is off the game-pixel lattice ({G["ox"]:.4f}, {G["oy"]:.4f})')
+        elif G['fr'] and [round(G['ox']), round(G['oy'])] != list(G['fr']): probs.append(f'{what}: the raster was drawn for another camera ({G["fr"]} vs {round(G["ox"])}, {round(G["oy"])})')
+    # art versus tap mask: the screen against the canvas's own pixels (the id raster is painted pixel for pixel into them)
+    await g.ev("css => { let e = document.getElementById('vt-align'); if (!e) { e = document.createElement('style'); e.id = 'vt-align'; document.head.appendChild(e) } e.textContent = css }", ALIGN_HIDE)
+    await g.frames(2)
+    try:
+        raw = await g.pg.screenshot(animations='disabled', caret='hide')
+        px = await g.ev("KM_TEST.pixels()")
+    finally: await g.ev("document.getElementById('vt-align').remove()")
+    shot = np.asarray(Image.open(io.BytesIO(raw)).convert('RGB')); W, H = px['W'], px['H']
+    rgb = np.frombuffer(base64.b64decode(px['rgba']), np.uint8).reshape(H, W, 4)[:, :, :3]
+    x0, y0 = max(G['l'], G['st'][0]), max(G['t'], G['st'][1]); x1, y1 = min(G['l'] + G['w'], G['st'][2], shot.shape[1] / d), min(G['t'] + G['h'], G['st'][3], shot.shape[0] / d)
+    rnd = random.Random(7); bad = n = 0; ex = None
+    for _ in range(4000):
+        X = rnd.randrange(int(np.ceil(x0 * d)), int(np.floor(x1 * d))); Y = rnd.randrange(int(np.ceil(y0 * d)), int(np.floor(y1 * d)))
+        cx, cy = (X + .5) / d, (Y + .5) / d   # the CSS point a finger (or the mouse) on this device pixel reports
+        gx, gy = int((cx - G['l']) / G['w'] * W), int((cy - G['t']) / G['h'] * H)   # toGame(), floored as pick() reads it
+        if not (0 <= gx < W and 0 <= gy < H): continue
+        n += 1
+        if tuple(shot[Y, X]) != tuple(rgb[gy, gx]):
+            bad += 1
+            if ex is None: ex = (X, Y, gx, gy, tuple(int(v) for v in shot[Y, X]), tuple(int(v) for v in rgb[gy, gx]))
+    if bad: probs.append(f'{what}: {bad} of {n} sampled screen pixels do not show the game pixel the tap maps to (first: device {ex[:2]} -> game {ex[2:4]}, screen {ex[4]}, art {ex[5]})')
+    return probs, {'dev_per_px': round(sx, 4), 'samples': n, 'mismatch': bad}
+
+
+async def align(C, job, g, geo, px, cx, cy):
+    """drag, fling (a fast drag let go mid-move), zoom (pinch on touch screens, the wheel with a mouse) and turning the
+    device: after each, the art sits on whole device pixels with integer scaling, the camera on whole game pixels, nothing
+    drifts after the finger lifts, and the screen shows exactly the pixels the tap maths reads (docs/maps/hit-testing.md)"""
+    id_ = cid('motion', 'align', job); probs = []; m = {}
+    if not g.kt: return C.rep.add(id_, 'motion', 'skip', 'needs the ?test hook', **tags(job))
+    p, m['start'] = await align_once(C, job, g, 'at the start'); probs += p
+    await g.drag(cx, cy, [(-8 * px, -6 * px)] + [(-px, -px if i % 2 else 0) for i in range(12)], settle=True); await g.repaint()
+    p, m['drag'] = await align_once(C, job, g, 'after a drag'); probs += p
+    await g.drag(cx, cy, [(9 * px, 5 * px)] * 3 + [(-31 * px, -17 * px)] * 2, settle=None)
+    v0 = await g.view()
+    if g.is_touch: await g.touch('touchEnd', [])
+    else: await g.pg.mouse.up()
+    for _ in range(20): await g.step(16.7); await g.frames(1)
+    v1 = await g.view()
+    drift = {q: round(v1[q] - v0[q], 6) for q in v0 if q in ('z', 'cx', 'cy', 'phi', 'zoom') and isinstance(v0[q], (int, float)) and abs(v1[q] - v0[q]) > 1e-9}
+    if drift: probs.append(f'after a fling the view drifted once the finger lifted: {drift}')
+    await g.freeze(200000); await g.repaint(); p, m['fling'] = await align_once(C, job, g, 'after a fling'); probs += p
+    if g.is_touch: await g.pinch(cx, cy, 90, 230, 9)
+    else: await g.wheel(cx, cy, [-60] * 5 + [25] * 2)
+    await g.repaint(); p, m['zoom'] = await align_once(C, job, g, 'after a zoom'); probs += p
+    w0, h0 = g.pg.viewport_size['width'], g.pg.viewport_size['height']
+    for (w, h), what in (((h0, w0), 'turned on its side'), ((w0, h0), 'turned back')):
+        await g.pg.set_viewport_size({'width': w, 'height': h}); await g.pg.wait_for_timeout(250); await g.frames(3); await g.repaint()
+        p, m[what] = await align_once(C, job, g, what); probs += p
+    C.rep.add(id_, 'motion', 'fail' if probs else 'pass', '; '.join(probs)[:700], metrics=m, **tags(job))
+
+
+CASES = {'align': align, 'pan': pan, 'fastpan': fastpan, 'release': release, 'zoomtrip': zoomtrip, 'history': history, 'scatter': scatter, 'tween': tween, 'fit': fit,
          'pinch': pinch, 'wheel': wheel, 'idle': idle, 'clock': clock, 'resize': resize, 'dock': dock, 'rotate': rotate, 'sheet': sheet_case, 'guard': guard}

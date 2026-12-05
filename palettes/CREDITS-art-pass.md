@@ -40,3 +40,4 @@ The couple frames (`art/egg/couple-*.png`, 52 colours: both figures' clothes in 
 `art/themes.json` because they exceed a 16-colour palette. Every colour is mapped to an `egg.js` material by
 `art/egg/couple-*.png.keys.json`, and `tools/checks/egg_motion.py` fails on any colour without one.
 | egg-couple.hex | custom | - | Easter egg art-pass stream | - | every colour of the hand-animated couple frames (`art/egg/couple-*.png`: both figures, both versions' clothes); a whitelist so `check_art.py` flags any new colour. Over 16 because it holds both people in two outfits; each version's frames use far fewer. Not written by export_palettes.py |
+| ui-frame.hex | custom | - | UI art-pass stream | - | the single colour of the 8x8 9-slice pixel frame mask (`art/ui/frame.aseprite` → `web/ui/frame.png`); fills and lines come from each theme's CSS colours. Not written by export_palettes.py |
