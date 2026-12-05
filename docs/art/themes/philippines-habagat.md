@@ -40,5 +40,10 @@ was 18.2 < 20 before this pass, the reason for the known issue `map.colours.phi.
   invisible; rain squalls added (one flat darker tone, `SQUALL` (30,46,54) at 0.42, in two ordered-dither steps on the
   map's own grid, so only the edge moves, 15 map px a minute to the NE). Named purple and selection colours retuned
   with `tools/tune_palette.py` (sel2 (3,0,18), selb (86,74,73), named4 (111,24,120)) after the darker sea.
+- 2026-12-05 fix round 1: the squall dither is a written exception to "no dithering on moving art": allowed on
+  large, slow, grid-locked fields (pattern fixed to map coordinates, only the boundary moves, frozen under reduced
+  motion). The squalls meet all three (`still()` freezes the drift). The rule text for `fundamentals.md` and the style
+  guide (both uncommitted in the main checkout, so not in this branch) is in
+  `docs/art/reviews/2026-12-05/philippines/round2/dither-exception.patch`.
 - Recommended before release: a reviewer from the Philippines reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.

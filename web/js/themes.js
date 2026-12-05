@@ -94,7 +94,7 @@ const GROUPS = {
       art: { nyc: 'nycsnow', nysub: 'subsnow', nyhd: 'hdsnow' } }
   ] },
   phi: { name: 'Philippines', games: ['phi', 'php'], themes: [
-    { id: 'classic', name: 'Classic', note: 'Turquoise sea and bangka (islands); the flag’s sun at sunset (provinces)' },
+    { id: 'classic', name: 'Classic', note: 'Coral Triangle shallows and bangka (islands); a low sun over the sunset sea (provinces)' },
     { id: 'parol', name: 'Parol Season', note: 'Hanging parol star lanterns of the Christmas season over a night sea',
       all: { selb: [42, 176, 196], oc: [[34, 24, 78], [25, 17, 62], [17, 11, 48]], land: [234, 216, 172], ctx: [98, 90, 112], rev: [144, 120, 152], sel: [255, 255, 255], sel2: [179, 191, 205], bord: .55,
         sol: [[214, 40, 62], [30, 119, 219], [252, 158, 0], [31, 153, 91], [178, 73, 184], [234, 110, 30]], lab: '#0c0e26',
