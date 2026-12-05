@@ -1,0 +1,6 @@
+{
+ "browser": "158.0.8127.88",
+ "platform": "linux-x86_64",
+ "commit": "7913820+dirty",
+ "note": "Goldens are valid for this browser build only; elsewhere use --against <ref>."
+}

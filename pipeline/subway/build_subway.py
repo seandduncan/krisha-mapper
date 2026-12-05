@@ -235,11 +235,14 @@ def context():
         if s:
             feats.append(B.feat("ctx-" + fid, name, s, False, kind=k, extra={"col": COL[k], "boro": boro}))
     cty = {f["id"]: f for f in B.load("plotly/geojson-counties-fips.json")["features"]}
+    first = len(feats)   # the neighbouring counties go FIRST (drawn under the city): their coarse outlines overlap
+                         # the boroughs by up to ~500 m (Westchester covered Wakefield-241 St)
     for fips in ["34017", "34003", "34013", "34039", "34023", "34031", "36059", "36119"]:
         f = cty[fips]
         feats.append(B.feat("ctx-" + fips, f["properties"]["NAME"] + (" County, NJ" if fips.startswith("34") else " County"),
                             B.simplify_poly(B.parts(f["geometry"]), 0.0004, 4), False, kind="outside",
                             extra={"col": [222, 220, 212]}))
+    feats = feats[first:] + feats[:first]
     return feats, rep
 
 

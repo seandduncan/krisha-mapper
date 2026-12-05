@@ -323,7 +323,7 @@ function zfade(key, on, was) {
 /* something validated at kmin (shown from 0.95 kmin: it fits from 0.9) and gone by kmax (from 0.875 kmax) */
 const zoomOn = (k, kmin, kmax) => k >= .95 * kmin && (!kmax || k < .875 * kmax);
 const zoomA = (kmin, kmax, id) => { const on = zoomOn(C.k, kmin, kmax), was = G.pk === undefined ? on : zoomOn(G.pk, kmin, kmax); return on === was && !G.zf.size ? (on ? 1 : 0) : zfade('z|' + (id || kmin + ',' + kmax), on, was) };
-function note(id, kind, x, y, w, h, a) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100 }) }
+function note(id, kind, x, y, w, h, a, e) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100, e: e || 0 }) }   /* e: the reach of its extras (glow, wake) included in the box */
 /* time fade towards a target (only for things that are not a function of the view: frame props, tiles that arrived
    late, items after a re-placement). from: where a fade that has no state yet starts */
 function fadeTo(id, target, from) {
@@ -424,6 +424,7 @@ function runFlat(def, c, T0) {
     if (it.kind === 'frame') continue;
     CUR = it.id; if (it.kind === 'flier') { flier(it, T0); continue }
     let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0), it.id) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);   /* alpha(T): a fade in time only (a turtle surfacing) */
+    if (typeof it.alpha === 'function' && a > 0 && it.alpha(T0 + 120) !== it.alpha(T0)) c.animate();   /* a time fade in progress (the turtle surfacing) gets every frame, not the idle repaint rate */
     if (G.again) a *= fadeTo(it.id, 1, 0);
     if (a <= 0) continue;
     let mx = it.m ? it.m[0] : 0, my = it.m ? it.m[1] : 0, flip = !!it.flip;
@@ -435,7 +436,7 @@ function runFlat(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   for (const it of G.placed) {
@@ -611,7 +612,7 @@ function runGlobe(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   runVeil(def, T0);

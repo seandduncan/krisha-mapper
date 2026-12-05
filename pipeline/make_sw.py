@@ -12,7 +12,7 @@ import hashlib, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 SKIP_DIRS = {"flags"}               # 246 flags: cached the first time a card shows one, not all up front
-SKIP = {"sw.js", "404.html"}
+SKIP = {"sw.js", "404.html", "js/test.js"}   # js/test.js: the test API, loaded only with ?test (tools/vt); never needed offline
 
 
 def files():

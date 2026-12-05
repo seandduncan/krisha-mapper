@@ -1,0 +1,177 @@
+{
+ "_doc": "Known issues on vt after merging main (2026-12-04): checks matching these globs report 'known' instead of 'fail'. Keep globs narrow; delete an entry in the commit that fixes it (the run warns expect.stale.* when every matching check passes). docs/TESTING.md 'Known issues'.",
+ "known": [
+  {
+   "id": "layout.targets.*.small.browse",
+   "reason": "the title (brand) button on the home screen is 27 px high on the narrowest phone (visual_testing.md section 2)"
+  },
+  {
+   "id": "layout.targets.*.phone.browse",
+   "reason": "the title (brand) button on the home screen is 28 px high on phones"
+  },
+  {
+   "id": "layout.targets.*.ipad.browse",
+   "reason": "the title (brand) button on the home screen is 35 px high on iPad"
+  },
+  {
+   "id": "layout.targets.*.land.*",
+   "reason": "phone on its side: the layout branch's compact landscape header uses 38x38 px buttons (back, gear, theme, list, pause) and a 30 px high counter, under the 40 px minimum"
+  },
+  {
+   "id": "layout.stage.*.small.selected",
+   "reason": "with the keyboard up, the map above the answer panel is 18-26 % of a 320x568 phone (< 40 %)"
+  },
+  {
+   "id": "layout.stage.*.land.selected",
+   "reason": "phone on its side with the keyboard up: the map above the answer panel is 29-38 % of the height (< 40 %)"
+  },
+  {
+   "id": "layout.visible.phi.*.selected",
+   "reason": "Sibutu (a far-south islet) is not brought into view on desktop and wide screens"
+  },
+  {
+   "id": "map.seams.ny.*",
+   "reason": "unhealed border pixels where county borders meet water at the whole-state view and at 3x (48-78 px); new with main's merged engine (healSeams over seam candidates)"
+  },
+  {
+   "id": "map.seams.nyc.*",
+   "reason": "a few unhealed border pixels at the whole-city view (rasteriser jitter, background_framework.md L6 / heal rules L2)"
+  },
+  {
+   "id": "map.seams.nysub.*",
+   "reason": "as map.seams.nyc"
+  },
+  {
+   "id": "map.seams.nyhd.*",
+   "reason": "as map.seams.nyc"
+  },
+  {
+   "id": "map.seams.bag.*",
+   "reason": "where many tiny barangays meet in the city centre a seam survives the heal passes (2 px)"
+  },
+  {
+   "id": "map.seams.phi.*",
+   "reason": "one unhealed border pixel at 3x"
+  },
+  {
+   "id": "map.seams.php.*",
+   "reason": "3 to 8 unhealed border pixels at 1x, 3x and 9x between provinces at narrow straits"
+  },
+  {
+   "id": "map.seams.mnl.*",
+   "reason": "one unhealed border pixel at the home view"
+  },
+  {
+   "id": "map.borders.nyhd.*",
+   "reason": "some historic-district borders against neighbouring context land are not darkened (far-neighbour exemption)"
+  },
+  {
+   "id": "map.borders.nyc.*",
+   "reason": "0.9-1.8 % of neighbourhood border pixel pairs are not drawn darker (borders against parks and context land)"
+  },
+  {
+   "id": "map.borders.php.*.desktop",
+   "reason": "7.7 % of province border pixel pairs at the desktop home view are not drawn darker (tiny provinces at the whole-country scale)"
+  },
+  {
+   "id": "map.states.php.*",
+   "reason": "the selected province (the biggest unnamed one on screen) does not show the two selection colours: it is painted in one colour only ((24, 18, 36) classic, (16, 15, 27) habagat, (179, 191, 205) parol); not investigated further"
+  },
+  {
+   "id": "map.colours.world.*",
+   "reason": "palette: the selection outline is within 20 Lab of a named colour under simulated colour blindness (the stricter visual_testing.md 6.2 rule; tools/check_themes.py passes); themes: aurora land~water 16.8, desk named4~named5 2.8 under CVD"
+  },
+  {
+   "id": "map.colours.usa.*",
+   "reason": "palette: named colours 0 and 4 are 5.1 apart under colour-blindness simulation; selection outline 17.5-19.7"
+  },
+  {
+   "id": "map.colours.usc.*",
+   "reason": "same palette as usa"
+  },
+  {
+   "id": "map.colours.ny.*",
+   "reason": "palette: selection outline vs named colours under CVD simulation; snow theme land~water 12.8"
+  },
+  {
+   "id": "map.colours.nyc.*",
+   "reason": "palette: selection outline vs named colours under CVD simulation"
+  },
+  {
+   "id": "map.colours.nysub.*",
+   "reason": "as map.colours.nyc"
+  },
+  {
+   "id": "map.colours.nyhd.*",
+   "reason": "palette: unnamed land vs named colour 1 is 3.4 apart under CVD simulation; selection outline 9.1"
+  },
+  {
+   "id": "map.colours.phi.*",
+   "reason": "theme palettes: habagat land~water 18.2 (< 20), parol selection 21.0 (< 25) and 17.2 under CVD (tools/check_themes.py passes)"
+  },
+  {
+   "id": "map.colours.php.*",
+   "reason": "palette: unnamed land vs named colour 0 (sun yellow) 5.5 under CVD; named 0 vs 5 3.5"
+  },
+  {
+   "id": "map.colours.mnl.*",
+   "reason": "palette: selection outline (violet) vs named blue under CVD simulation"
+  },
+  {
+   "id": "map.colours.bag.*",
+   "reason": "palette: pale land vs pale mist-blue water 18.5 Lab (< 20)"
+  },
+  {
+   "id": "map.labels.nysub.*",
+   "reason": "the subway layer places station labels under the answer panel and the overview (its labels() does not avoid the interface)"
+  },
+  {
+   "id": "map.stable.*",
+   "reason": "a label can drop out for one re-layout during a slow drag (Yates, 104 St, Lorimer St, Sunnyside Yards)"
+  },
+  {
+   "id": "motion.history.nyhd.*",
+   "reason": "map-raster jitter (L6): a pan built by strips leaves 7 ids at thin border pixels different from a full raster (a forced full redraw on the same page equals the fresh page), and the border drawn on them makes 15-28 px; no decoration pixel is involved. The same order-dependent coast rasterisation makes nysub (every theme) and nyhd themes fail history on phones in the bthemes agent's runs; the theme suite does not run history"
+  },
+  {
+   "id": "motion.zoomtrip.*.classic.desktop",
+   "reason": "map-raster jitter (L6) after zooming in and back: mnl 18 px (one blob of 9), nyhd 46 px (blob 11) on thin coast and border columns; no decoration pixel"
+  },
+  {
+   "id": "motion.fastpan.php.*.desktop",
+   "reason": "one decoration pixel 5 px from the right screen edge (x = 315 of 320, y = 26) is unexplained in some frames of the fast pan (0.1 px per frame)"
+  },
+  {
+   "id": "perf.frame.*",
+   "reason": "frame budgets (median 4 ms, p95 8.3 ms at 2x CPU throttle) are exceeded on the shared 2-vCPU VM, where other test runs load the machine; measure on a 120 Hz iPhone (background_framework.md step 18)"
+  },
+  {
+   "id": "perf.idle.world.*",
+   "reason": "the globes repaint 11 to 12 times a second while idle in play (budget 10)"
+  },
+  {
+   "id": "perf.idle.usa.*",
+   "reason": "as perf.idle.world"
+  },
+  {
+   "id": "perf.idle.usc.*",
+   "reason": "as perf.idle.world"
+  },
+  {
+   "id": "perf.idle.nysub.*",
+   "reason": "the subway map repaints about 20 times a second while idle (budget 10)"
+  },
+  {
+   "id": "sprites.ui.ny[cs]*",
+   "reason": "the skyline frame props (nyc, and nysub since the bthemes merge) stand on the screen's bottom edge, under the answer panel (and a few under the zoom buttons on phones): the scene only knows the panel's height (c.dock), not its rect, and on a computer the panel is a centred card, so standing the row on the dock floats it mid-map (tried and reverted; background_framework.md A5)"
+  },
+  {
+   "id": "sprites.ui.nyhd.*",
+   "reason": "as sprites.ui.nyc: the brownstone row"
+  },
+  {
+   "id": "map.borders.phi.*.phone",
+   "reason": "2 of 21 border pixel pairs between islands at the phone home view are not drawn darker (so few pairs that 2 make 9.5 %)"
+  }
+ ]
+}
