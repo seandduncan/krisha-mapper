@@ -91,8 +91,11 @@ All are plain CLI tools with exit codes:
   - check_themes (0 failing);
   - pipeline/verify.py;
   - thin_test (all games).
-- Full vt tier: 0 failures, 0 changed, 0 new (goldens are skipped on this Mac). The four failures main already had are
-  fixed (decisions-needed item 27): the Palawan learn card, the Prince St tap, and the schooner check on globes.
+- Full vt tier on main (55e1a86): 3149 pass, 0 fail, 0 changed, 0 new (885 goldens skipped on this Mac). The four
+  failures main already had are fixed (decisions-needed item 27).
+- CI: GitHub Actions can't start jobs while the account is locked over billing, so the workflows were run locally.
+  `checks` and `sprites` pass. `verify-and-build` fails at `pipeline/build.py`, as it has on main since aa26f0c
+  (2026-12-03). Fixing it ships unreviewed geography changes in 7 maps, so it's left for Sean as decisions-needed item 28.
 
 ## 5. Toolkit usage
 See `toolkit-usage.md`.
@@ -102,6 +105,7 @@ See `toolkit-usage.md`.
 - 16: the flag sun, option B.
 - 19: drawing the UI font in Aseprite.
 - 21: landscape on iPhone.
+- 28: the data build that fails on main (CI's `verify-and-build`).
 - Human reviewers before release.
 
 ## 7. Ideas

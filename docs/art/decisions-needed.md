@@ -133,6 +133,24 @@ Fixed on `fix/vt-known-failures`; the full tier now has no failures:
   for a change of zoom. In the app the schooner fades in over 160 ms.
 - `motion.history.nysub.classic.phone`: passes on its own and in the last two full runs.
 
+## 28. The `verify-and-build` workflow fails on main (since 2026-12-03, before this pass)
+`pipeline/build.py` stops with "NYC: Connecticut vanished in the partition". Commit aa26f0c added Morris County,
+Rockland County and two Connecticut planning regions as NYC context. One of them, Greater Bridgeport (09120), lies
+wholly outside the NYC window (east of -73.56, north of 41.076), so it can never be drawn. Because the build stops,
+the shipped map data was never rebuilt. When the build stops, `colorize.py` doesn't run either, so a rebuilt
+usa/world/ny would lose its neighbour colours (`ci`).
+
+With 09120 removed, the build finishes, but the rebuild changes 7 shipped maps:
+- nyc and nyhd gain Morris, Rockland and Connecticut as context;
+- ny, phi, php and mnl get new centroids, and some outlines change (from build-script changes not yet shipped);
+- bag is unchanged.
+
+CI's bot commits whatever the build produces, so fixing the build would ship these geography changes live without review.
+**Recommendation:** remove "09120" from `ctx_fips` in `build_nyc`. Run `python3 pipeline/build.py` locally, review
+the new NYC context and the changed centroids with `tools/vt` (map.sweep, map.pick, flows.learn for those games), then
+commit the data together with the fix. Separately: GitHub Actions is locked on the account over billing, so no workflow
+runs until that is fixed.
+
 ## Human review before release (from cultural-reviewer)
 - Vinta: someone from Mindanao or Sulu.
 - Parol: someone from Pampanga.
