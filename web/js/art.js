@@ -195,7 +195,7 @@ S.define('ny', {
 const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96], NIGHT_SHADE = [22, 23, 52];
 /* the colour keys of the landmark exports (art/nyc/landmarks/*.png.keys.json) -> skyline pixel kinds */
 const LM_KIND = { body: 0, win: 1, top: 2, beacon: 3, flame: 4, statue: 5, cable: 6, edge: 7, crown: 10, shade: 11, statue_shade: 13 };
-function buildSkyline(W, H) {
+function buildSkyline(W, H, fits) {
   // pixel lists: idx, kind (0 body, 1 window, 2 lit crown, 3 beacon, 4 flame, 5 statue, 6 cable light, 7 lit roof or left edge,
   // 10 white crown, 11 shaded right side, 13 statue in shade)
   const I = [], K = [], Hh = [], G = []; let grp = 0; const put = (x, h, k) => { if (x < 0 || x >= W || h < 0 || h >= H) return; I.push((H - 1 - h) * W + x); K.push(k); Hh.push((hash(x, h) * 255) | 0); G.push(grp) };
@@ -206,19 +206,27 @@ function buildSkyline(W, H) {
   /* the landmarks are drawn in Aseprite (art/nyc/landmarks/<id>.aseprite) and come from the generated module
      web/js/gen/landmarks.js (tools/aseprite/png_to_sp.py; never edit it): stamp(name, cx) stands one on the ground
      centred on column cx, each pixel's colour key turned into its kind so the themes recolour it */
-  const stamp = (name, cx) => { const g = window.KM_GEN && window.KM_GEN[name]; if (!g) return; grp++; const rows = g.frames[0], x0 = cx - (g.w >> 1);
+  const gen = name => window.KM_GEN && window.KM_GEN[name];
+  const stamp = (name, cx) => { const g = gen(name); if (!g) return; grp++; const rows = g.frames[0], x0 = cx - (g.w >> 1);
     for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) { const ch = rows[r][c]; if (ch !== '.') put(x0 + c, g.h - 1 - r, LM_KIND[g.legend[ch]]) } };
+  /* fits(pts): may these screen pixels hold the skyline (open water at the home view, clear of the interface)? */
+  const clear = (name, cx) => { const g = gen(name); if (!g || !fits) return true; const rows = g.frames[0], x0 = cx - (g.w >> 1), pts = [];
+    for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (rows[r][c] !== '.') pts.push([x0 + c, H - g.h + r]); return fits(pts) };
   // the Statue of Liberty on Fort Wood's star walls, far left; she faces the viewer, so the torch (her right hand) is on our left
   stamp('NYC_STATUE', Math.max(7, Math.round(W * .06)));
   // Lower Manhattan round One World Trade Center, the Brooklyn Bridge to its right, Midtown behind and right of the bridge;
   // everything iconic ends by W-24, clear of the zoom buttons
   const bc = Math.round(W * .415), bw = window.KM_GEN && window.KM_GEN.NYC_BRIDGE ? window.KM_GEN.NYC_BRIDGE.w >> 1 : 21, b0 = bc - bw, b3 = bc + bw;   /* the bridge's ends */
-  const chr = Math.min(Math.round(W * .7), W - 29), esb = Math.min(Math.round(W * .6), chr - 12), wtc = Math.min(Math.round(W * .22), b0 - 7);
+  const chr = Math.min(Math.round(W * .7), W - 29), wtc = Math.min(Math.round(W * .22), b0 - 7);
+  /* the Empire State stands at W*.6 if it can; if the map's land is there (Rockaway on a wide screen), at the nearest
+     column to the left, still east of the bridge, where all of it stands over water: the fillers give way to it */
+  let esb = Math.min(Math.round(W * .6), chr - 12);
+  for (let x = esb, lo = b3 + 8; x >= lo; x--) if (clear('NYC_ESB', x)) { esb = x; break }
   const dt = xx => 5 + 15 * Math.exp(-(((xx - wtc) / (W * .06)) ** 2)), mt = xx => 5 + 13 * Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2));
   const fill = (xa, xb, prof) => { let x = xa; while (x < xb) {
     if (Math.abs(x - wtc) < 6 || Math.abs(x - esb) < 7 || Math.abs(x - chr) < 6) { x++; continue }
     const w = Math.min(3 + (r() * 5 | 0), xb - x); if (w < 2) break; const h = Math.round(prof(x) * (.6 + r() * .6)); box(x, w, h); if (r() < .25 && w > 3) box(x + 1, w - 2, h + 3); x += w + (r() < .35 ? 1 : 0) } };
-  fill(Math.round(W * .14), b0 - 1, dt);
+  fill(Math.max(0, wtc - 12), b0 - 1, dt);   /* downtown only: not over New Jersey */
   fill(b3 + 2, W, mt);
   // the Brooklyn Bridge: two granite towers with their pair of gothic arches, the necklace-lit cables, the deck; one
   // fixed size, centred between Lower Manhattan and Midtown
@@ -247,16 +255,20 @@ function uiBoxes(P) {
   return out;
 }
 function skylineFrames(P, colour, glow, pre) {
-  const { M, W, H, home } = P, sk = buildSkyline(W, H), { I, K, Hh, G } = sk, groups = new Map(), ui = uiBoxes(P);
+  const { M, W, H, home } = P, ui = uiBoxes(P);
+  const okPx = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) };   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
+  const underUi = (x0, y0, x1, y1) => ui.some(b => x0 < b[2] && x1 + 1 > b[0] && y0 < b[3] && y1 + 1 > b[1]) || (typeof lblHit === 'function' && lblHit(x0, y0, x1 + 1, y1 + 1));   /* the interface, or a map label (app.js) */
+  const fits = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { if (!okPx(x, y)) return false; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) } return !underUi(x0, y0, x1, y1) };
+  const sk = buildSkyline(W, H, fits), { I, K, Hh, G } = sk, groups = new Map();
   for (let k = 0; k < I.length; k++) { let g = groups.get(G[k]); if (!g) groups.set(G[k], g = []); g.push(k) }
   const out = [];
   for (const [g, ks] of groups) {
     const pts = ks.map(k => [I[k] % W, (I[k] / W) | 0]), extra = [];
     if (glow) for (const k of ks) if (K[k] === glow[0]) { const x = I[k] % W, y = (I[k] / W) | 0; for (const [dx, dy] of glow[3] || [[-1, 0], [1, 0], [0, -1]]) extra.push([x + dx, y + dy]) }
     const all = pts.concat(extra);
-    if (!all.every(([x, y]) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) })) continue;   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
+    if (!all.every(([x, y]) => okPx(x, y))) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
-    if (ui.some(b => x0 < b[2] && x1 + 1 > b[0] && y0 < b[3] && y1 + 1 > b[1])) continue;
+    if (underUi(x0, y0, x1, y1)) continue;
     const ve = pre ? pre(sk, ks) : null;
     out.push({ id: 'sky' + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
       for (let q = 0; q < ks.length; q++) { const k = ks[q], c0 = colour(K[k], Hh[k], I[k], T, k, ve); if (c0) px(X + pts[q][0] - x0, Y + pts[q][1] - y0, c0, a) }
@@ -856,7 +868,7 @@ const skylinePal = pal => (kind, h, i, T, k, ve) => {
 };
 /* edges that run up a tower's side (One WTC's chamfer) take the body colour, so snow sits only on tops */
 function cityFrames(P, pal) { return skylineFrames(P, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
-const DAY = { body: [156, 168, 186], edge: [198, 208, 224], shade: [126, 138, 160], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
+const DAY = { body: [131, 141, 157], edge: [171, 180, 194], shade: [103, 112, 130], win: [200, 228, 246], dark: [101, 110, 127], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
 const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], shade: [56, 22, 44], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
 const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], shade: [24, 27, 54], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
 /* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */

@@ -16,6 +16,8 @@
     unchanged (dark navy / coral).
   - Named colour 4 8211AF purple -> 7000A3: purple and named 1 (royal blue) collapsed under deuteranopia (3.0 < 6).
   - Both nudged by search over the vt rules (CIE76) and `tools/check_themes.py` (CIEDE2000) together; both pass.
+  - The skyline's body, lit edge, shade and unlit windows (`DAY` in `web/js/art.js`) about 10 L* darker (body 9CA8BA
+    -> 838D9D), so One World Trade Center's spire shows against the greige land of New Jersey (art-director, round 1).
 - **Distinctness vs siblings:** the lightest theme (dominant L* 74). `check_distinct.py nyc`: vs Classic dE00 41, vs
   Manhattanhenge 20 (12 under protanopia: both are light, but blue water vs rose water), vs First Snow 22 (21 hue
   degrees apart; sunlit cream vs snow white, daylight blue vs night navy water, 14 L*). See

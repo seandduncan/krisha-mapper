@@ -731,7 +731,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
-| unnamed land | #d2c6f6 |
+| unnamed land | #c4b4ee |
 | surrounding land | #c4aca6 |
 | subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #c4aca6 / #ccac9c |
 | shown with “Show me” | #968caa |
