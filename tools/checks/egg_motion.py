@@ -10,6 +10,8 @@ Frames and timeline (no browser):
             (tools/aseprite/globe_frames.lua), pixel for pixel; every colour names a material of egg.js
   timeline  every frame the timeline picks exists, every frame is picked at some time, tags run in story order
             without gaps, and spring and snow are the same animation (frame count, tags, durations)
+  seated    the seated bodies (frame rows 42 down) change at most 12% of their colours between consecutive frames,
+            except across the view changes below: catches a redrawn pattern or coat that pops while the outline holds
   sheets    the model sheets art/egg/figures-her.png and figures-him.png (tools/aseprite/export_theme.lua) are the
             heads of the animation: the back views are found in the first frame, the kiss views in the kiss frame
 
@@ -36,6 +38,7 @@ MOODS = {'spring': 'EGG_SPRING', 'snow': 'EGG_SNOW'}
 STORY = ['look', 'glance', 'turn', 'lean', 'kiss', 'part', 'settle', 'rest', 'nuzzle', 'end']
 # tag changes where a figure may change more than 12% of its pixels in one step: a head turns, the kiss, the arm lifts
 VIEW = {('look', 'glance'), ('glance', 'turn'), ('turn', 'lean'), ('lean', 'kiss'), ('kiss', 'part'), ('part', 'settle')}
+SEAT = 42   # first frame row of the seated bodies, below the bench back's top rail
 
 
 def module():
@@ -73,6 +76,16 @@ def check_frames(check):
         T = G['tags']; order = list(T)
         check(f'{mood}: the tags run in story order without gaps ({", ".join(order)})', order == STORY and T['look'][0] == 0 and T['end'][1] == len(G['frames']) - 1
               and all(T[a][1] + 1 == T[b][0] for a, b in zip(order, order[1:])) and min(G['durs']) > 0, T)
+        # the seated bodies (rows from SEAT down, behind the bench back) do not move, so their cloth must not change colour
+        # between frames: a redraw there pops even when the outline holds (the mask check in the picture misses it)
+        tag = {i: t for t, (a, b) in T.items() for i in range(a, b + 1)}; L = G['legend']; pops = []
+        for i in range(1, len(G['frames'])):
+            if (tag[i - 1], tag[i]) in VIEW: continue
+            a, b = G['frames'][i - 1], G['frames'][i]
+            both = [(a[y][x], b[y][x]) for y in range(SEAT, len(b)) for x in range(len(b[y])) if a[y][x] != '.' and b[y][x] != '.']
+            r = sum(L[p] != L[q] for p, q in both) / max(len(both), 1)
+            if r > .12: pops.append((i - 1, i, round(r, 3)))
+        check(f'{mood}: the seated bodies (rows {SEAT}+) change at most 12% of their colours from frame to frame (no redraw pops)', not pops, pops[:4])
         out[mood] = G
     if len(out) == 2:
         a, b = out['spring'], out['snow']
