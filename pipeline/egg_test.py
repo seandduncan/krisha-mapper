@@ -17,7 +17,7 @@ DESK = {'viewport': {'width': 1280, 'height': 800}}
 PAD = {'viewport': {'width': 1024, 'height': 1366}, 'device_scale_factor': 2, 'has_touch': True}
 SIZES = [('phone portrait', 390, 844, 2, True), ('phone landscape', 844, 390, 2, True), ('laptop 1280x800', 1280, 800, 1, False), ('laptop 1440x900', 1440, 900, 1, False), ('tablet portrait', 1024, 1366, 2, True), ('tablet landscape', 1366, 1024, 2, True)]
 KEYS = [(2, 'look'), (7.3, 'kiss'), (13, 'settle'), (30, 'sunset'), (62, 'dusk')]
-SPOT = "(()=>{const s=__kmSpot();return s&&{x:s.x,y:s.y,ey:s.ey,r:s.r,px:s.px,left:s.left,top:s.top,W:s.W,H:s.H,open:s.open,busy:s.busy,share:s.share,rise:s.rise,layer:s.layer}})()"
+SPOT = "(()=>{const s=__kmSpot();return s&&{x:s.x,y:s.y,ey:s.ey,r:s.r,px:s.px,left:s.left,top:s.top,W:s.W,H:s.H,open:s.open,busy:s.busy,share:s.share,rise:s.rise,layer:s.layer,mpp:s.mpp,MPP:s.MPP}})()"
 # every game pixel round the target: is it the spot's, which place is under it (id, to name?, tiny?), which place a tap would pick
 SCAN = """(()=>{const s=__kmSpot(),o=[],R=Math.ceil(s.r)+6;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const gx=s.x+dx+.5,gy=s.y+dy+.5;if(gx<0||gy<0||gx>=s.W||gy>=s.H)continue;
   o.push({dx,dy,hit:s.hit(gx,gy),under:s.under(gx,gy),pick:s.id(gx,gy),d:Math.hypot(dx,dy)})}return {cells:o,counts:s.counts()}})()"""
@@ -34,6 +34,12 @@ async def page(b, dev, game, reduced=False, play=True, extra=None):
     return ctx, pg
 async def zoom_to(pg, z):
     await pg.evaluate("(()=>{const sp=KM_SPOTS[0];__kmSet({z:%s,cx:sp.m[0],cy:sp.m[1]})})()" % z); await pg.wait_for_timeout(900)
+MPP0 = "(()=>{const v=__kmP().view,s=document.querySelector('#pc')._s;return 111195/(v.s*s.px)})()"   # metres per CSS px at z 1
+async def zoom_mpp(pg, m):   # zoom on the point to m metres per CSS px (the spot's threshold, SPOT_MPP, is in these units)
+    await zoom_to(pg, min(24, await pg.evaluate(MPP0) / m))
+async def zoom_in(pg): await zoom_mpp(pg, 8)   # comfortably past the threshold: the hearts are drawn
+NOHIT = "(()=>{const s=__kmSpot();if(!s)return true;const R=Math.ceil(s.r)+4;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)if(s.hit(s.x+dx+.5,s.y+dy+.5))return false;return true})()"
+HID = "document.querySelector('#spot').classList.contains('hide')"
 async def centre(pg):   # the middle of the target, where the hearts are in mid flight
     sp = await pg.evaluate(SPOT); return sp['left'] + (sp['x'] + .5) * sp['px'], sp['top'] + (sp['y'] + .5) * sp['px']
 vis = "!document.querySelector('#bench').classList.contains('hide')"
@@ -60,30 +66,38 @@ def rule(sp, sc):
 async def s1(b):
     for game in ('nyc', 'nysub', 'nyhd'):
         ctx, pg = await page(b, PHONE, game); sp = await pg.evaluate(SPOT)
-        ok(f'{game}: the spot is on the map in play', bool(sp) and 0 <= sp['x'] < sp['W'] and 0 <= sp['y'] < sp['H'], sp)
-        worst = []; n6 = 0
-        for z in (1, 1.5, 2, 3, 4, 6, 10, 16):
-            await zoom_to(pg, z); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN); hits, bad = rule(sp, sc); worst += [(z, x) for x in bad[:2]]
-            if z == 6: n6 = len(hits) * sp['px'] ** 2; r6 = sp['r'] * sp['px']
-            if z >= 4:   # the drawn hearts: every row of their rise
-                rows = await pg.evaluate("(()=>{const s=__kmSpot();let n=0;for(let k=0;k<=s.rise;k++)if(s.hit(s.x+.5,s.ey-2-k+.5))n++;return [n,s.rise+1]})()")
-                ok(f'{game} z{z}: a tap anywhere on the rising hearts opens it ({rows[0]} of {rows[1]} rows)', rows[0] == rows[1], rows)
+        ok(f'{game}: the spot belongs to the map in play', bool(sp) and 0 <= sp['x'] < sp['W'] and 0 <= sp['y'] < sp['H'], sp)
+        ok(f'{game}: at the home view ({sp["mpp"]:.0f} m per CSS px) no hearts are drawn and nothing answers a tap', sp['mpp'] > sp['MPP'] and await pg.evaluate(HID) and await pg.evaluate(NOHIT), sp['mpp'])
+        worst = []; shown_far = []; n6 = 0
+        for m in (160, 80, 40, 24, 16, 13, 11.5, 10, 8, 5):
+            await zoom_mpp(pg, m); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN); hits, bad = rule(sp, sc); worst += [(m, x) for x in bad[:2]]
+            drawn = not await pg.evaluate(HID)
+            if sp["mpp"] > sp["MPP"]:
+                if drawn or hits: shown_far.append((m, drawn, len(hits)))
+                continue
+            if m == 8: n6 = len(hits) * sp['px'] ** 2; r6 = sp['r'] * sp['px']
+            rows = await pg.evaluate("(()=>{const s=__kmSpot();let n=0;for(let k=0;k<=s.rise;k++)if(s.hit(s.x+.5,s.ey-2-k+.5))n++;return [n,s.rise+1]})()")
+            ok(f'{game} at {m} m/px: the hearts are drawn and a tap anywhere on them opens it ({rows[0]} of {rows[1]} rows)', drawn and rows[0] == rows[1], (drawn, rows))
+        ok(f'{game}: zoomed out past {sp["MPP"]} m per CSS px (city and borough views) the hearts are hidden and there is no target', not shown_far, shown_far)
         ok(f'{game}: at every zoom the target keeps to its rule (inside the disc; a place only when it can spare under {int(sp["share"] * 100)}% of its pixels; never a tiny place, marker or station)', not worst, worst[:3])
         ok(f'{game}: zoomed in the target is a real one ({n6:.0f} CSS px2, radius {r6:.0f} CSS px)', n6 >= 900 and r6 <= 22.01, (n6, r6))
         await ctx.close()
     for dev, nm in ((DESK, 'desktop'), (PAD, 'tablet')):
-        ctx, pg = await page(b, dev, 'nyc'); res = []
-        for z in (4, 6, 10, 16):
-            await zoom_to(pg, z); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN); hits, bad = rule(sp, sc)
-            rows = await pg.evaluate("(()=>{const s=__kmSpot();let n=0;for(let k=0;k<=s.rise;k++)if(s.hit(s.x+.5,s.ey-2-k+.5))n++;return n===s.rise+1})()"); res.append((z, len(hits) * sp['px'] ** 2, rows, len(bad)))
-        ok(f'{nm} nyc: the hearts open it at z 4 to 16 and the target is at least 700 CSS px2', all(r[1] >= 700 and r[2] and not r[3] for r in res), res)
-        await ctx.close()
+        for game in ('nyc', 'nysub', 'nyhd'):
+            ctx, pg = await page(b, dev, game); res = []; far = []
+            far.append(('home', not await pg.evaluate(HID), not await pg.evaluate(NOHIT)))
+            for m in (40, 16, 11.5, 8, 5):
+                await zoom_mpp(pg, m); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN); hits, bad = rule(sp, sc); drawn = not await pg.evaluate(HID)
+                if sp["mpp"] > sp["MPP"]: far.append((m, drawn, len(hits))); continue
+                rows = await pg.evaluate("(()=>{const s=__kmSpot();let n=0;for(let k=0;k<=s.rise;k++)if(s.hit(s.x+.5,s.ey-2-k+.5))n++;return n===s.rise+1})()"); res.append((m, len(hits) * sp['px'] ** 2, rows and drawn, len(bad)))
+            ok(f'{nm} {game}: hidden and untappable at home and at 40 and 16 m/px; drawn, and the hearts open it, at 11.5 to 5 m/px (target at least 700 CSS px2)', all(not f[1] and not f[2] for f in far) and len(res) == 3 and all(r[1] >= 700 and r[2] and not r[3] for r in res), (far, res))
+            await ctx.close()
     for game in ('ny', 'mnl', 'bag', 'usa', 'world', 'php'):
         ctx, pg = await page(b, PHONE, game); ok(f'{game}: no spot', await pg.evaluate("__kmSpot()") is None and await pg.evaluate("document.querySelector('#spot').classList.contains('hide')")); await ctx.close()
     ctx, pg = await page(b, PHONE, 'nyc', play=False); ok('nyc card on the home screen: no spot (a tap there means Play)', await pg.evaluate("__kmSpot()") is None); await ctx.close()
 
 async def s2(b):
-    ctx, pg = await page(b, DESK, 'nyc'); await zoom_to(pg, 6)
+    ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg)
     cnt = "(()=>{const s=__kmSpot(),c=document.querySelector('#pc').getContext('2d'),d=c.getImageData(s.x-8,s.ey-16,17,22).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>235&&d[i+1]>70&&d[i+1]<120&&d[i+2]>120&&d[i+2]<170)n++;return n})()"
     mx = mn = None
     for i in range(30):
@@ -95,7 +109,7 @@ async def s2(b):
     await ctx.close()
 
 async def s3(b):
-    ctx, pg = await page(b, DESK, 'nyc'); await zoom_to(pg, 6)
+    ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg)
     X, Y = await centre(pg); await pg.mouse.move(X - 150, Y + 90); await pg.wait_for_timeout(150)
     ok('away from the spot the cursor is the ordinary one', 'heart' not in await pg.evaluate("getComputedStyle(document.querySelector('#pc')).cursor"))
     await pg.mouse.move(X, Y); await pg.wait_for_timeout(200)
@@ -134,7 +148,7 @@ async def s3(b):
     await ctx.close()
 
 async def s4(b):
-    ctx, pg = await page(b, PHONE, 'nyc'); await zoom_to(pg, 6)
+    ctx, pg = await page(b, PHONE, 'nyc'); await zoom_in(pg)
     sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN)
     land = sorted([c for c in sc['cells'] if c['under'] and c['under'][1] and not c['hit']], key=lambda c: c['d']); stolen = []; names = set()
     for c in land[:6] + land[6:160:14]:
@@ -142,7 +156,7 @@ async def s4(b):
         if await pg.evaluate(vis) or await pg.evaluate("__kmSpot().busy"): stolen.append(c); break
         sel = await pg.evaluate("__kmP().sel>=0?__kmP().L.feats[__kmP().sel].id:null"); names.add(sel)
         if sel != c['under'][0]: stolen.append((c, sel))
-        await zoom_to(pg, 6)
+        await zoom_in(pg)
     ok(f'taps on places just outside the target select those places ({len(names)} places, nearest {land[0]["d"]:.1f} px from its middle)', not stolen and len(names) >= 2, stolen[:2])
     await open_it(pg, True); ok('a tap on the hearts opens the picture', True)
     await pg.wait_for_timeout(1200); st = await pg.evaluate("__kmEgg.state()"); ok('phone: 195x422 picture at 2 CSS px per pixel', st['W'] == 195 and st['H'] == 422 and st['px'] == 2, st)
@@ -150,16 +164,17 @@ async def s4(b):
     await pg.touchscreen.tap(370, 30); await pg.wait_for_function(gone, timeout=5000); ok('phone: the ✕ closes it', True)
     await zoom_to(pg, 1); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN)
     ok('whole-city view on a phone: no place is small enough to spare the target, so none loses a pixel', not any(c['hit'] and c['under'] and c['under'][1] for c in sc['cells']))
+    await zoom_in(pg)
     hidden = []   # slide the point down under the answer panel: once its hearts are not drawn, no part of the map opens it
     for k in range(0, 160, 6):
-        await pg.evaluate("(()=>{const sp=KM_SPOTS[0],v=__kmP().view;__kmSet({z:6,cx:sp.m[0],cy:sp.m[1]-%s/(v.s*6)})})()" % k); await pg.wait_for_timeout(110)
+        await pg.evaluate("(()=>{const sp=KM_SPOTS[0],v=__kmP().view,z=v.z;__kmSet({z,cx:sp.m[0],cy:sp.m[1]-%s/(v.s*z)})})()" % k); await pg.wait_for_timeout(110)
         hidden.append(await pg.evaluate("(()=>{const s=__kmSpot();if(!s||!document.querySelector('#spot').classList.contains('hide'))return 0;let n=0;const R=Math.ceil(s.r);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)if(s.hit(s.x+dx+.5,s.y+dy+.5))n++;return n})()"))
     ok('where its hearts are not drawn (under the answer panel) the spot cannot be opened', not any(hidden), hidden)
-    await zoom_to(pg, 6); await pg.click('#pause'); await pg.wait_for_timeout(300); ok('while paused the spot is not there', await pg.evaluate("(()=>{const s=__kmSpot();for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++)if(s.hit(s.x+dx+.5,s.y+dy+.5))return false;return true})()"))
+    await zoom_in(pg); await pg.click('#pause'); await pg.wait_for_timeout(300); ok('while paused the spot is not there', await pg.evaluate("(()=>{const s=__kmSpot();for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++)if(s.hit(s.x+dx+.5,s.y+dy+.5))return false;return true})()"))
     await ctx.close()
 
 async def s5(b):
-    ctx, pg = await page(b, DESK, 'nyc', reduced=True); await zoom_to(pg, 6); before = await pg.evaluate("__kmDbg().v")
+    ctx, pg = await page(b, DESK, 'nyc', reduced=True); await zoom_in(pg); before = await pg.evaluate("__kmDbg().v")
     await open_it(pg, False); ok('reduced motion: opens without zooming the map', await pg.evaluate("__kmDbg().v") == before)
     st = await pg.evaluate("__kmEgg.state()"); ok('reduced motion: a calm picture', st['calm'] is True, st)
     seen = set(); frames = []
@@ -179,7 +194,7 @@ async def s5(b):
 async def s6(b):
     ids = json.loads(open(ROOT + '/maps/nyc.js').read().split('KM_DATA["nyc"]=', 1)[1].rstrip().rstrip(';'))
     ctx, pg = await page(b, PHONE, 'nyc', extra={'prog': {'nyc': {'s': [f['id'] for f in ids['feats'] if f.get('req')], 'r': [], 't': 5000, 'done': True}}}, play=False)
-    await pg.click('#clearn'); await pg.wait_for_timeout(1200); await zoom_to(pg, 6); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN)
+    await pg.click('#clearn'); await pg.wait_for_timeout(1200); await zoom_in(pg); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN)
     c = sorted([c for c in sc['cells'] if c['under'] and c['under'][1] and not c['hit']], key=lambda c: c['d'])[0]
     await pg.touchscreen.tap(sp['left'] + (sp['x'] + c['dx'] + .5) * sp['px'], sp['top'] + (sp['y'] + c['dy'] + .5) * sp['px']); await pg.wait_for_timeout(600)
     ok('finished map: a tap on the place beside the target opens the place\'s card, not the picture', await pg.evaluate("!document.querySelector('#wiki').classList.contains('hide')") and not await pg.evaluate(vis))
@@ -205,7 +220,7 @@ PIC = """([W,H,T,mood])=>{const f=KM_EGG.frame(W,H,T,{mood}),d=f.data.slice(),L=
 
 async def s7(b):
     for name, vw, vh, dpr, touch in SIZES:
-        ctx, pg = await page(b, {'viewport': {'width': vw, 'height': vh}, 'device_scale_factor': dpr, 'has_touch': touch}, 'nyc'); await zoom_to(pg, 6)
+        ctx, pg = await page(b, {'viewport': {'width': vw, 'height': vh}, 'device_scale_factor': dpr, 'has_touch': touch}, 'nyc'); await zoom_in(pg)
         await open_it(pg, touch); await pg.wait_for_timeout(1100); tall = vh > vw * 1.15
         for mood in ('spring', 'snow'):
             c = await pg.evaluate(COMP, mood); px = c['px']; tag = f'{name}, {mood}'
@@ -228,7 +243,7 @@ async def s7(b):
                 if not good: ok(f'{tag}, T {T} ({lab})', False, p)
             ok(f'{tag}: the five key moments are right (phase and pose; each on their own side of the bench; hearts only at the kiss; windows by dusk; ' + ('snow on bench and rail, no blossom, flakes fall, the lamp comes on' if mood == 'snow' else 'blossom, no snow') + '; under 25 ms a frame)', not any(r[0] == 'FAIL' and r[1].startswith(tag + ', T') for r in R))
         await ctx.close()
-    ctx, pg = await page(b, PHONE, 'nyc'); await zoom_to(pg, 6); await open_it(pg, True); await pg.wait_for_timeout(2600)
+    ctx, pg = await page(b, PHONE, 'nyc'); await zoom_in(pg); await open_it(pg, True); await pg.wait_for_timeout(2600)
     s1_ = await pg.evaluate("__kmEgg.state()"); await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(700); s2_ = await pg.evaluate("__kmEgg.state()"); c = await pg.evaluate(COMP, 'spring')
     ok('turned sideways while open: the picture is laid out again as a wide one, on the same pixel size', s2_['W'] == 422 and s2_['H'] == 195 and s2_['px'] == s1_['px'] and c['tall'] is False and c['rect'] == [0, 0, 844, 390], (s2_, c['rect']))
     ok('turned sideways while open: the story goes on from where it was', s1_['T'] + .5 < s2_['T'] < s1_['T'] + 1.6 and s2_['phase'] == ('look' if s2_['T'] < 3.4 else 'turn'), (s1_['T'], s2_['T'], s2_['phase']))
@@ -240,7 +255,7 @@ async def s7(b):
     await ctx.close()
 
 async def s8(b):
-    ctx, pg = await page(b, DESK, 'nyc'); await zoom_to(pg, 6); await open_it(pg, False); await pg.wait_for_timeout(1200)
+    ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(1200)
     lab = "[document.querySelector('#eggmood').getAttribute('aria-label'),getComputedStyle(document.querySelector('#eggmood .flake')).display!=='none',getComputedStyle(document.querySelector('#eggmood .bloom')).display!=='none',getComputedStyle(document.querySelector('#eggmood')).opacity>0.5]"
     a = await pg.evaluate(lab); ok('the version button is there from the start and shows a snowflake: it says what it switches to', a == ['Switch to the snowy evening', True, False, True], a)
     box = await pg.evaluate("(()=>{const q=document.querySelector('#eggmood').getBoundingClientRect();return [q.left,innerHeight-q.bottom,q.width,q.height]})()"); ok('it sits bottom left and is a full-size target', box[0] <= 16 and box[1] <= 16 and box[2] >= 44 and box[3] >= 44, box)
@@ -264,14 +279,14 @@ async def s8(b):
     await pg.reload(); await pg.wait_for_function("window.__kmP&&__kmP()&&__kmP().L.ready", timeout=20000); await pg.wait_for_timeout(700)
     if await pg.evaluate("!document.querySelector('#paused').classList.contains('hide')"): await pg.click('#presume')
     elif await pg.evaluate("document.querySelector('#main').classList.contains('browse')"): await pg.click('#cplay')
-    await pg.wait_for_timeout(1200); await zoom_to(pg, 6); await open_it(pg, False); await pg.wait_for_timeout(600)
+    await pg.wait_for_timeout(1200); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(600)
     ok('the choice survives a reload: it opens as the snowy evening', (await pg.evaluate("__kmEgg.state().mood")) == 'snow')
     await ctx.close()
     ctx, pg = await page(b, DESK, 'nyc', extra={'spot': {'bench': 'x' * 40, 'nope': 'snow'}}); ok('a damaged save cannot put anything else there', await pg.evaluate("JSON.parse(localStorage.getItem('km:save')).spot||{}") in ({}, {'bench': 'x' * 40, 'nope': 'snow'}) and await pg.evaluate("(()=>{const s=__kmP();return true})()"))
-    await zoom_to(pg, 6); await open_it(pg, False); await pg.wait_for_timeout(500); ok('and an unknown value opens the spring sunset', (await pg.evaluate("__kmEgg.state().mood")) == 'spring'); await ctx.close()
+    await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(500); ok('and an unknown value opens the spring sunset', (await pg.evaluate("__kmEgg.state().mood")) == 'spring'); await ctx.close()
 
 async def s9(b):
-    ctx, pg = await page(b, DESK, 'nyc'); await zoom_to(pg, 6); await open_it(pg, False); await pg.wait_for_timeout(1200)
+    ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(1200)
     res = []
     for vw, vh in ((320, 480), (1600, 600), (480, 320)):
         await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(500); st = await pg.evaluate("__kmEgg.state()"); L = await pg.evaluate("(()=>{const s=__kmEgg.state(),L=KM_EGG.layout(s.W,s.H);return [L.yb+40,L.cx-50,L.cx+50]})()")
@@ -283,7 +298,7 @@ async def s9(b):
     await pg.evaluate("(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))})()"); await pg.wait_for_timeout(400); t2 = await pg.evaluate("__kmEgg.state().T")
     ok('while the page is hidden the story stands still', t2 - t1 < 1.3, (t1, t2))
     await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape'); await pg.wait_for_function(gone, timeout=5000); await pg.wait_for_timeout(300)
-    await zoom_to(pg, 6); v0 = await pg.evaluate("__kmDbg().v")
+    await zoom_in(pg); v0 = await pg.evaluate("__kmDbg().v")
     cntf = "new Promise(r=>{let n=0;const ra=window.requestAnimationFrame;window.requestAnimationFrame=f=>ra(t=>{n++;f(t)});setTimeout(()=>{window.requestAnimationFrame=ra;r(n)},3000)})"
     f0 = await pg.evaluate(cntf)
     for i in range(20):

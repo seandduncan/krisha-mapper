@@ -2101,6 +2101,7 @@ const SPOT_RISE = 8;      /* how far a heart rises, game px */
 const SPOT_M = 600;       /* the target is never wider than this on the map, metres */
 const SPOT_SHARE = .1;    /* the largest part of a place's on-screen pixels the target may cover and still take its taps (0: never a place's pixel) */
 const M_PER_UNIT = 111195;   /* metres per map unit of an 'eq' map (degrees of latitude) */
+const SPOT_MPP = 12;      /* the spot shows (and answers) only zoomed in to this many metres per CSS px or closer: a neighbourhood, never a borough or the city. The same scale on every screen; it is past the zoom where the whole column of hearts is tappable on every NYC map and screen (18 to 53 m/px) */
 let spotOpen = false, spotC = null;
 function spotNow() {
   if (!P || P.preview || mode !== 'play' || !P.L.ready || P.L.kind === 'globe') return null;
@@ -2121,8 +2122,9 @@ function spotSpare(s, cx, cy, r) {
     for (const [id, n] of inD) { const f = P.L.feats[id]; if (f && f.req && n < tot.get(id) * SPOT_SHARE && !tinyNow(f, P.L, s)) ok.add(id) } }
   spotC = { key, ok }; return ok;
 }
-/* the hearts are drawn only where they can be seen whole: not at the edges, not under the header or the answer panel */
-const spotShown = (s, x, y) => x >= 3 && y >= 12 && x < s.W - 3 && y < s.H - visDockG(s) - 2;
+/* the hearts are drawn only zoomed in far enough (SPOT_MPP) and where they can be seen whole: not at the edges, not under the
+   header or the answer panel. Where they are not drawn there is no target either */
+const spotShown = (s, x, y) => M_PER_UNIT / (P.view.s * P.view.z * s.px) <= SPOT_MPP && x >= 3 && y >= 12 && x < s.W - 3 && y < s.H - visDockG(s) - 2;
 function spotHit(gx, gy) {
   const sp = spotNow(), s = $('#pc')._s; if (!sp || !s || busy || paused || spotOpen) return false;
   const [x, y] = spotXY(sp, s), cx = x + .5, cy = y + .5 - SPOT_UP, r = spotRad(s); if (!spotShown(s, x, y) || Math.hypot(gx - cx, gy - cy) > r) return false;   /* no hearts, no target */
@@ -2369,7 +2371,7 @@ if (/[?&]dbg\b/.test(location.search)) window.__kmDbg = () => P && { v: { ...P.v
     else Object.assign(v, frameView(f, z));
     P.dirty = P.lblDirty = P.redraw = true; wake(); return true },
   window.__kmIds = () => P.L.req.map(f => [f.id, f.name]), window.__kmSel = i => setSel(i), window.__kmLearn = done => learn(done),
-  window.__kmP = () => P, window.__kmSpot = () => { const sp = spotNow(), s = $('#pc')._s; if (!sp || !s) return null; const [x, y] = spotXY(sp, s), r = $('#pc').getBoundingClientRect(); return { x, y: y - SPOT_UP, ey: y, r: spotRad(s), px: s.px, W: s.W, H: s.H, left: r.left, top: r.top, open: spotOpen, busy, hit: (gx, gy) => spotHit(gx, gy), id: (gx, gy) => { const i = pick(gx, gy, true); return i >= 0 ? [P.L.feats[i].id, !!P.L.feats[i].req, tinyNow(P.L.feats[i], P.L, s)] : null }, counts: () => { const m = {}; for (let i = 0; i < s.W * s.H; i++) { const u = s.ids[i]; if (u >= 0) m[P.L.feats[u].id] = (m[P.L.feats[u].id] || 0) + 1 } return m }, layer: !!(LY(P.L) && LY(P.L).pick), under: (gx, gy) => { const u = s.ids[(gy | 0) * s.W + (gx | 0)]; return u >= 0 ? [P.L.feats[u].id, !!P.L.feats[u].req, tinyNow(P.L.feats[u], P.L, s)] : null }, share: SPOT_SHARE, rise: SPOT_RISE } }, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
+  window.__kmP = () => P, window.__kmSpot = () => { const sp = spotNow(), s = $('#pc')._s; if (!sp || !s) return null; const [x, y] = spotXY(sp, s), r = $('#pc').getBoundingClientRect(); return { x, y: y - SPOT_UP, ey: y, r: spotRad(s), px: s.px, W: s.W, H: s.H, left: r.left, top: r.top, open: spotOpen, busy, hit: (gx, gy) => spotHit(gx, gy), id: (gx, gy) => { const i = pick(gx, gy, true); return i >= 0 ? [P.L.feats[i].id, !!P.L.feats[i].req, tinyNow(P.L.feats[i], P.L, s)] : null }, counts: () => { const m = {}; for (let i = 0; i < s.W * s.H; i++) { const u = s.ids[i]; if (u >= 0) m[P.L.feats[u].id] = (m[P.L.feats[u].id] || 0) + 1 } return m }, layer: !!(LY(P.L) && LY(P.L).pick), under: (gx, gy) => { const u = s.ids[(gy | 0) * s.W + (gx | 0)]; return u >= 0 ? [P.L.feats[u].id, !!P.L.feats[u].req, tinyNow(P.L.feats[u], P.L, s)] : null }, share: SPOT_SHARE, rise: SPOT_RISE, mpp: M_PER_UNIT / (P.view.s * P.view.z * s.px), MPP: SPOT_MPP, shown: spotShown(s, x, y) } }, window.__kmHome = () => homeView(P.L), window.__kmXF = ms => { XF_MS = ms }, window.__kmEdge = edgeId, window.__kmFV = i => frameView(P.L.feats[i]), window.__kmVis = () => { const s = $("#pc")._s, b = visBox(s), r = $("#pc").getBoundingClientRect(); return { t: r.top + b.y0 * r.height / s.H, b: r.top + b.y1 * r.height / s.H, r: r.left + b.x1 * r.width / s.W } },   /* tests: the game state (selection, view), the home view now */
   window.__kmLook = id => { const s = $('#pc')._s, L = P.L, f = L.req.find(q => q.id === id); if (!f || !s) return null;
     const n = idCount(s, L)[f.i], mk = s.mkOn ? s.mkOn.get(f.i) || 0 : 0, r = $('#pc').getBoundingClientRect(), cx = gx => r.left + (gx + .5) / s.W * r.width, cy = gy => r.top + (gy + .5) / s.H * r.height;
     let at = null, crowded = false;
