@@ -79,7 +79,7 @@ def plan(cfg, args, games, info):
         elif su == 'sprites':
             jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('sprites_viewports', vps)]
         elif su == 'layout':
-            jobs += [(su, dict(game=g, vp=v, states=states_at(cfg, cfg.get('layout_states', ['browse', 'play']), v))) for g in games for v in vps]
+            jobs += [(su, dict(game=g, vp=v, states=states_at(cfg, cfg.get('layout_states', ['browse', 'play']), v))) for g in games for v in cfg.get('layout_viewports', vps)]
             if cfg.get('header_sizes'): jobs.append((su, dict(game='_hdr', vp='desktop')))
         elif su == 'map':
             jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('map_viewports', vps)]
@@ -191,7 +191,7 @@ async def main():
     if args.suites: cfg['suites'] = [s for s in args.suites.split(',') if s]
     if args.viewports:
         cfg['viewports'] = args.viewports.split(',')
-        for k in ('motion_viewports', 'map_viewports', 'sprites_viewports', 'dialog_viewports'):
+        for k in ('motion_viewports', 'map_viewports', 'sprites_viewports', 'dialog_viewports', 'layout_viewports'):
             if k in cfg: cfg[k] = [v for v in cfg[k] if v in cfg['viewports']] or cfg['viewports']
     root = os.path.abspath(args.root)
     if os.path.exists(args.out) and not args.list:
