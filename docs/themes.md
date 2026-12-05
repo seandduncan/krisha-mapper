@@ -216,7 +216,8 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
 
 1. **Classic** (original). The neighbourhoods map's night harbour, now on all three maps: navy water, slate city,
    dark-green land outside it, shore lights, the lit skyline with the Empire State Building's changing crown, the
-   Staten Island Ferry. On the subway map the boroughs are a pale moonlit grey; on the historic-districts map the
+   Staten Island Ferry. The Statue of Liberty, One WTC, the Brooklyn Bridge, the Empire State and the Chrysler stand in
+   their real order from west to east (as seen from the Upper Bay). On the subway map the boroughs are a pale moonlit grey; on the historic-districts map the
    districts are brownstone. Decision: before, each map kept its own original look (night harbour, the MTA map's
    cream and pale blue, a sepia engraving with brownstones and a paddle steamer), and the three maps felt like three
    regions; the user asked for one look per theme across the NYC maps, so the region's first map's look is the
@@ -241,6 +242,17 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
 4. **First Snow**. A snowy winter night: slate-navy water with a few small ice floes (irregular plates fixed to the
    water away from the shores, sparse: river ice needs a cold snap, as in January 2026, NASA), snow-white city, pale
    snowy parks, slate land outside the city, warm lights along the shore, the skyline's windows, falling snow.
+
+**Art pass 2026-12-05** (theme docs `docs/art/themes/nyc-{classic,day,henge,snow}.md`, review sheets
+`docs/art/reviews/2026-12-05/nyc/`). The skyline shared by all four themes is now a true view from the Upper Bay looking
+north: the Statue of Liberty, One World Trade Center, the Brooklyn Bridge, the Empire State and Chrysler Buildings in
+their real west-to-east order and with the towers' heights to one scale (One WTC tallest, the Chrysler shortest); the
+statue faces the viewer (torch on the left); light from the top left in every palette (roofs and left edges lit, right
+columns in shade). The landmarks are drawn in `art/nyc/landmarks/*.aseprite` (`tools/check_skyline.py` checks that
+`art.js` draws exactly their exports). A skyline group that would stand under the answer panel, the zoom buttons or the
+header is left out (it showed through the panel as a ghost). Colour-blind fixes inside the theme tables: Harbor Day's
+selection outline is now near-black and its purple darker; Manhattanhenge's and First Snow's land outside the city
+moved away from the water under simulation, and the historic districts' lilac and snow outline followed.
 
 Checker rules for the subway map: the boroughs stay light, parks and cemeteries are apart from the boroughs, the land
 outside the city is apart from the boroughs (ΔE 15) and from the parks and cemeteries (12), every kind is apart from
@@ -643,9 +655,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | surrounding land | #b0b2a8 |
 | subway map: boro / park / cemetery / outside / airport | #eee2c4 / #80c668 / #b0d496 / #b0b2a8 / #c8ccc4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff3cb3 |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #060a0e |
 | borders | land × 0.55 |
-| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #7000a3 #be7d41 |
 | label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -661,7 +673,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff288c |
 | borders | land × 0.8 |
-| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #7000a3 #be7d41 |
 | label outline (text #ffffff) | #151517 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -675,9 +687,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | surrounding land | #b0b2a8 |
 | subway map: boro / park / cemetery / outside / airport | #eee2c4 / #80c668 / #b0d496 / #b0b2a8 / #c8ccc4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff3cb3 |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #060a0e |
 | borders | land × 0.55 |
-| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #7000a3 #be7d41 |
 | label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -688,8 +700,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #f6be96 |
-| surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
+| surrounding land | #c4aca6 |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #c4aca6 / #ccac9c |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
@@ -704,8 +716,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #ffe4c8 |
-| surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #ceba8c / #b49a8a / #e8c6ac |
+| surrounding land | #c4aca6 |
+| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #baa676 / #c4aca6 / #e8c6ac |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #ff288c |
 | borders | land × 0.8 |
@@ -719,9 +731,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
-| unnamed land | #d8c8e6 |
-| surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
+| unnamed land | #d2c6f6 |
+| surrounding land | #c4aca6 |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #c4aca6 / #ccac9c |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
@@ -736,8 +748,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
 | unnamed land | #e6ecf5 |
-| surrounding land | #606a7e |
-| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
+| surrounding land | #72768a |
+| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #72768a / #a6b2ca |
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
 | borders | land × 0.6 |
@@ -752,8 +764,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
 | unnamed land | #f6f8fc |
-| surrounding land | #606a7e |
-| subway map: boro / park / cemetery / outside / airport | #f6f8fc / #a4bad8 / #b6c6e0 / #606a7e / #bec8dc |
+| surrounding land | #72768a |
+| subway map: boro / park / cemetery / outside / airport | #f6f8fc / #a4bad8 / #b6c6e0 / #72768a / #bec8dc |
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #ffffff ↔ #0578bb / #ff288c |
 | borders | land × 0.8 |
@@ -767,11 +779,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
-| unnamed land | #d2c8e6 |
-| surrounding land | #606a7e |
-| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
+| unnamed land | #d87a76 |
+| surrounding land | #72768a |
+| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #72768a / #a6b2ca |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
+| selected (blink / outline) | #ece687 ↔ #0578bb / #121800 |
 | borders | land × 0.6 |
 | named (6) | #a3123a #1a6550 #360db7 #a18915 #7d40a4 #5ea09f |
 | label outline (text #ffffff) | #0a1022 |
@@ -963,12 +975,12 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #14282c #102226 #0c1c20 (not on this map: Baguio has no water) |
-| unnamed land | #b08264 |
+| unnamed land | #d47a34 |
 | surrounding land | #102022 |
 | shown with “Show me” | #78808c |
 | selected (blink / outline) | #fefdfd ↔ #333a56 / #de029c |
 | borders | land × 0.55 |
-| named (6) | #fce86e #ffa6c1 #6fcefe #78e8a0 #ffa71a #286edc |
+| named (6) | #faee77 #ffaac4 #6fcefe #78e8a0 #ffc300 #286edc |
 | label outline (text #ffffff) | #08181a |
 | UI bg / panel / line / accent / button | #061210 / #0c211e / #25504a / #ffc46a / #ff9a5a (button text #1a0705) |
 | scene (web/js/art.js) | `baglights` |
