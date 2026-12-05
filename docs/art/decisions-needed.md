@@ -88,7 +88,7 @@ To merge the app icon's export path, the three Lua export scripts (`tools/asepri
 - The couple frames hold 52 colours (both people, two outfits), so they are registered against a whitelist palette, `palettes/egg-couple.hex`, rather than a 16-colour theme palette.
 
 ## 18. Metro Manila Dawn and Night need sources for two claims
-`cultural-reviewer` asked for a source for the egrets at Laguna de Bay (Dawn) and for "dozens of ships at anchor at night" (Night). The fix stream looks for citable sources. If none can be verified, the claim is softened in the doc and the art is left as it is. Recommendation: have someone from Metro Manila confirm both.
+`cultural-reviewer` asked for sources for the egrets at Laguna de Bay (Dawn) and the ships at anchor (Night). The anchorage is now sourced (PPA anchorage grounds, Coast Guard counts, COLREGs anchor lights), and "dozens" is dropped. No egret record for the lake was found, so the doc now leans on the flyway and the Manila Bay Ramsar site. Both themes pass round 2. Recommendation: have a birder or someone from Laguna confirm the egrets.
 
 ## 19. The UI font is not yet drawn in Aseprite
 **What:** Sean's scope rule puts the UI font in Aseprite. It was not drawn in this run: building a font from a glyph sheet (`font_from_sheet.py`) needs `fontTools`, which is not installed, and a full glyph sheet did not fit in the fix rounds. Silkscreen (titles) and Jersey 10 (body) are kept. The new `tools/vt/glyphs.py` lists the characters they lack: Jersey 10 lacks ʻ ồ ²; Silkscreen lacks ā ă č đ ł ș ʻ ồ. Separately, the font sizes are not multiples of the fonts' pixel grids (Silkscreen at 13 and 15 px, with a UI zoom of 1.25), so glyph pixels come out uneven on computers.
@@ -100,3 +100,31 @@ The frame (`art/ui/frame.aseprite`) is drawn in Aseprite and used as a mask. Its
 
 ## 21. The iPhone app is locked to portrait
 `Info.plist` allows portrait only, though the web layout handles landscape. The iOS Simulator could not run here: Xcode 15.4 has no iOS runtime, a multi-GB download. Recommendation: install a runtime or test on a phone, then enable landscape.
+
+## 22. Desk Globe's brass ring touches the title plaque on laptop
+The home globe is now sized to clear the UI (round 2), but the Desk Globe theme's brass ring reaches about 12 px past the
+disc. Recommendation: add a per-theme margin to `homeDisc()` in `app.js`.
+
+## 23. The World game's globe looks different from the home globe
+The home globe uses hard light bands and no borders. The playing globe keeps continuous shading and dark borders, because
+borders matter for tapping countries, so the look changes when Play is pressed. Recommendation: use the same ramps in
+play, with borders in the darkest step.
+
+## 24. The heart in the tinted iOS icon
+In the tinted appearance the red heart reads darker than the land, so it shows as a white outline with a dark fill.
+Options: accept it; add a 2–3 px light-pink highlight (15 colours); or give the tinted export its own heart layer.
+Recommendation: check on a phone first, then decide.
+
+## 25. Classic NYC subway accent
+The nyc and nyhd classic accents now match their new fill pink (#ff6dd1). `TH.nysub` keeps the old #ff3caa. Recommendation: match it too.
+
+## 26. The Philippines classic palm
+The palm is kept and sourced to DOST-PCAARRD (coconut is grown in 69 of 82 provinces) and to a 2024 study of beach
+forests. The Philippine Coconut Authority site could not be fetched. Recommendation: keep it.
+
+## Human review before release (from cultural-reviewer)
+- Vinta: someone from Mindanao or Sulu.
+- Parol: someone from Pampanga.
+- Metro Manila themes: someone from Manila.
+- Baguio themes: a resident, ideally someone with knowledge of the Ibaloi community.
+- Whether option B (item 16) would be welcome: a Filipino reviewer.

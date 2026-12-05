@@ -19,12 +19,12 @@ One row per tool: used? what for (assets, files), result. Updated as the run goe
 | `tools/themes/preview.py` | yes | Sibling sheets for all 7 regions and every revised theme | `docs/art/reviews/2026-12-05/{nyc,themes,philippines/previews}/` |
 | `tools/qa/check_art.py` (+ hook) | yes | Landmarks and icon exports via `art/themes.json`; the hook ran on every tool call | `--strict`: OK, 18 PNGs |
 | `tools/qa/fix_grid.sh` | yes (preflight) | The 4x throwaway export | Recovered the 8x8 grid, confidence high. No upscaled or AI references used in this run so far |
-| `art-director` agent | yes | Moving sprites (round 1 HOLD 2/5, round 2 PASS 5/5); NYC batch (HOLD, fixes sent); icon, globe, World/US/NY themes (HOLD, fix round 1 running); Philippines batch (running) | see `hero/icon-globe-round1.md` |
-| `pixel-art-style-reviewer` | yes | Icon, globe | icon PASS 81; globe REJECT 48 (fix round 1 running) |
-| `pixel-art-animation-reviewer` | yes | Globe (icon N/A) | globe NEEDS_WORK 73 |
-| `pixel-art-composition-reviewer` | yes | Icon, globe | icon PASS 80; globe NEEDS_WORK 74 |
-| `pixel-art-interaction-reviewer` | yes | Icon, globe | icon PASS 89; globe PASS 84 |
-| `cultural-reviewer` agent | running | All Philippines, Metro Manila and Baguio themes, art and sprites | |
+| `art-director` agent | yes | Every batch and hero asset: moving sprites (PASS r2), NYC (HOLD then PASS), UI frame (HOLD, fixed by the lead), World/US/NY themes and classic palettes (PASS r2), fireworks (PASS r3), icon (PASS r3), globe (PASS r3), Philippines (HOLD r1, r2, PASS r3), Easter egg (HOLD r1; later rounds in `easter-egg/`) | `hero/`, `philippines/final.md`, `easter-egg/round*/` |
+| `pixel-art-style-reviewer` | yes | Icon, globe, Easter egg | icon 81 then 86; globe REJECT 48 then PASS 82; egg NEEDS_WORK 69 (r1) |
+| `pixel-art-animation-reviewer` | yes | Globe, Easter egg (icon is static, N/A) | globe 73 then PASS 88; egg NEEDS_WORK 78 (r1) |
+| `pixel-art-composition-reviewer` | yes | Icon, globe, Easter egg | icon 80 then 86; globe 74 then PASS 85; egg NEEDS_WORK 76 (r1) |
+| `pixel-art-interaction-reviewer` | yes | Icon, globe, Easter egg | icon 89 then 93; globe 84 then 83; egg PASS 81 (r1) |
+| `cultural-reviewer` agent | yes | All 10 Philippines, Metro Manila and Baguio themes, art and sprites | HOLD on 4 themes (flag emblem as scenery, unsourced claims), then PASS on all 10 (`philippines/cultural-round2.md`) |
 
 ## Other tools used
 | Tool | What for | Result |
@@ -37,3 +37,10 @@ One row per tool: used? what for (assets, files), result. Updated as the run goe
 | `tools/vt` `sprites.path` (new) | Whole-pixel, smooth, correctly facing movers at 120 Hz steps | PASS on every game and theme; caught the sail-facing bug |
 | `tools/check_skyline.py` (new) | NYC landmarks in code vs their Aseprite exports | PASS |
 | `tools/themes/export_palettes.py` (new) | Every theme palette to `palettes/` + roles, `--check` | 23 themes, 0 stale, 0 orphan |
+| `tools/aseprite/png_to_sp.py` (Easter egg, NYC) | The couple (89 frames x 2 moods) and 5 NYC landmarks now come only from generated modules; 7 sprites | `--check`: 0 problems |
+| `tools/checks/egg_motion.py` (new) | Easter egg frames vs exports, timeline, planted, pops, height, heads across moods | 43/43 |
+| `tools/checks/globe_colours.py` (new) | Home globe colours per frame, rim and heart included | classic 16/16 |
+| `tools/vt` `motion.align` (new) | Art and tap mask stay aligned after drag, fling, zoom and rotate | PASS |
+| `tools/vt/glyphs.py` (new) | Font coverage of every string | exit 1 (missing glyphs; decision 19) |
+| `tools/vt/shots.py` (new) | The device screenshot set | `devices/`, `ui/round2/` |
+| Aseprite UI frame (`art/ui/frame.aseprite`) | The 9-slice mask for all UI | 1 colour, lint clean |
