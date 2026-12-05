@@ -96,13 +96,13 @@ The engine's "map spot" does four things (`app.js`). The mechanism is generic; t
 | 5.0 to 6.2 | they lean together |
 | 6.2 to 8.8 | the kiss; a few small hearts float up |
 | 10.3 to 11.9 | an arm comes up and round; from 11.5 a head comes to rest on a shoulder |
-| 15 to 40 | the sun goes down along its line; the sky turns from gold to rose |
-| 40 to 56 | dusk; windows come on one by one, the first stars |
-| 56 on | it holds there; a small "again" button has appeared |
+| 14 to 30 | the sun goes down along its line; the sky turns from gold to rose (the evening after the settle runs 35% faster than the light was first drawn for: `warp(T)`) |
+| 30 to 41 | dusk; the park lamp flickers on at 19 s; windows come on one by one, the first stars |
+| 41 on | it holds there; a small "again" button has appeared |
 
 It runs 24 frames a second while they move, 12 through the sunset and 8 once dusk has settled, sleeping on a timer between frames. While the page is hidden nothing runs and the story's clock stands still. A frame costs a few milliseconds on the test VM (limit in the test: 25 ms).
 
-**Two versions.** A button at the bottom left switches between them; it shows the version it switches to (a snowflake, a blossom) and says so in its label. The switch is a wipe on the pixel grid, down for snow and up for spring, every pixel wholly one version or the other; the story goes on from the same moment, and "again" restarts in the version showing. The first opening is the spring sunset; after that, the version last shown.
+**Two versions.** A button at the top left switches between them (all the picture's buttons sit along the top edge, away from the bottom edge, where a phone's browser bar and home gesture swallow taps; it dims while a switch runs but never goes, and every tap counts, also during the opening dissolve); it shows the version it switches to (a snowflake, a blossom) and says so in its label. The switch is a wipe on the pixel grid, down for snow and up for spring, every pixel wholly one version or the other; the story goes on from the same moment, and "again" restarts in the version showing. The first opening is the spring sunset; after that, the version last shown.
 
 | | Spring sunset | Snowy evening |
 |---|---|---|
@@ -111,7 +111,7 @@ It runs 24 frames a second while they move, 12 through the sunset and 8 once dus
 | Ground | path, paved pad, grass, fallen petals | trodden snow with footprints, drifts |
 | Bench, railing | green slats, iron | snow on the top slat and the seat's edge except where they sit, on the rail and the posts |
 | River | the sky upside down in bands, the sun's path in short dashes | steel blue, drifting ice |
-| Extra | petals on the air, one comes to rest on the bench | three layers of falling snow; a park lamp that flickers on at 22 s and lights a warm pool on the snow and the flakes inside its cone; a breath in the cold as they part; late on, snow settles on shoulders |
+| Extra | petals on the air, one comes to rest on the bench | three layers of falling snow (the smallest fall behind the two of them); the park lamp lights a warm pool on the snow and the flakes inside its cone; a breath in the cold as they part; late on, snow settles on shoulders |
 | Clothes | a coat, a jacket | a coat with a fur collar, a quilted jacket with a hood |
 
 Both: the lights of the far shore as in section 1, a few birds crossing the evening sky, and after dark the lights of a plane.

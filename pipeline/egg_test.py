@@ -5,8 +5,8 @@
 
 Sections: 1 where the spot is and whose a tap is; 2 the hearts and the idle loop; 3 desktop: cursor, open, story,
 timer, close, keyboard; 4 touch; 5 reduced motion; 6 a finished map; 7 both orientations and a turn of the device;
-8 the two versions and the switch; 9 robustness (small windows, hidden page, many openings); 10 his arm's rig
-(one piece with his body, constant bones and widths, the back's width) through the motion."""
+8 the two versions and the switch; 9 robustness (small windows, hidden page, many openings); 10 his arm's rig; 11 the version button
+(always visible, every tap counts); (10: with his body, constant bones and widths, the back's width) through the motion."""
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web')
@@ -17,7 +17,7 @@ PHONE = {'viewport': {'width': 390, 'height': 844}, 'device_scale_factor': 2, 'h
 DESK = {'viewport': {'width': 1280, 'height': 800}}
 PAD = {'viewport': {'width': 1024, 'height': 1366}, 'device_scale_factor': 2, 'has_touch': True}
 SIZES = [('phone portrait', 390, 844, 2, True), ('phone landscape', 844, 390, 2, True), ('laptop 1280x800', 1280, 800, 1, False), ('laptop 1440x900', 1440, 900, 1, False), ('tablet portrait', 1024, 1366, 2, True), ('tablet landscape', 1366, 1024, 2, True)]
-KEYS = [(2, 'look'), (7.3, 'kiss'), (13, 'settle'), (30, 'sunset'), (62, 'dusk')]
+KEYS = [(2, 'look'), (7.3, 'kiss'), (13, 'settle'), (22, 'sunset'), (45, 'dusk')]   # the evening runs on warp(T): the lamp lights at T 19, night holds from 41
 SPOT = "(()=>{const s=__kmSpot();return s&&{x:s.x,y:s.y,ey:s.ey,r:s.r,px:s.px,left:s.left,top:s.top,W:s.W,H:s.H,open:s.open,busy:s.busy,share:s.share,rise:s.rise,layer:s.layer,mpp:s.mpp,MPP:s.MPP}})()"
 # every game pixel round the target: is it the spot's, which place is under it (id, to name?, tiny?), which place a tap would pick
 SCAN = """(()=>{const s=__kmSpot(),o=[],R=Math.ceil(s.r)+6;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const gx=s.x+dx+.5,gy=s.y+dy+.5;if(gx<0||gy<0||gx>=s.W||gy>=s.H)continue;
@@ -239,10 +239,10 @@ async def s7(b):
                 if lab == 'kiss': good = good and p['pose']['lean'] == 1 and p['pose']['him'] == 2 and p['pose']['her'] == 2 and p['pink'] >= 6
                 if lab == 'settle': good = good and p['pose']['rest'] == 1 and p['pose']['arm'] == 1 and p['pink'] == 0
                 if lab == 'dusk': good = good and p['win'] > 30 and p['light'] == 3
-                if mood == 'snow': good = good and p['blossom'] == 0 and p['benchSnow'] > 60 and p['railSnow'] > .8 and p['moved'] > 3 and p['calmSame'] == 1 and p['lit'] == (T >= 22.7)
-                else: good = good and p['blossom'] > 500 and p['snowfg'] == 0 and not p['lit']
+                if mood == 'snow': good = good and p['blossom'] == 0 and p['benchSnow'] > 60 and p['railSnow'] > .8 and p['moved'] > 3 and p['calmSame'] == 1 and p['lit'] == (T >= 19)
+                else: good = good and p['blossom'] > 500 and p['snowfg'] == 0 and p['lit'] == (T >= 19)
                 if not good: ok(f'{tag}, T {T} ({lab})', False, p)
-            ok(f'{tag}: the five key moments are right (phase and pose; each on their own side of the bench; hearts only at the kiss; windows by dusk; ' + ('snow on bench and rail, no blossom, flakes fall, the lamp comes on' if mood == 'snow' else 'blossom, no snow') + '; under 25 ms a frame)', not any(r[0] == 'FAIL' and r[1].startswith(tag + ', T') for r in R))
+            ok(f'{tag}: the five key moments are right (phase and pose; each on their own side of the bench; hearts only at the kiss; windows by dusk; ' + ('snow on bench and rail, no blossom, flakes fall, the lamp comes on' if mood == 'snow' else 'blossom, no snow, the lamp comes on') + '; under 25 ms a frame)', not any(r[0] == 'FAIL' and r[1].startswith(tag + ', T') for r in R))
         await ctx.close()
     ctx, pg = await page(b, PHONE, 'nyc'); await zoom_in(pg); await open_it(pg, True); await pg.wait_for_timeout(2600)
     s1_ = await pg.evaluate("__kmEgg.state()"); await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(700); s2_ = await pg.evaluate("__kmEgg.state()"); c = await pg.evaluate(COMP, 'spring')
@@ -259,7 +259,7 @@ async def s8(b):
     ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(1200)
     lab = "[document.querySelector('#eggmood').getAttribute('aria-label'),getComputedStyle(document.querySelector('#eggmood .flake')).display!=='none',getComputedStyle(document.querySelector('#eggmood .bloom')).display!=='none',getComputedStyle(document.querySelector('#eggmood')).opacity>0.5]"
     a = await pg.evaluate(lab); ok('the version button is there from the start and shows a snowflake: it says what it switches to', a == ['Switch to the snowy evening', True, False, True], a)
-    box = await pg.evaluate("(()=>{const q=document.querySelector('#eggmood').getBoundingClientRect();return [q.left,innerHeight-q.bottom,q.width,q.height]})()"); ok('it sits bottom left and is a full-size target', box[0] <= 16 and box[1] <= 16 and box[2] >= 44 and box[3] >= 44, box)
+    box = await pg.evaluate("(()=>{const q=document.querySelector('#eggmood').getBoundingClientRect();return [q.left,q.top,q.width,q.height]})()"); ok('it sits top left, away from the bottom edge (browser bars, home gesture), and is a full-size target', box[0] <= 16 and box[1] <= 16 and box[2] >= 44 and box[3] >= 44, box)
     await pg.evaluate("__kmEgg.run(6.6)"); await pg.wait_for_timeout(300); t1 = await pg.evaluate("__kmEgg.state().T")
     await pg.click('#eggmood'); await pg.wait_for_timeout(450)
     mid = await pg.evaluate("""(()=>{const st=__kmEgg.state(),c=document.querySelector('#eggc'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,W=st.W,H=st.H,a=KM_EGG.frame(W,H,st.T,{mood:'spring'}).data.slice(),b=KM_EGG.frame(W,H,st.T,{mood:'snow'}).data;
@@ -277,11 +277,13 @@ async def s8(b):
     await pg.keyboard.press('Space'); await pg.wait_for_timeout(1100); ok('and Space: snow again', (await pg.evaluate("__kmEgg.state().mood")) == 'snow')
     await pg.evaluate("__kmEgg.run(20)"); await pg.wait_for_timeout(200); await pg.click('#eggre'); await pg.wait_for_timeout(900); st = await pg.evaluate("__kmEgg.state()"); ok('play it again restarts in the version that is showing', st['mood'] == 'snow' and st['T'] < 3, st)
     await pg.keyboard.press('Escape'); await pg.wait_for_function(gone, timeout=5000); await pg.wait_for_timeout(1500)
+    before = await pg.evaluate("localStorage.getItem('km:save')")
     await pg.reload(); await pg.wait_for_function("window.__kmP&&__kmP()&&__kmP().L.ready", timeout=20000); await pg.wait_for_timeout(700)
+    after = await pg.evaluate("[localStorage.getItem('km:save'),sessionStorage.getItem('s')]")
     if await pg.evaluate("!document.querySelector('#paused').classList.contains('hide')"): await pg.click('#presume')
     elif await pg.evaluate("document.querySelector('#main').classList.contains('browse')"): await pg.click('#cplay')
     await pg.wait_for_timeout(1200); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(600)
-    ok('the choice survives a reload: it opens as the snowy evening', (await pg.evaluate("__kmEgg.state().mood")) == 'snow')
+    ok('the choice survives a reload: it opens as the snowy evening', (await pg.evaluate("__kmEgg.state().mood")) == 'snow', (before[:300], after[0][:300] if after[0] else None, after[1]))
     await ctx.close()
     ctx, pg = await page(b, DESK, 'nyc', extra={'spot': {'bench': 'x' * 40, 'nope': 'snow'}}); ok('a damaged save cannot put anything else there', await pg.evaluate("JSON.parse(localStorage.getItem('km:save')).spot||{}") in ({}, {'bench': 'x' * 40, 'nope': 'snow'}) and await pg.evaluate("(()=>{const s=__kmP();return true})()"))
     await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(500); ok('and an unknown value opens the spring sunset', (await pg.evaluate("__kmEgg.state().mood")) == 'spring'); await ctx.close()
@@ -305,6 +307,40 @@ async def s10(b):
         ok(f'{mood}: widths constant within ±1 px (upper arm {min(w1):.1f} to {max(w1):.1f}, forearm {min(w2):.1f} to {max(w2):.1f}); the upper arm thicker than the forearm', max(w1) - min(w1) <= 2 and max(w2) - min(w2) <= 2 and min(w1) > max(w2), (w1, w2))
         ok(f'{mood}: the back keeps its width ({min(tw)} to {max(tw)} px) and the shoulder cap is there in every frame', max(tw) - min(tw) <= 1 and all(x['cap'] for x in r), (tw, [x['cap'] for x in r][:3]))
     await ctx.close()
+
+TOG = """(()=>{const b=document.querySelector('#eggmood'),r=b.getBoundingClientRect(),cs=getComputedStyle(b),el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return {op:+cs.opacity,inView:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,top:!!el&&b.contains(el),w:r.width,h:r.height,x:r.left+r.width/2,y:r.top+r.height/2,mood:__kmEgg.state().mood}})()"""
+async def s11(b):
+    """the version button: always there, every tap counts"""
+    for dev, nm, touch in ((PHONE, 'phone', True), (DESK, 'desktop', False)):
+        ctx, pg = await page(b, dev, 'nyc'); await zoom_in(pg); await open_it(pg, touch)
+        await pg.wait_for_timeout(120); x = await pg.evaluate(TOG); m0 = x['mood']
+        if touch: await pg.touchscreen.tap(x['x'], x['y'])
+        else: await pg.mouse.click(x['x'], x['y'])
+        await pg.wait_for_timeout(150); ok(f'{nm}: a tap during the opening dissolve is honoured', (await pg.evaluate(TOG))['mood'] != m0)
+        await pg.wait_for_timeout(1200); bad = []
+        for mood in ('snow', 'spring'):
+            if (await pg.evaluate(TOG))['mood'] != mood: await pg.click('#eggmood'); await pg.wait_for_timeout(1100)
+            for T in (1, 4, 7, 9.5, 11, 13, 20, 35, 50, 62):
+                await pg.evaluate(f"__kmEgg.run({T})"); await pg.wait_for_timeout(160); x = await pg.evaluate(TOG)
+                if not (x['op'] >= .5 and x['inView'] and x['top'] and x['w'] >= 44): bad.append((mood, T, x))
+        await pg.evaluate("__kmEgg.run(62)"); await pg.wait_for_timeout(300); await pg.click('#eggre'); await pg.wait_for_timeout(900); x = await pg.evaluate(TOG)
+        if not (x['op'] >= .5 and x['inView'] and x['top']): bad.append(('replay', x))
+        if touch:
+            for vw, vh in ((844, 390), (390, 844)):
+                await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(500); x = await pg.evaluate(TOG)
+                if not (x['op'] >= .5 and x['inView'] and x['top'] and x['w'] >= 44): bad.append(('rotated', vw, x))
+        ok(f'{nm}: the button is visible, on top and full size at every phase in both versions, after a replay' + (' and after turning the phone' if touch else ''), not bad, bad[:3])
+        for gap, lab in ((1100, 'slow'), (90, 'rapid')):
+            seq = []
+            for i in range(10):
+                x = await pg.evaluate(TOG); before = x['mood']
+                if touch: await pg.touchscreen.tap(x['x'], x['y'])
+                else: await pg.mouse.click(x['x'], x['y'])
+                await pg.wait_for_timeout(gap); seq.append((before, (await pg.evaluate(TOG))['mood']))
+            await pg.wait_for_timeout(1100); end = await pg.evaluate(TOG); saved = await pg.evaluate("JSON.parse(localStorage.getItem('km:save')).spot")
+            ok(f'{nm}: 10 {lab} taps each switch the version (and the last one is saved)', all(a != c for a, c in seq) and saved == {'bench': end['mood']} and end['op'] >= .5, (seq, saved))
+        await pg.keyboard.press('Escape'); await pg.wait_for_function(gone, timeout=6000); await ctx.close()
 
 async def s9(b):
     ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(1200)
@@ -333,7 +369,7 @@ async def s9(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for i, f in enumerate((s1, s2, s3, s4, s5, s6, s7, s8, s9, s10), 1):
+        for i, f in enumerate((s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11), 1):
             if ONLY and str(i) not in ONLY: continue
             try: await f(b)
             except Exception as e: ok(f'section {i} ran to its end', False, repr(e))

@@ -20,7 +20,10 @@ const U = window.KM_SCENE.util, { hash, rng, bay, clamp, smooth, mix } = U;
 const RAD = Math.PI / 180, EYE = 3.5;   /* the eye of someone sitting on the esplanade, metres above the water */
 
 /* ---------- the story, in seconds ---------- */
-const TL = { glance: 3.4, turn: 4.3, lean: 5.0, kiss: 6.2, part: 8.8, back: 9.7, settle: 10.3, rest: 11.8, sunset: 15, dusk: 40, hold: 56 };
+const TL = { glance: 3.4, turn: 4.3, lean: 5.0, kiss: 6.2, part: 8.8, back: 9.7, settle: 10.3, rest: 11.8, sunset: 14, dusk: 30, hold: 41 };
+/* after the settle the evening runs 35% faster: the light, the sun and the lamp follow warp(T) (the light was
+   drawn for the old pace; T stays the clock of everything that moves) */
+const warp = T => T < 12 ? T : 12 + (T - 12) / .65;
 const phaseAt = T => T < TL.glance ? 'look' : T < TL.kiss ? 'turn' : T < TL.part ? 'kiss' : T < TL.sunset ? 'settle' : T < TL.dusk ? 'sunset' : 'dusk';
 /* the light: 0 golden hour (winter afternoon), 1 sunset, 2 dusk (blue hour), 3 night */
 const lightAt = T => T < 10 ? T * .012 : T < 26 ? .12 + (T - 10) / 16 * .88 : T < 40 ? 1 + (T - 26) / 14 : Math.min(3, 2 + (T - 40) / 14);
@@ -80,6 +83,7 @@ const MATS = [null], MAT = {};
   m('snow', '#f4f7fb', 's'); m('snow2', '#d5deec', 's'); m('snow3', '#a9b8d4', 's'); m('snow4', '#7f8fb6', 's');
   m('wtrunk', '#2e2530', 'w'); m('wtrunk2', '#463a44', 'w'); m('wrail', '#221d2b', 'w'); m('wslat', '#2c4a3d', 'w'); m('wslat2', '#3b6350', 'w'); m('wiron', '#1f1d27', 'w'); m('wiron2', '#4a4653', 'w'); m('lampG', '#8f8a80', 'w');
 }
+const POOL = new Set(['snow', 'snow2', 'snow3', 'snow4', 'path', 'path2', 'pad', 'pad2', 'curb', 'grass', 'grass2', 'grass3', 'shade'].map(k => MAT[k]));   /* what the lamp's light falls on */
 const TREE = ['trunk', 'trunk2', 'trunk3', 'twig', 'bl1', 'bl2', 'bl3', 'bl4', 'wtrunk', 'wtrunk2'].map(k => MAT[k]);
 
 /* ---------- the layout of one picture size and version ---------- */
@@ -236,15 +240,15 @@ function foreground(L) {
   }
   if (snow) {   /* snow lies on the top slat and the seat's edge, except where they sit */
     for (let x = cx - bw; x <= cx + bw; x++) { const sat = x > cx - 27 && x < cx + 29; if (!sat) { put(x, yb - 2, hash(x, 4) < .2 ? M.snow2 : M.snow); put(x, yb - 1, M.snow2); put(x, yb + 22, M.snow) } }
-    lamp(L, set, box);
   }
+  lamp(L, set, box);   /* the park lamp, in both versions */
 }
-/* the park lamp right of the bench (winter): a post, an arm and a lantern; L.lampAt is where its light comes from */
+/* the park lamp right of the bench: a post, an arm and a lantern (snow on it in winter); L.lampAt is where its light comes from */
 function lamp(L, set, box) {
   const { cx, yb, hy } = L, M = MAT, x = cx + (L.tall ? 63 : 70), y0 = hy - 26, y1 = yb + 41;
   box(x, x + 1, y0 + 6, y1, M.wiron); box(x - 1, x + 2, y1 - 1, y1 + 1, M.wiron); box(x - 1, x + 2, y1 - 9, y1 - 8, M.wiron2); for (let y = y0 + 8; y < y1 - 10; y += 2) set(x + 1, y, M.wiron2);
-  box(x - 2, x + 3, y0 + 5, y0 + 5, M.wiron); box(x - 2, x + 3, y0 - 1, y0 - 1, M.wiron); box(x - 3, x + 4, y0 - 2, y0 - 2, M.snow); box(x - 1, x + 2, y0 - 3, y0 - 3, M.snow); box(x - 1, x + 2, y0, y0 + 4, M.lampG); set(x - 2, y0 + 2, M.wiron); set(x + 3, y0 + 2, M.wiron);
-  for (let xx = x - 5; xx <= x + 6; xx++) for (let yy = y1 + 1; yy <= y1 + 2; yy++) if (bay(xx, yy) > .4) set(xx, yy, M.snow3);
+  box(x - 2, x + 3, y0 + 5, y0 + 5, M.wiron); box(x - 2, x + 3, y0 - 1, y0 - 1, M.wiron); if (L.snow) { box(x - 3, x + 4, y0 - 2, y0 - 2, M.snow); box(x - 1, x + 2, y0 - 3, y0 - 3, M.snow) } else { box(x - 1, x + 2, y0 - 2, y0 - 2, M.wiron); set(x, y0 - 3, M.wiron2); set(x + 1, y0 - 3, M.wiron2) } box(x - 1, x + 2, y0, y0 + 4, M.lampG); set(x - 2, y0 + 2, M.wiron); set(x + 3, y0 + 2, M.wiron);
+  for (let xx = x - 5; xx <= x + 6; xx++) for (let yy = y1 + 1; yy <= y1 + 2; yy++) if (bay(xx, yy) > .4) set(xx, yy, L.snow ? M.snow3 : M.shade);
   L.lampAt = [x + .5, y0 + 2, y1];
 }
 function tree(L, set, x0, yBase, dir, seed) {
@@ -338,21 +342,26 @@ function people(L, T, out) {
   /* a sprite; its neck rows (from s.neck down) only fill pixels nothing else holds, so a collar or the hair lies over them */
   const sp = (s, x0, y0, shear) => { for (let k = 0; k < s.p.length; k += 3) { const yy = s.p[k + 1], x = x0 + s.p[k] + (shear ? R((s.h - 1 - yy) * shear) : 0), y = y0 + yy; if (yy >= s.neck && has(x, y)) continue; set(x, y, s.p[k + 2]) } };
   const k = P.lean, q = P.rest, lift = y => clamp(1 - (y + 6) / 28, 0, 1), fat = snow ? 1 : 0;   /* a lean bends the shoulders, not the hips; winter coats are a pixel wider */
-  const late = snow && T > 45 ? clamp((T - 45) / 6, 0, 1) : 0;                                 /* snow settling on shoulders */
+  const late = snow && warp(T) > 45 ? clamp((warp(T) - 45) / 6, 0, 1) : 0;                                 /* snow settling on shoulders */
   /* her coat: round shoulders, lit along the left edge by the low sun */
   const CA = snow ? [M.wcoat, M.wcoat2, M.wcoat3] : [M.coat, M.coat2, M.coat3];
   const aX = k * 3 + q * (snow ? 5 : 4), aTop = -19 + R(q), aC = y => -14 + R(aX * lift(y)), aHW = d => (d === 0 ? 7 : d === 1 ? 10 : d === 2 ? 12 : 13) + fat;
   for (let y = aTop; y <= 24; y++) { const d = y - aTop, hw = aHW(d), c = aC(y); for (let x = c - hw; x <= c + hw; x++) set(x, y, x === c - hw || (d === 0 && x < c) ? CA[2] : x >= c + hw - 1 ? CA[1] : CA[0]) }
   /* his jacket: broader, a collar, a seam down the back (in winter a quilted puffer with a hood) */
   const CB = snow ? [M.puff, M.puff2, M.puff3] : [M.jack, M.jack2, M.jack3];
+  /* the puffer's quilting, one rule for back, shoulders and arms at rest: a channel every 6 rows, curving down
+     towards the sides as round a body, a 1-px seam (shade) and below it the lit top of the next puff, dithered
+     away from the light (lit side left) so it never reads as a bar */
+  const quilt = (x, y) => { const c = bC(y), hw = bHW(clamp(y - bTop, 0, 30)), e = clamp((x - c) / hw, -1.3, 1.3), k = (((y - bTop + Math.round(e * e * 1.6)) % 6) + 6) % 6;
+    return y - bTop < 3 ? 0 : k === 5 ? 1 : k === 0 && bay(x, y) > .55 + e * .35 ? 2 : 0 };
   /* an athletic build: a broad back, round deltoids (the widest rows), a slight taper to the waist; the puffer fuller */
   const bX = -k * 3 - q, bTop = -22 + R(k * .5 + q), bC = y => 15 + R(bX * lift(y)), bfat = snow ? 2 : 0;
   const bHW = d => ([9, 13, 15, 16, 17, 17, 17, 17, 17][d] || Math.max(15, 17 - ((d - 8) >> 2))) + bfat;
   for (let y = bTop; y <= 24; y++) { const d = y - bTop, hw = bHW(d), c = bC(y), up = d > 0 ? bHW(d - 1) : -1, cu = bC(y - 1);
     for (let x = c - hw; x <= c + hw; x++) { const top = x < c && (d === 0 || x < cu - up);   /* the lit curve over the shoulder */
-      set(x, y, x === c - hw || top ? CB[2] : x >= c + hw - 1 || (x > c && d > 0 && x > cu + up) ? CB[1] : snow ? (d % 5 === 4 ? CB[1] : d % 5 === 0 && d > 0 && x < c ? CB[2] : CB[0]) : (x === c && d > 3 ? CB[1] : (x === c - hw + 5 || x === c + hw - 6) && d > 5 && d < 12 ? CB[1] : CB[0])) } }
+      set(x, y, x === c - hw || top ? CB[2] : x >= c + hw - 1 || (x > c && d > 0 && x > cu + up) ? CB[1] : snow ? CB[quilt(x, y)] : (x === c && d > 3 ? CB[1] : CB[0])) } }
   { const cS = bC(bTop + 5);   /* both shoulder caps, round, unioned with his back (the arms hang from their middles) */
-    for (const sd of [-1, 1]) { const ox = cS + sd * 12; for (let y = bTop; y <= bTop + 10; y++) for (let x = ox - 6; x <= ox + 6; x++) if (((x + .5 - ox) / 5.5) ** 2 + ((y + .5 - bTop - 5) / 5) ** 2 <= 1) { const lit = y === bTop || !(((x + .5 - ox) / 5.5) ** 2 + ((y - .5 - bTop - 5) / 5) ** 2 <= 1) && y < bTop + 5; set(x, y, lit && (sd < 0 || x < ox) ? CB[2] : CB[0]) } } }
+    for (const sd of [-1, 1]) { const ox = cS + sd * 12; for (let y = bTop; y <= bTop + 10; y++) for (let x = ox - 6; x <= ox + 6; x++) if (((x + .5 - ox) / 5.5) ** 2 + ((y + .5 - bTop - 5) / 5) ** 2 <= 1) { const lit = y === bTop || !(((x + .5 - ox) / 5.5) ** 2 + ((y - .5 - bTop - 5) / 5) ** 2 <= 1) && y < bTop + 5; set(x, y, lit && (sd < 0 || x < ox) ? CB[2] : snow ? CB[quilt(x, y)] : CB[0]) } } }
   let torsoW, capOn;   /* (tests) his back's width and the near shoulder cap, before anything lies over them */
   { const cS = bC(bTop + 5), row = bTop + 8; let l = cS, r = cS; while (CB.includes(has(l - 1, row))) l--; while (CB.includes(has(r + 1, row))) r++; torsoW = r - l + 1; capOn = CB.includes(has(cS - 12, bTop + 5)) }
   if (snow) { const c = aC(aTop + 1), hw = aHW(1) + 1; for (let x = c - hw; x <= c + hw; x++) { const b = (x * 7 + 3) % 5 < 2 ? 1 : 0; set(x, aTop - 1 - b, M.fur3); set(x, aTop - b, M.fur3); set(x, aTop + 1, M.fur); set(x, aTop + 2, (x + 1) % 4 === 0 ? M.fur2 : M.fur); if ((x + 2) % 3 !== 0) set(x, aTop + 3, M.fur2) } }   /* a fur collar across her shoulders */
@@ -410,11 +419,14 @@ function people(L, T, out) {
        rest merges into the back: the back's pixels count as its own, so only its outer contour shows (lit on the
        left, in shade on the right, as the back's edges are), with a faint 1-px line where it meets the back low down;
        the snowy puffer's bands run across back and sleeve by row, as one garment */
+    const backPx = new Set(); if (merge) for (const [x, y] of m.values()) if (CB.includes(has(x, y))) backPx.add(key(x, y));
     const body = new Set(); if (merge) for (const [x, y] of m.values()) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2]]) if (!m.has(key(x + dx, y + dy)) && CB.includes(has(x + dx, y + dy))) body.add(key(x + dx, y + dy));
     const on = (x, y) => m.has(key(x, y)) || body.has(key(x, y));
     for (const [x, y, part, sl] of m.values()) { const up = !on(x, y - 1), dn = !on(x, y + 1), dn2 = !on(x, y + 2), out = !on(x + side, y), inn = !on(x - side, y), d = y - bTop;
-      if (merge) set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : out ? (side < 0 ? CB[2] : CB[1]) : up ? (side < 0 ? CB[2] : CB[0]) : sl > 10 && body.has(key(x - side, y)) ? CB[1] : snow && d % 5 === 4 ? CB[1] : CB[0]);
-      else set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : up || (out && !dn) ? CB[2] : dn || (part === 0 && dn2) || inn ? CB[1] : snow && Math.floor(sl) % 5 === 4 ? CB[1] : CB[0]);
+      if (merge) { const onBack = backPx.has(key(x, y));
+        if (sl > 11 && sl < 15.5 && !m.has(key(x - side, y)) && onBack) set(x, y, CB[1]);   /* the crease at the elbow */
+        else if (!onBack) set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : out ? (side < 0 ? CB[2] : CB[1]) : snow ? CB[quilt(x, y)] : CB[0]) }
+      else set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : up || (out && !dn) ? CB[2] : dn || (part === 0 && dn2) || inn ? CB[1] : snow && Math.floor(sl) % 6 === 5 ? CB[1] : snow && Math.floor(sl) % 6 === 0 && up === false && !m.has(key(x, y - 2)) ? CB[2] : CB[0]);
       pts.push(x, y) }
     const hd = [Math.cos(f2), Math.sin(f2)], hx = Math.round(Wr[0] + hd[0] * 2 - 2), hy = Math.round(Wr[1] + hd[1] * 2 - 2), HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
     const HAND = side < 0 ? ['.US.', 'USSS', 'SSST', 'SSST', '.ST.'] : ['.UU.', 'USSS', 'SSST', 'SSST', '.TT.'];
@@ -434,13 +446,13 @@ function frame(W, H, T, opt) {
   opt = opt || {};
   const L = layout(W, H, opt.mood), { hy, cx, yw, yr, ppd, snow, wl } = L, n = W * H, still = !!opt.still, calm = !!opt.calm, M = MAT;
   if (!BUF || BUF.length !== n * 4) BUF = new Uint8ClampedArray(n * 4);
-  const d = BUF, Lt = lightAt(T), tt = still ? 0 : T;
+  const d = BUF, Tw = warp(T), Lt = lightAt(Tw), tt = still ? 0 : T;
   const put = (i, c) => { const o = i * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255 };
   const add = (i, c, a) => { const o = i * 4; d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a };
   /* the sky's colours for this light, in bands */
   const stops = SKY[L.mood].map(k => at4(k, Lt)), lut = [];
   for (let b = 0; b <= NB + 6; b++) { const v = Math.min(1, b / NB); let j = 0; while (j < 3 && v > SKYPOS[j + 1]) j++; lut.push(mix(stops[j], stops[j + 1], (v - SKYPOS[j]) / (SKYPOS[j + 1] - SKYPOS[j]))) }
-  const alt = sunAlt(T), sx = L.X(sunAz(alt, snow)), sy = hy - alt * ppd, sunC = at4(C_SUN, clamp(1.9 - alt * .32, 0, 3)), glow = clamp(1.1 - Lt * .34, 0, 1) * (snow ? .8 : 1), GR = (snow ? 80 : 46) + ppd * 8;
+  const alt = sunAlt(Tw), sx = L.X(sunAz(alt, snow)), sy = hy - alt * ppd, sunC = at4(C_SUN, clamp(1.9 - alt * .32, 0, 3)), glow = clamp(1.1 - Lt * .34, 0, 1) * (snow ? .8 : 1), GR = (snow ? 80 : 46) + ppd * 8;
   for (let y = 0, i = 0; y < yw; y++) for (let x = 0; x < W; x++, i++) {
     const dx = x - sx, dy = (y - sy) * 1.5, q = dx * dx + dy * dy, gl = q < GR * GR ? (1 - Math.sqrt(q) / GR) : 0;
     const v = L.band[Math.min(i, L.band.length - 1)] + gl * gl * .34 * glow, c = lut[clamp(Math.floor(v * NB + bay(x, y)), 0, NB + 5)], o = i * 4;
@@ -455,16 +467,16 @@ function frame(W, H, T, opt) {
   /* a few birds cross the evening sky; after dark, the lights of a plane */
   if (Lt < 1.7) { const a = clamp((1.7 - Lt) * 2, 0, 1) * .8, bc = at4(FAR[L.mood][B_CAN], Lt); for (let j = 0; j < 4; j++) { const x = Math.round(W * .82 - tt * (2.6 + j * .15) - j * 11 + (j & 1) * 3), y = Math.round(hy - (L.tall ? 78 : 50) * L.k - j * 5 + (j & 1) * 9 + Math.sin(tt * .7 + j) * 2), up = Math.sin(tt * 5 + j * 1.7) > 0; if (x < 2 || x >= W - 2 || y < 2) continue;
       add(y * W + x, bc, a); add((y - (up ? 1 : 0)) * W + x - 1, bc, a); add((y - (up ? 1 : 0)) * W + x + 1, bc, a); if (!up) { add(y * W + x - 2, bc, a * .6); add(y * W + x + 2, bc, a * .6) } } }
-  if (Lt > 1.9 && !still) { const pt = T - 36, x = Math.round(W * .1 + pt * 2.4), y = Math.round(hy * (L.tall ? .42 : .3) - pt * .35); if (x >= 0 && x < W - 1 && y > 1) { add(y * W + x, [255, 250, 235], .85); if (Math.sin(T * 5) > .2) add(y * W + x + 1, [255, 80, 70], .9) } }
+  if (Lt > 1.9 && !still) { const pt = Tw - 36, x = Math.round(W * .1 + pt * 2.4), y = Math.round(hy * (L.tall ? .42 : .3) - pt * .35); if (x >= 0 && x < W - 1 && y > 1) { add(y * W + x, [255, 250, 235], .85); if (Math.sin(T * 5) > .2) add(y * W + x + 1, [255, 80, 70], .9) } }
   /* the sun; how much of its disc shows decides how strong its path on the water is */
   let seen = 0;
   { const r = 5, rim = mix(sunC, stops[4], .35); let all = 0; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const x = Math.round(sx) + xx, y = Math.round(sy) + yy, q = xx * xx + yy * yy; if (q > r * r + 2) continue; all++; if (x < 0 || x >= W || y < 0 || y > hy) continue; if (!L.bg[y * W + x]) seen++; put(y * W + x, q > (r - 1.4) ** 2 ? rim : sunC) } seen /= all }
   /* far flakes fall behind the far shore's lights but in front of the sky */
   const flake = (layer, cnt, sp, size, col) => { for (let j = 0; j < cnt; j++) { const span = H + 12, y = Math.round(((hash(j, 40 + layer) * span + tt * sp * (.8 + hash(j, 43) * .4)) % span) - 6), x = Math.round(((hash(j, 41 + layer * 3) * (W + 20) + tt * sp * .22 + Math.sin(tt * (.5 + hash(j, 42)) + j) * (1 + layer)) % (W + 20)) - 10);
-      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { const X = x + a, Y = y + b; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; if (layer === 0 && (Y >= yw || L.fg[Y * W + X])) continue; let c = col;
+      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { const X = x + a, Y = y + b; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; if (layer === 0 && (Y >= yw || L.fg[Y * W + X])) continue; if (layer === 1 && L.ppl && L.ppl[Y * W + X]) continue;   /* small flakes fall behind the two of them: no specks on their backs */ let c = col;
         if (L.lit && layer > 0) { const [lx, ly, lb] = L.lampAt, dy = Y - ly; if (dy > 0 && Y < lb && Math.abs(X - lx) < dy * .62 + 2) c = C_LAMP } put(Y * W + X, c) } } };
   const pal = MATS.map(m => m && at4(TINT[m[1]], Lt).map((t, q) => m[0][q] * t));
-  L.lit = snow && T >= 22 && !(T < 22.7 && !still && hash(Math.floor(T * 14), 3) < .45);   /* the lamp flickers on */
+  L.lit = Tw >= 22 && !(Tw < 22.7 && !still && hash(Math.floor(T * 14), 3) < .45);   /* the lamp flickers on, in both versions */
   /* the far shore */
   { const F = FAR[L.mood], cols = []; for (const q in F) cols[q] = at4(F[q], Lt); const g = L.bg;
     cols[B_MAN2] = cols[B_MAN].map(v => v * .93); cols[B_MANH] = mix(cols[B_MAN], cols[B_HAZE], .5);
@@ -500,14 +512,14 @@ function frame(W, H, T, opt) {
   const fg = L.fg; for (let i = 0; i < n; i++) if (fg[i]) put(i, pal[fg[i]]);
   /* the lamp's light on the snow, and its glow */
   if (L.lit) { const [lx, ly, lb] = L.lampAt, amt = clamp(.25 + (Lt - 1) * .35, .25, .7);
-    for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(lx) - 40; x <= lx + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - lx) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (q < 1 && (fg[y * W + x] === M.snow || fg[y * W + x] === M.snow2 || fg[y * W + x] === M.snow3 || fg[y * W + x] === M.snow4) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
+    for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(lx) - 40; x <= lx + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - lx) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (q < 1 && POOL.has(fg[y * W + x]) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
     for (let yy = -8; yy <= 8; yy++) for (let xx = -8; xx <= 8; xx++) { const q = Math.hypot(xx, yy) / 8.5, X = Math.round(lx) + xx, Y = ly + yy; if (q < 1 && X >= 0 && X < W && Y >= 0 && bay(X, Y) > q * .9) add(Y * W + X, C_LAMP, (1 - q) * .55) }
     for (let yy = -2; yy <= 2; yy++) for (let xx = -1; xx <= 2; xx++) put((ly + yy) * W + Math.round(lx - .5) + xx - 0, C_LAMP) }
   /* the people, then the bench's back in front of them */
   const ppl = L.ppl || (L.ppl = new Uint8Array(n)), y0 = Math.max(0, L.yb - 52), y1 = Math.min(H, L.yb + 26); ppl.fill(0, y0 * W, y1 * W);
   const P = people(L, T, ppl); for (let i = y0 * W; i < y1 * W; i++) if (ppl[i]) put(i, pal[ppl[i]]);
   for (let q = 0, s = L.slats; q < s.length; q += 2) put(s[q], pal[s[q + 1]]);
-  if (snow && T > 45) { const a = clamp((T - 45) / 6, 0, 1); for (let x = cx - 26; x <= cx + 28; x++) if (!ppl[(L.yb - 1) * W + x] && hash(x, 33) < a) put((L.yb - 1) * W + x, pal[M.snow]) }
+  if (snow && Tw > 45) { const a = clamp((Tw - 45) / 6, 0, 1); for (let x = cx - 26; x <= cx + 28; x++) if (!ppl[(L.yb - 1) * W + x] && hash(x, 33) < a) put((L.yb - 1) * W + x, pal[M.snow]) }
   /* hearts from the kiss: a small burst that floats up and thins out (in winter two fewer, and a breath in the cold
      air as they part); one still heart in a calm picture */
   const hT = T - TL.kiss - .08;
@@ -524,7 +536,8 @@ function frame(W, H, T, opt) {
       for (let j = 0, m = Math.round(n / 5200); j < m; j++) {
         const sp = 5 + hash(j, 11) * 6, span = H + 30, y = ((hash(j, 12) * span + T * sp) % span) - 15, x = ((hash(j, 13) * (W + 40) + T * (2.5 + hash(j, 14) * 4) + Math.sin(T * (.8 + hash(j, 15)) + j) * 5) % (W + 40)) - 20;
         const xi = Math.round(x), yi = Math.round(y); if (xi < 0 || xi >= W - 1 || yi < 0 || yi >= H) continue;
-        put(yi * W + xi, pal[hash(j, 16) < .5 ? M.bl3 : M.bl4]); if (Math.sin(T * 3 + j * 2) > .2) put(yi * W + xi + 1, pal[M.bl2]);
+        let inLight = false; if (L.lit) { const [lx, ly, lb] = L.lampAt, dy = yi - ly; inLight = dy > 0 && yi < lb && Math.abs(xi - lx) < dy * .62 + 2 }   /* petals in the lamp's cone catch its light */
+        put(yi * W + xi, inLight ? C_LAMP : pal[hash(j, 16) < .5 ? M.bl3 : M.bl4]); if (Math.sin(T * 3 + j * 2) > .2) put(yi * W + xi + 1, inLight ? mix(C_LAMP, pal[M.bl2], .4) : pal[M.bl2]);
       }
       const f = clamp((T - .4) / 1.7, 0, 1), px = Math.round(cx + 36 - (1 - f) * 16 + Math.sin(f * 7) * 3 * (1 - f)), py = Math.round(L.yb - 1 - (1 - f) * (1 - f) * 34); put(py * W + px, pal[M.bl3]); put(py * W + px + 1, pal[f < 1 ? M.bl2 : M.bl4]);
     }
@@ -588,6 +601,7 @@ function draw(t) {
   if (r < 1) { const e = r * r * (3 - 2 * r), o = S.ord; for (let i = 0; i < n; i++) if (o[i] > e * 1.02) d[i * 4 + 3] = 0; S.next = 0 }
   S.ctx.putImageData(img, 0, 0);
   const el = $('#bench'); if (el.dataset.phase !== ph) el.dataset.phase = ph;
+  { const w = !!(S.old && S.old.dir); const mb = $('#eggmood'); if (mb.classList.contains('wait') !== w) mb.classList.toggle('wait', w) }
   if (!S.re && S.T >= TL.rest + 4) { S.re = true; $('#eggre').classList.remove('hide'); requestAnimationFrame(() => $('#eggre').classList.add('on')) }
   if (S.closing && (S.calm ? t - S.closeT > 260 : r <= 0)) return finish();
   if (S.closing) S.next = 0;   /* (a frame's timestamp can be older than the moment Close was pressed) */
@@ -602,6 +616,7 @@ function tick(t) {
 const kick = () => { if (!S) return; clearTimeout(S.timer); if (!S.raf) S.raf = requestAnimationFrame(tick) };
 /* the button shows the version it switches to, and says so; the picture's text alternative follows the version */
 function moodUI() { const b = $('#eggmood'), snow = S.mood === 'snow'; b.classList.toggle('to-spring', snow); b.setAttribute('aria-label', snow ? 'Switch to the spring sunset' : 'Switch to the snowy evening'); $('#bench').dataset.mood = S.mood;
+  b.title = snow ? 'Spring sunset' : 'Snowy evening';
   $('#eggc').setAttribute('aria-label', ALT.replace('%', snow ? 'in falling snow, under bare trees and a park lamp,' : 'under cherry blossom')) }
 const ALT = 'Pixel art: two people sit on a park bench % and watch evening fall over a river and a city skyline. They turn to each other and kiss, then one rests their head on the other\u2019s shoulder as the sky darkens and the city lights come on.';
 function open(api) {
