@@ -19,7 +19,7 @@
 | world-aurora / world-blue-marble | 16.2 | 15.1 | 14.7 | 8.5 | 8 | 3.8 | warn |
 | world-blue-marble / world-desk-globe | 34.1 | 32.2 | 32.2 | 36.4 | 40 | 45.7 | ok |
 
-  Colour-blind check: `tools/check_themes.py` and the vt `map.colours` rules (normal, protanopia, deuteranopia, tritanopia). Original look, exempt from the hard rules. Known: the selection outline (#00ff78) is within 20 Lab of the ocean and a named colour under simulated colour blindness (`map.colours.world.classic.*`, kept as a known issue: the fix is in `app.js`).
+  Colour-blind check: `tools/check_themes.py` and the vt `map.colours` rules (normal, protanopia, deuteranopia, tritanopia). Original look, exempt from the hard rules. Fixed 2026-12-05 (app.js `TH.world`): the found cyan, named colour 0, 47,211,224 -> 33,197,210 (#21C5D2, about 5 L* darker, same hue) and the selection outline 0,255,120 -> 9,255,124 (no visible change), so the outline is at least 20 Lab from every named colour, the ocean and the "Show me" colour under normal vision and simulated protanopia, deuteranopia and tritanopia (it was 16.2 from the cyan under tritanopia). Darkening the outline itself, as the round-1 review suggested, made it closer to the cyan; darkening the cyan a little fixed it. `map.colours.world.classic.*` is no longer a known issue. Sean's decision for the 2026-12-05 run: player-facing colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
   Preview sheet: `docs/art/reviews/2026-12-05/themes/palette-world-siblings.png`.
 - **Do-not list for this theme:**
   - No national symbols, flags or landmarks on the globe: it stays the whole Earth.

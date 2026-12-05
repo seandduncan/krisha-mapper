@@ -32,9 +32,9 @@
 | classic / night | 20.2 | 19.5 | 19.5 | 12.8 | 150 | 10.6 | ok |
 
 Warnings (original look, not changed): FFD21E / FCD116 near-duplicate (a named yellow and the UI accent); found red
-vs selection violet dL* 0.8. Colour-blind (tools/vt): known issue `map.colours.mnl.*`, the violet selection outline
-(160,60,255) is 12.6 from the named blue under CVD (< 20). The colours live in `app.js` TH (outside this stream):
-proposed fix in the art-pass report.
+vs selection violet dL* 0.8. Colour-blind (tools/vt): fixed 2026-12-05 (app.js `TH.mnl`): the violet selection outline 160,60,255 -> 133,46,255
+(a deeper violet, 5 L* darker), now at least 20 Lab from the named blue under CVD (was 12.6). Manila Bay Sunset passes
+`map.colours`; the known issue is narrowed to Manila Dawn (`map.colours.mnl.dawn.*`). Sean's decision for the 2026-12-05 run: player-facing colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
 
 ## Do-not list
 - The sun is drawn as the flag's sun (eight rays) over the bay: never on land, never with the stars or text; see the

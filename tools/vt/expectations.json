@@ -78,40 +78,12 @@
    "reason": "the selected province (the biggest unnamed one on screen) does not show the two selection colours: it is painted in one colour only ((24, 18, 36) classic, (16, 15, 27) habagat, (179, 191, 205) parol); not investigated further"
   },
   {
-   "id": "map.colours.world.classic.*",
-   "reason": "palette (app.js TH.world, the original look): the selection outline is within 20 Lab of the ocean and a named colour under simulated colour blindness (16.2, 19.6; the stricter visual_testing.md 6.2 rule). The Aurora and Desk Globe themes pass since 2026-12-05"
-  },
-  {
-   "id": "map.colours.usa.classic.*",
-   "reason": "palette (app.js TH.usa, the original look): named colours 0 and 4 are 5.1 apart under colour-blindness simulation; selection outline 11.8-19.7 from the sea and a named colour. Fourth of July and Park Poster pass since 2026-12-05"
-  },
-  {
-   "id": "map.colours.usc.classic.*",
-   "reason": "same palette as usa"
-  },
-  {
-   "id": "map.colours.ny.classic.*",
-   "reason": "palette (app.js TH.ny, the original look): selection outline vs named colours under CVD simulation (15.8). Lake-Effect Snow and Great Lakes Summer pass since 2026-12-05"
-  },
-  {
-   "id": "map.colours.nyc.classic.*",
-   "reason": "palette (app.js TH.nyc, the original look): the selection outline (orange) is 18.6 from named colour 0 (pink) under CVD simulation (< 20); the other NYC themes pass since the 2026-12-05 art pass"
-  },
-  {
    "id": "map.colours.nysub.*",
    "reason": "as map.colours.nyc"
   },
   {
-   "id": "map.colours.nyhd.classic.*",
-   "reason": "as map.colours.nyc.classic (app.js TH.nyhd)"
-  },
-  {
-   "id": "map.colours.php.*",
-   "reason": "palette: unnamed land vs named colour 0 (sun yellow) 5.5 under CVD; named 0 vs 5 3.5"
-  },
-  {
-   "id": "map.colours.mnl.*",
-   "reason": "palette: selection outline (violet) vs named blue under CVD simulation"
+   "id": "map.colours.mnl.dawn.*",
+   "reason": "palette (themes.js Manila Dawn): land vs water, and the selection outline vs the sea, a named colour and the \"Show me\" colour under CVD simulation. Manila Bay Sunset (classic) passes since 2026-12-05"
   },
   {
    "id": "map.labels.nysub.*",
