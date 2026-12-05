@@ -37,3 +37,12 @@ Stream brief: `docs/art/reviews/2026-12-05/stream-brief.md`. Before: `before/`. 
 - Scale: the bench and the two of them are drawn a little larger than life against the far shore (the bench 92 px wide where a true-scale bench at this distance would be narrower). Kept on purpose: they are the subject, and at 1x on a phone a true-scale couple would be a few pixels of hair. Not widened.
 - Portrait: lowering the horizon (hy 0.64 -> 0.67) to shrink the bottom band left an empty sky over the cherries, and thinning the inner clumps exposed bare twigs in spring; both reverted. Flagged for a decision.
 - The Octagon stays at its true bearing, right behind their heads; its tower and dome are now in the far grey so they no longer ring the heads.
+
+## Round 2 fixes
+
+- Frames: 91 (an in-between before settle 61). Story time unchanged (19.28 s): the 80 ms comes out of the hold at frame 70; part frames 33-36 are 60 ms each, so none is shorter than a 24 fps tick.
+- Hair: her strands are staggered and 3-7 px long (no 4 px grid); hairA3 clusters on the crown and upper-left curve (about 5.5% of her hair); a hairA4 outline on her lower-left hair. His lit top-left arc is hairB2 in the back views only (in profile it would put his light hair on her side of the bench, which egg_test checks at the kiss). A third beard tone (beard3) under his jaw.
+- The part tail (30-31) is redrawn from the original drawings with her leading. In the rest idle she breathes a beat after him.
+- How: the same scratchpad rule script, now run over the round-1 export. The 91 frames were assembled into a scratch sprite with the Aseprite CLI (PNG sequence, no script) and copied into the sources with the Aseprite MCP (copy_layers_between_sprites), where durations and tags were set; exported with `globe_frames.lua`.
+- Scene: see docs/easter_egg.md (boat, lamp pool and rims, tall-layout canopy values, ground shadow and leading lines, Octagon in the far grey, symmetric bench ends).
+- Not done: the plaid dip over the shoulder, the 2 px fur collar, the shoulder steps, the rest arm 2 px lower, the chin gap in the kiss, the iron legs lit on the right in the spring backlight.

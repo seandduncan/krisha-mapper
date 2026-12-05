@@ -175,9 +175,9 @@ function background(L) {
   for (let a = 226.5; a < 266; a += 6) bld(L.X(a), L.X(a + 4.4) - 1, 14 + ((a * 7 | 0) % 3), B_BRK, B_BRKL, 3, a | 0);   /* the apartment slabs, on to the left edge */
   for (const a of [314, 322.6, 331.2, 339.8]) bld(L.X(a), L.X(a + 6.6) - 1, 8, B_BRK, B_BRKL, 2, a | 0);           /* the long low hospital */
   { const a = VIEW.marks.octagon[0], mx = R(L.X(a)), wg = R(11 * k), th = R(11 * k), tw = R(3 * k);                  /* the Octagon: wings, tower, dome, finial */
-    box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - 1, B_STONE); box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - R(7 * k), B_ROOF); box(mx - tw - wg, mx - tw - wg, wl - R(7 * k) + 1, wl - 1, B_STONEL);
+    box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - 1, B_MAN); box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - R(7 * k), B_ROOF); box(mx - tw - wg, mx - tw - wg, wl - R(7 * k) + 1, wl - 1, B_STONE);
     /* (the tower stands right behind their heads at its true bearing: its top and dome are kept low in contrast, a grey
-       dome and a tower in the far grey, only the low wings in pale stone, so they do not ring the heads) */
+       dome, tower and wings in the far grey, only the lit corners in pale stone, so they do not ring the heads) */
     box(mx - tw, mx + tw, wl - th, wl - 1, B_MAN); box(mx - tw, mx - tw, wl - th, wl - 1, B_STONE);
     box(mx - tw + 1, mx + tw - 1, wl - th - 2, wl - th - 1, B_MAN); box(mx - tw + 2, mx + tw - 2, wl - th - 3, wl - th - 3, B_MAN); box(mx, mx, wl - th - 5, wl - th - 4, B_MAN);
     wins.push([(wl - th + 3) * W + mx, .05, 2, 1], [(wl - R(7 * k) + 2) * W + mx - tw - 4, .3, 0, 1], [(wl - R(7 * k) + 2) * W + mx + tw + 5, .5, 0, 1]) }
@@ -232,6 +232,8 @@ function foreground(L) {
   /* trees: one each side of the bench; in a wide picture farther apart, so the sun stands between them */
   const tx0 = Math.max(9, cx - (L.tall ? 84 : Math.max(112, Math.round(W * .38)))), tx1 = Math.min(W - 10, cx + (L.tall ? 82 : Math.max(116, Math.round(W * .36))));
   tree(L, set, tx0, yg + 9, 1, 3); tree(L, set, tx1, yg + 5, -1, 11);
+  if (L.tall) for (const s of [-1, 1]) { const x0 = cx + s * 78, x1 = cx + s * 44, y1 = yb + 38;   /* a paving seam from each lower corner to a bench leg */
+    for (let y = H - 1; y > y1; y--) { const x = Math.round(x0 + (x1 - x0) * (H - 1 - y) / (H - 1 - y1)), i = y * W + x; if (POOL.has(g[i]) || g[i] === M.bl2 || g[i] === M.bl3 || g[i] === M.bl4) g[i] = snow ? M.snow3 : (g[i] === M.grass || g[i] === M.grass2 || g[i] === M.grass3 ? M.grass3 : M.path2) } }
   /* the bench, from behind: iron ends and a middle leg (the back slats are drawn over the people: L.slats) */
   const bw = 46, sl = L.slats = [], put = (x, y, v) => { if (x >= 0 && x < W && y >= 0 && y < H) sl.push(y * W + x, v) };
   const SL = snow ? [M.wslat, M.wslat2, M.wslat2] : [M.slat, M.slat2, M.slatLit], IR = snow ? [M.wiron, M.wiron2] : [M.iron, M.iron2];
@@ -239,7 +241,7 @@ function foreground(L) {
   for (let y = yb; y <= yb + 20; y++) { const q = (y - yb) % 4; if (q === 3) continue; for (let x = cx - bw; x <= cx + bw; x++) put(x, y, y === yb ? SL[2] : q === 0 ? SL[1] : SL[0]) }
   for (let x = cx - bw - 1; x <= cx + bw + 1; x++) { put(x, yb + 23, SL[1]); put(x, yb + 24, SL[0]) }   /* the seat's back edge */
   for (const s of [-1, 0, 1]) {
-    const x = cx + s * (bw - 2);
+    const x = cx + s * (bw - 2) - (s > 0 ? 1 : 0);   /* the two ends stand symmetric about the middle */
     for (let y = yb - 1; y <= yb + 37; y++) { put(x, y, IR[0]); put(x + 1, y, y < yb + 25 ? IR[1] : IR[0]) }
     put(x - 1, yb + 37, IR[0]); put(x + 2, yb + 37, IR[0]); put(x - 1, yb + 36, IR[0]); put(x + 2, yb + 36, IR[0]);
     if (s) for (let a = 0; a <= 16; a++) { const t = -1.5708 + a / 16 * 1.75, ax = x + .5 + s * 2, px = Math.round(ax + s * Math.cos(t) * 3), py = Math.round(yb + 23 + Math.sin(t) * 7); put(px, py, IR[0]); if (snow && a < 9) put(px, py - 1, M.snow) }   /* the arm: a quarter hoop */
@@ -296,12 +298,19 @@ function tree(L, set, x0, yBase, dir, seed) {
   const cl = []; for (let q = 0; q < 6 && puffs.length; q++) { let best = 0, bd = -1; for (let i = 0; i < puffs.length; i++) { let d = 1e9; for (const c of cl) d = Math.min(d, Math.hypot(puffs[i][0] - c[0], puffs[i][1] - c[1])); if (!cl.length) d = puffs[i][2]; if (d > bd) { bd = d; best = i } } cl.push([puffs[best][0], puffs[best][1], 0, 0, 0, 0]) }
   const own = puffs.map(p => { let b = 0, bd = 1e9; cl.forEach((c, i) => { const d = Math.hypot(p[0] - c[0], p[1] - c[1]); if (d < bd) { bd = d; b = i } }); const c = cl[b]; c[2] += p[0]; c[3] += p[1]; c[4]++; return b });
   for (const c of cl) { c[0] = c[2] / c[4]; c[1] = c[3] / c[4]; c[5] = 6 } puffs.forEach((p, i) => { const c = cl[own[i]]; c[5] = Math.max(c[5], Math.hypot(p[0] - c[0], p[1] - c[1]) + p[2]) });
-  puffs.forEach(([px, py, pr], pi) => { const c = cl[own[pi]]; for (let dy = -Math.ceil(pr); dy <= pr; dy++) for (let dx = -Math.ceil(pr) - 1; dx <= pr + 1; dx++) {
+  /* in a tall picture the lobes that lean into the gap over the skyline sit one value step down (the brightest pink
+     stays on the outer and upper lobes), and the lowest of them are lifted 9 px clear of the skyline */
+  const inner = (x, y) => L.tall && Math.abs(x - cx) < 70 && y > hy - 150, low = (x, y) => L.tall && Math.abs(x - cx) < 70 && y > hy - 95;
+  for (const p of puffs) if (low(p[0], p[1])) p[1] -= 9;
+  puffs.forEach(([px, py, pr], pi) => { const c = cl[own[pi]], dim = inner(px, py) && hash(pi, seed) < .8; for (let dy = -Math.ceil(pr); dy <= pr; dy++) for (let dx = -Math.ceil(pr) - 1; dx <= pr + 1; dx++) {
     const x = Math.round(px + dx), y = Math.round(py + dy), q = Math.hypot(dx / 1.25, dy) / pr; if (q > 1 || x < 0 || x >= W || y < 0 || y >= H) continue;
     const h = hash(x * 7 + seed, y * 3), i = y * W + x, under = g[i]; if (q > .72 && h < (q - .72) * 2.2 && under !== M.twig && under !== M.trunk2) continue;   /* airy at the rim, but never a hole onto a twig */
     const lit = (-(x - c[0]) * .5 + (y - c[1]) * .85) / c[5] + (-dx * .3 + dy * .5) / pr * .35 + (h - .5) * .28;
-    g[i] = lit > .52 ? M.bl4 : lit > .02 ? M.bl3 : lit > -.74 ? M.bl2 : M.bl1;
+    const v = lit > .52 ? 3 : lit > .02 ? 2 : lit > -.74 ? 1 : 0; g[i] = [M.bl1, M.bl2, M.bl3, M.bl4][Math.max(0, v - (dim ? 1 : 0))];
   } });
+  /* where a lifted lobe leaves a twig bare: small blossom clusters along it every few pixels (Okame flowers before it leafs) */
+  if (L.tall) for (let y = Math.max(0, hy - 104); y < hy; y++) for (let x = Math.max(0, Math.round(cx - 70)); x < Math.min(W - 1, cx + 70); x++) { const i = y * W + x;
+    if ((g[i] === M.twig || g[i] === M.trunk2) && hash(x * 5 + seed, y * 3) < .3) { g[i - W] = M.bl2; if (hash(x, y + seed) < .5) g[i - W + 1] = M.bl3 } }
 }
 
 /* ---------- the two of them, from behind (x from the middle of the bench, y from the top of its back) ----------
@@ -437,23 +446,26 @@ function frame(W, H, T, opt) {
   /* a small boat goes by now and then, right to left, behind the railing: a dark hull on a water row, a pale cabin, a
      lit window after dusk, a little wake. It rocks 1 px on its own beat; where it is is a pure function of T */
   { const per = 90, u = (tt + 52) % per, x0 = Math.round(W + 12 - u * (W + 40) / (per * .8)), wy = L.yr + 6, bob = !still && Math.sin(tt * 2.3) > .35 ? 1 : 0;
-    const F = FAR[L.mood], hull = at4(F[B_CAN], Lt), cab = at4(F[B_STONE], Lt), cab2 = at4(F[B_MAN], Lt), wk = stops[4];
+    const F = FAR[L.mood], wo = (wy * W + clamp(x0 + 5, 0, W - 1)) * 4, water = [d[wo], d[wo + 1], d[wo + 2]], hull = water.map(v => v * .58), cab = at4(F[B_STONEL], Lt), cab2 = at4(F[B_STONE], Lt), wk = mix(stops[4], [255, 255, 255], .3), gun = Lt > 1.6 ? C_WIN[1] : null;
     const px = (x, y, c) => { if (x >= 0 && x < W && y > hy && y < yw) put(y * W + x, c) };
     if (x0 > -14 && x0 < W + 2) {
       for (let x = 1; x <= 8; x++) px(x0 + x, wy, hull); for (let x = 0; x <= 9; x++) for (let y = wy - 1 - bob; y < wy; y++) px(x0 + x, y, hull);
       for (let x = 3; x <= 6; x++) px(x0 + x, wy - 2 - bob, x === 3 ? cab : cab2); for (let x = 4; x <= 5; x++) px(x0 + x, wy - 3 - bob, cab);
-      if (Lt > 1.3) px(x0 + 5, wy - 2 - bob, C_WIN[1]);
-      for (let x = 10; x <= 13; x++) if (x0 + x < W && x0 + x >= 0 && (x < 12 || bay(x0 + x, wy) > .5)) add(wy * W + x0 + x, wk, .5 - (x - 10) * .1) } }
+      if (Lt > 1.3) px(x0 + 5, wy - 2 - bob, C_WIN[1]); if (gun) for (let x = 1; x <= 8; x += 2) px(x0 + x, wy - 1 - bob, gun);
+      for (let x = 10; x <= 14; x++) if (x0 + x < W && x0 + x >= 0 && (x < 12 || bay(x0 + x, wy) > .4)) add(wy * W + x0 + x, wk, .85 - (x - 10) * .15) } }
   /* the foreground in today's light */
   const fg = L.fg; for (let i = 0; i < n; i++) if (fg[i]) put(i, pal[fg[i]]);
+  /* a tall picture: the bottom of the ground lies in the cherries' shadow (two value steps down, a ragged top edge) */
+  if (L.tall) for (let x = 0; x < W; x++) { const top = H - 50 + Math.round(Math.sin(x * .23) * 1.2 + hash(x >> 1, 7) * 2);
+    for (let y = Math.max(0, top); y < H; y++) { const o = (y * W + x) * 4; d[o] *= .74; d[o + 1] *= .74; d[o + 2] *= .78 } }
   /* while the sun is up the bench throws a long shadow towards us, away from the sun, striped by its slats; it shortens
      as the sun sinks into the haze and is gone when it sets */
   if (alt > 0) { const yb = L.yb, len = Math.round(clamp(8 + (8.6 - alt) * 1.4, 8, 20) * Math.min(1, alt / 1.5)), sk = clamp((cx - sx) / 160, -.7, .7), sc = pal[snow ? M.snow3 : M.shade];
     for (let j = 0; j < len; j++) { if (j % 4 === 3) continue; const y = yb + 40 + j, off = sk * j, hw = 44 - j * .4; if (y >= H) break;
       for (let x = Math.round(cx - hw + off); x <= Math.round(cx + hw + off); x++) { const i = y * W + x; if (x >= 0 && x < W && POOL.has(fg[i]) && bay(x, y) > .15 + .6 * j / len) put(i, sc) } } }
   /* the lamp's light on the snow, and its glow */
-  if (L.lit) { const [lx, ly, lb] = L.lampAt, amt = clamp(.25 + (Lt - 1) * .35, .25, .7);
-    for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(lx) - 40; x <= lx + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - lx) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (q < 1 && POOL.has(fg[y * W + x]) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
+  if (L.lit) { const [lx, ly, lb] = L.lampAt, amt = clamp(.25 + (Lt - 1) * .35, .25, .7), pc = lx - 12, bx = L.cx + 47, by = L.yb + 37;   /* the pool reaches the bench end; the bench shades a strip of it to the left */
+    for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(pc) - 40; x <= pc + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - pc) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (y >= by && y <= by + 3 && x < bx - (y - by) * 4) continue; if (q < 1 && POOL.has(fg[y * W + x]) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
     for (let yy = -8; yy <= 8; yy++) for (let xx = -8; xx <= 8; xx++) { const q = Math.hypot(xx, yy) / 8.5, X = Math.round(lx) + xx, Y = ly + yy; if (q < 1 && X >= 0 && X < W && Y >= 0 && bay(X, Y) > q * .9) add(Y * W + X, C_LAMP, (1 - q) * .55) }
     for (let yy = -2; yy <= 2; yy++) for (let xx = -1; xx <= 2; xx++) put((ly + yy) * W + Math.round(lx - .5) + xx - 0, C_LAMP) }
   /* the people, then the bench's back in front of them */
@@ -465,7 +477,11 @@ function frame(W, H, T, opt) {
   { const sm = L.slatM, vis = i => ppl[i] && !sm[i];
     if (L.lit) { const [lx] = L.lampAt, a = clamp(.5 + (Lt - 1) * .2, .5, .8);
       for (let y = y0; y < y1; y++) for (let x = Math.max(0, cx - 40); x < Math.min(W - 1, lx - 2); x++) { const i = y * W + x; if (vis(i) && !ppl[i + 1]) add(i, C_LAMP, a * (1 - (lx - x) / 110)) }
+      for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = cx + 1; x < Math.min(W - 2, lx - 2); x++) { const i = y * W + x; if (!vis(i)) continue;
+        if (!ppl[i - W]) add(i, C_LAMP, a * .75); else if (!ppl[i + 2] && x > cx + 8) add(i, C_LAMP, a * .5) }
       for (const i of L.benchRim) add(i, C_LAMP, a * .8) }
+    if (snow && Lt > 1.8) { const a = clamp((Lt - 1.8) * 1.5, 0, 1) * .45;   /* the night sky's cool light along their tops */
+      for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = Math.max(0, cx - 40); x < Math.min(W, cx + 40); x++) { const i = y * W + x; if (vis(i) && !ppl[i - W] && ppl[i] !== M.snow) add(i, [196, 210, 240], a) } }
     const back = snow ? 0 : clamp((10 - alt) / 6, 0, 1) * clamp((alt + 1.5) / 2, 0, 1);
     if (back > 0) { const rc = mix(sunC, [255, 222, 160], .5), a = .8 * back;
       for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!vis(i)) continue;
