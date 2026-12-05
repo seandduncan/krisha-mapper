@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the Learn-mode fact files (web/maps/facts_<game>.js) and bundle flags (web/flags/), offline,
 from sources vendored in data/raw/facts/ (see SOURCES there):
-  - mledoze/countries (ODbL): capital, area (km²), languages, currencies, region
+  - mledoze/countries (ODbL): capital, area (km²), languages, currencies
+  - UN M49 (UNSD, tools/checks/data/un_m49.json): the region row
   - World Bank SP.POP.TOTL via datasets/population (latest year, estimate)
   - flag-icons 4x3 SVGs (MIT) for countries; Wikimedia Commons state flags (public domain) via snpm/us-state-flags-svg
   - England, Scotland, Wales, Northern Ireland: ONS mid-2025 population estimates and Standard Area Measurements (see UK_FACTS)
@@ -65,11 +66,23 @@ CUR_FIX = {   # currency names in one style ("<adjective> <unit>", capitalised) 
     "FM": ["United States dollar ($)"],    # Compact of Free Association: the US dollar is the currency of the FSM
     "ZW": ["Zimbabwe Gold (ZiG)", "United States dollar ($)"],   # Reserve Bank of Zimbabwe, April 2024: ZiG, with the US dollar also legal tender
 }
-CAPITAL_FIX = {"MN": ["Ulaanbaatar"]}      # the city's official romanisation (Ulan Bator is the old Russian-based form)
-REGION_FIX = {   # UN M49 sub-regions where mledoze differs
-    "SS": "Eastern Africa",                # UN M49 places South Sudan in Eastern Africa
-    "CY": "Western Asia",                  # UN M49: Cyprus is in Western Asia (the map groups it with Asia too)
+CAPITAL_FIX = {
+    "MN": ["Ulaanbaatar"],                 # the city's official romanisation (Ulan Bator is the old Russian-based form)
+    # geography audit 2026-12-05 (docs/art/reviews/2026-12-05/geography.md): countries whose law names more than one
+    # capital, or whose seat of government is the capital most people learn; checked against en.wikipedia.org
+    # "List of national capitals" (read 2026-12-05)
+    "BO": ["Sucre", "La Paz"],             # Constitution 2009 Art. 6: Sucre is the capital; La Paz is the seat of government
+    "LK": ["Sri Jayawardenepura Kotte", "Colombo"],   # Kotte: legislative capital since 1982; Colombo: executive and judicial
+    "SZ": ["Mbabane", "Lobamba"],          # Mbabane: administrative capital; Lobamba: royal and legislative
+    "IS": ["Reykjavík"], "AG": ["St. John's"], "US": ["Washington, D.C."],   # the official spellings
 }
+# The "Region" row is the UN M49 geographic region: the intermediate region where M49 has one (Africa, the
+# Americas), else the sub-region. mledoze/countries uses its own scheme ("Central Europe", "Southeast Europe",
+# "North America" for Mexico), so the M49 table is read from tools/checks/data/un_m49.json (UNSD, sourced there),
+# the same file tools/checks/geo_facts.py checks the cards against. Taiwan and Kosovo are not in M49: they take the
+# region of their neighbours.
+M49 = {r["iso2"]: r["inter"] or r["sub"] for r in json.load(open(os.path.join(ROOT, "tools", "checks", "data", "un_m49.json"), encoding="utf-8"))["rows"]}
+REGION_FIX = {"TW": "Eastern Asia", "XK": "Southern Europe"}
 POP_FIX = {   # countries the World Bank does not list
     "TW": {"k": "pop", "n": 23299132, "y": 2025, "b": "household register", "src": "Ministry of the Interior"},   # MOI year-end 2025 (Taipei Times, 2026-01-09)
     "XK": {"k": "pop", "n": 1602515, "y": 2024, "b": "census", "src": "Kosovo Agency of Statistics"},           # final census results presented 2024-12-19 (Office of the Prime Minister)
@@ -132,7 +145,9 @@ for f in feats("world"):
     if c.get("languages") or iso in LANG_FIX: r.append({"k": "lang", "l": LANG_FIX.get(iso) or list(c["languages"].values())})
     curs = CUR_FIX.get(iso) or [tidy_currency("%s%s" % (v.get("name", k), " (%s)" % v["symbol"] if v.get("symbol") else "")) for k, v in (c.get("currencies") or {}).items()]
     if curs: r.append({"k": "cur", "l": curs})
-    if c.get("subregion") or c.get("region"): r.append({"k": "region", "v": REGION_FIX.get(iso) or c.get("subregion") or c.get("region")})
+    reg = REGION_FIX.get(iso) or M49.get(iso)
+    if reg: r.append({"k": "region", "v": reg})
+    else: problems.append("world: no M49 region for %s" % iso)
     src = os.path.join(FLAG_ICONS, iso.lower() + ".svg"); dst = os.path.join(FLAGS, iso.lower() + ".svg")
     if os.path.exists(src): shutil.copyfile(src, dst)
     flag = iso.lower() if os.path.exists(dst) and svg_ok(dst) else None
@@ -190,10 +205,17 @@ for f in feats("ny"):
     out[f["id"]] = {"r": [{"k": "pop", "n": C["ny_pop"][f["id"]], "y": 2020, "b": "census"}, {"k": "area", "n": km, "u": "km2", "mi": mi}]}
 write("ny", {"v": 1, "src": {}, "f": out})
 out = {}
+# The PSA's count for a province already includes its component cities and independent component cities (ICCs);
+# only highly urbanized cities (HUCs) are counted apart ("Benguet (excluding CITY OF BAGUIO)"). So a province card
+# adds only the HUCs inside it. Checked: every PSA region total (PSGC 3Q 2026 "Reg" rows) equals the sum of its
+# province and HUC counts this way (tools/checks/geo_facts.py). The five ICCs in census.json were added twice before
+# 2026-12-05 (Pangasinan, Camarines Sur, Isabela, Leyte, Maguindanao del Norte were too high by the city's count).
+ICC = {"Dagupan", "Naga", "Santiago", "Ormoc", "Cotabato City"}
 for f in feats("php"):
     n = f["name"]; r = []
     if n in C["php_prov"]:
-        r.append({"k": "pop", "n": C["php_prov"][n] + sum(C["php_cities"].get(n, {}).values()), "y": 2024, "b": "census"})
+        huc = sum(v for k, v in C["php_cities"].get(n, {}).items() if k not in ICC)
+        r.append({"k": "pop", "n": C["php_prov"][n] + huc, "y": 2024, "b": "census"})
     else: problems.append("php: no population for %s" % n)
     if n == "Metro Manila":   # one figure for the region everywhere: the sum of its 17 cities' land areas, as the Metro Manila cards show them
         r.append({"k": "area", "n": round(sum(a for _, a in C["mnl"].values()), 2), "u": "km2"})

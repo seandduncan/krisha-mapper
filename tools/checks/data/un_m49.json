@@ -1,0 +1,1499 @@
+{
+ "source": {
+  "publisher": "United Nations Statistics Division",
+  "title": "Standard country or area codes for statistical use (M49), overview",
+  "url": "https://unstats.un.org/unsd/methodology/m49/overview/",
+  "read": "2026-12-05"
+ },
+ "note": "region shown on a world fact card = intermediate region where M49 has one (Africa, the Americas), else sub-region",
+ "rows": [
+  {
+   "iso2": "DZ",
+   "name": "Algeria",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "EG",
+   "name": "Egypt",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "LY",
+   "name": "Libya",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "MA",
+   "name": "Morocco",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "SD",
+   "name": "Sudan",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "TN",
+   "name": "Tunisia",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "EH",
+   "name": "Western Sahara",
+   "sub": "Northern Africa",
+   "inter": ""
+  },
+  {
+   "iso2": "IO",
+   "name": "British Indian Ocean Territory",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "BI",
+   "name": "Burundi",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "KM",
+   "name": "Comoros",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "DJ",
+   "name": "Djibouti",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "ER",
+   "name": "Eritrea",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "ET",
+   "name": "Ethiopia",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "TF",
+   "name": "French Southern Territories",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "KE",
+   "name": "Kenya",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "MG",
+   "name": "Madagascar",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "MW",
+   "name": "Malawi",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "MU",
+   "name": "Mauritius",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "YT",
+   "name": "Mayotte",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "MZ",
+   "name": "Mozambique",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "RE",
+   "name": "Réunion",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "RW",
+   "name": "Rwanda",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "SC",
+   "name": "Seychelles",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "SO",
+   "name": "Somalia",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "SS",
+   "name": "South Sudan",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "UG",
+   "name": "Uganda",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "TZ",
+   "name": "United Republic of Tanzania",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "ZM",
+   "name": "Zambia",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "ZW",
+   "name": "Zimbabwe",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Eastern Africa"
+  },
+  {
+   "iso2": "AO",
+   "name": "Angola",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "CM",
+   "name": "Cameroon",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "CF",
+   "name": "Central African Republic",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "TD",
+   "name": "Chad",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "CG",
+   "name": "Congo",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "CD",
+   "name": "Democratic Republic of the Congo",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "GQ",
+   "name": "Equatorial Guinea",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "GA",
+   "name": "Gabon",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "ST",
+   "name": "Sao Tome and Principe",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Middle Africa"
+  },
+  {
+   "iso2": "BW",
+   "name": "Botswana",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Southern Africa"
+  },
+  {
+   "iso2": "SZ",
+   "name": "Eswatini",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Southern Africa"
+  },
+  {
+   "iso2": "LS",
+   "name": "Lesotho",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Southern Africa"
+  },
+  {
+   "iso2": "NA",
+   "name": "Namibia",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Southern Africa"
+  },
+  {
+   "iso2": "ZA",
+   "name": "South Africa",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Southern Africa"
+  },
+  {
+   "iso2": "BJ",
+   "name": "Benin",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "BF",
+   "name": "Burkina Faso",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "CV",
+   "name": "Cabo Verde",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "CI",
+   "name": "Côte d’Ivoire",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "GM",
+   "name": "Gambia",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "GH",
+   "name": "Ghana",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "GN",
+   "name": "Guinea",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "GW",
+   "name": "Guinea-Bissau",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "LR",
+   "name": "Liberia",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "ML",
+   "name": "Mali",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "MR",
+   "name": "Mauritania",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "NE",
+   "name": "Niger",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "NG",
+   "name": "Nigeria",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "SH",
+   "name": "Saint Helena",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "SN",
+   "name": "Senegal",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "SL",
+   "name": "Sierra Leone",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "TG",
+   "name": "Togo",
+   "sub": "Sub-Saharan Africa",
+   "inter": "Western Africa"
+  },
+  {
+   "iso2": "AI",
+   "name": "Anguilla",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "AG",
+   "name": "Antigua and Barbuda",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "AW",
+   "name": "Aruba",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "BS",
+   "name": "Bahamas",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "BB",
+   "name": "Barbados",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "BQ",
+   "name": "Bonaire, Sint Eustatius and Saba",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "VG",
+   "name": "British Virgin Islands",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "KY",
+   "name": "Cayman Islands",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "CU",
+   "name": "Cuba",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "CW",
+   "name": "Curaçao",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "DM",
+   "name": "Dominica",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "DO",
+   "name": "Dominican Republic",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "GD",
+   "name": "Grenada",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "GP",
+   "name": "Guadeloupe",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "HT",
+   "name": "Haiti",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "JM",
+   "name": "Jamaica",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "MQ",
+   "name": "Martinique",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "MS",
+   "name": "Montserrat",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "PR",
+   "name": "Puerto Rico",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "BL",
+   "name": "Saint Barthélemy",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "KN",
+   "name": "Saint Kitts and Nevis",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "LC",
+   "name": "Saint Lucia",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "MF",
+   "name": "Saint Martin (French Part)",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "VC",
+   "name": "Saint Vincent and the Grenadines",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "SX",
+   "name": "Sint Maarten (Dutch part)",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "TT",
+   "name": "Trinidad and Tobago",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "TC",
+   "name": "Turks and Caicos Islands",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "VI",
+   "name": "United States Virgin Islands",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Caribbean"
+  },
+  {
+   "iso2": "BZ",
+   "name": "Belize",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "CR",
+   "name": "Costa Rica",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "SV",
+   "name": "El Salvador",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "GT",
+   "name": "Guatemala",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "HN",
+   "name": "Honduras",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "MX",
+   "name": "Mexico",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "NI",
+   "name": "Nicaragua",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "PA",
+   "name": "Panama",
+   "sub": "Latin America and the Caribbean",
+   "inter": "Central America"
+  },
+  {
+   "iso2": "AR",
+   "name": "Argentina",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "BO",
+   "name": "Bolivia (Plurinational State of)",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "BV",
+   "name": "Bouvet Island",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "BR",
+   "name": "Brazil",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "CL",
+   "name": "Chile",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "CO",
+   "name": "Colombia",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "EC",
+   "name": "Ecuador",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "FK",
+   "name": "Falkland Islands (Malvinas)",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "GF",
+   "name": "French Guiana",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "GY",
+   "name": "Guyana",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "PY",
+   "name": "Paraguay",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "PE",
+   "name": "Peru",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "GS",
+   "name": "South Georgia and the South Sandwich Islands",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "SR",
+   "name": "Suriname",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "UY",
+   "name": "Uruguay",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "VE",
+   "name": "Venezuela (Bolivarian Republic of)",
+   "sub": "Latin America and the Caribbean",
+   "inter": "South America"
+  },
+  {
+   "iso2": "BM",
+   "name": "Bermuda",
+   "sub": "Northern America",
+   "inter": ""
+  },
+  {
+   "iso2": "CA",
+   "name": "Canada",
+   "sub": "Northern America",
+   "inter": ""
+  },
+  {
+   "iso2": "GL",
+   "name": "Greenland",
+   "sub": "Northern America",
+   "inter": ""
+  },
+  {
+   "iso2": "PM",
+   "name": "Saint Pierre and Miquelon",
+   "sub": "Northern America",
+   "inter": ""
+  },
+  {
+   "iso2": "US",
+   "name": "United States of America",
+   "sub": "Northern America",
+   "inter": ""
+  },
+  {
+   "iso2": "AQ",
+   "name": "Antarctica",
+   "sub": "",
+   "inter": ""
+  },
+  {
+   "iso2": "KZ",
+   "name": "Kazakhstan",
+   "sub": "Central Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "KG",
+   "name": "Kyrgyzstan",
+   "sub": "Central Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "TJ",
+   "name": "Tajikistan",
+   "sub": "Central Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "TM",
+   "name": "Turkmenistan",
+   "sub": "Central Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "UZ",
+   "name": "Uzbekistan",
+   "sub": "Central Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "CN",
+   "name": "China",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "HK",
+   "name": "China, Hong Kong Special Administrative Region",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "MO",
+   "name": "China, Macao Special Administrative Region",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "KP",
+   "name": "Democratic People's Republic of Korea",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "JP",
+   "name": "Japan",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "MN",
+   "name": "Mongolia",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "KR",
+   "name": "Republic of Korea",
+   "sub": "Eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "BN",
+   "name": "Brunei Darussalam",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "KH",
+   "name": "Cambodia",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "ID",
+   "name": "Indonesia",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "LA",
+   "name": "Lao People's Democratic Republic",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "MY",
+   "name": "Malaysia",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "MM",
+   "name": "Myanmar",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "PH",
+   "name": "Philippines",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "SG",
+   "name": "Singapore",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "TH",
+   "name": "Thailand",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "TL",
+   "name": "Timor-Leste",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "VN",
+   "name": "Viet Nam",
+   "sub": "South-eastern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "AF",
+   "name": "Afghanistan",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "BD",
+   "name": "Bangladesh",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "BT",
+   "name": "Bhutan",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "IN",
+   "name": "India",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "IR",
+   "name": "Iran (Islamic Republic of)",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "MV",
+   "name": "Maldives",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "NP",
+   "name": "Nepal",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "PK",
+   "name": "Pakistan",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "LK",
+   "name": "Sri Lanka",
+   "sub": "Southern Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "AM",
+   "name": "Armenia",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "AZ",
+   "name": "Azerbaijan",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "BH",
+   "name": "Bahrain",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "CY",
+   "name": "Cyprus",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "GE",
+   "name": "Georgia",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "IQ",
+   "name": "Iraq",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "IL",
+   "name": "Israel",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "JO",
+   "name": "Jordan",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "KW",
+   "name": "Kuwait",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "LB",
+   "name": "Lebanon",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "OM",
+   "name": "Oman",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "QA",
+   "name": "Qatar",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "SA",
+   "name": "Saudi Arabia",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "PS",
+   "name": "State of Palestine",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "SY",
+   "name": "Syrian Arab Republic",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "TR",
+   "name": "Türkiye",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "AE",
+   "name": "United Arab Emirates",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "YE",
+   "name": "Yemen",
+   "sub": "Western Asia",
+   "inter": ""
+  },
+  {
+   "iso2": "BY",
+   "name": "Belarus",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "BG",
+   "name": "Bulgaria",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "CZ",
+   "name": "Czechia",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "HU",
+   "name": "Hungary",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "PL",
+   "name": "Poland",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "MD",
+   "name": "Republic of Moldova",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "RO",
+   "name": "Romania",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "RU",
+   "name": "Russian Federation",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "SK",
+   "name": "Slovakia",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "UA",
+   "name": "Ukraine",
+   "sub": "Eastern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "AX",
+   "name": "Åland Islands",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "DK",
+   "name": "Denmark",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "EE",
+   "name": "Estonia",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "FO",
+   "name": "Faroe Islands",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "FI",
+   "name": "Finland",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "GG",
+   "name": "Guernsey",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "IS",
+   "name": "Iceland",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "IE",
+   "name": "Ireland",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "IM",
+   "name": "Isle of Man",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "JE",
+   "name": "Jersey",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "LV",
+   "name": "Latvia",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "LT",
+   "name": "Lithuania",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "NO",
+   "name": "Norway",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "SJ",
+   "name": "Svalbard and Jan Mayen Islands",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "SE",
+   "name": "Sweden",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "GB",
+   "name": "United Kingdom of Great Britain and Northern Ireland",
+   "sub": "Northern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "AL",
+   "name": "Albania",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "AD",
+   "name": "Andorra",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "BA",
+   "name": "Bosnia and Herzegovina",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "HR",
+   "name": "Croatia",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "GI",
+   "name": "Gibraltar",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "GR",
+   "name": "Greece",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "VA",
+   "name": "Holy See",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "IT",
+   "name": "Italy",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "MT",
+   "name": "Malta",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "ME",
+   "name": "Montenegro",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "MK",
+   "name": "North Macedonia",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "PT",
+   "name": "Portugal",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "SM",
+   "name": "San Marino",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "RS",
+   "name": "Serbia",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "SI",
+   "name": "Slovenia",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "ES",
+   "name": "Spain",
+   "sub": "Southern Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "AT",
+   "name": "Austria",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "BE",
+   "name": "Belgium",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "FR",
+   "name": "France",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "DE",
+   "name": "Germany",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "LI",
+   "name": "Liechtenstein",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "LU",
+   "name": "Luxembourg",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "MC",
+   "name": "Monaco",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "NL",
+   "name": "Netherlands (Kingdom of the)",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "CH",
+   "name": "Switzerland",
+   "sub": "Western Europe",
+   "inter": ""
+  },
+  {
+   "iso2": "AU",
+   "name": "Australia",
+   "sub": "Australia and New Zealand",
+   "inter": ""
+  },
+  {
+   "iso2": "CX",
+   "name": "Christmas Island",
+   "sub": "Australia and New Zealand",
+   "inter": ""
+  },
+  {
+   "iso2": "CC",
+   "name": "Cocos (Keeling) Islands",
+   "sub": "Australia and New Zealand",
+   "inter": ""
+  },
+  {
+   "iso2": "HM",
+   "name": "Heard Island and McDonald Islands",
+   "sub": "Australia and New Zealand",
+   "inter": ""
+  },
+  {
+   "iso2": "NZ",
+   "name": "New Zealand",
+   "sub": "Australia and New Zealand",
+   "inter": ""
+  },
+  {
+   "iso2": "NF",
+   "name": "Norfolk Island",
+   "sub": "Australia and New Zealand",
+   "inter": ""
+  },
+  {
+   "iso2": "FJ",
+   "name": "Fiji",
+   "sub": "Melanesia",
+   "inter": ""
+  },
+  {
+   "iso2": "NC",
+   "name": "New Caledonia",
+   "sub": "Melanesia",
+   "inter": ""
+  },
+  {
+   "iso2": "PG",
+   "name": "Papua New Guinea",
+   "sub": "Melanesia",
+   "inter": ""
+  },
+  {
+   "iso2": "SB",
+   "name": "Solomon Islands",
+   "sub": "Melanesia",
+   "inter": ""
+  },
+  {
+   "iso2": "VU",
+   "name": "Vanuatu",
+   "sub": "Melanesia",
+   "inter": ""
+  },
+  {
+   "iso2": "GU",
+   "name": "Guam",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "KI",
+   "name": "Kiribati",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "MH",
+   "name": "Marshall Islands",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "FM",
+   "name": "Micronesia (Federated States of)",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "NR",
+   "name": "Nauru",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "MP",
+   "name": "Northern Mariana Islands",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "PW",
+   "name": "Palau",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "UM",
+   "name": "United States Minor Outlying Islands",
+   "sub": "Micronesia",
+   "inter": ""
+  },
+  {
+   "iso2": "AS",
+   "name": "American Samoa",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "CK",
+   "name": "Cook Islands",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "PF",
+   "name": "French Polynesia",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "NU",
+   "name": "Niue",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "PN",
+   "name": "Pitcairn",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "WS",
+   "name": "Samoa",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "TK",
+   "name": "Tokelau",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "TO",
+   "name": "Tonga",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "TV",
+   "name": "Tuvalu",
+   "sub": "Polynesia",
+   "inter": ""
+  },
+  {
+   "iso2": "WF",
+   "name": "Wallis and Futuna Islands",
+   "sub": "Polynesia",
+   "inter": ""
+  }
+ ]
+}
