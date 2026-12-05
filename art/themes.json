@@ -1,0 +1,3 @@
+{
+  "web/ui/*.png": "palettes/ui-frame.hex"
+}

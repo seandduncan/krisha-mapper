@@ -6,10 +6,6 @@
    "reason": "the title (brand) button on the home screen is 27 px high on the narrowest phone (visual_testing.md section 2)"
   },
   {
-   "id": "layout.targets.*.phone.browse",
-   "reason": "the title (brand) button on the home screen is 28 px high on phones"
-  },
-  {
    "id": "layout.targets.*.ipad.browse",
    "reason": "the title (brand) button on the home screen is 35 px high on iPad"
   },

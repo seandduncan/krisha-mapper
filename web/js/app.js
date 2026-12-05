@@ -453,8 +453,18 @@ const CLOUD = (() => { const W = 96, H = 48, a = new Float32Array(W * H); let s 
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32), bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
 /* bigger screens get bigger pixels, so the map keeps the same chunky look (and the same work per frame) as on a phone */
 const pxScale = base => Math.min(Math.round(base * 2.5), Math.max(base, Math.round(base * Math.min(innerWidth, innerHeight) / 430)));   /* from the window, so home and play match */
+/* The map canvas (#pc) is scaled by a whole number of DEVICE pixels per game pixel (D = px x devicePixelRatio, rounded)
+   and starts on a whole device pixel: every game pixel is exactly D x D device pixels, so nothing shimmers or blurs as
+   the map moves. The canvas covers the stage (rect: the stage, with ox/oy the shift to the device-pixel grid), may run
+   up to one game pixel past its right and bottom edges (the stage clips it), and the label and transition canvases
+   take the same box (--cw, --ch, --cx, --cy on #stage). It used to stretch round(stage / px) pixels over the whole
+   stage, 4.003 or 9.99 device pixels each on computers and tablets and on the globes (tools/vt motion.align). */
 function surf(cv, px, rect) {
-  const r = rect || cv.getBoundingClientRect(), W = Math.max(8, Math.round(r.width / px)), H = Math.max(8, Math.round(r.height / px));
+  const r = rect || cv.getBoundingClientRect(), pc = cv.id === 'pc' && rect, dpr = window.devicePixelRatio || 1;
+  if (pc) px = Math.max(1, Math.round(px * dpr)) / dpr;
+  const ox = pc ? r.ox || 0 : 0, oy = pc ? r.oy || 0 : 0;
+  const W = Math.max(8, pc ? Math.ceil((r.width - ox) / px - 1e-6) : Math.round(r.width / px)), H = Math.max(8, pc ? Math.ceil((r.height - oy) / px - 1e-6) : Math.round(r.height / px));
+  if (pc) { const key = [W, H, px, ox, oy].join(); if (cv._css !== key) { cv._css = key; const st = $('#stage').style; st.setProperty('--cw', W * px + 'px'); st.setProperty('--ch', H * px + 'px'); st.setProperty('--cx', ox + 'px'); st.setProperty('--cy', oy + 'px'); LAY = null } }
   let s = cv._s;
   if (!s || s.W !== W || s.H !== H || s.px !== px) {
     cv.width = W; cv.height = H;
@@ -1280,8 +1290,9 @@ function sides(pc) { const e = q => { const el = $(q); if (!el || el.offsetParen
   return [a ? Math.max(0, a.right - pc.left) : 0, c ? Math.max(0, pc.right - c.left) : 0] }
 function lay() {
   if (LAY) return LAY;
-  const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
-  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+  const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const snap = a => (Math.floor(a * dpr + 1e-6) - a * dpr) / dpr;   /* back to the device-pixel grid (0 or a fraction of a pixel up/left) */
+  return (LAY = { pc: { width: st.width, height: st.height, ox: snap(st.left), oy: snap(st.top) },   /* the map canvas covers the stage (surf) */ lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
 }
 if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
   const ro = new ResizeObserver(() => { if (LAY) relayout(); else { fitZoom(); homeFit() } }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }

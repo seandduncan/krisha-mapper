@@ -59,6 +59,10 @@ html.kb .sheet{padding-bottom:10px}
 .prog{background:none;border:0;padding:2px 0;text-align:left;font-family:"Jersey 10",sans-serif;min-height:24px}
 .stage{position:relative;flex:1;overflow:hidden}
 .lbl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+/* the map canvas: a whole number of device pixels per game pixel, from a whole device pixel (surf() in app.js sets the box);
+   the label and transition canvases take the same box, so labels sit on the pixels they name */
+#pc{position:relative;left:var(--cx,0px);top:var(--cy,0px);width:var(--cw,100%);height:var(--ch,100%)}
+#lbl,#xf,#xfl{left:var(--cx,0px);top:var(--cy,0px);right:auto;bottom:auto;width:var(--cw,100%);height:var(--ch,100%)}
 /* switching between sibling games (one map, other borders): the old frame over the new one, dissolving on the pixel grid */
 canvas.xf{position:absolute;inset:0;pointer-events:none}
 .xf.hide,.xfl.hide{display:none}
@@ -298,7 +302,7 @@ button.brand{cursor:pointer;color:var(--ink);border-radius:0}
 
 /* device review round 5 */
 #dock:not(.kb-on) .sheet{padding-bottom:calc(10px + env(safe-area-inset-bottom))}   /* clear of the iPhone home indicator */
-.prog{min-height:40px;padding:8px 0}
+.prog{min-height:44px;padding:10px 0;margin:-2px 0}   /* a 44-px touch target that takes 40 px of the header */
 .links .link,#findbtn,#peek{min-height:44px;padding:10px 0}
 .grow2{min-height:44px}
 .offarrow{width:44px;height:44px}
@@ -500,15 +504,15 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 /* S2-3, S2-4: short landscape screens (phones on their side, 568x320 to 932x430) */
 @media (orientation:landscape) and (max-height:500px){
   /* a one-line header: name, count and clock side by side, smaller buttons */
-  .bar{padding:4px 10px;gap:8px}
-  #main .bar .ic{width:38px;height:38px}
+  .bar{padding:0 10px;gap:8px}
+  #main .bar .ic{width:44px;height:44px}   /* full 44-px touch targets; the bar has no vertical padding, so it is no taller than before */
   #main.playing .ttl{flex-direction:row;align-items:baseline;gap:10px}
   #main.playing .ttl #lname{flex:0 1 auto;min-width:0}
   #main.playing .hrow{flex:none}
-  .prog{min-height:30px;padding:4px 0}
+  .prog{min-height:44px;padding:4px 0;margin:-7px 0}
   /* the zoom buttons and the minimap: the minimap moves to the top left, so the zoom buttons on the right never meet it */
   .mini{right:auto;left:10px}
-  .zoom .ic{width:38px;height:38px}
+  .zoom .ic{width:44px;height:44px}
   /* the answer panel on one line: the message (two lines at most), the answer box, then Find one I missed / Show me.
      The same with the keyboard up or down, so the panel never changes height (the map would rescale) and right/wrong
      and Show me stay in view above the keyboard */
@@ -520,10 +524,10 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
   #sheet .links .link,#sheet #findbtn,#sheet #peek{min-height:38px;padding:4px 0;font-size:17px;white-space:nowrap}
   #guess{min-height:38px;font-size:20px}
   .dock .row .btn#gb{min-height:38px}
-  .donebar{padding:6px 12px}.donebar .donet{margin:0 0 2px}.donebar .donehint{margin:0 0 6px}.donebar .row .btn{min-height:40px}
+  .donebar{padding:6px 12px}.donebar .donet{margin:0 0 2px}.donebar .donehint{margin:0 0 6px}.donebar .row .btn{min-height:44px}
   /* the dialogs: tighter, so the main buttons fit without scrolling */
   .card{padding:14px 16px}
-  .card .btn{margin-top:8px;min-height:40px}
+  .card .btn{margin-top:8px;min-height:44px}
   .card .time{font-size:32px;margin:4px 0 2px}
   .card h2{font-size:20px}
   .over{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
@@ -550,6 +554,46 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
   .gamecard h2{font-size:20px}
   .arrow{top:calc(50% + 24px)}
 }
+
+/* ---------- one pixel frame for the whole interface (art pass 2026-12-05) ----------
+   Every panel, button, key, field and list row has the same stepped pixel corner, cut by the 9-slice mask drawn in
+   art/ui/frame.aseprite (exported by tools/aseprite/export_theme.lua to web/ui/frame.png): 3 image px per corner, one
+   image pixel per CSS pixel (a whole number of device pixels), no smooth rounding and no partial alpha. Colours stay
+   the theme's own (--deep, --line, --acc, --hot), so every state is a palette swap. A mask also cuts shadows and
+   outlines, so the 3D edge of a button is its bottom border and focus is a colour swap, not a ring. */
+.card,.ic,.btn,#guess,#gsearch,#psearch,#etext,.grow,.prow,.thopt,.key .cap,.kpop,.gpanel,#toast,.mini,.wbadge,.pbar,.lchip,.brand{border-radius:0!important;-webkit-mask-box-image:url(../ui/frame.png) 3 fill / 3px;mask-border:url(../ui/frame.png) 3 fill / 3px}
+.btn{box-shadow:none;border:0;border-bottom:4px solid color-mix(in srgb,var(--hot) 55%,#000)}
+.btn:active{box-shadow:none;transform:translateY(3px);border-bottom-width:1px}
+.btn.alt{box-shadow:none;border-bottom-color:color-mix(in srgb,var(--acc) 55%,#000)}
+.btn.danger{box-shadow:none;border-bottom-color:#2a0b10}
+.btn:disabled{box-shadow:none;border-bottom-color:#1d2535}
+.ghostbtn,.ghostbtn:active{border:2px solid var(--line);border-bottom-width:2px}
+.ghostbtn:active{transform:translateY(2px)}
+.card{box-shadow:none}
+.key .cap{box-shadow:none;border-bottom:2px solid color-mix(in srgb,var(--deep) 55%,#000)}
+.key.go .cap{box-shadow:none;border-bottom-color:color-mix(in srgb,var(--hot) 45%,#000)}
+.knum .cap{border-bottom:0}
+/* hover (a mouse): the frame line takes the accent colour; press: the accent fill (keys) or the button sinks */
+@media (hover:hover) and (pointer:fine){
+  .ic:hover,.ghostbtn:hover,.grow:hover,.thopt:hover,.prow:hover,#guess:hover,#gsearch:hover,#psearch:hover{border-color:var(--acc)}
+  .btn:not(.ghostbtn):not(:disabled):hover{background-color:color-mix(in srgb,var(--hot) 82%,#fff)}
+  .btn.alt:not(:disabled):hover{background-color:color-mix(in srgb,var(--acc) 82%,#fff)}
+  .link:not(:disabled):hover,#dfind:hover{color:var(--ink)}
+}
+/* focus from the keyboard: a palette swap inside the frame (a ring outside it would be cut by the mask) */
+.ic:focus-visible,.ghostbtn:focus-visible,.grow:focus-visible,.thopt:focus-visible,.prow:focus-visible{outline:none;box-shadow:none;border-color:#fff}
+.btn:not(.ghostbtn):focus-visible{outline:none;box-shadow:none;background-color:var(--ink);color:#05080f}
+#guess:focus,#guess.typing,#gsearch:focus-visible,#psearch:focus-visible,#etext:focus-visible{outline:none;border-color:var(--acc)}
+/* the side arrows keep their caption outside the button, so they are square instead of masked; no blur behind them */
+.arrow{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+.offarrow{border-radius:0}.offarrow::after{border-radius:0}
+/* switches in Settings: a pixel box (the browser's own rounded checkbox differed per device); on = an accent square inside */
+.tog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,#000);-webkit-mask-box-image:url(../ui/frame.png) 3 fill / 3px;mask-border:url(../ui/frame.png) 3 fill / 3px}
+.tog input[type=checkbox]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bg) 85%,#000);background:var(--acc)}
+.tog input[type=checkbox]:focus-visible{outline:none;border-color:#fff}
+@media (hover:hover) and (pointer:fine){.tog:hover input[type=checkbox]{border-color:var(--acc)}}
+/* the title plate on the home screen is a 44-px touch target, the height of the buttons beside it */
+.brand{min-height:44px;display:inline-grid;place-items:center;padding:0 12px}
 
 /* a map spot (app.js "map spots", egg.js): its keyboard target on the map, and the picture it opens */
 .spot{position:absolute;left:0;top:0;z-index:1;width:26px;height:22px;margin:-11px 0 0 -13px;padding:0;border:0;border-radius:2px;background:url(../cursors/heart.png) center no-repeat;opacity:0;pointer-events:none}
