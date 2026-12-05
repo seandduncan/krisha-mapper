@@ -1,0 +1,28 @@
+{
+ "source": {
+  "publisher": "Philippine Statistics Authority",
+  "title": "PSGC 3Q 2026, National Capital Region: 16 cities and 1 municipality",
+  "url": "https://psa.gov.ph/classification/psgc",
+  "read": "2026-12-05",
+  "pop2024": 14001751
+ },
+ "lgus": [
+  "City of Caloocan",
+  "City of Las Piñas",
+  "City of Makati",
+  "City of Malabon",
+  "City of Mandaluyong",
+  "City of Manila",
+  "City of Marikina",
+  "City of Muntinlupa",
+  "City of Navotas",
+  "City of Parañaque",
+  "Pasay City",
+  "City of Pasig",
+  "Pateros",
+  "Quezon City",
+  "City of San Juan",
+  "City of Taguig",
+  "City of Valenzuela"
+ ]
+}

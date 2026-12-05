@@ -1,0 +1,3012 @@
+{
+ "source": {
+  "publisher": "MTA via NY Open Data",
+  "title": "MTA Subway Stations (39hk-dx4f), export 2026-05-26 (data/raw/subway)",
+  "url": "https://data.ny.gov/resource/39hk-dx4f.json",
+  "read": "2026-12-05",
+  "note": "subway only (Staten Island Railway is context); live API on 2026-12-05: 496 GTFS stops, 493 station ids, 445 complexes incl. 21 SIR = 472 stations / 424 complexes, stop names unchanged",
+  "stations": 472
+ },
+ "complexes": [
+  {
+   "complex_id": "1",
+   "stations": 1,
+   "names": [
+    "Astoria-Ditmars Blvd"
+   ]
+  },
+  {
+   "complex_id": "2",
+   "stations": 1,
+   "names": [
+    "Astoria Blvd"
+   ]
+  },
+  {
+   "complex_id": "3",
+   "stations": 1,
+   "names": [
+    "30 Av"
+   ]
+  },
+  {
+   "complex_id": "4",
+   "stations": 1,
+   "names": [
+    "Broadway"
+   ]
+  },
+  {
+   "complex_id": "5",
+   "stations": 1,
+   "names": [
+    "36 Av"
+   ]
+  },
+  {
+   "complex_id": "6",
+   "stations": 1,
+   "names": [
+    "39 Av-Dutch Kills"
+   ]
+  },
+  {
+   "complex_id": "8",
+   "stations": 1,
+   "names": [
+    "5 Av/59 St"
+   ]
+  },
+  {
+   "complex_id": "9",
+   "stations": 1,
+   "names": [
+    "57 St-7 Av"
+   ]
+  },
+  {
+   "complex_id": "10",
+   "stations": 1,
+   "names": [
+    "49 St"
+   ]
+  },
+  {
+   "complex_id": "13",
+   "stations": 1,
+   "names": [
+    "28 St"
+   ]
+  },
+  {
+   "complex_id": "14",
+   "stations": 1,
+   "names": [
+    "23 St"
+   ]
+  },
+  {
+   "complex_id": "16",
+   "stations": 1,
+   "names": [
+    "8 St-NYU"
+   ]
+  },
+  {
+   "complex_id": "17",
+   "stations": 1,
+   "names": [
+    "Prince St"
+   ]
+  },
+  {
+   "complex_id": "20",
+   "stations": 1,
+   "names": [
+    "City Hall"
+   ]
+  },
+  {
+   "complex_id": "22",
+   "stations": 1,
+   "names": [
+    "Rector St"
+   ]
+  },
+  {
+   "complex_id": "26",
+   "stations": 1,
+   "names": [
+    "DeKalb Av"
+   ]
+  },
+  {
+   "complex_id": "28",
+   "stations": 1,
+   "names": [
+    "Union St"
+   ]
+  },
+  {
+   "complex_id": "30",
+   "stations": 1,
+   "names": [
+    "Prospect Av"
+   ]
+  },
+  {
+   "complex_id": "31",
+   "stations": 1,
+   "names": [
+    "25 St"
+   ]
+  },
+  {
+   "complex_id": "32",
+   "stations": 1,
+   "names": [
+    "36 St"
+   ]
+  },
+  {
+   "complex_id": "33",
+   "stations": 1,
+   "names": [
+    "45 St"
+   ]
+  },
+  {
+   "complex_id": "34",
+   "stations": 1,
+   "names": [
+    "53 St"
+   ]
+  },
+  {
+   "complex_id": "35",
+   "stations": 1,
+   "names": [
+    "59 St"
+   ]
+  },
+  {
+   "complex_id": "36",
+   "stations": 1,
+   "names": [
+    "Bay Ridge Av"
+   ]
+  },
+  {
+   "complex_id": "37",
+   "stations": 1,
+   "names": [
+    "77 St"
+   ]
+  },
+  {
+   "complex_id": "38",
+   "stations": 1,
+   "names": [
+    "86 St"
+   ]
+  },
+  {
+   "complex_id": "39",
+   "stations": 1,
+   "names": [
+    "Bay Ridge-95 St"
+   ]
+  },
+  {
+   "complex_id": "41",
+   "stations": 1,
+   "names": [
+    "7 Av"
+   ]
+  },
+  {
+   "complex_id": "42",
+   "stations": 1,
+   "names": [
+    "Prospect Park"
+   ]
+  },
+  {
+   "complex_id": "43",
+   "stations": 1,
+   "names": [
+    "Parkside Av"
+   ]
+  },
+  {
+   "complex_id": "44",
+   "stations": 1,
+   "names": [
+    "Church Av"
+   ]
+  },
+  {
+   "complex_id": "45",
+   "stations": 1,
+   "names": [
+    "Beverley Rd"
+   ]
+  },
+  {
+   "complex_id": "46",
+   "stations": 1,
+   "names": [
+    "Cortelyou Rd"
+   ]
+  },
+  {
+   "complex_id": "47",
+   "stations": 1,
+   "names": [
+    "Newkirk Plaza"
+   ]
+  },
+  {
+   "complex_id": "48",
+   "stations": 1,
+   "names": [
+    "Avenue H"
+   ]
+  },
+  {
+   "complex_id": "49",
+   "stations": 1,
+   "names": [
+    "Avenue J"
+   ]
+  },
+  {
+   "complex_id": "50",
+   "stations": 1,
+   "names": [
+    "Avenue M"
+   ]
+  },
+  {
+   "complex_id": "51",
+   "stations": 1,
+   "names": [
+    "Kings Hwy"
+   ]
+  },
+  {
+   "complex_id": "52",
+   "stations": 1,
+   "names": [
+    "Avenue U"
+   ]
+  },
+  {
+   "complex_id": "53",
+   "stations": 1,
+   "names": [
+    "Neck Rd"
+   ]
+  },
+  {
+   "complex_id": "54",
+   "stations": 1,
+   "names": [
+    "Sheepshead Bay"
+   ]
+  },
+  {
+   "complex_id": "55",
+   "stations": 1,
+   "names": [
+    "Brighton Beach"
+   ]
+  },
+  {
+   "complex_id": "56",
+   "stations": 1,
+   "names": [
+    "Ocean Pkwy"
+   ]
+  },
+  {
+   "complex_id": "57",
+   "stations": 1,
+   "names": [
+    "W 8 St-NY Aquarium"
+   ]
+  },
+  {
+   "complex_id": "58",
+   "stations": 1,
+   "names": [
+    "Coney Island-Stillwell Av"
+   ]
+  },
+  {
+   "complex_id": "59",
+   "stations": 1,
+   "names": [
+    "9 Av"
+   ]
+  },
+  {
+   "complex_id": "60",
+   "stations": 1,
+   "names": [
+    "Fort Hamilton Pkwy"
+   ]
+  },
+  {
+   "complex_id": "61",
+   "stations": 1,
+   "names": [
+    "50 St"
+   ]
+  },
+  {
+   "complex_id": "62",
+   "stations": 1,
+   "names": [
+    "55 St"
+   ]
+  },
+  {
+   "complex_id": "64",
+   "stations": 1,
+   "names": [
+    "71 St"
+   ]
+  },
+  {
+   "complex_id": "65",
+   "stations": 1,
+   "names": [
+    "79 St"
+   ]
+  },
+  {
+   "complex_id": "66",
+   "stations": 1,
+   "names": [
+    "18 Av"
+   ]
+  },
+  {
+   "complex_id": "67",
+   "stations": 1,
+   "names": [
+    "20 Av"
+   ]
+  },
+  {
+   "complex_id": "68",
+   "stations": 1,
+   "names": [
+    "Bay Pkwy"
+   ]
+  },
+  {
+   "complex_id": "69",
+   "stations": 1,
+   "names": [
+    "25 Av"
+   ]
+  },
+  {
+   "complex_id": "70",
+   "stations": 1,
+   "names": [
+    "Bay 50 St"
+   ]
+  },
+  {
+   "complex_id": "71",
+   "stations": 1,
+   "names": [
+    "8 Av"
+   ]
+  },
+  {
+   "complex_id": "72",
+   "stations": 1,
+   "names": [
+    "Fort Hamilton Pkwy"
+   ]
+  },
+  {
+   "complex_id": "74",
+   "stations": 1,
+   "names": [
+    "18 Av"
+   ]
+  },
+  {
+   "complex_id": "75",
+   "stations": 1,
+   "names": [
+    "20 Av"
+   ]
+  },
+  {
+   "complex_id": "76",
+   "stations": 1,
+   "names": [
+    "Bay Pkwy"
+   ]
+  },
+  {
+   "complex_id": "77",
+   "stations": 1,
+   "names": [
+    "Kings Hwy"
+   ]
+  },
+  {
+   "complex_id": "78",
+   "stations": 1,
+   "names": [
+    "Avenue U"
+   ]
+  },
+  {
+   "complex_id": "79",
+   "stations": 1,
+   "names": [
+    "86 St"
+   ]
+  },
+  {
+   "complex_id": "80",
+   "stations": 1,
+   "names": [
+    "121 St"
+   ]
+  },
+  {
+   "complex_id": "81",
+   "stations": 1,
+   "names": [
+    "111 St"
+   ]
+  },
+  {
+   "complex_id": "82",
+   "stations": 1,
+   "names": [
+    "104 St"
+   ]
+  },
+  {
+   "complex_id": "83",
+   "stations": 1,
+   "names": [
+    "Woodhaven Blvd"
+   ]
+  },
+  {
+   "complex_id": "84",
+   "stations": 1,
+   "names": [
+    "85 St-Forest Pkwy"
+   ]
+  },
+  {
+   "complex_id": "85",
+   "stations": 1,
+   "names": [
+    "75 St-Elderts Ln"
+   ]
+  },
+  {
+   "complex_id": "86",
+   "stations": 1,
+   "names": [
+    "Cypress Hills"
+   ]
+  },
+  {
+   "complex_id": "87",
+   "stations": 1,
+   "names": [
+    "Crescent St"
+   ]
+  },
+  {
+   "complex_id": "88",
+   "stations": 1,
+   "names": [
+    "Norwood Av"
+   ]
+  },
+  {
+   "complex_id": "89",
+   "stations": 1,
+   "names": [
+    "Cleveland St"
+   ]
+  },
+  {
+   "complex_id": "90",
+   "stations": 1,
+   "names": [
+    "Van Siclen Av"
+   ]
+  },
+  {
+   "complex_id": "91",
+   "stations": 1,
+   "names": [
+    "Alabama Av"
+   ]
+  },
+  {
+   "complex_id": "93",
+   "stations": 1,
+   "names": [
+    "Chauncey St"
+   ]
+  },
+  {
+   "complex_id": "94",
+   "stations": 1,
+   "names": [
+    "Halsey St"
+   ]
+  },
+  {
+   "complex_id": "95",
+   "stations": 1,
+   "names": [
+    "Gates Av"
+   ]
+  },
+  {
+   "complex_id": "96",
+   "stations": 1,
+   "names": [
+    "Kosciuszko St"
+   ]
+  },
+  {
+   "complex_id": "97",
+   "stations": 1,
+   "names": [
+    "Myrtle Av"
+   ]
+  },
+  {
+   "complex_id": "98",
+   "stations": 1,
+   "names": [
+    "Flushing Av"
+   ]
+  },
+  {
+   "complex_id": "99",
+   "stations": 1,
+   "names": [
+    "Lorimer St"
+   ]
+  },
+  {
+   "complex_id": "100",
+   "stations": 1,
+   "names": [
+    "Hewes St"
+   ]
+  },
+  {
+   "complex_id": "101",
+   "stations": 1,
+   "names": [
+    "Marcy Av"
+   ]
+  },
+  {
+   "complex_id": "103",
+   "stations": 1,
+   "names": [
+    "Bowery"
+   ]
+  },
+  {
+   "complex_id": "107",
+   "stations": 1,
+   "names": [
+    "Broad St"
+   ]
+  },
+  {
+   "complex_id": "108",
+   "stations": 1,
+   "names": [
+    "Middle Village-Metropolitan Av"
+   ]
+  },
+  {
+   "complex_id": "109",
+   "stations": 1,
+   "names": [
+    "Fresh Pond Rd"
+   ]
+  },
+  {
+   "complex_id": "110",
+   "stations": 1,
+   "names": [
+    "Forest Av"
+   ]
+  },
+  {
+   "complex_id": "111",
+   "stations": 1,
+   "names": [
+    "Seneca Av"
+   ]
+  },
+  {
+   "complex_id": "113",
+   "stations": 1,
+   "names": [
+    "Knickerbocker Av"
+   ]
+  },
+  {
+   "complex_id": "114",
+   "stations": 1,
+   "names": [
+    "Central Av"
+   ]
+  },
+  {
+   "complex_id": "118",
+   "stations": 1,
+   "names": [
+    "3 Av"
+   ]
+  },
+  {
+   "complex_id": "119",
+   "stations": 1,
+   "names": [
+    "1 Av"
+   ]
+  },
+  {
+   "complex_id": "120",
+   "stations": 1,
+   "names": [
+    "Bedford Av"
+   ]
+  },
+  {
+   "complex_id": "122",
+   "stations": 1,
+   "names": [
+    "Graham Av"
+   ]
+  },
+  {
+   "complex_id": "123",
+   "stations": 1,
+   "names": [
+    "Grand St"
+   ]
+  },
+  {
+   "complex_id": "124",
+   "stations": 1,
+   "names": [
+    "Montrose Av"
+   ]
+  },
+  {
+   "complex_id": "125",
+   "stations": 1,
+   "names": [
+    "Morgan Av"
+   ]
+  },
+  {
+   "complex_id": "126",
+   "stations": 1,
+   "names": [
+    "Jefferson St"
+   ]
+  },
+  {
+   "complex_id": "127",
+   "stations": 1,
+   "names": [
+    "DeKalb Av"
+   ]
+  },
+  {
+   "complex_id": "129",
+   "stations": 1,
+   "names": [
+    "Halsey St"
+   ]
+  },
+  {
+   "complex_id": "130",
+   "stations": 1,
+   "names": [
+    "Wilson Av"
+   ]
+  },
+  {
+   "complex_id": "131",
+   "stations": 1,
+   "names": [
+    "Bushwick Av-Aberdeen St"
+   ]
+  },
+  {
+   "complex_id": "133",
+   "stations": 1,
+   "names": [
+    "Atlantic Av"
+   ]
+  },
+  {
+   "complex_id": "134",
+   "stations": 1,
+   "names": [
+    "Sutter Av"
+   ]
+  },
+  {
+   "complex_id": "135",
+   "stations": 1,
+   "names": [
+    "Livonia Av"
+   ]
+  },
+  {
+   "complex_id": "136",
+   "stations": 1,
+   "names": [
+    "New Lots Av"
+   ]
+  },
+  {
+   "complex_id": "137",
+   "stations": 1,
+   "names": [
+    "East 105 St"
+   ]
+  },
+  {
+   "complex_id": "138",
+   "stations": 1,
+   "names": [
+    "Canarsie-Rockaway Pkwy"
+   ]
+  },
+  {
+   "complex_id": "141",
+   "stations": 1,
+   "names": [
+    "Park Pl"
+   ]
+  },
+  {
+   "complex_id": "143",
+   "stations": 1,
+   "names": [
+    "Inwood-207 St"
+   ]
+  },
+  {
+   "complex_id": "144",
+   "stations": 1,
+   "names": [
+    "Dyckman St"
+   ]
+  },
+  {
+   "complex_id": "145",
+   "stations": 1,
+   "names": [
+    "190 St"
+   ]
+  },
+  {
+   "complex_id": "146",
+   "stations": 1,
+   "names": [
+    "181 St"
+   ]
+  },
+  {
+   "complex_id": "147",
+   "stations": 1,
+   "names": [
+    "175 St"
+   ]
+  },
+  {
+   "complex_id": "149",
+   "stations": 1,
+   "names": [
+    "163 St-Amsterdam Av"
+   ]
+  },
+  {
+   "complex_id": "150",
+   "stations": 1,
+   "names": [
+    "155 St"
+   ]
+  },
+  {
+   "complex_id": "151",
+   "stations": 1,
+   "names": [
+    "145 St"
+   ]
+  },
+  {
+   "complex_id": "152",
+   "stations": 1,
+   "names": [
+    "135 St"
+   ]
+  },
+  {
+   "complex_id": "153",
+   "stations": 1,
+   "names": [
+    "125 St"
+   ]
+  },
+  {
+   "complex_id": "154",
+   "stations": 1,
+   "names": [
+    "116 St"
+   ]
+  },
+  {
+   "complex_id": "155",
+   "stations": 1,
+   "names": [
+    "Cathedral Pkwy (110 St)"
+   ]
+  },
+  {
+   "complex_id": "156",
+   "stations": 1,
+   "names": [
+    "103 St"
+   ]
+  },
+  {
+   "complex_id": "157",
+   "stations": 1,
+   "names": [
+    "96 St"
+   ]
+  },
+  {
+   "complex_id": "158",
+   "stations": 1,
+   "names": [
+    "86 St"
+   ]
+  },
+  {
+   "complex_id": "159",
+   "stations": 1,
+   "names": [
+    "81 St-Museum of Natural History"
+   ]
+  },
+  {
+   "complex_id": "160",
+   "stations": 1,
+   "names": [
+    "72 St"
+   ]
+  },
+  {
+   "complex_id": "162",
+   "stations": 1,
+   "names": [
+    "50 St"
+   ]
+  },
+  {
+   "complex_id": "164",
+   "stations": 1,
+   "names": [
+    "34 St-Penn Station"
+   ]
+  },
+  {
+   "complex_id": "165",
+   "stations": 1,
+   "names": [
+    "23 St"
+   ]
+  },
+  {
+   "complex_id": "167",
+   "stations": 1,
+   "names": [
+    "W 4 St-Wash Sq"
+   ]
+  },
+  {
+   "complex_id": "168",
+   "stations": 1,
+   "names": [
+    "Spring St"
+   ]
+  },
+  {
+   "complex_id": "169",
+   "stations": 1,
+   "names": [
+    "Canal St"
+   ]
+  },
+  {
+   "complex_id": "173",
+   "stations": 1,
+   "names": [
+    "High St"
+   ]
+  },
+  {
+   "complex_id": "175",
+   "stations": 1,
+   "names": [
+    "Hoyt-Schermerhorn Sts"
+   ]
+  },
+  {
+   "complex_id": "176",
+   "stations": 1,
+   "names": [
+    "Lafayette Av"
+   ]
+  },
+  {
+   "complex_id": "177",
+   "stations": 1,
+   "names": [
+    "Clinton-Washington Avs"
+   ]
+  },
+  {
+   "complex_id": "179",
+   "stations": 1,
+   "names": [
+    "Nostrand Av"
+   ]
+  },
+  {
+   "complex_id": "180",
+   "stations": 1,
+   "names": [
+    "Kingston-Throop Avs"
+   ]
+  },
+  {
+   "complex_id": "181",
+   "stations": 1,
+   "names": [
+    "Utica Av"
+   ]
+  },
+  {
+   "complex_id": "182",
+   "stations": 1,
+   "names": [
+    "Ralph Av"
+   ]
+  },
+  {
+   "complex_id": "183",
+   "stations": 1,
+   "names": [
+    "Rockaway Av"
+   ]
+  },
+  {
+   "complex_id": "185",
+   "stations": 1,
+   "names": [
+    "Liberty Av"
+   ]
+  },
+  {
+   "complex_id": "186",
+   "stations": 1,
+   "names": [
+    "Van Siclen Av"
+   ]
+  },
+  {
+   "complex_id": "187",
+   "stations": 1,
+   "names": [
+    "Shepherd Av"
+   ]
+  },
+  {
+   "complex_id": "188",
+   "stations": 1,
+   "names": [
+    "Euclid Av"
+   ]
+  },
+  {
+   "complex_id": "189",
+   "stations": 1,
+   "names": [
+    "Grant Av"
+   ]
+  },
+  {
+   "complex_id": "190",
+   "stations": 1,
+   "names": [
+    "80 St"
+   ]
+  },
+  {
+   "complex_id": "191",
+   "stations": 1,
+   "names": [
+    "88 St"
+   ]
+  },
+  {
+   "complex_id": "192",
+   "stations": 1,
+   "names": [
+    "Rockaway Blvd"
+   ]
+  },
+  {
+   "complex_id": "193",
+   "stations": 1,
+   "names": [
+    "104 St"
+   ]
+  },
+  {
+   "complex_id": "194",
+   "stations": 1,
+   "names": [
+    "111 St"
+   ]
+  },
+  {
+   "complex_id": "195",
+   "stations": 1,
+   "names": [
+    "Ozone Park-Lefferts Blvd"
+   ]
+  },
+  {
+   "complex_id": "196",
+   "stations": 1,
+   "names": [
+    "Aqueduct Racetrack"
+   ]
+  },
+  {
+   "complex_id": "197",
+   "stations": 1,
+   "names": [
+    "Aqueduct-N Conduit Av"
+   ]
+  },
+  {
+   "complex_id": "198",
+   "stations": 1,
+   "names": [
+    "Howard Beach-JFK Airport"
+   ]
+  },
+  {
+   "complex_id": "199",
+   "stations": 1,
+   "names": [
+    "Broad Channel"
+   ]
+  },
+  {
+   "complex_id": "200",
+   "stations": 1,
+   "names": [
+    "Beach 90 St"
+   ]
+  },
+  {
+   "complex_id": "201",
+   "stations": 1,
+   "names": [
+    "Beach 98 St"
+   ]
+  },
+  {
+   "complex_id": "202",
+   "stations": 1,
+   "names": [
+    "Beach 105 St"
+   ]
+  },
+  {
+   "complex_id": "203",
+   "stations": 1,
+   "names": [
+    "Rockaway Park-Beach 116 St"
+   ]
+  },
+  {
+   "complex_id": "204",
+   "stations": 1,
+   "names": [
+    "Beach 67 St"
+   ]
+  },
+  {
+   "complex_id": "205",
+   "stations": 1,
+   "names": [
+    "Beach 60 St"
+   ]
+  },
+  {
+   "complex_id": "206",
+   "stations": 1,
+   "names": [
+    "Beach 44 St"
+   ]
+  },
+  {
+   "complex_id": "207",
+   "stations": 1,
+   "names": [
+    "Beach 36 St"
+   ]
+  },
+  {
+   "complex_id": "208",
+   "stations": 1,
+   "names": [
+    "Beach 25 St"
+   ]
+  },
+  {
+   "complex_id": "209",
+   "stations": 1,
+   "names": [
+    "Far Rockaway-Mott Av"
+   ]
+  },
+  {
+   "complex_id": "210",
+   "stations": 1,
+   "names": [
+    "Norwood-205 St"
+   ]
+  },
+  {
+   "complex_id": "211",
+   "stations": 1,
+   "names": [
+    "Bedford Park Blvd"
+   ]
+  },
+  {
+   "complex_id": "212",
+   "stations": 1,
+   "names": [
+    "Kingsbridge Rd"
+   ]
+  },
+  {
+   "complex_id": "213",
+   "stations": 1,
+   "names": [
+    "Fordham Rd"
+   ]
+  },
+  {
+   "complex_id": "214",
+   "stations": 1,
+   "names": [
+    "182-183 Sts"
+   ]
+  },
+  {
+   "complex_id": "215",
+   "stations": 1,
+   "names": [
+    "Tremont Av"
+   ]
+  },
+  {
+   "complex_id": "216",
+   "stations": 1,
+   "names": [
+    "174-175 Sts"
+   ]
+  },
+  {
+   "complex_id": "217",
+   "stations": 1,
+   "names": [
+    "170 St"
+   ]
+  },
+  {
+   "complex_id": "218",
+   "stations": 1,
+   "names": [
+    "167 St"
+   ]
+  },
+  {
+   "complex_id": "220",
+   "stations": 1,
+   "names": [
+    "155 St"
+   ]
+  },
+  {
+   "complex_id": "221",
+   "stations": 1,
+   "names": [
+    "21 St-Queensbridge"
+   ]
+  },
+  {
+   "complex_id": "222",
+   "stations": 1,
+   "names": [
+    "Roosevelt Island"
+   ]
+  },
+  {
+   "complex_id": "223",
+   "stations": 1,
+   "names": [
+    "Lexington Av/63 St"
+   ]
+  },
+  {
+   "complex_id": "224",
+   "stations": 1,
+   "names": [
+    "57 St"
+   ]
+  },
+  {
+   "complex_id": "225",
+   "stations": 1,
+   "names": [
+    "47-50 Sts-Rockefeller Ctr"
+   ]
+  },
+  {
+   "complex_id": "228",
+   "stations": 1,
+   "names": [
+    "23 St"
+   ]
+  },
+  {
+   "complex_id": "231",
+   "stations": 1,
+   "names": [
+    "Grand St"
+   ]
+  },
+  {
+   "complex_id": "232",
+   "stations": 1,
+   "names": [
+    "2 Av"
+   ]
+  },
+  {
+   "complex_id": "234",
+   "stations": 1,
+   "names": [
+    "East Broadway"
+   ]
+  },
+  {
+   "complex_id": "235",
+   "stations": 1,
+   "names": [
+    "York St"
+   ]
+  },
+  {
+   "complex_id": "236",
+   "stations": 1,
+   "names": [
+    "Bergen St"
+   ]
+  },
+  {
+   "complex_id": "237",
+   "stations": 1,
+   "names": [
+    "Carroll St"
+   ]
+  },
+  {
+   "complex_id": "238",
+   "stations": 1,
+   "names": [
+    "Smith-9 Sts"
+   ]
+  },
+  {
+   "complex_id": "240",
+   "stations": 1,
+   "names": [
+    "7 Av"
+   ]
+  },
+  {
+   "complex_id": "241",
+   "stations": 1,
+   "names": [
+    "15 St-Prospect Park"
+   ]
+  },
+  {
+   "complex_id": "242",
+   "stations": 1,
+   "names": [
+    "Fort Hamilton Pkwy"
+   ]
+  },
+  {
+   "complex_id": "243",
+   "stations": 1,
+   "names": [
+    "Church Av"
+   ]
+  },
+  {
+   "complex_id": "244",
+   "stations": 1,
+   "names": [
+    "Ditmas Av"
+   ]
+  },
+  {
+   "complex_id": "245",
+   "stations": 1,
+   "names": [
+    "18 Av"
+   ]
+  },
+  {
+   "complex_id": "246",
+   "stations": 1,
+   "names": [
+    "Avenue I"
+   ]
+  },
+  {
+   "complex_id": "247",
+   "stations": 1,
+   "names": [
+    "Bay Pkwy"
+   ]
+  },
+  {
+   "complex_id": "248",
+   "stations": 1,
+   "names": [
+    "Avenue N"
+   ]
+  },
+  {
+   "complex_id": "249",
+   "stations": 1,
+   "names": [
+    "Avenue P"
+   ]
+  },
+  {
+   "complex_id": "250",
+   "stations": 1,
+   "names": [
+    "Kings Hwy"
+   ]
+  },
+  {
+   "complex_id": "251",
+   "stations": 1,
+   "names": [
+    "Avenue U"
+   ]
+  },
+  {
+   "complex_id": "252",
+   "stations": 1,
+   "names": [
+    "Avenue X"
+   ]
+  },
+  {
+   "complex_id": "253",
+   "stations": 1,
+   "names": [
+    "Neptune Av"
+   ]
+  },
+  {
+   "complex_id": "254",
+   "stations": 1,
+   "names": [
+    "Jamaica-179 St"
+   ]
+  },
+  {
+   "complex_id": "255",
+   "stations": 1,
+   "names": [
+    "169 St"
+   ]
+  },
+  {
+   "complex_id": "256",
+   "stations": 1,
+   "names": [
+    "Parsons Blvd"
+   ]
+  },
+  {
+   "complex_id": "257",
+   "stations": 1,
+   "names": [
+    "Sutphin Blvd"
+   ]
+  },
+  {
+   "complex_id": "258",
+   "stations": 1,
+   "names": [
+    "Briarwood"
+   ]
+  },
+  {
+   "complex_id": "259",
+   "stations": 1,
+   "names": [
+    "Kew Gardens-Union Tpke"
+   ]
+  },
+  {
+   "complex_id": "260",
+   "stations": 1,
+   "names": [
+    "75 Av"
+   ]
+  },
+  {
+   "complex_id": "261",
+   "stations": 1,
+   "names": [
+    "Forest Hills-71 Av"
+   ]
+  },
+  {
+   "complex_id": "262",
+   "stations": 1,
+   "names": [
+    "67 Av"
+   ]
+  },
+  {
+   "complex_id": "263",
+   "stations": 1,
+   "names": [
+    "63 Dr-Rego Park"
+   ]
+  },
+  {
+   "complex_id": "264",
+   "stations": 1,
+   "names": [
+    "Woodhaven Blvd"
+   ]
+  },
+  {
+   "complex_id": "265",
+   "stations": 1,
+   "names": [
+    "Grand Av-Newtown"
+   ]
+  },
+  {
+   "complex_id": "266",
+   "stations": 1,
+   "names": [
+    "Elmhurst Av"
+   ]
+  },
+  {
+   "complex_id": "268",
+   "stations": 1,
+   "names": [
+    "65 St"
+   ]
+  },
+  {
+   "complex_id": "269",
+   "stations": 1,
+   "names": [
+    "Northern Blvd"
+   ]
+  },
+  {
+   "complex_id": "270",
+   "stations": 1,
+   "names": [
+    "46 St"
+   ]
+  },
+  {
+   "complex_id": "271",
+   "stations": 1,
+   "names": [
+    "Steinway St"
+   ]
+  },
+  {
+   "complex_id": "272",
+   "stations": 1,
+   "names": [
+    "36 St"
+   ]
+  },
+  {
+   "complex_id": "273",
+   "stations": 1,
+   "names": [
+    "Queens Plaza"
+   ]
+  },
+  {
+   "complex_id": "276",
+   "stations": 1,
+   "names": [
+    "5 Av/53 St"
+   ]
+  },
+  {
+   "complex_id": "277",
+   "stations": 1,
+   "names": [
+    "7 Av"
+   ]
+  },
+  {
+   "complex_id": "278",
+   "stations": 1,
+   "names": [
+    "Jamaica Center-Parsons/Archer"
+   ]
+  },
+  {
+   "complex_id": "279",
+   "stations": 1,
+   "names": [
+    "Sutphin Blvd-Archer Av-JFK Airport"
+   ]
+  },
+  {
+   "complex_id": "280",
+   "stations": 1,
+   "names": [
+    "Jamaica-Van Wyck"
+   ]
+  },
+  {
+   "complex_id": "282",
+   "stations": 1,
+   "names": [
+    "21 St"
+   ]
+  },
+  {
+   "complex_id": "283",
+   "stations": 1,
+   "names": [
+    "Greenpoint Av"
+   ]
+  },
+  {
+   "complex_id": "284",
+   "stations": 1,
+   "names": [
+    "Nassau Av"
+   ]
+  },
+  {
+   "complex_id": "286",
+   "stations": 1,
+   "names": [
+    "Broadway"
+   ]
+  },
+  {
+   "complex_id": "287",
+   "stations": 1,
+   "names": [
+    "Flushing Av"
+   ]
+  },
+  {
+   "complex_id": "288",
+   "stations": 1,
+   "names": [
+    "Myrtle-Willoughby Avs"
+   ]
+  },
+  {
+   "complex_id": "289",
+   "stations": 1,
+   "names": [
+    "Bedford-Nostrand Avs"
+   ]
+  },
+  {
+   "complex_id": "290",
+   "stations": 1,
+   "names": [
+    "Classon Av"
+   ]
+  },
+  {
+   "complex_id": "291",
+   "stations": 1,
+   "names": [
+    "Clinton-Washington Avs"
+   ]
+  },
+  {
+   "complex_id": "292",
+   "stations": 1,
+   "names": [
+    "Fulton St"
+   ]
+  },
+  {
+   "complex_id": "293",
+   "stations": 1,
+   "names": [
+    "Van Cortlandt Park-242 St"
+   ]
+  },
+  {
+   "complex_id": "294",
+   "stations": 1,
+   "names": [
+    "238 St"
+   ]
+  },
+  {
+   "complex_id": "295",
+   "stations": 1,
+   "names": [
+    "231 St"
+   ]
+  },
+  {
+   "complex_id": "296",
+   "stations": 1,
+   "names": [
+    "Marble Hill-225 St"
+   ]
+  },
+  {
+   "complex_id": "297",
+   "stations": 1,
+   "names": [
+    "215 St"
+   ]
+  },
+  {
+   "complex_id": "298",
+   "stations": 1,
+   "names": [
+    "207 St"
+   ]
+  },
+  {
+   "complex_id": "299",
+   "stations": 1,
+   "names": [
+    "Dyckman St"
+   ]
+  },
+  {
+   "complex_id": "300",
+   "stations": 1,
+   "names": [
+    "191 St"
+   ]
+  },
+  {
+   "complex_id": "301",
+   "stations": 1,
+   "names": [
+    "181 St"
+   ]
+  },
+  {
+   "complex_id": "303",
+   "stations": 1,
+   "names": [
+    "157 St"
+   ]
+  },
+  {
+   "complex_id": "304",
+   "stations": 1,
+   "names": [
+    "145 St"
+   ]
+  },
+  {
+   "complex_id": "305",
+   "stations": 1,
+   "names": [
+    "137 St-City College"
+   ]
+  },
+  {
+   "complex_id": "306",
+   "stations": 1,
+   "names": [
+    "125 St"
+   ]
+  },
+  {
+   "complex_id": "307",
+   "stations": 1,
+   "names": [
+    "116 St-Columbia University"
+   ]
+  },
+  {
+   "complex_id": "308",
+   "stations": 1,
+   "names": [
+    "Cathedral Pkwy (110 St)"
+   ]
+  },
+  {
+   "complex_id": "309",
+   "stations": 1,
+   "names": [
+    "103 St"
+   ]
+  },
+  {
+   "complex_id": "310",
+   "stations": 1,
+   "names": [
+    "96 St"
+   ]
+  },
+  {
+   "complex_id": "311",
+   "stations": 1,
+   "names": [
+    "86 St"
+   ]
+  },
+  {
+   "complex_id": "312",
+   "stations": 1,
+   "names": [
+    "79 St"
+   ]
+  },
+  {
+   "complex_id": "313",
+   "stations": 1,
+   "names": [
+    "72 St"
+   ]
+  },
+  {
+   "complex_id": "314",
+   "stations": 1,
+   "names": [
+    "66 St-Lincoln Center"
+   ]
+  },
+  {
+   "complex_id": "316",
+   "stations": 1,
+   "names": [
+    "50 St"
+   ]
+  },
+  {
+   "complex_id": "318",
+   "stations": 1,
+   "names": [
+    "34 St-Penn Station"
+   ]
+  },
+  {
+   "complex_id": "319",
+   "stations": 1,
+   "names": [
+    "28 St"
+   ]
+  },
+  {
+   "complex_id": "320",
+   "stations": 1,
+   "names": [
+    "23 St"
+   ]
+  },
+  {
+   "complex_id": "321",
+   "stations": 1,
+   "names": [
+    "18 St"
+   ]
+  },
+  {
+   "complex_id": "323",
+   "stations": 1,
+   "names": [
+    "Christopher St-Stonewall"
+   ]
+  },
+  {
+   "complex_id": "324",
+   "stations": 1,
+   "names": [
+    "Houston St"
+   ]
+  },
+  {
+   "complex_id": "325",
+   "stations": 1,
+   "names": [
+    "Canal St"
+   ]
+  },
+  {
+   "complex_id": "326",
+   "stations": 1,
+   "names": [
+    "Franklin St"
+   ]
+  },
+  {
+   "complex_id": "327",
+   "stations": 1,
+   "names": [
+    "Chambers St"
+   ]
+  },
+  {
+   "complex_id": "328",
+   "stations": 1,
+   "names": [
+    "WTC Cortlandt"
+   ]
+  },
+  {
+   "complex_id": "329",
+   "stations": 1,
+   "names": [
+    "Rector St"
+   ]
+  },
+  {
+   "complex_id": "333",
+   "stations": 1,
+   "names": [
+    "Wall St"
+   ]
+  },
+  {
+   "complex_id": "334",
+   "stations": 1,
+   "names": [
+    "Clark St"
+   ]
+  },
+  {
+   "complex_id": "336",
+   "stations": 1,
+   "names": [
+    "Hoyt St"
+   ]
+  },
+  {
+   "complex_id": "337",
+   "stations": 1,
+   "names": [
+    "Nevins St"
+   ]
+  },
+  {
+   "complex_id": "339",
+   "stations": 1,
+   "names": [
+    "Bergen St"
+   ]
+  },
+  {
+   "complex_id": "340",
+   "stations": 1,
+   "names": [
+    "Grand Army Plaza"
+   ]
+  },
+  {
+   "complex_id": "341",
+   "stations": 1,
+   "names": [
+    "Eastern Pkwy-Brooklyn Museum"
+   ]
+  },
+  {
+   "complex_id": "343",
+   "stations": 1,
+   "names": [
+    "Nostrand Av"
+   ]
+  },
+  {
+   "complex_id": "344",
+   "stations": 1,
+   "names": [
+    "Kingston Av"
+   ]
+  },
+  {
+   "complex_id": "345",
+   "stations": 1,
+   "names": [
+    "Crown Hts-Utica Av"
+   ]
+  },
+  {
+   "complex_id": "346",
+   "stations": 1,
+   "names": [
+    "Sutter Av-Rutland Rd"
+   ]
+  },
+  {
+   "complex_id": "347",
+   "stations": 1,
+   "names": [
+    "Saratoga Av"
+   ]
+  },
+  {
+   "complex_id": "348",
+   "stations": 1,
+   "names": [
+    "Rockaway Av"
+   ]
+  },
+  {
+   "complex_id": "349",
+   "stations": 1,
+   "names": [
+    "Junius St"
+   ]
+  },
+  {
+   "complex_id": "350",
+   "stations": 1,
+   "names": [
+    "Pennsylvania Av"
+   ]
+  },
+  {
+   "complex_id": "351",
+   "stations": 1,
+   "names": [
+    "Van Siclen Av"
+   ]
+  },
+  {
+   "complex_id": "352",
+   "stations": 1,
+   "names": [
+    "New Lots Av"
+   ]
+  },
+  {
+   "complex_id": "353",
+   "stations": 1,
+   "names": [
+    "President St-Medgar Evers College"
+   ]
+  },
+  {
+   "complex_id": "354",
+   "stations": 1,
+   "names": [
+    "Sterling St"
+   ]
+  },
+  {
+   "complex_id": "355",
+   "stations": 1,
+   "names": [
+    "Winthrop St"
+   ]
+  },
+  {
+   "complex_id": "356",
+   "stations": 1,
+   "names": [
+    "Church Av"
+   ]
+  },
+  {
+   "complex_id": "357",
+   "stations": 1,
+   "names": [
+    "Beverly Rd"
+   ]
+  },
+  {
+   "complex_id": "358",
+   "stations": 1,
+   "names": [
+    "Newkirk Av-Little Haiti"
+   ]
+  },
+  {
+   "complex_id": "359",
+   "stations": 1,
+   "names": [
+    "Flatbush Av-Brooklyn College"
+   ]
+  },
+  {
+   "complex_id": "360",
+   "stations": 1,
+   "names": [
+    "Pelham Bay Park"
+   ]
+  },
+  {
+   "complex_id": "361",
+   "stations": 1,
+   "names": [
+    "Buhre Av"
+   ]
+  },
+  {
+   "complex_id": "362",
+   "stations": 1,
+   "names": [
+    "Middletown Rd"
+   ]
+  },
+  {
+   "complex_id": "363",
+   "stations": 1,
+   "names": [
+    "Westchester Sq-E Tremont Av"
+   ]
+  },
+  {
+   "complex_id": "364",
+   "stations": 1,
+   "names": [
+    "Zerega Av"
+   ]
+  },
+  {
+   "complex_id": "365",
+   "stations": 1,
+   "names": [
+    "Castle Hill Av"
+   ]
+  },
+  {
+   "complex_id": "366",
+   "stations": 1,
+   "names": [
+    "Parkchester"
+   ]
+  },
+  {
+   "complex_id": "367",
+   "stations": 1,
+   "names": [
+    "St Lawrence Av"
+   ]
+  },
+  {
+   "complex_id": "368",
+   "stations": 1,
+   "names": [
+    "Morrison Av-Soundview"
+   ]
+  },
+  {
+   "complex_id": "369",
+   "stations": 1,
+   "names": [
+    "Elder Av"
+   ]
+  },
+  {
+   "complex_id": "370",
+   "stations": 1,
+   "names": [
+    "Whitlock Av"
+   ]
+  },
+  {
+   "complex_id": "371",
+   "stations": 1,
+   "names": [
+    "Hunts Point Av"
+   ]
+  },
+  {
+   "complex_id": "372",
+   "stations": 1,
+   "names": [
+    "Longwood Av"
+   ]
+  },
+  {
+   "complex_id": "373",
+   "stations": 1,
+   "names": [
+    "E 149 St"
+   ]
+  },
+  {
+   "complex_id": "374",
+   "stations": 1,
+   "names": [
+    "E 143 St-St Mary's St"
+   ]
+  },
+  {
+   "complex_id": "375",
+   "stations": 1,
+   "names": [
+    "Cypress Av"
+   ]
+  },
+  {
+   "complex_id": "376",
+   "stations": 1,
+   "names": [
+    "Brook Av"
+   ]
+  },
+  {
+   "complex_id": "377",
+   "stations": 1,
+   "names": [
+    "3 Av-138 St"
+   ]
+  },
+  {
+   "complex_id": "378",
+   "stations": 1,
+   "names": [
+    "Woodlawn"
+   ]
+  },
+  {
+   "complex_id": "379",
+   "stations": 1,
+   "names": [
+    "Mosholu Pkwy"
+   ]
+  },
+  {
+   "complex_id": "380",
+   "stations": 1,
+   "names": [
+    "Bedford Park Blvd-Lehman College"
+   ]
+  },
+  {
+   "complex_id": "381",
+   "stations": 1,
+   "names": [
+    "Kingsbridge Rd"
+   ]
+  },
+  {
+   "complex_id": "382",
+   "stations": 1,
+   "names": [
+    "Fordham Rd"
+   ]
+  },
+  {
+   "complex_id": "383",
+   "stations": 1,
+   "names": [
+    "183 St"
+   ]
+  },
+  {
+   "complex_id": "384",
+   "stations": 1,
+   "names": [
+    "Burnside Av"
+   ]
+  },
+  {
+   "complex_id": "385",
+   "stations": 1,
+   "names": [
+    "176 St"
+   ]
+  },
+  {
+   "complex_id": "386",
+   "stations": 1,
+   "names": [
+    "Mt Eden Av"
+   ]
+  },
+  {
+   "complex_id": "387",
+   "stations": 1,
+   "names": [
+    "170 St"
+   ]
+  },
+  {
+   "complex_id": "388",
+   "stations": 1,
+   "names": [
+    "167 St"
+   ]
+  },
+  {
+   "complex_id": "391",
+   "stations": 1,
+   "names": [
+    "138 St-Grand Concourse"
+   ]
+  },
+  {
+   "complex_id": "392",
+   "stations": 1,
+   "names": [
+    "125 St"
+   ]
+  },
+  {
+   "complex_id": "393",
+   "stations": 1,
+   "names": [
+    "116 St"
+   ]
+  },
+  {
+   "complex_id": "394",
+   "stations": 1,
+   "names": [
+    "110 St"
+   ]
+  },
+  {
+   "complex_id": "395",
+   "stations": 1,
+   "names": [
+    "103 St"
+   ]
+  },
+  {
+   "complex_id": "396",
+   "stations": 1,
+   "names": [
+    "96 St"
+   ]
+  },
+  {
+   "complex_id": "397",
+   "stations": 1,
+   "names": [
+    "86 St"
+   ]
+  },
+  {
+   "complex_id": "398",
+   "stations": 1,
+   "names": [
+    "77 St"
+   ]
+  },
+  {
+   "complex_id": "399",
+   "stations": 1,
+   "names": [
+    "68 St-Hunter College"
+   ]
+  },
+  {
+   "complex_id": "403",
+   "stations": 1,
+   "names": [
+    "33 St"
+   ]
+  },
+  {
+   "complex_id": "404",
+   "stations": 1,
+   "names": [
+    "28 St"
+   ]
+  },
+  {
+   "complex_id": "405",
+   "stations": 1,
+   "names": [
+    "23 St-Baruch College"
+   ]
+  },
+  {
+   "complex_id": "407",
+   "stations": 1,
+   "names": [
+    "Astor Pl"
+   ]
+  },
+  {
+   "complex_id": "409",
+   "stations": 1,
+   "names": [
+    "Spring St"
+   ]
+  },
+  {
+   "complex_id": "413",
+   "stations": 1,
+   "names": [
+    "Wall St"
+   ]
+  },
+  {
+   "complex_id": "414",
+   "stations": 1,
+   "names": [
+    "Bowling Green"
+   ]
+  },
+  {
+   "complex_id": "416",
+   "stations": 1,
+   "names": [
+    "Wakefield-241 St"
+   ]
+  },
+  {
+   "complex_id": "417",
+   "stations": 1,
+   "names": [
+    "Nereid Av"
+   ]
+  },
+  {
+   "complex_id": "418",
+   "stations": 1,
+   "names": [
+    "233 St"
+   ]
+  },
+  {
+   "complex_id": "419",
+   "stations": 1,
+   "names": [
+    "225 St"
+   ]
+  },
+  {
+   "complex_id": "420",
+   "stations": 1,
+   "names": [
+    "219 St"
+   ]
+  },
+  {
+   "complex_id": "421",
+   "stations": 1,
+   "names": [
+    "Gun Hill Rd"
+   ]
+  },
+  {
+   "complex_id": "422",
+   "stations": 1,
+   "names": [
+    "Burke Av"
+   ]
+  },
+  {
+   "complex_id": "423",
+   "stations": 1,
+   "names": [
+    "Allerton Av"
+   ]
+  },
+  {
+   "complex_id": "424",
+   "stations": 1,
+   "names": [
+    "Pelham Pkwy"
+   ]
+  },
+  {
+   "complex_id": "425",
+   "stations": 1,
+   "names": [
+    "Bronx Park East"
+   ]
+  },
+  {
+   "complex_id": "426",
+   "stations": 1,
+   "names": [
+    "E 180 St"
+   ]
+  },
+  {
+   "complex_id": "427",
+   "stations": 1,
+   "names": [
+    "West Farms Sq-E Tremont Av"
+   ]
+  },
+  {
+   "complex_id": "428",
+   "stations": 1,
+   "names": [
+    "174 St"
+   ]
+  },
+  {
+   "complex_id": "429",
+   "stations": 1,
+   "names": [
+    "Freeman St"
+   ]
+  },
+  {
+   "complex_id": "430",
+   "stations": 1,
+   "names": [
+    "Simpson St"
+   ]
+  },
+  {
+   "complex_id": "431",
+   "stations": 1,
+   "names": [
+    "Intervale Av"
+   ]
+  },
+  {
+   "complex_id": "432",
+   "stations": 1,
+   "names": [
+    "Prospect Av"
+   ]
+  },
+  {
+   "complex_id": "433",
+   "stations": 1,
+   "names": [
+    "Jackson Av"
+   ]
+  },
+  {
+   "complex_id": "434",
+   "stations": 1,
+   "names": [
+    "3 Av-149 St"
+   ]
+  },
+  {
+   "complex_id": "436",
+   "stations": 1,
+   "names": [
+    "Harlem-148 St"
+   ]
+  },
+  {
+   "complex_id": "437",
+   "stations": 1,
+   "names": [
+    "145 St"
+   ]
+  },
+  {
+   "complex_id": "438",
+   "stations": 1,
+   "names": [
+    "135 St"
+   ]
+  },
+  {
+   "complex_id": "439",
+   "stations": 1,
+   "names": [
+    "125 St"
+   ]
+  },
+  {
+   "complex_id": "440",
+   "stations": 1,
+   "names": [
+    "116 St"
+   ]
+  },
+  {
+   "complex_id": "441",
+   "stations": 1,
+   "names": [
+    "110 St-Malcolm X Plaza"
+   ]
+  },
+  {
+   "complex_id": "442",
+   "stations": 1,
+   "names": [
+    "Eastchester-Dyre Av"
+   ]
+  },
+  {
+   "complex_id": "443",
+   "stations": 1,
+   "names": [
+    "Baychester Av"
+   ]
+  },
+  {
+   "complex_id": "444",
+   "stations": 1,
+   "names": [
+    "Gun Hill Rd"
+   ]
+  },
+  {
+   "complex_id": "445",
+   "stations": 1,
+   "names": [
+    "Pelham Pkwy"
+   ]
+  },
+  {
+   "complex_id": "446",
+   "stations": 1,
+   "names": [
+    "Morris Park"
+   ]
+  },
+  {
+   "complex_id": "447",
+   "stations": 1,
+   "names": [
+    "Flushing-Main St"
+   ]
+  },
+  {
+   "complex_id": "448",
+   "stations": 1,
+   "names": [
+    "Mets-Willets Point"
+   ]
+  },
+  {
+   "complex_id": "449",
+   "stations": 1,
+   "names": [
+    "111 St"
+   ]
+  },
+  {
+   "complex_id": "450",
+   "stations": 1,
+   "names": [
+    "103 St-Corona Plaza"
+   ]
+  },
+  {
+   "complex_id": "451",
+   "stations": 1,
+   "names": [
+    "Junction Blvd"
+   ]
+  },
+  {
+   "complex_id": "452",
+   "stations": 1,
+   "names": [
+    "90 St-Elmhurst Av"
+   ]
+  },
+  {
+   "complex_id": "453",
+   "stations": 1,
+   "names": [
+    "82 St-Jackson Hts"
+   ]
+  },
+  {
+   "complex_id": "455",
+   "stations": 1,
+   "names": [
+    "69 St"
+   ]
+  },
+  {
+   "complex_id": "456",
+   "stations": 1,
+   "names": [
+    "61 St-Woodside"
+   ]
+  },
+  {
+   "complex_id": "457",
+   "stations": 1,
+   "names": [
+    "52 St"
+   ]
+  },
+  {
+   "complex_id": "458",
+   "stations": 1,
+   "names": [
+    "46 St-Bliss St"
+   ]
+  },
+  {
+   "complex_id": "459",
+   "stations": 1,
+   "names": [
+    "40 St-Lowery St"
+   ]
+  },
+  {
+   "complex_id": "460",
+   "stations": 1,
+   "names": [
+    "33 St-Rawson St"
+   ]
+  },
+  {
+   "complex_id": "461",
+   "stations": 1,
+   "names": [
+    "Queensboro Plaza"
+   ]
+  },
+  {
+   "complex_id": "463",
+   "stations": 1,
+   "names": [
+    "Hunters Point Av"
+   ]
+  },
+  {
+   "complex_id": "464",
+   "stations": 1,
+   "names": [
+    "Vernon Blvd-Jackson Av"
+   ]
+  },
+  {
+   "complex_id": "471",
+   "stations": 1,
+   "names": [
+    "34 St-Hudson Yards"
+   ]
+  },
+  {
+   "complex_id": "475",
+   "stations": 1,
+   "names": [
+    "96 St"
+   ]
+  },
+  {
+   "complex_id": "476",
+   "stations": 1,
+   "names": [
+    "86 St"
+   ]
+  },
+  {
+   "complex_id": "477",
+   "stations": 1,
+   "names": [
+    "72 St"
+   ]
+  },
+  {
+   "complex_id": "601",
+   "stations": 3,
+   "names": [
+    "14 St",
+    "14 St/6 Av",
+    "6 Av"
+   ]
+  },
+  {
+   "complex_id": "602",
+   "stations": 3,
+   "names": [
+    "14 St-Union Sq"
+   ]
+  },
+  {
+   "complex_id": "603",
+   "stations": 2,
+   "names": [
+    "149 St-Grand Concourse"
+   ]
+  },
+  {
+   "complex_id": "604",
+   "stations": 2,
+   "names": [
+    "161 St-Yankee Stadium"
+   ]
+  },
+  {
+   "complex_id": "605",
+   "stations": 2,
+   "names": [
+    "168 St",
+    "168 St-Washington Hts"
+   ]
+  },
+  {
+   "complex_id": "606",
+   "stations": 3,
+   "names": [
+    "Court Sq",
+    "Court Sq-23 St"
+   ]
+  },
+  {
+   "complex_id": "607",
+   "stations": 2,
+   "names": [
+    "34 St-Herald Sq"
+   ]
+  },
+  {
+   "complex_id": "608",
+   "stations": 2,
+   "names": [
+    "4 Av-9 St"
+   ]
+  },
+  {
+   "complex_id": "609",
+   "stations": 2,
+   "names": [
+    "42 St-Bryant Pk",
+    "42 St-Bryant Pk/5 Av",
+    "5 Av"
+   ]
+  },
+  {
+   "complex_id": "610",
+   "stations": 3,
+   "names": [
+    "Grand Central-42 St"
+   ]
+  },
+  {
+   "complex_id": "611",
+   "stations": 5,
+   "names": [
+    "42 St-Port Authority Bus Terminal",
+    "Times Sq-42 St",
+    "Times Sq-42 St/Port Authority Bus Terminal"
+   ]
+  },
+  {
+   "complex_id": "612",
+   "stations": 2,
+   "names": [
+    "51 St",
+    "Lexington Av/51-53 Sts",
+    "Lexington Av/53 St"
+   ]
+  },
+  {
+   "complex_id": "613",
+   "stations": 2,
+   "names": [
+    "59 St",
+    "Lexington Av/59 St"
+   ]
+  },
+  {
+   "complex_id": "614",
+   "stations": 2,
+   "names": [
+    "59 St-Columbus Circle"
+   ]
+  },
+  {
+   "complex_id": "615",
+   "stations": 2,
+   "names": [
+    "62 St",
+    "62 St/New Utrecht Av",
+    "New Utrecht Av"
+   ]
+  },
+  {
+   "complex_id": "616",
+   "stations": 2,
+   "names": [
+    "74 St-Broadway",
+    "Jackson Hts-Roosevelt Av",
+    "Jackson Hts-Roosevelt Av/74 St-Broadway"
+   ]
+  },
+  {
+   "complex_id": "617",
+   "stations": 3,
+   "names": [
+    "Atlantic Av-Barclays Ctr"
+   ]
+  },
+  {
+   "complex_id": "618",
+   "stations": 2,
+   "names": [
+    "14 St",
+    "14 St/8 Av",
+    "8 Av"
+   ]
+  },
+  {
+   "complex_id": "619",
+   "stations": 2,
+   "names": [
+    "Bleecker St",
+    "Broadway-Lafayette St",
+    "Broadway-Lafayette St/Bleecker St"
+   ]
+  },
+  {
+   "complex_id": "620",
+   "stations": 3,
+   "names": [
+    "Borough Hall",
+    "Borough Hall/Court St",
+    "Court St"
+   ]
+  },
+  {
+   "complex_id": "621",
+   "stations": 3,
+   "names": [
+    "Broadway Junction"
+   ]
+  },
+  {
+   "complex_id": "622",
+   "stations": 2,
+   "names": [
+    "Brooklyn Bridge-City Hall",
+    "Brooklyn Bridge-City Hall/Chambers St",
+    "Chambers St"
+   ]
+  },
+  {
+   "complex_id": "623",
+   "stations": 4,
+   "names": [
+    "Canal St"
+   ]
+  },
+  {
+   "complex_id": "624",
+   "stations": 4,
+   "names": [
+    "Chambers St",
+    "Chambers St/WTC/Park Place/Cortlandt St",
+    "Cortlandt St",
+    "Park Place",
+    "World Trade Center"
+   ]
+  },
+  {
+   "complex_id": "625",
+   "stations": 2,
+   "names": [
+    "Delancey St-Essex St"
+   ]
+  },
+  {
+   "complex_id": "626",
+   "stations": 2,
+   "names": [
+    "Botanic Garden",
+    "Franklin Av-Medgar Evers College",
+    "Franklin Av-Medgar Evers College/Botanic Garden"
+   ]
+  },
+  {
+   "complex_id": "627",
+   "stations": 2,
+   "names": [
+    "Franklin Av"
+   ]
+  },
+  {
+   "complex_id": "628",
+   "stations": 4,
+   "names": [
+    "Fulton St"
+   ]
+  },
+  {
+   "complex_id": "629",
+   "stations": 2,
+   "names": [
+    "Lorimer St",
+    "Metropolitan Av",
+    "Metropolitan Av/Lorimer St"
+   ]
+  },
+  {
+   "complex_id": "630",
+   "stations": 2,
+   "names": [
+    "Myrtle-Wyckoff Avs"
+   ]
+  },
+  {
+   "complex_id": "635",
+   "stations": 2,
+   "names": [
+    "South Ferry",
+    "Whitehall St-South Ferry"
+   ]
+  },
+  {
+   "complex_id": "636",
+   "stations": 2,
+   "names": [
+    "Jay St-MetroTech"
+   ]
+  }
+ ]
+}

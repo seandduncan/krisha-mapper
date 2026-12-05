@@ -1,0 +1,447 @@
+{
+ "source": {
+  "publisher": "Philippine Statistics Authority",
+  "title": "Philippine Standard Geographic Code (PSGC), 3Q 2026, with 2024 POPCEN counts",
+  "url": "https://psa.gov.ph/classification/psgc",
+  "read": "2026-12-05",
+  "via": "faeldon/philippines-json-maps v1.1.1 (provinces) and faeldon/philippines-psgc-shapefiles data/psgc/2026-3q/psgc.csv (region rows)",
+  "rule": "a province's PSA count includes its component and independent component cities (Dagupan, Naga, Santiago, Ormoc, Cotabato City) and excludes only highly urbanized cities and the units PSGC lists outside every province (City of Isabela, the BARMM Special Geographic Area)"
+ },
+ "provinces": [
+  {
+   "psgc": 102800000,
+   "name": "Ilocos Norte",
+   "region_psgc": 100000000
+  },
+  {
+   "psgc": 102900000,
+   "name": "Ilocos Sur",
+   "region_psgc": 100000000
+  },
+  {
+   "psgc": 103300000,
+   "name": "La Union",
+   "region_psgc": 100000000
+  },
+  {
+   "psgc": 105500000,
+   "name": "Pangasinan",
+   "region_psgc": 100000000
+  },
+  {
+   "psgc": 200900000,
+   "name": "Batanes",
+   "region_psgc": 200000000
+  },
+  {
+   "psgc": 201500000,
+   "name": "Cagayan",
+   "region_psgc": 200000000
+  },
+  {
+   "psgc": 203100000,
+   "name": "Isabela",
+   "region_psgc": 200000000
+  },
+  {
+   "psgc": 205000000,
+   "name": "Nueva Vizcaya",
+   "region_psgc": 200000000
+  },
+  {
+   "psgc": 205700000,
+   "name": "Quirino",
+   "region_psgc": 200000000
+  },
+  {
+   "psgc": 300800000,
+   "name": "Bataan",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 301400000,
+   "name": "Bulacan",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 304900000,
+   "name": "Nueva Ecija",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 305400000,
+   "name": "Pampanga",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 306900000,
+   "name": "Tarlac",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 307100000,
+   "name": "Zambales",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 307700000,
+   "name": "Aurora",
+   "region_psgc": 300000000
+  },
+  {
+   "psgc": 401000000,
+   "name": "Batangas",
+   "region_psgc": 400000000
+  },
+  {
+   "psgc": 402100000,
+   "name": "Cavite",
+   "region_psgc": 400000000
+  },
+  {
+   "psgc": 403400000,
+   "name": "Laguna",
+   "region_psgc": 400000000
+  },
+  {
+   "psgc": 405600000,
+   "name": "Quezon",
+   "region_psgc": 400000000
+  },
+  {
+   "psgc": 405800000,
+   "name": "Rizal",
+   "region_psgc": 400000000
+  },
+  {
+   "psgc": 500500000,
+   "name": "Albay",
+   "region_psgc": 500000000
+  },
+  {
+   "psgc": 501600000,
+   "name": "Camarines Norte",
+   "region_psgc": 500000000
+  },
+  {
+   "psgc": 501700000,
+   "name": "Camarines Sur",
+   "region_psgc": 500000000
+  },
+  {
+   "psgc": 502000000,
+   "name": "Catanduanes",
+   "region_psgc": 500000000
+  },
+  {
+   "psgc": 504100000,
+   "name": "Masbate",
+   "region_psgc": 500000000
+  },
+  {
+   "psgc": 506200000,
+   "name": "Sorsogon",
+   "region_psgc": 500000000
+  },
+  {
+   "psgc": 600400000,
+   "name": "Aklan",
+   "region_psgc": 600000000
+  },
+  {
+   "psgc": 600600000,
+   "name": "Antique",
+   "region_psgc": 600000000
+  },
+  {
+   "psgc": 601900000,
+   "name": "Capiz",
+   "region_psgc": 600000000
+  },
+  {
+   "psgc": 603000000,
+   "name": "Iloilo",
+   "region_psgc": 600000000
+  },
+  {
+   "psgc": 607900000,
+   "name": "Guimaras",
+   "region_psgc": 600000000
+  },
+  {
+   "psgc": 701200000,
+   "name": "Bohol",
+   "region_psgc": 700000000
+  },
+  {
+   "psgc": 702200000,
+   "name": "Cebu",
+   "region_psgc": 700000000
+  },
+  {
+   "psgc": 802600000,
+   "name": "Eastern Samar",
+   "region_psgc": 800000000
+  },
+  {
+   "psgc": 803700000,
+   "name": "Leyte",
+   "region_psgc": 800000000
+  },
+  {
+   "psgc": 804800000,
+   "name": "Northern Samar",
+   "region_psgc": 800000000
+  },
+  {
+   "psgc": 806000000,
+   "name": "Samar",
+   "region_psgc": 800000000
+  },
+  {
+   "psgc": 806400000,
+   "name": "Southern Leyte",
+   "region_psgc": 800000000
+  },
+  {
+   "psgc": 807800000,
+   "name": "Biliran",
+   "region_psgc": 800000000
+  },
+  {
+   "psgc": 906600000,
+   "name": "Sulu",
+   "region_psgc": 900000000
+  },
+  {
+   "psgc": 907200000,
+   "name": "Zamboanga del Norte",
+   "region_psgc": 900000000
+  },
+  {
+   "psgc": 907300000,
+   "name": "Zamboanga del Sur",
+   "region_psgc": 900000000
+  },
+  {
+   "psgc": 908300000,
+   "name": "Zamboanga Sibugay",
+   "region_psgc": 900000000
+  },
+  {
+   "psgc": 1001300000,
+   "name": "Bukidnon",
+   "region_psgc": 1000000000
+  },
+  {
+   "psgc": 1001800000,
+   "name": "Camiguin",
+   "region_psgc": 1000000000
+  },
+  {
+   "psgc": 1003500000,
+   "name": "Lanao del Norte",
+   "region_psgc": 1000000000
+  },
+  {
+   "psgc": 1004200000,
+   "name": "Misamis Occidental",
+   "region_psgc": 1000000000
+  },
+  {
+   "psgc": 1004300000,
+   "name": "Misamis Oriental",
+   "region_psgc": 1000000000
+  },
+  {
+   "psgc": 1102300000,
+   "name": "Davao del Norte",
+   "region_psgc": 1100000000
+  },
+  {
+   "psgc": 1102400000,
+   "name": "Davao del Sur",
+   "region_psgc": 1100000000
+  },
+  {
+   "psgc": 1102500000,
+   "name": "Davao Oriental",
+   "region_psgc": 1100000000
+  },
+  {
+   "psgc": 1108200000,
+   "name": "Davao de Oro",
+   "region_psgc": 1100000000
+  },
+  {
+   "psgc": 1108600000,
+   "name": "Davao Occidental",
+   "region_psgc": 1100000000
+  },
+  {
+   "psgc": 1204700000,
+   "name": "Cotabato",
+   "region_psgc": 1200000000
+  },
+  {
+   "psgc": 1206300000,
+   "name": "South Cotabato",
+   "region_psgc": 1200000000
+  },
+  {
+   "psgc": 1206500000,
+   "name": "Sultan Kudarat",
+   "region_psgc": 1200000000
+  },
+  {
+   "psgc": 1208000000,
+   "name": "Sarangani",
+   "region_psgc": 1200000000
+  },
+  {
+   "psgc": 1400100000,
+   "name": "Abra",
+   "region_psgc": 1400000000
+  },
+  {
+   "psgc": 1401100000,
+   "name": "Benguet",
+   "region_psgc": 1400000000
+  },
+  {
+   "psgc": 1402700000,
+   "name": "Ifugao",
+   "region_psgc": 1400000000
+  },
+  {
+   "psgc": 1403200000,
+   "name": "Kalinga",
+   "region_psgc": 1400000000
+  },
+  {
+   "psgc": 1404400000,
+   "name": "Mountain Province",
+   "region_psgc": 1400000000
+  },
+  {
+   "psgc": 1408100000,
+   "name": "Apayao",
+   "region_psgc": 1400000000
+  },
+  {
+   "psgc": 1600200000,
+   "name": "Agusan del Norte",
+   "region_psgc": 1600000000
+  },
+  {
+   "psgc": 1600300000,
+   "name": "Agusan del Sur",
+   "region_psgc": 1600000000
+  },
+  {
+   "psgc": 1606700000,
+   "name": "Surigao del Norte",
+   "region_psgc": 1600000000
+  },
+  {
+   "psgc": 1606800000,
+   "name": "Surigao del Sur",
+   "region_psgc": 1600000000
+  },
+  {
+   "psgc": 1608500000,
+   "name": "Dinagat Islands",
+   "region_psgc": 1600000000
+  },
+  {
+   "psgc": 1704000000,
+   "name": "Marinduque",
+   "region_psgc": 1700000000
+  },
+  {
+   "psgc": 1705100000,
+   "name": "Occidental Mindoro",
+   "region_psgc": 1700000000
+  },
+  {
+   "psgc": 1705200000,
+   "name": "Oriental Mindoro",
+   "region_psgc": 1700000000
+  },
+  {
+   "psgc": 1705300000,
+   "name": "Palawan",
+   "region_psgc": 1700000000
+  },
+  {
+   "psgc": 1705900000,
+   "name": "Romblon",
+   "region_psgc": 1700000000
+  },
+  {
+   "psgc": 1804500000,
+   "name": "Negros Occidental",
+   "region_psgc": 1800000000
+  },
+  {
+   "psgc": 1804600000,
+   "name": "Negros Oriental",
+   "region_psgc": 1800000000
+  },
+  {
+   "psgc": 1806100000,
+   "name": "Siquijor",
+   "region_psgc": 1800000000
+  },
+  {
+   "psgc": 1900700000,
+   "name": "Basilan",
+   "region_psgc": 1900000000
+  },
+  {
+   "psgc": 1903600000,
+   "name": "Lanao del Sur",
+   "region_psgc": 1900000000
+  },
+  {
+   "psgc": 1907000000,
+   "name": "Tawi-Tawi",
+   "region_psgc": 1900000000
+  },
+  {
+   "psgc": 1908700000,
+   "name": "Maguindanao del Norte",
+   "region_psgc": 1900000000
+  },
+  {
+   "psgc": 1908800000,
+   "name": "Maguindanao del Sur",
+   "region_psgc": 1900000000
+  }
+ ],
+ "ncr": {
+  "name": "Metro Manila",
+  "cities": 17
+ },
+ "regions_pop2024": {
+  "National Capital Region (NCR)": 14001751,
+  "Cordillera Administrative Region (CAR)": 1808985,
+  "Region I (Ilocos Region)": 5342453,
+  "Region II (Cagayan Valley)": 3777608,
+  "Region III (Central Luzon)": 12989074,
+  "Region IV-A (CALABARZON)": 16933234,
+  "MIMAROPA Region": 3245446,
+  "Region V (Bicol Region)": 6064426,
+  "Region VI (Western Visayas)": 4861911,
+  "Negros Island Region (NIR)": 4904944,
+  "Region VII (Central Visayas)": 6640875,
+  "Region VIII (Eastern Visayas)": 4625929,
+  "Region IX (Zamboanga Peninsula)": 5089934,
+  "Region X (Northern Mindanao)": 5178326,
+  "Region XI (Davao Region)": 5389422,
+  "Region XII (SOCCSKSARGEN)": 4462776,
+  "Region XIII (Caraga)": 2865196,
+  "Bangsamoro Autonomous Region In Muslim Mindanao (BARMM)": 4545486
+ },
+ "national_pop2024": 112727776
+}
