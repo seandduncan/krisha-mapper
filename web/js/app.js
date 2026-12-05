@@ -526,7 +526,8 @@ function paint(s, st, L, t, globe) {
   const rim = th.rim || RIM, rA = rim[0], rB = rim[1];
   featColors(L, st, t, globe, bigR); const FC = FCOL, FK = FKIND, bio = L.bio, mi = s.mi, nb = L.hasFar ? L.nb : null;
   const mox = !globe && s.fr ? s.fr.mox : 0, moy = !globe && s.fr ? s.fr.moy : 0;   /* [framework] map pixel of screen (0, 0) */
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  if (globe && st.preview && L.key === 'world' && !th.flat) paintHome(s, FK, FC, bio, rA, rB);
+  else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, o = i * 4, id = ids[i]; let c, f = 1;
     if (id === -2) { const g = sh[i]; if (g > 0) { if (g > .5) { d[o] = rA[0]; d[o + 1] = rA[1]; d[o + 2] = rA[2] } else { d[o] = rB[0]; d[o + 1] = rB[1]; d[o + 2] = rB[2] } } else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2] } d[o + 3] = 255; continue }
     let band; if (globe) { const q = sh[i] + (bigR ? 0 : (bay(x, y) - .5) * .08); band = q > .55 ? 0 : q > .2 ? 1 : 2; if (bigR && band === 2) band = 1 } else { const X = x + mox, Y = y + moy; band = (((X * 7 + Y * 13 + ft) % 113) + 113) % 113 === 0 ? 0 : bay(X, Y) > .82 ? 2 : 1 }   /* flat maps: the water texture is fixed to the map */
@@ -545,6 +546,37 @@ function paint(s, st, L, t, globe) {
   const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
   if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy, st)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
+}
+/* The home globe (Blue Marble) in a fixed palette of 14 colours: the light in hard bands and one hue-shifted colour per
+   material and band (style guide: at most 16 colours, no dither on moving art; ramps from the hero review 2026-12-05).
+   Ocean: a hard-edged specular at 10 o'clock, then lit, mid and shadow; shallow shelves one step lighter (never up to the specular's colour, so an islet never reads as a star). Land: its
+   material's ramp from the biome's first step, coasts one step darker (no country borders at home). Ice and clouds:
+   two tones, the shadow side and a cloud's lower edge in the darker one. */
+const hx = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+const HG = { oc: ['3a80b0', '183e6e', '12285a', '0e1840'].map(hx), green: ['8ab050', '4e8a4a', '2a6040', '183a38'].map(hx), sand: ['e8cc86', 'c9a66a', '8e6a58', '5a4048'].map(hx), ice: ['f2f5fa', 'b8c8dc'].map(hx) };
+/* per biome (BIOME order: ice, tundra, taiga, temperate, tropical, desert, steppe, highland): [ramp, first step] */
+const HMAT = [[HG.ice, 0], [HG.green, 2], [HG.green, 2], [HG.green, 0], [HG.green, 1], [HG.sand, 0], [HG.sand, 1], [HG.sand, 2]];
+const HSPEC = .965;   /* the specular: the ocean within ~15 degrees of the sun's reflection */
+function paintHome(s, FK, FC, bio, rA, rB) {
+  const { W, H, ids, sh, bg, cl, mi } = s, d = s.img.data, OC = HG.oc, ICE = HG.ice;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+    const o = i * 4, id = ids[i]; let c; d[o + 3] = 255;
+    if (id === -2) { const g = sh[i]; if (g > 0) c = g > .5 ? rA : rB; else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2]; continue } }
+    else {
+      const g = sh[i], band = g > .55 ? 0 : g > .2 ? 1 : 2;
+      if (cl[i]) c = ICE[band === 2 || (y < H - 1 && !cl[i + W]) ? 1 : 0];
+      else if (id === -1) { let k = g > HSPEC ? 0 : band + 1; if (k > 1 && ((x > 0 && ids[i - 1] >= 0) || (x < W - 1 && ids[i + 1] >= 0) || (y > 0 && ids[i - W] >= 0) || (y < H - 1 && ids[i + W] >= 0))) k--; c = OC[k] }
+      else {
+        const kd = FK[id];
+        if (kd === 0) c = FC[id];
+        else {
+          const [rp, off] = HMAT[bio[mi[i]]], n = rp.length, coast = (x > 0 && ids[i - 1] === -1) || (x < W - 1 && ids[i + 1] === -1) || (y > 0 && ids[i - W] === -1) || (y < H - 1 && ids[i + W] === -1);
+          c = rp[Math.min(n - 1, off + (n === 2 ? +(band === 2) : band) + (coast ? 1 : 0) + (kd === 1 ? 1 : 0))];
+        }
+      }
+    }
+    d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
+  }
 }
 /* fast asin (table + linear steps, exact near the poles) and atan2 (polynomial, error ~1e-5 rad) for the globe */
 const ASN = 8192, ASIN_T = (() => { const t = new Float32Array(ASN + 1); for (let i = 0; i <= ASN; i++) t[i] = Math.asin(i / ASN * 2 - 1); return t })();
@@ -570,7 +602,7 @@ function globeIds(s, L, g, t) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x, dx = (x + .5 - cx) / R, r2 = dx * dx + dy * dy;
           G.dx[i] = dx; G.dy[i] = dy;
-          if (r2 > 1) { G.z[i] = -1; G.sh[i] = r2 < rim ? (r2 < rim2 ? 1 : .3) : 0; continue }
+          if (r2 > 1) { G.z[i] = -1; const an = Math.atan2(dy, dx) / RAD; G.sh[i] = r2 < rim ? (r2 < rim2 && !(an > -125 && an < -25) ? 1 : .3) : 0; continue }   /* the inner bright band only on the lit side: dimmed from about 4 to 7 o'clock */
           const z = Math.sqrt(1 - r2); G.z[i] = z; G.sh[i] = dx * Lx + dy * Ly + z * Lz;
         }
       }
@@ -586,16 +618,16 @@ function globeIds(s, L, g, t) {
   } else if (!clouds && !c.cl && c.lam === g.lam && c.L === L) return;   /* nothing moved: ids are still valid */
   const moved = c.lam !== g.lam || c.L !== L || !c.pad;
   c.lam = g.lam; c.L = L; c.cl = clouds; s.idv = (s.idv || 0) + 1;
-  const V = c.v, DL = c.dl, LA = c.la, lam = g.lam, cw = CLOUD.W, chh = CLOUD.H, drift = (t || 0) / 90000;
+  const V = c.v, DL = c.dl, LA = c.la, GZ = c.geo.z, lam = g.lam, cw = CLOUD.W, chh = CLOUD.H, drift = (((g.cdrift || 0) / 360) % 1 + 1) % 1;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const v = V[i]; if (v < 0) { ids[i] = -2; continue }
     let lo = (DL[i] + lam) % 360; if (lo < 0) lo += 360;
     let u = lo / 360 * mw | 0; if (u >= mw) u = mw - 1;
     const mix = v * mw + u; ids[i] = m[mix]; mi[i] = mix;
-    if (clouds) { /* bilinear sample + a dithered fringe: soft pixel clouds, never ruler-straight blocks */
-      const fx = ((u / mw + drift) % 1) * cw, fy = Math.min(chh - 1.001, v / mh * chh), x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % cw, y1 = y0 + 1, ax = fx - x0, ay = fy - y0, A = CLOUD.a;
-      const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08 + (bay(x, y) - .5) * .06;
-      cl[i] = q > .74 ? 2 : q > .69 ? 1 : 0 } else cl[i] = 0;
+    if (clouds && GZ[i] > .3) { /* bilinear sample, hard edge: fixed to the surface, drifting east (none near the limb, where they would stand up as bars) */
+      const fx = ((u / mw - drift + 1) % 1) * cw, fy = Math.min(chh - 1.001, v / mh * chh), x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % cw, y1 = y0 + 1, ax = fx - x0, ay = fy - y0, A = CLOUD.a;
+      const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08;
+      cl[i] = q > .77 ? 1 : 0 } else cl[i] = 0;
   }
   if (moved) { globePad(s, L, g); c.pad = true }   /* clouds alone do not change the ids */
 }
@@ -1236,7 +1268,7 @@ const SEARCH = { world: 'earth globe countries nations world', usa: 'usa america
   ny: 'new york state counties upstate', nyc: 'nyc new york city neighborhoods neighbourhoods manhattan brooklyn queens bronx staten', nysub: 'subway train metro mta stations stops nyc',
   nyhd: 'historic districts landmarks old nyc', phi: 'philippines islands pilipinas', php: 'philippines provinces', mnl: 'manila metro manila ncr cities', bag: 'baguio benguet barangays city of pines summer capital cordillera' };
 /* camera anchor on the globe [lon, lat, zoom]; never beyond the globe's map detail */
-const ANCH = { world: [10, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 5], nyc: [-73.95, 40.7, 5.5], nysub: [-73.95, 40.72, 5.5], nyhd: [-73.97, 40.72, 5.5], phi: [122, 12, 4.5], php: [122, 12, 4.5], mnl: [121.03, 14.6, 5.5], bag: [120.59, 16.4, 5.5] };
+const ANCH = { world: [-75, 20, 1.15], usa: [-98, 39, 2.7], usc: [-98, 39, 2.7], ny: [-75.5, 42.9, 5], nyc: [-73.95, 40.7, 5.5], nysub: [-73.95, 40.72, 5.5], nyhd: [-73.97, 40.72, 5.5], phi: [122, 12, 4.5], php: [122, 12, 4.5], mnl: [121.03, 14.6, 5.5], bag: [120.59, 16.4, 5.5] };
 const games = () => CAROUSEL.filter(k => LV[k] && available(k));
 const cardTitle = k => (CARD[k] || [LV[k].name])[0];
 
@@ -1281,7 +1313,28 @@ function sides(pc) { const e = q => { const el = $(q); if (!el || el.offsetParen
 function lay() {
   if (LAY) return LAY;
   const pc = $('#pc').getBoundingClientRect(), lb = $('#lbl').getBoundingClientRect(), hb = $('header.bar').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
-  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0 });
+  return (LAY = { pc: { width: pc.width, height: pc.height }, lbl: { width: lb.width, height: lb.height }, hdr: hb.bottom - st.top, sheetH: $('#sheet').offsetHeight || $('#donebar').offsetHeight || 0, side: sides(pc), kbdH: $('#kbd').offsetHeight || 0, zoomW: $('.zoom').offsetWidth || 0, av: arrowBoxes(pc) });
+}
+/* the home screen's side arrows and their captions, [x0, y0, x1, y1] in CSS px from the map's top left (the home globe keeps clear of them) */
+const arrowBoxes = pc => ['#prev', '#next', '#prevcap', '#nextcap'].map(q => { const e = $(q); if (!e || e.offsetParent === null) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? [r.left - pc.left, r.top - pc.top, r.right - pc.left, r.bottom - pc.top] : null }).filter(Boolean);
+/* The home globe (The World on the home screen): a whole number of pixels across, centred on the screen's middle
+   column, clear of the screen's sides (16 CSS px), the title plaque (16) and the game card (24); and clear of the
+   side arrows and their captions (4) when that keeps it at least 3/4 of that size and near the middle of the free
+   space (a portrait phone has no such room: there the arrows stand on its rim). { R, oy } in game pixels, with the
+   disc's top on a whole pixel. Cached per layout. */
+function homeDisc(s) {
+  const l = lay(), k = 1 / s.px, key = s.W + 'x' + s.fullH + '/' + s.px + '/' + l.hdr + '/' + l.av.map(b => b.map(Math.round).join()).join(';');
+  if (s.hd && s.hd.key === key) return s.hd;
+  const W = s.W, H = s.fullH, RIMW = 3, y0 = Math.ceil((l.hdr + 16) * k) + RIMW, y1 = Math.floor((l.pc.height - 24) * k) - RIMW, m = 4 * k + RIMW, cx = W / 2;   /* the atmosphere rim stands RIMW px outside the disc */
+  let D = Math.min(Math.floor(W - 32 * k) - 2 * RIMW, y1 - y0); if ((D - W) & 1) D--;
+  const clear = (R, cy) => l.av.every(b => { const x0 = b[0] * k - m, x1 = b[2] * k + m, ya = b[1] * k - m, yb = b[3] * k + m, dx = Math.max(x0 - cx, 0, cx - x1), dy = Math.max(ya - cy, 0, cy - yb); return dx * dx + dy * dy > R * R });
+  let out = null;
+  for (let d = D; d >= Math.ceil(D * .75) && !out; d -= 2) {
+    const lo = y0, hi = y1 - d, mid = Math.round((lo + hi) / 2), tol = Math.round((y1 - y0) * .1);
+    for (let j = 0; j <= Math.min(tol, hi - lo) && !out; j++) for (const top of j ? [mid - j, mid + j] : [mid]) if (top >= lo && top <= hi && clear(d / 2, top + d / 2)) { out = { R: d / 2, top }; break }
+  }
+  if (!out) out = { R: D / 2, top: Math.round((y0 + y1 - D) / 2) };
+  return (s.hd = { key, R: out.R, oy: out.top + out.R - s.H / 2 });
 }
 if (window.ResizeObserver) { new ResizeObserver(() => { if (mode === 'play') fitTitle() }).observe($('.hrow'));   /* the count or the clock grew: the name beside it may need to shrink */
   const ro = new ResizeObserver(() => { if (LAY) relayout(); else { fitZoom(); homeFit() } }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) ro.observe($(q)) }
@@ -2469,7 +2522,7 @@ setInterval(() => { if (P && !P.preview && !paused && !P.done) snapshot() }, 200
    each blink), and not at all behind a dim overlay or while the app is hidden. Anything that changes
    what is on screen calls wake(). */
 let lastT = 0, lastPaint = 0, lastLbl = 0;
-const SPIN_MS = 50, AMBIENT_MS = 110;
+const SPIN_MS = 50, AMBIENT_MS = 110, SPIN_RATE = .0024, CLOUD_DRIFT = .08;   /* the home globe turns 2.4 degrees a second (150 s a turn); its clouds drift east at 8 % of that */
 let lastInput = performance.now();
 const ambient = () => REDUCED || performance.now() - lastInput > 30000 ? 400 : AMBIENT_MS;   /* idle: the water and stars move slower, to save battery */
 for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => { lastInput = performance.now() }, { passive: true, capture: true });
@@ -2490,11 +2543,18 @@ function update(t) {
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)') && !P.redraw) return moving ? 0 : -1;
   const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2), ly0.pc), v = P.view;
   s.top = Math.max(0, Math.round(ly0.hdr / s.px));
-  const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy;
+  const spin = !REDUCED && globe && P.preview && L.key === 'world' && !busy, home = globe && P.preview && L.key === 'world';
   if (globe) {
-    if (spin) v.lam -= .08 * dtf;   /* time-based, so the spin speed does not depend on the frame rate */
-    { const want = mode === 'play' && !P.preview ? -Math.round(visDockG(s) / 2) : 0, cur = v.oy || 0; if (cur !== want) { const nx = cur + (want - cur) * Math.min(1, .3 * dtf); v.oy = Math.abs(want - nx) < 1 ? want : Math.round(nx); P.redraw = true } }
-    v.R = Math.min(s.W, s.fullH - (P.preview ? 0 : dockG(s))) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = P.preview && L.key === 'world' ? 'home' : P.key;
+    if (L.key === 'world') {   /* the spin clock: the home globe's longitude is a function of it; a drag or a tween moves where it starts from */
+      const sp = v.spin || (v.spin = { t: 0, lam0: v.lam, lam: v.lam });
+      if (v.lam !== sp.lam) sp.lam0 = v.lam + sp.t * SPIN_RATE;
+      if (spin) sp.t += dtf * 33.3;   /* time-based, so the spin speed does not depend on the frame rate */
+      v.lam = sp.lam = sp.lam0 - sp.t * SPIN_RATE;
+      v.cdrift = v.cloudHold !== undefined ? v.cloudHold : sp.t * SPIN_RATE * CLOUD_DRIFT;   /* the clouds' eastward drift in degrees, on the same clock (cloudHold: a review capture holds them) */
+    }
+    const hd = home ? homeDisc(s) : null;
+    { const want = hd ? hd.oy : mode === 'play' && !P.preview ? -Math.round(visDockG(s) / 2) : 0, cur = v.oy || 0; if (cur !== want) { const nx = cur + (want - cur) * Math.min(1, .3 * dtf); v.oy = hd || Math.abs(want - nx) < 1 ? want : Math.round(nx); P.redraw = true } }
+    v.R = hd ? hd.R * v.zoom / homeView(L).zoom : Math.min(s.W, s.fullH - (P.preview ? 0 : dockG(s))) * .44 * v.zoom; v.clouds = P.preview && !P.transit && !busy && v.zoom < 1.4; artKey = home ? 'home' : P.key;
   } else {
     const fit = flatFit(L, s);
     if (v.s !== fit || s.fresh) {
