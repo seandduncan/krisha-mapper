@@ -11,9 +11,14 @@ VIEWPORTS = {
     'phone':   (390, 844, True, 3),
     'land':    (844, 390, True, 3),      # phone on its side
     'ipad':    (820, 1180, True, 2),
+    'tab':     (1024, 1366, True, 2),    # 12.9-inch iPad upright
+    'tabland': (1366, 1024, True, 2),    # and on its side
     'desktop': (1280, 800, False, 1),
+    'laptop':  (1440, 900, False, 2),    # a 13/14-inch laptop
     'wide':    (1920, 1080, False, 1),
 }
+# the viewports every suite runs at in the full tier; the layout suite also runs at the rest of VIEWPORTS
+CORE_VIEWPORTS = ['small', 'phone', 'land', 'ipad', 'desktop', 'wide']
 
 # golden states: how to get there, and which images are kept (buf = the game's pixel buffer, page = screenshot)
 STATES = {
@@ -34,21 +39,21 @@ DIALOG_STATES = ['finished', 'card', 'finder', 'settings', 'pause', 'games']
 DIALOG_GAMES = ['world', 'nyc', 'bag']
 
 ALL_SUITES = ['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'flows', 'data', 'perf', 'themes', 'pipeline']
-MOTION_CASES = ['pan', 'fastpan', 'release', 'zoomtrip', 'history', 'scatter', 'tween', 'fit', 'pinch', 'wheel', 'resize', 'idle', 'clock', 'dock', 'rotate', 'sheet', 'guard']
+MOTION_CASES = ['pan', 'fastpan', 'release', 'zoomtrip', 'history', 'scatter', 'tween', 'fit', 'pinch', 'wheel', 'resize', 'idle', 'clock', 'dock', 'rotate', 'sheet', 'align', 'guard']
 
 TIERS = {
     # one to three games, about 1 to 3 minutes: what a change touches (run.py --changed)
     'changed': dict(viewports=['phone', 'desktop'], states=['browse', 'play'],
                     suites=['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'themes'],
-                    motion=['pan', 'release', 'fit', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
+                    motion=['pan', 'release', 'fit', 'align', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
                     budget_s=240),
     # every game, phone and desktop, about 10 minutes: before merging a branch
     'quick': dict(viewports=['phone', 'desktop'], states=['browse', 'play'],
                   suites=['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'data', 'themes'],
-                  motion=['pan', 'release', 'fit', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
+                  motion=['pan', 'release', 'fit', 'align', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
                   budget_s=900),
     # everything: before a deploy (a push to main deploys) and before an iOS build for the owner
-    'full': dict(viewports=list(VIEWPORTS), states=['browse', 'play', 'zoom3', 'selected', 'named'],
+    'full': dict(viewports=CORE_VIEWPORTS, layout_viewports=list(VIEWPORTS), states=['browse', 'play', 'zoom3', 'selected', 'named'],
                  detail_viewports=['phone', 'desktop'],   # states beyond browse and play (golden, layout) at these viewports only
                  dialog_states=DIALOG_STATES, dialog_viewports=['phone', 'desktop'], page_viewports=['phone', 'desktop'],
                  suites=ALL_SUITES,

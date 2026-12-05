@@ -31,6 +31,8 @@ tools/vt `map.colours.bag.fog.*`: pass (was `selected~all[cvd]` 19.5 vs named re
 
 ## Review log
 - 2026-12-05 art pass: selection outline (sel2) moved from (237,112,74) to (236,123,89) (`tools/tune_palette.py`
-  then the tools/vt rule): it now stays 20.9 from every named colour under colour-blind simulation.
+  then the tools/vt rule): it now stays 20.9 from every named colour under colour-blind simulation. That 20.9 is the
+  tools/vt `map.colours` metric (its distance under CVD simulation, pass at 20); `check_distinct.py`'s dE00 under
+  deuteranopia gives 12.2 between sel2 and the named EFB424, a different scale, so the two numbers are not comparable.
 - Recommended before release: a reviewer from Baguio reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.

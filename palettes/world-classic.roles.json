@@ -5,12 +5,12 @@
  "border": "5A4E34",
  "context_land": "787060",
  "selected": "FFFFFF",
- "selected_outline": "00FF78",
- "found": "2FD3E0",
+ "selected_outline": "09FF7C",
+ "found": "21C5D2",
  "ui_bg": "050A14",
  "ui_text": "EEF5FF",
- "selected_alt": "00FF78",
- "named0": "2FD3E0",
+ "selected_alt": "09FF7C",
+ "named0": "21C5D2",
  "named1": "FFE246",
  "named2": "FF69B4",
  "named3": "A587FF",
@@ -18,7 +18,7 @@
  "named5": "EB3746",
  "reveal": "968CB2",
  "accents": [
-  "2FD3E0",
+  "21C5D2",
   "FF6B5A"
  ]
 }

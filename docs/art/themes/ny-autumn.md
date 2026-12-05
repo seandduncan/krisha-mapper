@@ -20,7 +20,7 @@
 | ny-autumn / ny-great-lakes-summer | 14.1 | 12.1 | 10.4 | 17.7 | 20 | 15.0 | warn |
 | ny-autumn / ny-lake-effect-snow | 20.1 | 20.3 | 20.1 | 17.3 | 6 | 13.9 | warn |
 
-  Colour-blind check: `tools/check_themes.py` and the vt `map.colours` rules (normal, protanopia, deuteranopia, tritanopia). Original look, exempt. Known: selection outline vs named colours under simulation 15.8 (`map.colours.ny.classic.*`; the fix needs `app.js`).
+  Colour-blind check: `tools/check_themes.py` and the vt `map.colours` rules (normal, protanopia, deuteranopia, tritanopia). Original look, exempt. Fixed 2026-12-05 (app.js `TH.ny`): the selection outline 40,170,255 -> 109,197,255 (a lighter sky blue, +9 L*), now at least 20 Lab from the teal named colour under simulated colour blindness (was 15.8). `map.colours.ny.classic.*` is no longer a known issue. Sean's decision for the 2026-12-05 run: player-facing colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
   Preview sheet: `docs/art/reviews/2026-12-05/themes/palette-ny-siblings.png`.
 - **Do-not list for this theme:**
   - No state seal or flag.

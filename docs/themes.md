@@ -425,11 +425,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | realistic landscape (biomes) |
 | surrounding land | #787060 |
 | shown with “Show me” | #968cb2 |
-| selected (blink / outline) | #ffffff ↔ #00ff78 / #00ff78 |
+| selected (blink / outline) | #ffffff ↔ #09ff7c / #09ff7c |
 | borders | land × 0.4 |
-| named (6) | #2fd3e0 #ffe246 #ff69b4 #a587ff #ff8c32 #eb3746 |
+| named (6) | #21c5d2 #ffe246 #ff69b4 #a587ff #ff8c32 #eb3746 |
 | label outline (text #ffffff) | #0b1a33 |
-| UI bg / panel / line / accent / button | #050a14 / #0b1a33 / #1f3b66 / #2fd3e0 / #ff6b5a (button text #1a0705) |
+| UI bg / panel / line / accent / button | #050a14 / #0b1a33 / #1f3b66 / #21c5d2 / #ff6b5a (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Aurora** · `world`
@@ -472,9 +472,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0e2be |
 | surrounding land | #d6ceba |
 | shown with “Show me” | #96a0c8 |
-| selected (blink / outline) | #ffffff ↔ #14c85a / #14c85a |
+| selected (blink / outline) | #ffffff ↔ #37cd6e / #37cd6e |
 | borders | land × 0.62 |
-| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #96543c #804e8c |
+| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #955642 #804e8c |
 | label outline (text #ffffff) | #2c2018 |
 | UI bg / panel / line / accent / button | #1b1410 / #2c2018 / #5a4330 / #e2aa3a / #c43a30 (button text #ffffff) |
 | scene (web/js/art.js) | the game’s own |
@@ -487,9 +487,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0e2be |
 | surrounding land | #d6ceba |
 | shown with “Show me” | #96a0c8 |
-| selected (blink / outline) | #ffffff ↔ #14c85a / #14c85a |
+| selected (blink / outline) | #ffffff ↔ #37cd6e / #37cd6e |
 | borders | land × 0.62 |
-| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #96543c #804e8c |
+| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #955642 #804e8c |
 | label outline (text #ffffff) | #2c2018 |
 | UI bg / panel / line / accent / button | #1b1410 / #2c2018 / #5a4330 / #e2aa3a / #c43a30 (button text #ffffff) |
 | scene (web/js/art.js) | the game’s own |
@@ -566,7 +566,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d8ce9a |
 | surrounding land | #848068 |
 | shown with “Show me” | #6e82aa |
-| selected (blink / outline) | #ffffff ↔ #28aaff / #28aaff |
+| selected (blink / outline) | #ffffff ↔ #6dc5ff / #6dc5ff |
 | borders | land × 0.55 |
 | named (6) | #cc4028 #e88c28 #f2c446 #7e5a96 #3c6e3c #3c9696 |
 | label outline (text #ffffff) | #24180f |
@@ -613,9 +613,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #c8beaa |
 | selected (blink / outline) | #ffffff ↔ #ff7828 / #ff7828 |
 | borders | land × 0.45 |
-| named (6) | #ff3caa #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
+| named (6) | #ff6dd1 #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
 | label outline (text #ffffff) | #05050d |
-| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff6dd1 (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Classic** · `nysub` (original palette)
@@ -645,9 +645,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #c8beaa |
 | selected (blink / outline) | #ffffff ↔ #ff7828 / #ff7828 |
 | borders | land × 0.45 |
-| named (6) | #ff3caa #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
+| named (6) | #ff6dd1 #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
 | label outline (text #ffffff) | #05050d |
-| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff6dd1 (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Harbor Day** · `nyc`
@@ -817,9 +817,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0ce92 |
 | surrounding land | #aa9678 |
 | shown with “Show me” | #6e6e96 |
-| selected (blink / outline) | #ffffff ↔ #181224 / #181224 |
+| selected (blink / outline) | #ffffff ↔ #170319 / #170319 |
 | borders | land × 0.55 |
-| named (6) | #fcd116 #5aaaff #b060dc #28a05a #0096a0 #aadc3c |
+| named (6) | #edc000 #5aaaff #b060dc #28a05a #0096a0 #abde35 |
 | label outline (text #ffffff) | #06102a |
 | UI bg / panel / line / accent / button | #06102a / #0c2056 / #1f3a8a / #fcd116 / #ce1126 (button text #ffffff) |
 | scene (web/js/art.js) | the game’s own |
@@ -892,7 +892,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ded0b2 |
 | surrounding land | #786c5c |
 | shown with “Show me” | #a096aa |
-| selected (blink / outline) | #ffffff ↔ #a03cff / #a03cff |
+| selected (blink / outline) | #ffffff ↔ #852eff / #852eff |
 | borders | land × 0.5 |
 | named (6) | #e62832 #ffd21e #1e6edc #1eaa5a #f078c8 #ff8c1e |
 | label outline (text #ffffff) | #06102a |

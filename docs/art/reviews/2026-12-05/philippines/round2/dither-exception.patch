@@ -1,0 +1,25 @@
+diff -ru a/.claude/skills/pixel-style/references/fundamentals.md b/.claude/skills/pixel-style/references/fundamentals.md
+--- a/.claude/skills/pixel-style/references/fundamentals.md	2026-12-05 02:08:21
++++ b/.claude/skills/pixel-style/references/fundamentals.md	2026-12-05 02:08:21
+@@ -39,6 +39,8 @@
+ - Use sparingly: for large gradients (sky, ocean) or a deliberate retro look.
+ - Never dither small sprites, glyphs, or anything that must read at 1x; never on moving
+   edges (it shimmers during globe rotation).
++- Exception: allowed on large, slow, grid-locked fields (pattern fixed to map coordinates, only the boundary
++  moves, frozen under reduced motion), e.g. the Habagat rain squalls (`docs/art/themes/philippines-habagat.md`).
+ 
+ ## Readability at 1x
+ - Judge every asset at 1x and at the real on-screen scale first; zoomed views lie.
+diff -ru a/docs/art/style-guide.md b/docs/art/style-guide.md
+--- a/docs/art/style-guide.md	2026-12-05 02:08:21
++++ b/docs/art/style-guide.md	2026-12-05 02:08:21
+@@ -36,7 +36,8 @@
+ - Hue-shifted ramps: shadows cooler (blue/purple), highlights warmer, ~10-20 degrees per step.
+ - One light direction (top-left). No pillow shading.
+ - Max 16 colours per theme. Clusters over noise. Selective, coloured outlines.
+-- No partial alpha, no accidental anti-aliasing. Dither sparingly; never on small or moving art.
++- No partial alpha, no accidental anti-aliasing. Dither sparingly; never on small or moving art. Allowed on large,
++  slow, grid-locked fields (pattern fixed to map coordinates, only the boundary moves, frozen under reduced motion).
+ - Judge everything at 1x first.
+ 
+ ## Sizes and rendering (detail: `.claude/skills/pixel-style/references/sizes-and-export.md`)
