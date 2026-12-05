@@ -395,9 +395,9 @@ function people(L, T, out) {
     const t = P.arm; let j = 0; while (j < KEYS.length - 2 && t > KEYS[j + 1][0]) j++;
     const [t0, a0, b0] = KEYS[j], [t1, a1, b1] = KEYS[j + 1], u = ez(clamp((t - t0) / (t1 - t0), 0, 1));
     const th1 = clamp(lerp(a0, a1, u), PI / 2 - .3, PI + .45), th2 = clamp(lerp(b0, b1, u), -2.4, .15);
-    rig.arms.push(limb(ShL, th1, th2, -1), limb(ShR, PI / 2 - .12, .2, 1));
+    rig.arms.push(limb(ShL, th1, th2, -1, P.arm === 0), limb(ShR, PI / 2 - .12, .2, 1, true));   /* an arm at rest is part of the back's silhouette */
   }
-  function limb(Sh, th1, th2, side) {
+  function limb(Sh, th1, th2, side, merge) {
     const E = [Sh[0] + Math.cos(th1) * ARM[0], Sh[1] + Math.sin(th1) * ARM[0]], f2 = th1 + th2, Wr = [E[0] + Math.cos(f2) * ARM[1], E[1] + Math.sin(f2) * ARM[1]];
     const m = new Map(), key = (x, y) => (y + 200) * 1000 + x + 500;
     const capsule = (A, B, r0, r1, part, s0, bulge) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), rm = Math.max(r0, r1) + 1;
@@ -406,8 +406,16 @@ function people(L, T, out) {
         if (dd <= lerp(r0, r1, uu) + (bulge ? .45 * Math.sin(PI_ * Math.min(1, uu * 1.4)) : 0)) { const k0 = key(x, y); if (!m.has(k0) || part >= m.get(k0)[2]) m.set(k0, [x, y, part, s0 + uu * L]) } } };
     capsule(Sh, E, 4.75, 3.5, 0, 0, true); capsule(E, Wr, 3, 3, 1, ARM[0], false);
     const cuff = ARM[0] + ARM[1] - 1.6, pts = [];
-    for (const [x, y, part, sl] of m.values()) { const up = !m.has(key(x, y - 1)), dn = !m.has(key(x, y + 1)), dn2 = !m.has(key(x, y + 2)), out = !m.has(key(x + side, y)), inn = !m.has(key(x - side, y));
-      set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : up || (out && !dn) ? CB[2] : dn || (part === 0 && dn2) || inn ? CB[1] : snow && Math.floor(sl) % 5 === 4 ? CB[1] : CB[0]); pts.push(x, y) }
+    /* a raised arm is outlined on its own: lit on top and outside, shaded underneath and on the inner side. An arm at
+       rest merges into the back: the back's pixels count as its own, so only its outer contour shows (lit on the
+       left, in shade on the right, as the back's edges are), with a faint 1-px line where it meets the back low down;
+       the snowy puffer's bands run across back and sleeve by row, as one garment */
+    const body = new Set(); if (merge) for (const [x, y] of m.values()) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2]]) if (!m.has(key(x + dx, y + dy)) && CB.includes(has(x + dx, y + dy))) body.add(key(x + dx, y + dy));
+    const on = (x, y) => m.has(key(x, y)) || body.has(key(x, y));
+    for (const [x, y, part, sl] of m.values()) { const up = !on(x, y - 1), dn = !on(x, y + 1), dn2 = !on(x, y + 2), out = !on(x + side, y), inn = !on(x - side, y), d = y - bTop;
+      if (merge) set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : out ? (side < 0 ? CB[2] : CB[1]) : up ? (side < 0 ? CB[2] : CB[0]) : sl > 10 && body.has(key(x - side, y)) ? CB[1] : snow && d % 5 === 4 ? CB[1] : CB[0]);
+      else set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : up || (out && !dn) ? CB[2] : dn || (part === 0 && dn2) || inn ? CB[1] : snow && Math.floor(sl) % 5 === 4 ? CB[1] : CB[0]);
+      pts.push(x, y) }
     const hd = [Math.cos(f2), Math.sin(f2)], hx = Math.round(Wr[0] + hd[0] * 2 - 2), hy = Math.round(Wr[1] + hd[1] * 2 - 2), HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
     const HAND = side < 0 ? ['.US.', 'USSS', 'SSST', 'SSST', '.ST.'] : ['.UU.', 'USSS', 'SSST', 'SSST', '.TT.'];
     HAND.forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') { set(hx + xx, hy + yy, HP[r[xx]]); pts.push(hx + xx, hy + yy) } });
