@@ -6,7 +6,7 @@
 | pixel-art-animation-reviewer | N/A (static) | NEEDS_WORK 73, blocking |
 | pixel-art-style-reviewer | PASS 81 | REJECT 48, blocking |
 | pixel-art-interaction-reviewer | PASS 89 | PASS 84 |
-| art-director | pending | pending |
+| art-director | HOLD | HOLD |
 
 ## Icon (composition, soft)
 - Heart loses its pull in tinted appearances: give it a lighter highlight or a darker outline so it stays solid; grow it 1 px; draw a deliberate 5x4 heart at 32 px.
@@ -45,3 +45,26 @@
 ## Interaction (soft, both)
 - Icon: clouds flat with no shaded side: #c6d6e4 underside at (31-33,49), (35,48), (11,15), (13,18); delete the lone cloud pixel (17,9); rim dims from 4 to 7 o'clock (inner #7db6ee -> #3a6cbc, rows 46-58 right, 55-58 bottom); optional: heart 1 px left so its tip touches the coast; a lit pixel on the heart's top-left lobe.
 - Globe: shade clouds by the same light term (luma ~230 NW, ~185 middle, ~140 SE) with a darker underside; rim brightness by angle from the light; satellite at most ~30 px per frame at review capture and dimmed on the dark side; check the strip's frame spacing (7 to 8).
+
+## art-director (round 1): icon HOLD, globe HOLD, World/US/NY themes HOLD
+Icon:
+- Ring nubs at N/S/E/W: set (30-33,2), (30-33,61), (2,30-33) and (61,30-33) to #0D1830; set (30-33,3), (30-33,60), (3,30-33) and (60,30-33) to #3A6CBC.
+- Rim light: inner-ring #7DB6EE with x>=32 and y>=32 to #3A6CBC.
+- Clouds into puffs: drop corners, #C6D6E4 underside; delete the dash (11-13,18).
+- Arctic noise: merge singles into 2-3 ice clusters.
+- Caribbean speckle: keep 2 islands.
+- Add the "clear" appearance to the home-screen sheet.
+
+Globe:
+- Colours: about 260 per frame (high): hard ramp bands, no dither, 2-tone clouds and ice.
+- White pixels inside the disc read as stars (high).
+- Vertical cloud bar at the right limb: foreshorten or clip it.
+- Satellite on the rim.
+- Size spec: document the procedural size in the style guide.
+
+Themes:
+- Fourth of July bursts are off-centre: centre each on a whole pixel and mirror one spoke table. Also fade through palette steps, not alpha (#608BB0 stray), and capture a burst over water.
+- Palette files cited by the docs are missing: they come from the Philippines stream's export at merge.
+- Blue Marble selected #00FF78 vs found #2FD3E0: dE 16 under tritanopia; darken it about 15 L*.
+- Road Atlas selected vs found: dE 20 under deuteranopia; lighten it about 10 L*.
+Both of the last two are in app.js `TH`.
