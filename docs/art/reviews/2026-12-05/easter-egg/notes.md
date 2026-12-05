@@ -21,10 +21,19 @@ Stream brief: `docs/art/reviews/2026-12-05/stream-brief.md`. Before: `before/`. 
 
 ## Decisions
 
-- The figures are hand-animated frames (`art/egg/couple-*.aseprite`, 89 frames, tags per motion) instead of code-posed sprites and an arm rig. The blocking pass was captured from the old code pose at 12 fps (the poses everyone had approved), then the idles and follow-through were drawn by hand: hair hem sway, breathing (one figure at a time), the turn's follow-through, the rest and end loops.
+- The figures are hand-animated frames (`art/egg/couple-*.aseprite`, 90 frames since round 1, tags per motion) instead of code-posed sprites and an arm rig. The blocking pass was captured from the old code pose at 12 fps (the poses everyone had approved), then the idles and follow-through were drawn by hand: hair hem sway, breathing (one figure at a time), the turn's follow-through, the rest and end loops.
 - No walk-in arrival: they are already seated when the picture opens (risky to add; an idea for later).
 - Spring: her polka-dot top shows with no jacket over it, because the top is part of who she is in the reference. A cool April evening might call for a jacket; flagged for decision.
 - Closing beat: his head tips to rest against hers at 17 s, then a slow idle.
 - Tall layout: the cherries were made smaller and frame the couple rather than covering the sky.
 - The couple frames have 52 colours (both figures and both versions' clothes), more than a 16-colour theme palette, so they are not registered in `art/themes.json`; the model sheets (15 colours each) are, with `palettes/egg-her.hex` and `palettes/egg-him.hex`.
 - The generated module `web/js/gen/egg_figures.js` is about 815 KB (89 frames x 2 versions as text rows). It is precached by the service worker. A packed encoding in `png_to_sp.py` would shrink it; flagged.
+
+## Round 1 fixes (after the art-director, animation, style, composition and interaction reviews)
+
+- Frames: now 90 (lean eased with two in-betweens, the kiss split into touch / press / settle, the part redrawn as its own path, half-step breaths in the rest and end idles, her response in the nuzzle). Total story time unchanged (19.28 s); the end loop is 3.4 s.
+- How they were made: a rule script in the session scratchpad composed the new frames from the existing hand-drawn ones (in-betweens from two neighbours, pattern re-laid along the form, hands kept above the seat, colours re-keyed), and they were brought into the `.aseprite` files through the Aseprite MCP (import as layers, copy, flatten), timed and tagged there and exported with `globe_frames.lua`. The `.aseprite` files stay the source of truth.
+- New check: `egg_motion.py` fails when the seated bodies (frame rows 42 down) change more than 12% of their colours between consecutive frames outside a view change. The old settle frame 61 -> 62 scored 28% (spring) and 24% (snow); now the maximum is 5%.
+- Scale: the bench and the two of them are drawn a little larger than life against the far shore (the bench 92 px wide where a true-scale bench at this distance would be narrower). Kept on purpose: they are the subject, and at 1x on a phone a true-scale couple would be a few pixels of hair. Not widened.
+- Portrait: lowering the horizon (hy 0.64 -> 0.67) to shrink the bottom band left an empty sky over the cherries, and thinning the inner clumps exposed bare twigs in spring; both reverted. Flagged for a decision.
+- The Octagon stays at its true bearing, right behind their heads; its tower and dome are now in the far grey so they no longer ring the heads.
