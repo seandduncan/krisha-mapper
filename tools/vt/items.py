@@ -85,7 +85,10 @@ def vanished(a, b, kinds=ANCHORED, amin=.99):
 def ramp(a, b):
     """the largest alpha step a zoom may make between two frames: the framework shows a thing by scale thresholds and
     fades it over 160 ms of time (none with KM_SCENE.instant), so any change of scale may switch an item on or off at
-    once; only frames of the same scale are judged"""
+    once; only frames of the same scale are judged. A globe's scale is its radius (runGlobe's zoomR)"""
+    if a.m.get('globe') and b.m.get('globe'):
+        ra, rb = (a.m.get('view') or {}).get('R'), (b.m.get('view') or {}).get('R')
+        return 1 if ra and rb and abs(np.log(rb / ra)) > 1e-9 else 0
     ka, kb = geom(a)[0], geom(b)[0]
     if not ka or not kb: return 0
     return 1 if abs(np.log(kb / ka)) > 1e-9 else 0
