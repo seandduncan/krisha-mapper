@@ -588,10 +588,10 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 .arrow{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
 .offarrow{border-radius:0}.offarrow::after{border-radius:0}
 /* switches in Settings: a pixel box (the browser's own rounded checkbox differed per device); on = an accent square inside */
-.tog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,#000);-webkit-mask-box-image:url(../ui/frame.png) 3 fill / 3px;mask-border:url(../ui/frame.png) 3 fill / 3px}
-.tog input[type=checkbox]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bg) 85%,#000);background:var(--acc)}
+.tog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--acc);background:color-mix(in srgb,var(--bg) 85%,#000);-webkit-mask-box-image:url(../ui/frame.png) 3 fill / 3px;mask-border:url(../ui/frame.png) 3 fill / 3px}
+.tog input[type=checkbox]:checked{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--bg) 85%,#000);background:var(--acc)}
 .tog input[type=checkbox]:focus-visible{outline:none;border-color:#fff}
-@media (hover:hover) and (pointer:fine){.tog:hover input[type=checkbox]{border-color:var(--acc)}}
+@media (hover:hover) and (pointer:fine){.tog:hover input[type=checkbox]{border-color:#fff}}
 .btn.small{min-height:44px}   /* Export, Import, Erase, Save now: 44-px touch targets */
 /* (the dock is zoomed by UI: focusOn() reads its height times UI, so a picked place clears the keyboard on tablets) */
 /* every 16-cell pixel icon (header, zoom, close, arrows, keys) at a whole number of device pixels per cell (--ico, app.js
@@ -618,3 +618,6 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 .ic.eggb.on.wait{opacity:.6}   /* a switch in progress: dimmed, never gone, still takes a tap */
 #eggmood .bloom,#eggmood.to-spring .flake{display:none}#eggmood.to-spring .bloom{display:block}
 @media (prefers-reduced-motion:reduce){.ic.eggb{transition:none}}
+/* art-director: the close cross and the zoom signs drawn at 2 cells per icon pixel (still whole device pixels: 2 x --ico) so
+   they fill their 44-px buttons; an unchecked box has the accent border too, only the fill tells on from off */
+.close svg,.zoom .ic svg{width:calc(var(--ico,16px) * 2);height:calc(var(--ico,16px) * 2)}
