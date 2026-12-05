@@ -1,0 +1,824 @@
+{ "frames": [
+   {
+    "filename": "couple-snow-look-0",
+    "frame": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 850
+   },
+   {
+    "filename": "couple-snow-look-1",
+    "frame": { "x": 64, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 850
+   },
+   {
+    "filename": "couple-snow-look-2",
+    "frame": { "x": 128, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 850
+   },
+   {
+    "filename": "couple-snow-look-3",
+    "frame": { "x": 192, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 850
+   },
+   {
+    "filename": "couple-snow-glance-0",
+    "frame": { "x": 256, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 250
+   },
+   {
+    "filename": "couple-snow-glance-1",
+    "frame": { "x": 320, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 660
+   },
+   {
+    "filename": "couple-snow-turn-0",
+    "frame": { "x": 384, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 250
+   },
+   {
+    "filename": "couple-snow-turn-1",
+    "frame": { "x": 448, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 220
+   },
+   {
+    "filename": "couple-snow-turn-2",
+    "frame": { "x": 512, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 200
+   },
+   {
+    "filename": "couple-snow-lean-0",
+    "frame": { "x": 576, "y": 0, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 250
+   },
+   {
+    "filename": "couple-snow-lean-1",
+    "frame": { "x": 0, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-2",
+    "frame": { "x": 64, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-3",
+    "frame": { "x": 128, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-4",
+    "frame": { "x": 192, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-5",
+    "frame": { "x": 256, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-6",
+    "frame": { "x": 320, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-7",
+    "frame": { "x": 384, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-8",
+    "frame": { "x": 448, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-9",
+    "frame": { "x": 512, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-10",
+    "frame": { "x": 576, "y": 67, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-lean-11",
+    "frame": { "x": 0, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 170
+   },
+   {
+    "filename": "couple-snow-kiss-0",
+    "frame": { "x": 64, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 2580
+   },
+   {
+    "filename": "couple-snow-part-0",
+    "frame": { "x": 128, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 170
+   },
+   {
+    "filename": "couple-snow-part-1",
+    "frame": { "x": 192, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-2",
+    "frame": { "x": 256, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-3",
+    "frame": { "x": 320, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-4",
+    "frame": { "x": 384, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-5",
+    "frame": { "x": 448, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-6",
+    "frame": { "x": 512, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-7",
+    "frame": { "x": 576, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-8",
+    "frame": { "x": 0, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-9",
+    "frame": { "x": 64, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 40
+   },
+   {
+    "filename": "couple-snow-part-10",
+    "frame": { "x": 128, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 120
+   },
+   {
+    "filename": "couple-snow-part-11",
+    "frame": { "x": 192, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-12",
+    "frame": { "x": 256, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-part-13",
+    "frame": { "x": 320, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 40
+   },
+   {
+    "filename": "couple-snow-part-14",
+    "frame": { "x": 384, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 40
+   },
+   {
+    "filename": "couple-snow-part-15",
+    "frame": { "x": 448, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-0",
+    "frame": { "x": 512, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-1",
+    "frame": { "x": 576, "y": 201, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-2",
+    "frame": { "x": 0, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-3",
+    "frame": { "x": 64, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-4",
+    "frame": { "x": 128, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-5",
+    "frame": { "x": 192, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-6",
+    "frame": { "x": 256, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-7",
+    "frame": { "x": 320, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-8",
+    "frame": { "x": 384, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-9",
+    "frame": { "x": 448, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-10",
+    "frame": { "x": 512, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-11",
+    "frame": { "x": 576, "y": 268, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-12",
+    "frame": { "x": 0, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-13",
+    "frame": { "x": 64, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-14",
+    "frame": { "x": 128, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-15",
+    "frame": { "x": 192, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-16",
+    "frame": { "x": 256, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-17",
+    "frame": { "x": 320, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-18",
+    "frame": { "x": 384, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-19",
+    "frame": { "x": 448, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-20",
+    "frame": { "x": 512, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-21",
+    "frame": { "x": 576, "y": 335, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-22",
+    "frame": { "x": 0, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-23",
+    "frame": { "x": 64, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-24",
+    "frame": { "x": 128, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-25",
+    "frame": { "x": 192, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-26",
+    "frame": { "x": 256, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-27",
+    "frame": { "x": 320, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-28",
+    "frame": { "x": 384, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-29",
+    "frame": { "x": 448, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-30",
+    "frame": { "x": 512, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-31",
+    "frame": { "x": 576, "y": 402, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-settle-32",
+    "frame": { "x": 0, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 970
+   },
+   {
+    "filename": "couple-snow-rest-0",
+    "frame": { "x": 64, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 1000
+   },
+   {
+    "filename": "couple-snow-rest-1",
+    "frame": { "x": 128, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 1000
+   },
+   {
+    "filename": "couple-snow-rest-2",
+    "frame": { "x": 192, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 1280
+   },
+   {
+    "filename": "couple-snow-nuzzle-0",
+    "frame": { "x": 256, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 250
+   },
+   {
+    "filename": "couple-snow-nuzzle-1",
+    "frame": { "x": 320, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 250
+   },
+   {
+    "filename": "couple-snow-nuzzle-2",
+    "frame": { "x": 384, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-nuzzle-3",
+    "frame": { "x": 448, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-nuzzle-4",
+    "frame": { "x": 512, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-nuzzle-5",
+    "frame": { "x": 576, "y": 469, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-nuzzle-6",
+    "frame": { "x": 0, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 170
+   },
+   {
+    "filename": "couple-snow-nuzzle-7",
+    "frame": { "x": 64, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-nuzzle-8",
+    "frame": { "x": 128, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-snow-nuzzle-9",
+    "frame": { "x": 192, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 170
+   },
+   {
+    "filename": "couple-snow-nuzzle-10",
+    "frame": { "x": 256, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 250
+   },
+   {
+    "filename": "couple-snow-nuzzle-11",
+    "frame": { "x": 320, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 830
+   },
+   {
+    "filename": "couple-snow-end-0",
+    "frame": { "x": 384, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 900
+   },
+   {
+    "filename": "couple-snow-end-1",
+    "frame": { "x": 448, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 900
+   },
+   {
+    "filename": "couple-snow-end-2",
+    "frame": { "x": 512, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 900
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.18.1-arm64",
+  "image": "couple-snow.png",
+  "format": "RGBA8888",
+  "size": { "w": 640, "h": 603 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "look", "from": 0, "to": 3, "direction": "forward", "color": "#000000ff" },
+   { "name": "glance", "from": 4, "to": 5, "direction": "forward", "color": "#000000ff" },
+   { "name": "turn", "from": 6, "to": 8, "direction": "forward", "color": "#000000ff" },
+   { "name": "lean", "from": 9, "to": 20, "direction": "forward", "color": "#000000ff" },
+   { "name": "kiss", "from": 21, "to": 21, "direction": "forward", "color": "#000000ff" },
+   { "name": "part", "from": 22, "to": 37, "direction": "forward", "color": "#000000ff" },
+   { "name": "settle", "from": 38, "to": 70, "direction": "forward", "color": "#000000ff" },
+   { "name": "rest", "from": 71, "to": 73, "direction": "forward", "color": "#000000ff" },
+   { "name": "nuzzle", "from": 74, "to": 85, "direction": "forward", "color": "#000000ff" },
+   { "name": "end", "from": 86, "to": 88, "direction": "forward", "color": "#000000ff" }
+  ]
+ }
+}

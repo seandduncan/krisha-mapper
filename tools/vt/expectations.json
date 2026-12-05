@@ -2,32 +2,12 @@
  "_doc": "Known issues on vt after merging main (2026-12-04): checks matching these globs report 'known' instead of 'fail'. Keep globs narrow; delete an entry in the commit that fixes it (the run warns expect.stale.* when every matching check passes). docs/TESTING.md 'Known issues'.",
  "known": [
   {
-   "id": "layout.targets.*.small.browse",
-   "reason": "the title (brand) button on the home screen is 27 px high on the narrowest phone (visual_testing.md section 2)"
-  },
-  {
-   "id": "layout.targets.*.phone.browse",
-   "reason": "the title (brand) button on the home screen is 28 px high on phones"
-  },
-  {
-   "id": "layout.targets.*.ipad.browse",
-   "reason": "the title (brand) button on the home screen is 35 px high on iPad"
-  },
-  {
-   "id": "layout.targets.*.land.*",
-   "reason": "phone on its side: the layout branch's compact landscape header uses 38x38 px buttons (back, gear, theme, list, pause) and a 30 px high counter, under the 40 px minimum"
-  },
-  {
    "id": "layout.stage.*.small.selected",
    "reason": "with the keyboard up, the map above the answer panel is 18-26 % of a 320x568 phone (< 40 %)"
   },
   {
    "id": "layout.stage.*.land.selected",
    "reason": "phone on its side with the keyboard up: the map above the answer panel is 29-38 % of the height (< 40 %)"
-  },
-  {
-   "id": "layout.visible.phi.*.selected",
-   "reason": "Sibutu (a far-south islet) is not brought into view on desktop and wide screens"
   },
   {
    "id": "map.seams.ny.*",
