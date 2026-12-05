@@ -438,7 +438,7 @@ function biomeMap(W, H, tick) {
     /* the noise is constant over 4x4 blocks anyway: compute one value per block (16x less work), then expand */
     const b = new Uint8Array(W * H), w = W >> 2, h4 = H >> 2, lo = new Uint8Array(w * h4);
     const hsh = (a, c) => { let h = (a * 374761393 + c * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
-    for (let y = 0; y < h4; y++) { const la = 90 - (y * 4 + 2) / H * 180; for (let x = 0; x < w; x++) lo[y * w + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 1.6, (x * 4 + 2) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 1.6); if (tick && (y & 31) === 31) await tick() }
+    for (let y = 0; y < h4; y++) { const la = 90 - (y * 4 + 2) / H * 180; for (let x = 0; x < w; x++) lo[y * w + x] = biomeAt(la + (hsh(x >> 2, y >> 2) - .5) * 4, (x * 4 + 2) / W * 360 - 180 + (hsh(y >> 2, x >> 2) - .5) * 4); if (tick && (y & 31) === 31) await tick() }
     for (let y = 0; y < H; y++) { const r = lo.subarray((y >> 2) * w, (y >> 2) * w + w), o = y * W; for (let x = 0; x < W; x++) b[o + x] = r[x >> 2] }
     return b;
   })());
@@ -547,30 +547,46 @@ function paint(s, st, L, t, globe) {
   if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy, st)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
-/* The home globe (Blue Marble) in a fixed palette of 14 colours: the light in hard bands and one hue-shifted colour per
-   material and band (style guide: at most 16 colours, no dither on moving art; ramps from the hero review 2026-12-05).
-   Ocean: a hard-edged specular at 10 o'clock, then lit, mid and shadow; shallow shelves one step lighter (never up to the specular's colour, so an islet never reads as a star). Land: its
-   material's ramp from the biome's first step, coasts one step darker (no country borders at home). Ice and clouds:
-   two tones, the shadow side and a cloud's lower edge in the darker one. */
+/* The home globe (Blue Marble) in a fixed palette: 16 colours with the rim and the heart. The light in hard bands and one
+   hue-shifted colour per material and band (style guide: at most 16 colours, no dither on moving art; ramps from the
+   hero reviews 2026-12-05). Ocean: a hard-edged specular at 10 o'clock (the rim's own blue), then lit, mid and shadow;
+   shallow shelves one step lighter (never up to the specular's colour, so an islet never reads as a star). Land: its
+   material's ramp from the biome's first step, coasts one step darker (no country borders at home); islets under 3 px
+   and lone ice pixels are left out (specks read as stars). Clouds: white with a grey lower edge in the lit band, grey
+   in the mid band, none in the shadow band (globeIds). */
 const hx = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-const HG = { oc: ['3a80b0', '183e6e', '12285a', '0e1840'].map(hx), green: ['8ab050', '4e8a4a', '2a6040', '183a38'].map(hx), sand: ['e8cc86', 'c9a66a', '8e6a58', '5a4048'].map(hx), ice: ['f2f5fa', 'b8c8dc'].map(hx) };
+const HG = { oc: ['3c6ebe', '183e6e', '12285a', '0e1840'].map(hx), green: ['8ab050', '4e8a4a', '2a6040', '183a38'].map(hx), sand: ['e8cc86', 'c9a66a', '8e6a58', '5a4048'].map(hx), ice: ['f2f5fa', 'b8c8dc'].map(hx) };
 /* per biome (BIOME order: ice, tundra, taiga, temperate, tropical, desert, steppe, highland): [ramp, first step] */
 const HMAT = [[HG.ice, 0], [HG.green, 2], [HG.green, 2], [HG.green, 0], [HG.green, 1], [HG.sand, 0], [HG.sand, 1], [HG.sand, 2]];
 const HSPEC = .965;   /* the specular: the ocean within ~15 degrees of the sun's reflection */
+/* land pixels of the screen that belong to an islet (a 4-connected piece of land under 3 px), per id raster */
+function islets(s) {
+  if (s.isv === s.idv && s.isl) return s.isl;
+  const { W, H, ids } = s, n = W * H, out = s.isl && s.isl.length === n ? s.isl.fill(0) : new Uint8Array(n), seen = new Uint8Array(n), st = new Int32Array(n);
+  for (let i0 = 0; i0 < n; i0++) {
+    if (seen[i0] || ids[i0] < 0) continue;
+    let sp = 0, cnt = 0; st[sp++] = i0; seen[i0] = 1; const list = [];
+    while (sp) { const i = st[--sp]; cnt++; if (cnt <= 3) list.push(i); const x = i % W;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !seen[j] && ids[j] >= 0) { seen[j] = 1; st[sp++] = j } }
+    if (cnt < 3) for (const i of list) out[i] = 1;
+  }
+  s.isv = s.idv; return (s.isl = out);
+}
 function paintHome(s, FK, FC, bio, rA, rB) {
-  const { W, H, ids, sh, bg, cl, mi } = s, d = s.img.data, OC = HG.oc, ICE = HG.ice;
+  const { W, H, ids, sh, bg, cl, mi } = s, d = s.img.data, OC = HG.oc, ICE = HG.ice, isl = islets(s), ice = i => ids[i] >= 0 && FK[ids[i]] !== 0 && bio[mi[i]] === 0;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const o = i * 4, id = ids[i]; let c; d[o + 3] = 255;
     if (id === -2) { const g = sh[i]; if (g > 0) c = g > .5 ? rA : rB; else { const b = i * 3; d[o] = bg[b]; d[o + 1] = bg[b + 1]; d[o + 2] = bg[b + 2]; continue } }
     else {
       const g = sh[i], band = g > .55 ? 0 : g > .2 ? 1 : 2;
-      if (cl[i]) c = ICE[band === 2 || (y < H - 1 && !cl[i + W]) ? 1 : 0];
-      else if (id === -1) { let k = g > HSPEC ? 0 : band + 1; if (k > 1 && ((x > 0 && ids[i - 1] >= 0) || (x < W - 1 && ids[i + 1] >= 0) || (y > 0 && ids[i - W] >= 0) || (y < H - 1 && ids[i + W] >= 0))) k--; c = OC[k] }
+      if (cl[i]) c = ICE[band > 0 || (y < H - 1 && !cl[i + W]) ? 1 : 0];
+      else if (id === -1 || isl[i]) { let k = g > HSPEC ? 0 : band + 1; if (k > 1 && ((x > 0 && ids[i - 1] >= 0) || (x < W - 1 && ids[i + 1] >= 0) || (y > 0 && ids[i - W] >= 0) || (y < H - 1 && ids[i + W] >= 0))) k--; c = OC[k] }
       else {
         const kd = FK[id];
         if (kd === 0) c = FC[id];
         else {
-          const [rp, off] = HMAT[bio[mi[i]]], n = rp.length, coast = (x > 0 && ids[i - 1] === -1) || (x < W - 1 && ids[i + 1] === -1) || (y > 0 && ids[i - W] === -1) || (y < H - 1 && ids[i + W] === -1);
+          let b = bio[mi[i]]; if (b === 0 && (x > 0 && ice(i - 1)) + (x < W - 1 && ice(i + 1)) + (y > 0 && ice(i - W)) + (y < H - 1 && ice(i + W)) < 2) b = 1;   /* a lone ice pixel: the tundra round it */
+          const [rp, off] = HMAT[b], n = rp.length, coast = (x > 0 && ids[i - 1] === -1) || (x < W - 1 && ids[i + 1] === -1) || (y > 0 && ids[i - W] === -1) || (y < H - 1 && ids[i + W] === -1);
           c = rp[Math.min(n - 1, off + (n === 2 ? +(band === 2) : band) + (coast ? 1 : 0) + (kd === 1 ? 1 : 0))];
         }
       }
@@ -602,7 +618,7 @@ function globeIds(s, L, g, t) {
         for (let x = 0; x < W; x++) {
           const i = y * W + x, dx = (x + .5 - cx) / R, r2 = dx * dx + dy * dy;
           G.dx[i] = dx; G.dy[i] = dy;
-          if (r2 > 1) { G.z[i] = -1; const an = Math.atan2(dy, dx) / RAD; G.sh[i] = r2 < rim ? (r2 < rim2 && !(an > -125 && an < -25) ? 1 : .3) : 0; continue }   /* the inner bright band only on the lit side: dimmed from about 4 to 7 o'clock */
+          if (r2 > 1) { G.z[i] = -1; const an = Math.atan2(dy, dx) / RAD; G.sh[i] = r2 < rim ? (r2 < rim2 && !(an > -105 && an < 0) ? 1 : .3) : 0; continue }   /* the inner bright band only on the lit side: dimmed from about 3:00 to 6:30, round the anti-sun point */
           const z = Math.sqrt(1 - r2); G.z[i] = z; G.sh[i] = dx * Lx + dy * Ly + z * Lz;
         }
       }
@@ -624,12 +640,31 @@ function globeIds(s, L, g, t) {
     let lo = (DL[i] + lam) % 360; if (lo < 0) lo += 360;
     let u = lo / 360 * mw | 0; if (u >= mw) u = mw - 1;
     const mix = v * mw + u; ids[i] = m[mix]; mi[i] = mix;
-    if (clouds && GZ[i] > .3) { /* bilinear sample, hard edge: fixed to the surface, drifting east (none near the limb, where they would stand up as bars) */
+    if (clouds && GZ[i] > .12 && sh[i] > .2) { /* bilinear sample, hard edge: fixed to the surface, drifting east; thinning toward the limb (no bars standing up there); none in the shadow band */
       const fx = ((u / mw - drift + 1) % 1) * cw, fy = Math.min(chh - 1.001, v / mh * chh), x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % cw, y1 = y0 + 1, ax = fx - x0, ay = fy - y0, A = CLOUD.a;
       const q = (A[y0 * cw + x0] * (1 - ax) + A[y0 * cw + x1] * ax) * (1 - ay) + (A[y1 * cw + x0] * (1 - ax) + A[y1 * cw + x1] * ax) * ay - LA[i] * .08;
-      cl[i] = q > .77 ? 1 : 0 } else cl[i] = 0;
+      cl[i] = q > .77 + Math.max(0, .45 - GZ[i]) * .7 ? 1 : 0 } else cl[i] = 0;
   }
+  if (clouds) cloudClean(s);
   if (moved) { globePad(s, L, g); c.pad = true }   /* clouds alone do not change the ids */
+}
+/* clouds as puffs, not crumbs or shards: twice drop pixels without a cloud neighbour both across and up or down, then
+   pieces under 6 px or 1 px wide or tall, and cut a piece's lower rows so it is at most twice as tall as wide (and 8 px) */
+function cloudClean(s) {
+  const { W, cl } = s, n = cl.length, k = s.ck && s.ck.length === n ? s.ck : (s.ck = new Uint8Array(n)), st = s.cst || (s.cst = new Int32Array(n));
+  for (let round = 0; round < 2; round++) {   /* the second round tidies what the height cap cut */
+    for (let pass = 0; pass < 2; pass++) { k.set(cl); for (let i = 0; i < n; i++) if (k[i]) { const x = i % W; if (!((x > 0 && k[i - 1]) || (x < W - 1 && k[i + 1])) || !((i >= W && k[i - W]) || (i < n - W && k[i + W]))) cl[i] = 0 } }   /* a pixel needs a cloud neighbour across and one up or down: no 1 px bars, tails or specks */
+    k.fill(0);
+    for (let i0 = 0; i0 < n; i0++) {
+      if (!cl[i0] || k[i0]) continue;
+      let sp = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; const list = []; st[sp++] = i0; k[i0] = 1;
+      while (sp) { const i = st[--sp], x = i % W, y = i / W | 0; list.push(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && cl[j] && !k[j]) { k[j] = 1; st[sp++] = j } }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (list.length < 6 || w < 2 || h < 2) { for (const i of list) cl[i] = 0; continue }
+      const ymax = y0 + Math.min(2 * w, 8); if (!round && y1 >= ymax) for (const i of list) if ((i / W | 0) >= ymax) cl[i] = 0;
+    }
+  }
 }
 /* [framework] the padded id buffer of a globe: the screen's ids in the middle, the ring of PAD pixels round it
    projected directly (all space, at once, while the disc is inside the screen) */

@@ -5,8 +5,8 @@
     exit 0 = every theme within its cap, 1 = over a cap or a page error
 
 Renders the home screen of The World in headless Chromium through tools/vt (offline, virtual clock), at several
-moments of the spin, and counts the distinct RGB colours of the final frame inside the globe's disc (the pixels
-with (x + .5 - cx)^2 + (y + .5 - cy)^2 < (R - .5)^2, the rim and space excluded). The satellite's box is left out
+moments of the spin, and counts the distinct RGB colours of the final frame on the globe: the disc and its atmosphere rim (the pixels with
+(x + .5 - cx)^2 + (y + .5 - cy)^2 < (R + 2.2)^2), the NY heart included, space excluded. The satellite's box is left out
 when it passes in front of the disc (a sprite of its own palette, flying over the planet).
 Caps: Blue Marble (classic), the procedural globe this check was written for: 16 per frame and over all frames.
 Aurora and Desk Globe use flat land colours and their own scenes: capped at what they measured when the check was
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'vt'))
 from kmh import Session  # noqa: E402
 
 # theme id -> (cap per frame, cap over all frames)
-CAPS = {'classic': (16, 16), 'aurora': (290, 770), 'desk': (38, 42)}   # aurora, desk: measured 2026-12-05 (aurora's veil blends light over land)
+CAPS = {'classic': (16, 16), 'aurora': (290, 770), 'desk': (38, 42)}   # aurora, desk: measured 2026-12-05 on the disc alone, before the round-1 fixes (aurora's veil blends light over land)
 TIMES = [0, 2000, 7000, 15000, 26000, 41000]   # ms on the virtual clock: different longitudes, clouds, glint, satellite
 
 
@@ -31,11 +31,11 @@ def disc_colours(f, items):
     H, W = img.shape[:2]
     cx, cy = W / 2, H / 2 + (v.get('oy') or 0)
     yy, xx = np.mgrid[0:H, 0:W]
-    m = (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 < (R - .5) ** 2
+    m = (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 < (R + 2.2) ** 2
     for it in items or []:
         if it.get('id') == 'satellite':
-            x0, y0 = int(it['x']) - 1, int(it['y']) - 2
-            m[max(0, y0):max(0, y0 + it['h'] + 3), max(0, x0):max(0, x0 + it['w'] + 2)] = False
+            x0, y0 = int(it['x']) - 1, int(it['y']) - 1
+            m[max(0, y0):max(0, y0 + it['h'] + 2), max(0, x0):max(0, x0 + it['w'] + 2)] = False
     px = img[m].reshape(-1, 3)
     return {tuple(int(c) for c in p) for p in np.unique(px, axis=0)}
 
@@ -56,7 +56,7 @@ async def measure(S, theme, vp, verbose):
             cols = disc_colours(f, items) if f else None
             if cols is None: continue
             out.append(cols)
-            if verbose: print(f'  {theme:8} {vp:8} t={T:6}  {len(cols):3} colours', flush=True)
+            if verbose: print(f'  {theme:8} {vp:8} t={T:6}  {len(cols):3} colours', ' '.join('%02x%02x%02x' % c for c in sorted(cols)) if verbose > 1 else '', flush=True)
         errs = await g.errs()
     finally: await g.close()
     return out, errs
@@ -82,5 +82,5 @@ async def main(a):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--vp', default='phone,desktop'); ap.add_argument('--themes', default=','.join(CAPS)); ap.add_argument('-v', '--verbose', action='store_true')
+    ap.add_argument('--vp', default='phone,desktop'); ap.add_argument('--themes', default=','.join(CAPS)); ap.add_argument('-v', '--verbose', action='count', default=0)
     sys.exit(asyncio.run(main(ap.parse_args())))

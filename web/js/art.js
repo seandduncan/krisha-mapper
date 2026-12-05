@@ -31,7 +31,7 @@ const STAR_COLS = [[230, 238, 255], [255, 244, 214], [180, 206, 255], [255, 255,
 /* a tiny heart on New York while it faces the viewer (the app icon's heart) */
 const NY_HEART = SP(['h.h', 'hhh', '.h.'], { h: [242, 60, 85] }), NY_LL = [-74.0, 40.7];
 function nyHeart(c) {
-  const v = c.view; if (!v || !v.R) return; const g = U.gproj(v, NY_LL[0], NY_LL[1], c.W, c.H); if (g[2] < .3) return;
+  const v = c.view; if (!v || !v.R) return; const g = U.gproj(v, NY_LL[0], NY_LL[1], c.W, c.H); if (g[2] < .53) return;   /* only well inside the limb (r/R under 0.85): no pop at the edge */
   const X = Math.round(g[0]) - 1, Y = Math.round(g[1]) - 2; U.setSurf('any'); U.blit(NY_HEART, X, Y, 1);
 }
 /* the home globe: its sea (specular, shelves) is painted by app.js in the globe's fixed palette (paintHome) */
