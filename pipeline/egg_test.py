@@ -150,6 +150,11 @@ async def s4(b):
     await pg.touchscreen.tap(370, 30); await pg.wait_for_function(gone, timeout=5000); ok('phone: the ✕ closes it', True)
     await zoom_to(pg, 1); sp = await pg.evaluate(SPOT); sc = await pg.evaluate(SCAN)
     ok('whole-city view on a phone: no place is small enough to spare the target, so none loses a pixel', not any(c['hit'] and c['under'] and c['under'][1] for c in sc['cells']))
+    hidden = []   # slide the point down under the answer panel: once its hearts are not drawn, no part of the map opens it
+    for k in range(0, 160, 6):
+        await pg.evaluate("(()=>{const sp=KM_SPOTS[0],v=__kmP().view;__kmSet({z:6,cx:sp.m[0],cy:sp.m[1]-%s/(v.s*6)})})()" % k); await pg.wait_for_timeout(110)
+        hidden.append(await pg.evaluate("(()=>{const s=__kmSpot();if(!s||!document.querySelector('#spot').classList.contains('hide'))return 0;let n=0;const R=Math.ceil(s.r);for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)if(s.hit(s.x+dx+.5,s.y+dy+.5))n++;return n})()"))
+    ok('where its hearts are not drawn (under the answer panel) the spot cannot be opened', not any(hidden), hidden)
     await zoom_to(pg, 6); await pg.click('#pause'); await pg.wait_for_timeout(300); ok('while paused the spot is not there', await pg.evaluate("(()=>{const s=__kmSpot();for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++)if(s.hit(s.x+dx+.5,s.y+dy+.5))return false;return true})()"))
     await ctx.close()
 

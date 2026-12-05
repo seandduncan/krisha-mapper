@@ -2121,9 +2121,11 @@ function spotSpare(s, cx, cy, r) {
     for (const [id, n] of inD) { const f = P.L.feats[id]; if (f && f.req && n < tot.get(id) * SPOT_SHARE && !tinyNow(f, P.L, s)) ok.add(id) } }
   spotC = { key, ok }; return ok;
 }
+/* the hearts are drawn only where they can be seen whole: not at the edges, not under the header or the answer panel */
+const spotShown = (s, x, y) => x >= 3 && y >= 12 && x < s.W - 3 && y < s.H - visDockG(s) - 2;
 function spotHit(gx, gy) {
   const sp = spotNow(), s = $('#pc')._s; if (!sp || !s || busy || paused || spotOpen) return false;
-  const [x, y] = spotXY(sp, s), cx = x + .5, cy = y + .5 - SPOT_UP, r = spotRad(s); if (Math.hypot(gx - cx, gy - cy) > r) return false;
+  const [x, y] = spotXY(sp, s), cx = x + .5, cy = y + .5 - SPOT_UP, r = spotRad(s); if (!spotShown(s, x, y) || Math.hypot(gx - cx, gy - cy) > r) return false;   /* no hearts, no target */
   const x0 = gx | 0, y0 = gy | 0; if (x0 < 0 || y0 < 0 || x0 >= s.W || y0 >= s.H) return false;
   const layer = !!(LY(P.L) && LY(P.L).pick), id = pick(gx, gy, true), f = id >= 0 ? P.L.feats[id] : null;
   const u = s.ids[y0 * s.W + x0], uf = u >= 0 ? P.L.feats[u] : null;
@@ -2133,7 +2135,7 @@ function spotHit(gx, gy) {
 const SPOT_HEART = [[-1, 0, 1], [1, 0, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [0, 2, 0]], SPOT_SHADE = [[-1, 2], [1, 2], [0, 3], [-2, 1], [2, 1]];
 function drawSpot(s, t) {
   const sp = spotNow(), b = $('#spot'); if (!sp) { if (!b.classList.contains('hide')) b.classList.add('hide'); return }
-  const [x, y] = spotXY(sp, s), on = x >= 3 && y >= 12 && x < s.W - 3 && y < s.H - visDockG(s) - 2;
+  const [x, y] = spotXY(sp, s), on = spotShown(s, x, y);
   { const css = on ? `translate(${(x + .5) * s.px}px,${(y + .5 - SPOT_UP) * s.px}px)` : ''; if (b._css !== css) { b._css = css; b.classList.toggle('hide', !on); b.style.transform = css; b.setAttribute('aria-label', sp.label) } }
   if (!on || busy) return;
   const c = s.ctx, cyc = (t / 1000) % 9;
