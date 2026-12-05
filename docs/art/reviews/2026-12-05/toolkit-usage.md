@@ -13,7 +13,7 @@ One row per tool: used? what for (assets, files), result. Updated as the run goe
 | `pixel-art-studio` skill (`quality_check.py`) | yes (preflight) | Egg before still `spring_195x422_t007.3.png` | Score 100, "ship". Crashes on images under ~64 px (logged) |
 | `pixel-art-sprites` skill | not yet | Required for the egg and moving-sprites streams (in their toolkit brief) | |
 | `pixel-art` skill | not yet | Required for the egg, moving-sprites and NYC streams | |
-| `map-raster` skill + `tools/mapgen` | partly | `tools/mapgen` tests at baseline | 31 passed. Skill required for the geography and NYC streams |
+| `map-raster` skill + `tools/mapgen` | yes | Baseline tests; geography stream loaded the skill and used mapgen as an independent rasteriser in `tools/checks/geo_mask.py --mapgen` on every flat level (shipped and official GeoJSON for NY, NYC, Baguio) | 31 passed; region sets equal on every level, per-place pixels correlate 0.998-1.000, nothing to fix |
 | `theme-designer` skill (`/new-theme`) | not yet | Required for the Philippines, NYC and other-themes streams | |
 | `tools/themes/check_distinct.py` | yes | Baseline per region (7 regions) and preflight | Baseline: no palettes in `palettes/` (nothing to compare); preflight test palette OK |
 | `tools/themes/preview.py` | yes (preflight) | Test palette | Wrote a swatch sheet |
@@ -32,3 +32,4 @@ One row per tool: used? what for (assets, files), result. Updated as the run goe
 | `tools/vt/run.py` (quick tier, `-j 4`) | Baseline | `{"fail": 1, "known": 50, "warn": 12, "skip": 119, "pass": 402}`; fail `motion.release.mnl.classic.desktop` |
 | `tools/check_themes.py`, `pipeline/verify.py` | Baseline | themes failing 0; every level PASS |
 | `tools/egg_strip.py` (new) | Egg before frames | `easter-egg/before/` |
+| `tools/checks/geo_{names,mask,facts}.py` + `test_checks.py` (new, geography stream) | Every level against sourced lists; CI `.github/workflows/checks.yml` | All PASS after fixing 5 double-counted PH provinces, 29 M49 region rows, 3 capitals; 8/8 self-tests |

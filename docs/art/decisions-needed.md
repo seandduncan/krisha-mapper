@@ -30,3 +30,13 @@ Items the 2026-12-05 art pass could not settle on its own. Each: what, why, opti
 **What:** `check_art.py` and `export_all.sh` have nothing to check or export until PNGs are registered.
 **What this run does:** streams register their exports; the lead merges them into one manifest.
 **Recommendation:** commit the manifest together with the art tooling (item 1).
+
+## 6. Palestine's capital on its card
+**What:** the card shows "Ramallah" (de facto seat); the State of Palestine proclaims East Jerusalem.
+**Why left:** it touches the owner's no-Israel decision, which this run must not change.
+**Options:** keep Ramallah; "East Jerusalem (proclaimed)"; both.
+**Recommendation:** "East Jerusalem (proclaimed), Ramallah (administrative)".
+
+## 7. Two historic districts not in the live LPC list
+**What:** the live LPC API lists 157 districts, our data 159: LP-02692 Beverley Square West and LP-02693 Ditmas Park West (both designated in our copy).
+**Recommendation:** keep them; check them against the LPC map before release.
