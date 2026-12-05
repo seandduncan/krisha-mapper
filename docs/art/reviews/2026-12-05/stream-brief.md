@@ -48,3 +48,7 @@ deploys from `main`. Work **only in your own worktree**, commit there in small l
 Branch name and commits; what changed (before/after screenshot paths); check results (vt totals line plus ids not `pass`);
 new checks added and how to run them; items for `docs/art/decisions-needed.md` (what, why, options, recommendation);
 ideas (one line each); anything to check on a real phone. No file dumps.
+
+## Toolkit (added mid-run)
+Every stream must also follow `docs/art/reviews/2026-12-05/toolkit-brief.md` (the Toolkit table and how it applies here), use
+the tools its brief names, and add a "Toolkit use" section to its report.
