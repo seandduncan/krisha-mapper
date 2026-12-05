@@ -4,7 +4,7 @@
 |---|---|---|
 | pixel-art-composition-reviewer | PASS 80 (edge) | NEEDS_WORK 74, blocking |
 | pixel-art-animation-reviewer | N/A (static) | NEEDS_WORK 73, blocking |
-| pixel-art-style-reviewer | pending | pending |
+| pixel-art-style-reviewer | PASS 81 | REJECT 48, blocking |
 | pixel-art-interaction-reviewer | pending | pending |
 | art-director | pending | pending |
 
@@ -26,3 +26,18 @@
 - Glint sparkle re-rolls every 260 ms (shimmer): 600-900 ms.
 - Spin accumulates instead of being a function of a spin clock; make it `lam = lam0 - spinClock*2.4/1000`.
 - Code: `web/js/app.js` spin ~2493, clouds 446-450 and 589-597; `web/js/scene.js` satellite 685-696, glint 699-711.
+
+## Icon (style, soft)
+- Ocean ramp is value-only (~9 deg): shift it (darkest ~#141C52, 133C74 -> ~#15306E, highlight ~#86C8EA).
+- Dim the inner bright atmosphere band on the lower-right shadow arc (3A6CBC instead of 7DB6EE, rows 50-59).
+- Clouds: a C6D6E4 underside and rounded ends, or drop the South America cloud.
+- D2B678 used on 3 px: grow a 5-7 px Sonoran cluster or drop it.
+- Stray singles: (17,9), (37,5), (37,6), (36,33); NE Canada edge checkerboard x45-50 y9-14 into 2-px clusters.
+
+## Globe (style)
+- BLOCKER: 262 colours per frame (451 over 16 frames) against the 16-colour rule: lighting multiplies RGB continuously. Quantize: bucket light into 3-4 hard bands and look up fixed hue-shifted colours per material per band (suggested ramps: ocean #3A80B0 / #183E6E / #12285A / #0E1840; green #8AB050 / #4E8A4A / #2A6040 / #183A38; sand #E8CC86 / #C9A66A / #8E6A58; ice and cloud #F2F5FA / #B8C8DC; atmosphere #3C6EBE / #78B4F0).
+- BLOCKER: a smooth radial specular gradient plus checker dither on moving art; replace with one hard-edged lighter-ocean ellipse at 10 o'clock, fixed to the screen.
+- Random white glint pixels change every frame: remove, or 1-2 fixed glints inside the specular.
+- Clouds and ice: two colours, hard edges, no blending.
+- Internal country borders over-segment the continents at home scale: coastlines only, or borders in the land's own shadow step.
+- Same ring fix as the icon (dim the lower-right inner band).
