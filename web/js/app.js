@@ -1859,7 +1859,7 @@ function focusOn(f) {
     const dlat = 0;  /* the globe is lifted above the answer panel while playing, so the place goes in the middle */
     tween(v, { lam: lt, phi: Math.max(-70, Math.min(70, f.c[1] - dlat)) }, 380).then(() => P && (P.lblDirty = true)); return;
   }
-  const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
+  const s = $('#pc')._s, k = v.s * v.z, x = s.W / 2 + (f.pc[0] - v.cx) * k, y = s.H / 2 + (f.pc[1] - v.cy) * k, dockFrac = ($('#dock').offsetHeight || 300) * UI / Math.max(1, $('#stage').offsetHeight), vis = 1 - dockFrac;
   /* the place's lower edge (at most a third of the open map below its centre) must clear the panel too, not only its centre */
   const yb = Math.min(y + (f.bb[3] - f.pc[1]) * k, y + s.H * vis / 3), top = (s.top || 0) + s.H * .04;
   if (x < s.W * .12 || x > s.W * .88 || y < Math.max(s.H * .08, top) || yb > s.H * (vis - .04)) tween(v, { cx: f.pc[0], cy: f.pc[1] + (.5 - vis * .45) * s.H / k }, 300).then(() => { if (P) P.dirty = P.lblDirty = true });
