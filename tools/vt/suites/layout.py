@@ -156,7 +156,7 @@ async def header(C, job):
     """the theme button fits the header beside the title (no overlap, title not cut) on the home screen, in play and in
     Learn; it shows wherever the region has themes (in play only on phones wider than 360 px); the zoom-in button is
     never under the header. One row per size, all four games and three screens in it."""
-    for w, h in HDR_SIZES:
+    for w, h in [tuple(job['size'])] if job.get('size') else HDR_SIZES:     # run.py plans one job per size
         touch = w < 1000; probs = []
         for game in HDR_GAMES:
             g = await C.S.game(game, (w, h, touch, 2), mode='browse')

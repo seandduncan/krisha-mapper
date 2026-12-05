@@ -71,12 +71,12 @@ const FLAGS = new Map();
 function flagPix(code, done) {
   if (!code) return null; let e = FLAGS.get(code); if (e) return e.d ? e : null;
   e = { d: null }; FLAGS.set(code, e);
-  const im = new Image(); im.onload = () => { try { e.d = reduce(im); e.dom = dominant(e.d) } catch (x) { e.d = null } done && done() }; im.onerror = () => { FLAGS.delete(code) };
+  const im = new Image(); im.onload = () => { try { e.im = im; e.d = reduce(im); e.dom = dominant(e.d) } catch (x) { e.d = null } done && done() }; im.onerror = () => { FLAGS.delete(code) };
   im.src = 'flags/' + code + (/\.\w+$/.test(code) ? '' : '.svg'); return null;
 }
 let RC = null;
-function reduce(im) {
-  const K = 4, w = FW * K, h = FH * K; if (!RC) { RC = document.createElement('canvas'); RC.width = w; RC.height = h }
+function reduce(im, FW_ = FW, FH_ = FH) {
+  const FW = FW_, FH = FH_, K = FW < 9 ? 6 : 4, w = FW * K, h = FH * K; if (!RC) RC = document.createElement('canvas'); if (RC.width !== w || RC.height !== h) { RC.width = w; RC.height = h }
   const g = RC.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
   const s = g.getImageData(0, 0, w, h).data, out = new Uint8ClampedArray(FW * FH * 4);
   for (let by = 0; by < FH; by++) for (let bx = 0; bx < FW; bx++) {
@@ -89,6 +89,8 @@ function reduce(im) {
   }
   return out;
 }
+/* a flag at the board's size (5x3, 4x3 or 3x2), reduced the same way, cached per size */
+function miniPix(code, fw, fh) { const e = FLAGS.get(code); if (!e || !e.im) return null; const k = fw + 'x' + fh; e.mini = e.mini || {}; if (!e.mini[k]) { try { e.mini[k] = reduce(e.im, fw, fh) } catch (x) { return null } } return e.mini[k] }
 function dominant(d) { const t = new Map(); let best = null; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2], c = (t.get(k) || 0) + 1; t.set(k, c); if (!best || c > best[1]) best = [k, c] } return best ? [best[0] >> 16, best[0] >> 8 & 255, best[0] & 255] : [200, 200, 200] }
 
 /* ---------- the picture ---------- */
@@ -102,7 +104,7 @@ function frame(W, H, T, st, out) {
   /* the sky, in flat bands down to the paving */
   { const y0 = Math.min(st.top, gy - 40), span = gy - y0, n = SKY.length;
     for (let y = 0; y <= gy; y++) { const f = clamp((y - y0) / span, 0, .999), b = Math.floor(Math.pow(f, .8) * n); box(0, W - 1, y, y, SKY[b]) }   /* flat bands, close in value, narrower near the horizon */
-    clouds(put, W, Lo, sc, T, still) }
+    clouds(put, W, Lo, sc, T, still, st.boardTop) }
   /* Long Island City, across the river, in haze */
   { const off = Math.round(sc * PF), base = gy - 8;
     for (let x = 0; x < W; x++) { const wx = x + off, cell = Math.floor(wx / 6), hh = 9 + Math.floor(hash(cell, 7) * 12) + (hash(cell, 9) > .85 ? 8 : 0);
@@ -131,7 +133,8 @@ function frame(W, H, T, st, out) {
   const ftop = gy - Lo.ph + 1;
   for (let i = 0; i < n; i++) {
     const x = poleX(i) - sc; if (x < -FW - 2 || x > W) continue;
-    const it = st.list[i], hot = st.hover === i;
+    const it = st.list[i], lit = st.lit && st.lit.i === i && (still || T - st.lit.T0 < 1.9), hot = st.hover === i || st.sel === it.id || lit;   /* hover, the chosen country and a pole just picked on the board: a palette swap */
+    if (lit && !still) { const q = T - st.lit.T0 - .3; if (q > 0 && q < .7) for (let k = 0; k < 6; k++) { const a = hash(i, k + 9) * 6.283, dist = 2 + q * 8; put(Math.round(x + Math.cos(a) * dist), Math.round(ftop + 2 + Math.sin(a) * dist * .7), C.spark[(k + (q * 8 | 0)) & 1]) } }
     box(x - 1, x + 1, gy, gy, C.base); box(x, x, ftop, gy - 1, hot ? C.poleHi : C.pole); put(x, ftop - 1, hot ? C.spark[0] : C.finial);
     if (!st.up(it.id)) continue;
     const fp = flagPix(it.code, st.loaded); if (!fp) continue;
@@ -150,22 +153,69 @@ function frame(W, H, T, st, out) {
   /* the overview strip: the whole row, a bracket over the part on screen */
   /* the overview strip: the whole row, in the brass letters' groups (a gap at each new initial); a raised flag's colour
      on its lower row only, over a quiet base; a bracket over the part on screen */
-  { const y = gy + 19; box(0, W - 1, y, H - 1, C.deep); const ini = st.list.map(o => sortInitial(o.name)), G = new Set(ini).size, sw = W - 4, cols = sw - Math.max(0, G - 1);
+  { const y = gy + 19; box(0, W - 1, y, H - 1, C.deep); const ini = st.list.map(o => sortInitial(o.name)), G = new Set(ini).size, sw = W - 4 - (st.cut || 0), cols = sw - Math.max(0, G - 1);   /* (st.cut: clear of the board button) */
     const xs = [], seen = new Map(); let g = -1;
     for (let i = 0; i < n; i++) { if (i === 0 || ini[i] !== ini[i - 1]) g++; xs.push(2 + Math.floor(i * cols / n) + g) }
     for (let i = 0; i < n; i++) { const x = xs[i], it = st.list[i], up = st.up(it.id), fp = up && flagPix(it.code, st.loaded);
       if (seen.get(x) === 'up') continue; seen.set(x, up ? 'up' : 'bare');   /* a raised flag wins its column */
       box(x, x, y + 2, y + 2, up ? C.slotHi : C.slot); box(x, x, y + 3, y + 3, up ? (fp ? fp.dom : C.slotHi) : C.slot) }
-    const at = v => { let i = clamp(Math.round((v - PADL) / SP), 0, n - 1); return xs[i] }, a = at(sc), b = Math.min(W - 3, at(sc + W - FW)); box(a, Math.max(a, b), y + 1, y + 1, C.bracket); }
+    const at = v => { let i = clamp(Math.round((v - PADL) / SP), 0, n - 1); return xs[i] }, a = at(sc), b = Math.min(W - 3 - (st.cut || 0), at(sc + W - FW)); box(a, Math.max(a, b), y + 1, y + 1, C.bracket); }
   return { data: d, L: Lo };
 }
+/* ---------- the roll-call board: all 198 poles on one screen (docs/flags.md, "The board") ----------
+   The overview strip grown big: every country a small pole, A to Z in wrapped lines on the strip's dark navy, a brass
+   letter plaque where each initial begins. A bare pole is a slate line; a named country has a light pole, a gold finial
+   and its flag. The cell size comes from a ladder of whole-pixel sizes, the largest that fits the room, so it never
+   scrolls. Board = where, street = which: a tap here takes the street to that pole; choosing is done on the pole. */
+const LADDER = [{ fw: 5, fh: 3, pitch: 7, lp: 9, lw: 6 }, { fw: 4, fh: 3, pitch: 6, lp: 9, lw: 6 }, { fw: 4, fh: 3, pitch: 6, lp: 7, lw: 6 }, { fw: 3, fh: 2, pitch: 5, lp: 6, lw: 5 }];
+const LABEL = 9;   /* rows for the label line (a DOM line in the UI font sits over it) */
+function boardFlow(list, W, z, avoid) {
+  const items = []; let x = 2, line = 0, last = '';
+  const right = l => avoid && avoid(l) ? W - 2 - avoid(l) : W - 2;
+  for (let i = 0; i < list.length; i++) { const L = sortInitial(list[i].name);
+    if (L !== last) { if (x + z.lw + z.pitch > right(line)) { x = 2; line++ } items.push({ letter: L, i, x: x + 1, line }); x += z.lw; last = L }
+    if (x + z.pitch > right(line) + 1) { x = 2; line++ }
+    items.push({ i, x, line }); x += z.pitch }
+  return { items, lines: line + 1 };
+}
+/* the board's place: its top y0, the first line's top, the size step; btn: the board button's size in game px */
+function boardLayout(list, W, top, vb, btn) {
+  const room = vb - top;
+  for (let k = 0; k < LADDER.length; k++) { const z = LADDER[k];
+    for (let pass = 0; pass < 2; pass++) {   /* the lines that pass the button stop short of it: lay out, then again with that known */
+      const F0 = boardFlow(list, W, z), bh0 = F0.lines * z.lp + LABEL + 2, y00 = Math.max(top, vb - bh0);
+      const avoid = btn ? l => { const ly = y00 + LABEL + 1 + l * z.lp; return ly + z.lp > vb - btn ? btn + 1 : 0 } : null;
+      const F = boardFlow(list, W, z, avoid), bh = F.lines * z.lp + LABEL + 2;
+      if (bh <= room || k === LADDER.length - 1) { let y0 = Math.max(top, vb - bh); if (y0 - top < 16) y0 = top;   /* a thin strip of street above it would read as stray marks: the board takes it */ return { z, level: k, items: F.items, lines: F.lines, y0, top0: y0 + LABEL + 1, bh } }
+      break;
+    } }
+}
+/* draws the board into out (alpha 0 outside it); st: { list, up(id), focus (index), onScreen [a, b], lit } */
+function board(W, H, B, st, out) {
+  const d = out || new Uint8ClampedArray(W * H * 4); d.fill(0);
+  const put = (x, y, c) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255 };
+  const box = (x0, x1, y0, y1, c) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) put(x, y, c) };
+  const { z, y0, top0 } = B; box(0, W - 1, y0, st.vb - 1, C.deep); box(0, W - 1, y0, y0, C.slotHi);
+  for (const e of B.items) { const ly = top0 + e.line * z.lp;
+    if (e.letter) { const g = FONT[e.letter], ph = Math.min(7, z.lp - 1), gy0 = ly + (ph > 5 ? 1 : 0); box(e.x - 1, e.x + 3, ly, ly + ph - 1, C.slot); if (g) for (let j = 0; j < 15; j++) if (g[j] === '1') put(e.x + j % 3, gy0 + (j / 3 | 0), C.brass);
+      if (st.onScreen && e.i > st.onScreen[0] && e.i <= st.onScreen[1]) box(e.x - 1, e.x + z.lw - 2, ly + z.lp - 1, ly + z.lp - 1, C.bracket);   /* the bracket runs on under a plaque */
+      continue }   /* a plaque one row shorter than the line (a gap between lines), dark so the brass letter reads and the block sinks back */
+    const it = st.list[e.i], up = st.up(it.id), foc = st.focus === e.i, x = e.x, pb = ly + z.lp - 2;
+    if (!up) { box(x, x, ly + 1, pb, foc ? C.poleHi : C.slotHi) }
+    else { box(x, x, ly + 1, pb, foc ? C.poleHi : C.pole); put(x, ly, foc ? C.spark[0] : C.finial);
+      const fp = miniPix(it.code, z.fw, z.fh); if (fp) for (let fy = 0; fy < z.fh; fy++) for (let fx = 0; fx < z.fw; fx++) { const o = (fy * z.fw + fx) * 4; if (fp[o + 3]) put(x + 1 + fx, ly + 1 + fy, [fp[o], fp[o + 1], fp[o + 2]]) } }
+    if (foc) box(x, x + z.fw + 1, ly + z.lp - 1, ly + z.lp - 1, C.poleHi);   /* focus: gold, like its pole */
+    else if (st.onScreen && e.i >= st.onScreen[0] && e.i <= st.onScreen[1]) box(x, x + (e.i === st.onScreen[1] ? z.fw + 1 : z.pitch - 1), ly + z.lp - 1, ly + z.lp - 1, C.bracket);   /* what the street shows: the strip's bracket colour */
+  }
+  return d;
+}
 /* a few flat clouds, drifting very slowly (still under reduced motion); far away, so they hardly move with the scroll */
-function clouds(put, W, Lo, sc, T, still) {
+function clouds(put, W, Lo, sc, T, still, boardTop) {
   const span = W + 80, drift = still ? 0 : T * 1.2, room = Lo.gy - 30 - Lo.top;
   if (room < 12) return;
   for (let k = 0; k < 5; k++) {
     const w = 14 + Math.floor(hash(k, 21) * 16), h = 3 + Math.floor(hash(k, 22) * 3), x0 = Math.round(((hash(k, 23) * span + drift * (.6 + hash(k, 24) * .6) - sc * .03) % span + span) % span) - 40;
-    const y0 = Lo.top + 4 + Math.floor(hash(k, 25) * Math.max(1, room * .7));
+    const y0 = Lo.top + 4 + Math.floor(hash(k, 25) * Math.max(1, room * .7)); if (boardTop != null && y0 + h >= boardTop - 1) continue;   /* the board up: no cloud cut off on its top edge */
     for (let y = 0; y < h; y++) { const inset = y === 0 ? Math.round(w * .28) : y === 1 ? Math.round(w * .1) : 0, r = y === h - 1 ? Math.round(w * .06) : 0;
       for (let x = inset; x < w - r - Math.round(inset * .6); x++) put(x0 + x, y0 + y, y === h - 1 ? C.cloud[1] : C.cloud[0]) }
   }
@@ -215,16 +265,30 @@ const sceneT = t => S.hold !== null ? S.hold : (t - S.t0) / 1000;
 const maxScroll = () => S.L ? S.L.max : 0;
 function draw(t) {
   size(); const T = sceneT(t), list = S.api.list();
-  const st = { scroll: S.scroll, top: S.top, vb: S.vb, list, up: S.api.up, raising: S.raising, hover: S.hover, reduced: S.calm, loaded: kick };
+  S.btn = Math.ceil(54 / S.px);
+  const st = { scroll: S.scroll, top: S.top, vb: S.vb, list, up: S.api.up, raising: S.raising, hover: S.view === 'street' ? S.hover : -1, sel: S.api.sel ? S.api.sel() : null, lit: S.lit, cut: S.btn, boardTop: (S.view === 'board' || S.zk) && S.B ? S.B.y0 : null, reduced: S.calm, loaded: kick };
   const a = frame(S.W, S.H, T, st, S.img.data); S.L = a.L;
   const d = S.img.data, n = S.W * S.H;
+  let zbusy = false;
+  if (S.view === 'board' || S.zk) {   /* the board over the street: whole, or wiping up/down in six whole-pixel steps, or dissolving away from a picked cell */
+    if (!S.bd || S.bd.length !== n * 4) S.bd = new Uint8ClampedArray(n * 4);
+    const B = S.B = boardLayout(list, S.W, S.top, S.vb, S.btn), sc = Math.round(S.scroll), a0 = clamp(Math.round((sc - PADL) / SP), 0, list.length - 1);
+    for (const o of list) if (S.api.up(o.id)) flagPix(o.code, kick);
+    board(S.W, S.H, B, { list, up: S.api.up, focus: S.focus, onScreen: [a0, a0 + Math.floor(S.W / SP) - 1], vb: S.vb }, S.bd);
+    const p = S.zk && !S.calm ? clamp((t - S.zt) / (S.zk === 'pick' ? 300 : 180), 0, 1) : 1, bd = S.bd;
+    if (S.zk === 'pick') { const e = p * p * (3 - 2 * p), o = S.zord; for (let i = 0; i < n; i++) if (bd[i * 4 + 3] && !(o && o[i] > e * 1.02)) { const k = i * 4; d[k] = bd[k]; d[k + 1] = bd[k + 1]; d[k + 2] = bd[k + 2] } }
+    else { const q = Math.ceil((S.zk === 'close' ? 1 - p : p) * 6) / 6, yc = S.vb - Math.round(q * (S.vb - B.y0));
+      for (let y = Math.max(0, yc); y < S.vb; y++) for (let x = 0; x < S.W; x++) { const k = (y * S.W + x) * 4; if (bd[k + 3]) { d[k] = bd[k]; d[k + 1] = bd[k + 1]; d[k + 2] = bd[k + 2] } } }
+    if (p >= 1 && S.zk) { S.zk = null } else if (S.zk) zbusy = true;
+  }
+  label();
   const r = S.calm ? 1 : S.closing ? 1 - clamp((t - S.closeT) / 520, 0, 1) : clamp((t - S.openT) / 850, 0, 1);
   if (r < 1) { const e = r * r * (3 - 2 * r), o = S.ord; for (let i = 0; i < n; i++) if (o[i] > e * 1.02) d[i * 4 + 3] = 0 }
   S.ctx.putImageData(S.img, 0, 0); S.full = r >= 1 && !S.closing;
   if (S.calm) $('#plz').style.opacity = S.closing ? 0 : 1;
-  let busy = r < 1 || S.drag || S.tw || Math.abs(S.vel) > .05;
+  let busy = r < 1 || zbusy || S.drag || S.tw || Math.abs(S.vel) > .05;
   for (const [, r0] of S.raising) if (T - r0 < 1.7) busy = true;
-  S.next = busy && !S.calm ? 0 : S.calm ? (S.closing ? 0 : -1) : S.hold !== null ? -1 : 90;   /* the flags flutter and the cabs drive at about 11 frames a second */
+  S.next = busy && !S.calm ? 0 : S.calm ? (S.closing ? 0 : -1) : S.hold !== null || S.view === 'board' ? -1 : 90;   /* the board is still: it redraws only when touched */   /* the flags flutter and the cabs drive at about 11 frames a second */
   if (S.closing && (S.calm ? t - S.closeT > 240 : r <= 0)) return finish();
 }
 function step(t) {   /* the pan: a tween, or a fling slowing down */
@@ -251,7 +315,8 @@ function open(api, opt) {
     const sorted = () => { const l = raw().slice(); l.sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name))); return l };
     let cache = null, cacheN = -1; const list = () => { const l = raw(); if (!cache || l.length !== cacheN) { cache = sorted(); cacheN = l.length } return cache };
     S = { api: Object.assign({}, api, { list }), calm: !!api.reduced, from: opt.from || [innerWidth / 2, innerHeight / 3], t0: t, openT: t, hold: null, closing: false, done: null, W: 0, H: 0, px: 0,
-      scroll: 0, vel: 0, tw: null, drag: null, raising: new Map(), hover: -1, raf: 0, timer: 0, next: 0, L: null };
+      scroll: 0, vel: 0, tw: null, drag: null, raising: new Map(), hover: -1, raf: 0, timer: 0, next: 0, L: null,
+      view: 'street', zk: null, zt: 0, focus: -1, lit: null, B: null, pts: new Map(), pinch: null };
     size(); S.L = layout(S.W, S.H, S.top, S.vb, list().length);
     if (opt.at) { const i = list().findIndex(o => o.id === opt.at); if (i >= 0) S.scroll = centreOn(i) }
     const cv = $('#plz'); cv.classList.remove('hide'); if (S.calm) cv.style.opacity = 0; api.show(true);
@@ -267,14 +332,49 @@ function close() {
   S.closing = true; S.closeT = now(); S.tw = null; S.vel = 0; S.drag = null;
   S.closingP = new Promise(r => { S.done = r }); kick(); return S.closingP;
 }
-function finish() { const s = S; S = null; clearTimeout(s.timer); if (s.raf) cancelAnimationFrame(s.raf); const cv = $('#plz'); cv.classList.add('hide'); cv.style.opacity = ''; s.api.show(false); if (s.opened) s.opened(); s.done && s.done() }
+function finish() { const s = S; S = null; label(); btnUI(); clearTimeout(s.timer); if (s.raf) cancelAnimationFrame(s.raf); const cv = $('#plz'); cv.classList.add('hide'); cv.style.opacity = ''; s.api.show(false); if (s.opened) s.opened(); s.done && s.done() }
 /* a country just named: pan to its pole, then raise its flag */
 function raise(id) {
   if (!S || S.closing) return; const l = S.api.list(), i = l.findIndex(o => o.id === id); if (i < 0) return;
-  flagPix(l[i].code, kick); const go = () => { if (!S) return; S.raising.set(id, sceneT(now())); kick() };
+  flagPix(l[i].code, kick); if (S.view === 'board') { kick(); return }   /* the board up: the cell takes its flag at once */ const go = () => { if (!S) return; S.raising.set(id, sceneT(now())); kick() };
   const b = centreOn(i), far = Math.abs(b - S.scroll); if (far < 1) go(); else panTo(b, Math.min(900, 300 + far * .6), go);
 }
 const refresh = () => { if (S) { S.raising.clear(); kick() } };
+/* ---------- the board's controls ---------- */
+const TAPW = () => matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Click' : 'Tap';
+function label() {
+  const el = $('#plzlbl'); if (!el) return; const on = !!S && S.view === 'board' && !S.zk && !!S.B;
+  el.classList.toggle('hide', !on); if (!on) return;
+  const l = S.api.list(), n = l.filter(o => S.api.up(o.id)).length, f = S.focus >= 0 ? l[S.focus] : null;
+  el.style.top = S.B.y0 * S.px + 'px'; el.style.height = LABEL * S.px + 'px'; el.style.width = S.W * S.px + 'px'; el.style.fontSize = Math.round(Math.min(22, Math.max(13, LABEL * S.px * .42))) + 'px';
+  el.firstChild.textContent = f ? f.name : `${TAPW()} a country`; el.lastChild.textContent = `${n} / ${l.length}`;
+}
+const ICON_ALL = 'M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z', ICON_IN = 'M7 3h2v4h4v2H9v4H7V9H3V7h4z';
+function btnUI() { const b = $('#plzall'); if (!b) return; const on = !!S && S.view === 'board'; b.querySelector('path').setAttribute('d', on ? ICON_IN : ICON_ALL); b.setAttribute('aria-label', on ? 'Back to the street' : 'Show all flags'); b.setAttribute('aria-pressed', String(on)) }
+function overview(on) {
+  if (!S || S.closing || (S.view === 'board') === !!on || S.zk) return;
+  S.tw = null; S.vel = 0; S.drag = null; S.hover = -1; S.focus = -1; S.lit = null;
+  S.view = on ? 'board' : 'street'; S.zk = on ? 'open' : 'close'; S.zt = now(); if (S.calm) S.zk = null;
+  btnUI(); kick();
+}
+/* a country picked on the board: the street (hidden under it) jumps to its pole, the board dissolves away from the cell,
+   and the pole is lit (a palette swap and the sparks; under reduced motion it stays lit until the next touch) */
+function pickCell(i) {
+  if (!S || S.view !== 'board') return; const B = S.B, e = B && B.items.find(o => o.i === i && !o.letter);
+  S.scroll = centreOn(i); S.tw = null; S.vel = 0; S.lit = { i, T0: sceneT(now()) }; S.focus = -1;
+  const W = S.W, H = S.H, cx = e ? e.x + 2 : W / 2, cy = e ? B.top0 + e.line * B.z.lp + 3 : H / 2, far = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy));
+  S.zord = new Float32Array(W * H); for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k++) S.zord[k] = Math.hypot(x - cx, y - cy) / far * .74 + bay(x, y) * .26;
+  S.view = 'street'; S.zk = S.calm ? null : 'pick'; S.zt = now(); btnUI(); kick();
+}
+/* the board cell nearest a page point (every touch on the board hits something: the label names it) */
+function boardAt(cx, cy) {
+  const B = S && S.B; if (!B) return null; const r = $('#plz').getBoundingClientRect(), x = (cx - r.left) / S.px, y = (cy - r.top) / S.px;
+  if (y < B.y0) return { out: true };
+  const line = clamp(Math.floor((y - B.top0) / B.z.lp), 0, B.lines - 1); let best = null, bd = 1e9;
+  for (const e of B.items) if (e.line === line) { const d = Math.abs(x - (e.x + (e.letter ? 1 : 2))); if (d < bd) { bd = d; best = e } }
+  return best && { i: best.i, letter: !!best.letter };
+}
+function goTo(id) { if (!S) return; const i = S.api.list().findIndex(o => o.id === id); if (i < 0) return; if (S.view === 'board') pickCell(i); else panTo(centreOn(i), 500) }
 /* pointer: drag pans (with a fling), a tap on a raised flag opens its card, the strip pans to where it is tapped */
 function hit(cx, cy) {
   const r = $('#plz').getBoundingClientRect(), x = (cx - r.left) / S.px, y = (cy - r.top) / S.px, Lo = S.L; if (!Lo) return null;
@@ -285,27 +385,44 @@ function hit(cx, cy) {
 function stripTo(f) { const b = clamp(f * S.L.RL - S.W / 2, 0, maxScroll()); S.scroll = b; S.vel = 0; S.tw = null; kick() }
 function bind() {
   const cv = $('#plz'); if (!cv) return;
-  cv.addEventListener('pointerdown', e => { if (!S || S.closing) return; cv.setPointerCapture(e.pointerId); const h = hit(e.clientX, e.clientY);
+  cv.addEventListener('pointerdown', e => { if (!S || S.closing) return; cv.setPointerCapture(e.pointerId); if (S.calm && S.lit) S.lit = null;
+    S.pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (S.pts.size === 2) { const [a, b] = [...S.pts.values()]; S.pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 }; S.drag = null; S.bdrag = false; S.vel = 0; return }   /* two fingers: a pinch, never a pan */
+    if (S.pts.size > 2) return;
+    if (S.view === 'board') { if (S.zk) return; const h = boardAt(e.clientX, e.clientY); if (!h || h.out) { overview(false); return } S.bdrag = true; S.focus = h.i; kick(); return }
+    const h = hit(e.clientX, e.clientY);
     S.drag = { x: e.clientX, y: e.clientY, s: S.scroll, moved: false, strip: h && h.strip !== undefined, lx: e.clientX, lt: now() }; S.tw = null; S.vel = 0; if (S.drag.strip) stripTo(h.strip); kick() });
-  cv.addEventListener('pointermove', e => { if (!S) return; const g = S.drag;
-    if (!g) { const h = matchMedia('(hover:hover)').matches ? hit(e.clientX, e.clientY) : null, i = h && h.i !== undefined && S.api.up(S.api.list()[h.i].id) ? h.i : -1; if (i !== S.hover) { S.hover = i; cv.classList.toggle('can-pick', i >= 0); kick() } return }
+  cv.addEventListener('pointermove', e => { if (!S) return; if (S.pts.has(e.pointerId)) S.pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (S.pinch && S.pts.size === 2) { const [a, b] = [...S.pts.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]) / S.pinch.d0;   /* a switch past a threshold, never a continuous zoom */
+      if (q < .8 && S.view === 'street') { S.pinch = null; overview(true) } else if (q > 1.25 && S.view === 'board' && !S.zk) { S.pinch = null; const h = boardAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if (h && !h.out) pickCell(h.i); else overview(false) } return }
+    if (S.view === 'board') { if (S.zk) return; if (S.bdrag || matchMedia('(hover:hover)').matches) { const h = boardAt(e.clientX, e.clientY), i = h && !h.out ? h.i : -1; if (i !== S.focus) { S.focus = i; cv.classList.toggle('can-pick', i >= 0); kick() } } return }
+    const g = S.drag;
+    if (!g) { const h = matchMedia('(hover:hover)').matches ? hit(e.clientX, e.clientY) : null, i = h && h.i !== undefined ? h.i : -1; if (i !== S.hover) { S.hover = i; cv.classList.toggle('can-pick', i >= 0); kick() } return }
     if (Math.abs(e.clientX - g.x) > 4) g.moved = true;
     if (g.strip) { const h = hit(e.clientX, e.clientY); if (h && h.strip !== undefined) stripTo(h.strip); else if (h === null) { const r = cv.getBoundingClientRect(); stripTo(clamp(((e.clientX - r.left) / S.px - 2) / (S.W - 4), 0, 1)) } return }
     S.scroll = clamp(g.s - (e.clientX - g.x) / S.px, 0, maxScroll()); const t = now(), dt = t - g.lt; if (dt > 0) { S.vel = -((e.clientX - g.lx) / S.px) / dt * .9 + S.vel * .1; g.lx = e.clientX; g.lt = t } kick() });
-  const up = e => { if (!S || !S.drag) return; const g = S.drag; S.drag = null; if (now() - g.lt > 90) S.vel = 0;
-    if (!g.moved && !g.strip) { S.vel = 0; const h = hit(e.clientX, e.clientY); if (h && h.i !== undefined) { const it = S.api.list()[h.i]; if (S.api.up(it.id)) S.api.tap(it.id) } } kick() };
+  const up = e => { if (!S) return; S.pts.delete(e.pointerId); if (S.pinch) { if (S.pts.size < 2) S.pinch = null; return }
+    if (S.view === 'board') { if (S.bdrag) { S.bdrag = false; if (e.type === 'pointerup' && S.focus >= 0) pickCell(S.focus) } return }
+    if (!S.drag) return; const g = S.drag; S.drag = null; if (now() - g.lt > 90) S.vel = 0;
+    if (!g.moved && !g.strip) { S.vel = 0; const h = hit(e.clientX, e.clientY); if (h && h.i !== undefined) S.api.tap(S.api.list()[h.i].id) } kick() };   /* any pole: the game decides (a card, a flag to name, a country chosen) */
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { if (S && S.hover >= 0 && !S.drag) { S.hover = -1; cv.classList.remove('can-pick'); kick() } });
-  cv.addEventListener('wheel', e => { if (!S) return; e.preventDefault(); S.tw = null; S.vel = 0; S.scroll = clamp(S.scroll + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / S.px, 0, maxScroll()); kick() }, { passive: false });
+  cv.addEventListener('wheel', e => { if (!S) return; e.preventDefault();
+    if (e.ctrlKey || e.metaKey) { if (e.deltaY > 0) overview(true); else if (e.deltaY < 0 && S.view === 'board' && !S.zk) { const h = boardAt(e.clientX, e.clientY); if (h && !h.out) pickCell(h.i); else overview(false) } return }   /* Ctrl/Cmd + wheel, or a trackpad pinch */
+    if (S.view === 'board') return; S.tw = null; S.vel = 0; S.scroll = clamp(S.scroll + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / S.px, 0, maxScroll()); kick() }, { passive: false });
   addEventListener('resize', () => { if (S) kick() });
+  const b = $('#plzall'); if (b) b.addEventListener('click', () => { if (S) overview(S.view !== 'board') });
+  document.addEventListener('keydown', e => { if (S && S.view === 'board' && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); overview(false) } }, true);   /* Escape closes the board before it pauses the game */
   document.addEventListener('visibilitychange', () => { if (!S) return; if (document.hidden) S.hid = now(); else { if (S.hid) { const dt = now() - S.hid; S.t0 += dt; S.openT += dt; for (const [k, v] of S.raising) S.raising.set(k, v); S.hid = 0 } kick() } });
 }
 if (typeof document !== 'undefined' && document.addEventListener) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind() }
-window.KM_PLAZA = { frame, layout, reduce, open, close, raise, refresh, wake: () => { if (S && S.sleeping) kick() },
+window.KM_PLAZA = { frame, layout, reduce, board, boardLayout, open, close, raise, refresh, overview: on => overview(on), goTo, view: () => S ? S.view : null, wake: () => { if (S && S.sleeping) kick() },
   relayout: () => { if (!S) return; kick(); for (const ms of [120, 260]) setTimeout(() => { if (S) { S.next = 0; kick() } }, ms) },   /* the panel slides (0.22 s): follow it */
   isOpen: () => !!S && !S.closing, covers: () => !!S && !!S.full,
   /* tests (?dbg): the state, and a way to hold the scene clock */
-  state: () => S && { W: S.W, H: S.H, px: S.px, scroll: S.scroll, max: maxScroll(), full: !!S.full, n: S.L && S.L.n, gy: S.L && S.L.gy, top: S.top, vb: S.vb, raising: [...S.raising.keys()] },
+  state: () => S && { W: S.W, H: S.H, px: S.px, scroll: S.scroll, max: maxScroll(), full: !!S.full, n: S.L && S.L.n, gy: S.L && S.L.gy, top: S.top, vb: S.vb, raising: [...S.raising.keys()], view: S.view, moving: !!S.zk, lit: S.lit && S.lit.i,
+    level: S.B && S.view === 'board' ? S.B.level : null, board: S.B && S.view === 'board' ? { y0: S.B.y0, bh: S.B.bh, lines: S.B.lines } : null,
+    cells: S.B && S.view === 'board' ? (() => { const r = $('#plz').getBoundingClientRect(); return S.B.items.filter(e => !e.letter).map(e => ({ i: e.i, name: S.api.list()[e.i].name, x: r.left + (e.x + 2) * S.px, y: r.top + (S.B.top0 + e.line * S.B.z.lp + 3) * S.px })) })() : null },
   hold: T => { if (S) { S.hold = T; kick() } }, panTo: (i, ms) => { if (S) panTo(centreOn(i), ms || 0) },
   /* the raised flags on screen: their names and the page point of each flag's middle */
   visible: () => { if (!S || !S.L) return []; const r = $('#plz').getBoundingClientRect(), sc = Math.round(S.scroll), ft = S.L.gy - S.L.ph + 1, out = [];

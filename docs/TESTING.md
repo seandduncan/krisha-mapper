@@ -13,8 +13,8 @@ Requirements: Python 3 with `playwright`, `numpy`, `scipy` and `pillow`, plus Pl
 | While you work on a scene, the engine or one game | `python3 tools/vt/run.py --games <game> --suites motion,sprites,errors` | no new `fail` |
 | **Before every commit** | `python3 tools/vt/run.py --changed` | exit 0. Every golden change is reviewed and accepted (see "Accepting baselines") |
 | After rebuilding map data (`pipeline/build.py`) | `python3 pipeline/verify.py && python3 tools/vt/run.py --suites map,golden,errors,data` | exit 0 |
-| Before merging a branch | `python3 tools/vt/run.py -j 2` (quick tier, every game) | exit 0 |
-| **Before a deploy** (a push to `main` deploys the web version) and before an iOS build for the owner | `python3 tools/vt/run.py --full -j 2` | exit 0. Quote the totals line in your hand-off message |
+| Before merging a branch | `python3 tools/vt/run.py` (quick tier, every game) | exit 0 |
+| **Before a deploy** (a push to `main` deploys the web version) and before an iOS build for the owner | `python3 tools/vt/run.py --full` (or its shards on several machines, see "Speed") | exit 0. Quote the totals line in your hand-off message |
 | A check fails and you don't know why | `python3 tools/vt/run.py --only '<check id>' --against main` | shows whether `main` fails it too |
 
 Rules:
@@ -30,13 +30,20 @@ Rules:
 
 | Tier | Command | Scope | Budget | Measured on the 2-vCPU VM (shared) |
 |---|---|---|---|---|
-| changed | `--changed` | the quick tier, restricted to the games the working tree touches since `--base` (default `origin/main`) | 1 to 4 min | about 1 min per game |
-| quick (default) | *(no flag)* | every game, phone and desktop: errors, golden (browse, play), motion (pan, release, fit, guard), sprites, layout (browse, play), map (seams, markers, colours, props), data, themes changed since base | 15 min (`-j 2`) | 969 s (16 min) with `-j 2` on 2026-12-04, 198 jobs, load average 1 to 4 (themes ran because scene.js and themes.js changed since the base: about a third of the time) |
-| full | `--full` | 6 viewports; golden in 5 map states plus 6 dialog states (world, nyc, bag); all motion cases; every layout state including dialogs, safe-area insets and the header at 9 sizes; all map checks including the tap sweep (sampled); flows; data; perf (and scene cost per theme); every theme (goldens, pan, release, clock, sheet); the pipeline tests | 60 min with `-j 2` | **6009 s (100 min)** with `-j 2` on 2026-12-04, 409 jobs, load average 3 to 22 from other agents' runs. Suite times (worker-seconds, the two workers add up; perf runs alone): golden 2175, motion 1802, map 1448, themes 1363, layout 1252, perf 1238, errors 583, pipeline 398, flows 248, sprites 186, data 49. Not within budget on this shared VM; an earlier run at load average about 3 reached 270 of 378 jobs in 43 min, on course for about 80 min. To fit 60 min, the next cuts would be golden states at the four extra viewports and the serial perf retries |
+| changed | `--changed` | the quick tier, restricted to the games the working tree touches since `--base` (default `origin/main`) | 1 to 4 min | about 45 s per game; 530 s for all 11 games (a change to app.js or tools/vt; 680 s before the speedups of 2026-12-05), default `-j` (2) |
+| quick (default) | *(no flag)* | every game, phone and desktop: errors, golden (browse, play), motion (pan, release, fit, guard), sprites, layout (browse, play), map (seams, markers, colours, props), data, themes changed since base | 15 min | **495 s (8 min)** with the default `-j` (2) on 2026-12-05, 146 jobs, no themes changed, load average 2 to 3 (682 s on the same commit and machine before the speedups; `-j 3` took 723 s). Earlier: 969 s (16 min) with `-j 2` on 2026-12-04, 198 jobs, load average 1 to 4 (themes ran because scene.js and themes.js changed since the base: about a third of the time) |
+| full | `--full` | 6 viewports; golden in 5 map states plus 6 dialog states (world, nyc, bag); all motion cases; every layout state including dialogs, safe-area insets and the header at 9 sizes; all map checks including the tap sweep (sampled); flows; data; perf (and scene cost per theme); every theme (goldens, pan, release, clock, sheet); the pipeline tests | 60 min with `-j 2`, or `--shard i/n` over n machines | Not re-measured after the speedups of 2026-12-05 (frame pulls about 3x and the D1 detector about 6x faster cut motion about 45 % and sprites about 30 % in the quick tier; the header check now runs as nine jobs instead of one of about 170 s). Before: **6009 s (100 min)** with `-j 2` on 2026-12-04, 409 jobs, load average 3 to 22 from other agents' runs. Suite times (worker-seconds, the two workers add up; perf runs alone): golden 2175, motion 1802, map 1448, themes 1363, layout 1252, perf 1238, errors 583, pipeline 398, flows 248, sprites 186, data 49. Not within budget on this shared VM; an earlier run at load average about 3 reached 270 of 378 jobs in 43 min, on course for about 80 min. To fit 60 min, the next cuts would be golden states at the four extra viewports and the serial perf retries |
 
 `--changed` maps files to games: `web/maps/<game>.js` and `facts_<game>.js` go to that game, `web/js/subway.js` to `nysub`, and docs, pipeline and data files to none. Anything else under `web/` or `tools/vt/` (app.js, art.js, css, index.html) touches every game. The table is `CHANGED_MAP` in `tools/vt/scenarios.py`.
 
-Other flags: `--games a,b`, `--suites a,b`, `--viewports a,b`, `--themes all|changed|none|id,id`, `--only <glob>` (repeatable), `-j N` (pages in parallel; perf always runs alone), `--root <web dir>`, `--list` (print the planned jobs), `--app-clock` (use the app's own `?test` clock instead of `inject.js`'s).
+Other flags: `--games a,b`, `--suites a,b`, `--viewports a,b`, `--themes all|changed|none|id,id`, `--only <glob>` (repeatable), `-j N` (pages in parallel; default one per CPU, see "Speed"; perf always runs alone), `--shard i/n` and `--merge DIR...` (see "Speed"), `--root <web dir>`, `--list` (print the planned jobs, longest first, with their estimated seconds), `--app-clock` (use the app's own `?test` clock instead of `inject.js`'s).
+
+## Speed: -j, shards, and where the time goes
+
+- **`-j`** is the number of pages that run side by side. The default (`-j 0`) is one per CPU this process may use, at most one per 1.5 GB of available memory; the run prints the value it chose. On a machine where another test run or a build is already busy, pass a smaller `-j` (`-j 1` beside a running `--full` on the 2-vCPU VM). More pages than CPUs does not help: the pages then wait for each other and real-time waits stretch. The perf suite always runs alone, after everything else, whatever `-j` is.
+- **Longest job first.** Jobs start in order of their expected time: this machine's last time for the same job (`out/vt/job_history.json`, kept between runs), else the rough costs in `COST` in `scenarios.py`. The run then ends close to (total work) / `-j` instead of waiting on one long job at the end. `out/vt/jobs.json` lists the seconds of every job of the last run.
+- **Shards.** `--shard i/n` runs part `i` of `n` of the planned jobs. The parts have about equal cost by `COST` (not by local history), so every machine computes the same split, and together they are exactly the plan. Each shard writes to `out/vt-shard<i>of<n>` unless you pass `--out`. Then combine them: `python3 tools/vt/run.py --merge out/vt-shard1of2 out/vt-shard2of2` writes one `out/vt` (summary, contact sheet, images; `--accept` works on it) and exits as the whole run would. Stale expectations are checked only on a merge of all `n` shards of a whole tier. Run the shards of one tier on separate machines (or one after the other): two shards side by side on one machine compete for its CPUs, and each one's perf jobs would no longer run alone. All shards must be on the same commit, tier and browser; `--merge` refuses otherwise.
+- **Where the time goes** (one game, quick tier, `-j 1`, measured 2026-12-05): page starts (a fresh browser context, the app, its fonts; about 1.8 s each, about 30 per game) and the harness's real-time waits for interface transitions are about half; capturing frames for the motion checks and comparing them is most of the rest. Real-time waits in golden, layout and flows are kept on purpose: they let CSS transitions and once-a-second timers finish before an image or a measurement, and goldens must not change. A page is never reused between jobs: every check starts from a fresh page.
 
 ## Reading the results
 
@@ -159,7 +166,7 @@ The harness also works on commits without the hook. `tools/vt/inject.js` patches
 
 ```
 tools/vt/
-  run.py            the one command (tiers, filters, -j, --against, --accept, report)
+  run.py            the one command (tiers, filters, -j, --shard/--merge, --against, --accept, report)
   kmh.py            harness: sessions, viewports, pages, input (mouse, touch, pinch, wheel, keys), frame capture
   inject.js         instrumentation: virtual clock, seeded random, per-frame capture, label log, paint counter
   scenarios.py      viewports, states, tiers and budgets, thresholds, CHANGED_MAP (all data)
@@ -173,5 +180,6 @@ tools/vt/
   suites/           errors golden motion sprites layout map flows data perf themes
   baselines/        goldens and data snapshots, meta.json
   intent.json       (not committed) what the change in progress is meant to alter
-out/vt/             (not committed) index.html, summary.json, img/, cur/ (this run's images), review.json, perf_history.json
+out/vt/             (not committed) index.html, summary.json, img/, cur/ (this run's images), review.json, perf_history.json,
+                    jobs.json (seconds per job of this run), job_history.json (last seconds per job: scheduling)
 ```

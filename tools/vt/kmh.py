@@ -6,7 +6,7 @@ has it (any commit with the ?test hook), the app's own test API window.KM_TEST (
 Every interaction (mouse drag, touch drag, pinch, wheel, double tap, tap, typing, resize) goes through real browser
 input, so the app's own gesture code runs. Requests outside the app folder are blocked and recorded.
 """
-import asyncio, base64, json, os, re
+import asyncio, base64, json, os, re, zlib
 import numpy as np
 from playwright.async_api import async_playwright
 
@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ROOT = os.environ.get('KM_ROOT', os.path.join(REPO, 'web'))
 INJECT = open(os.path.join(HERE, 'inject.js')).read()
+PULL_CHUNK = 64      # frame planes per deflated transfer (kmh.Game.cap_stop)
 FALLBACK_GAMES = ['world', 'flg', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag']
 GLOBES = {'world', 'flg', 'usa', 'usc'}
 SAME_MAP = {'flg': 'world'}   # games that are another game's map (LV src): their data is that game's file
@@ -214,15 +215,14 @@ class Game:
     async def cap_stop(self, pull=('base', 'after', 'ids'), every=1):
         await self.ev("__cap.stop()")
         meta = await self.ev("__cap.meta()")
-        out = []
-        for i, m in enumerate(meta):
-            f = Frame(m)
-            if i % every == 0 or i == len(meta) - 1:
-                for w in pull:
-                    if m['has'].get(w):
-                        raw = base64.b64decode(await self.ev("__cap.pull(%d,'%s')" % (i, w)))
-                        setattr(f, w, np.frombuffer(raw, dtype=np.int16 if w == 'ids' else np.uint8).copy())
-            out.append(f)
+        out = [Frame(m) for m in meta]
+        spec = [(i, w) for i, m in enumerate(meta) if i % every == 0 or i == len(meta) - 1 for w in pull if m['has'].get(w)]
+        for k in range(0, len(spec), PULL_CHUNK):     # deflated in the page, in chunks: the same bytes, a third of the time
+            part = spec[k:k + PULL_CHUNK]
+            r = await self.ev("s => __cap.pullz(s)", [list(x) for x in part])
+            raw = zlib.decompress(base64.b64decode(r['z'])); o = 0
+            for (i, w), n in zip(part, r['lens']):
+                setattr(out[i], w, np.frombuffer(raw, dtype=np.int16 if w == 'ids' else np.uint8, count=n // (2 if w == 'ids' else 1), offset=o).copy()); o += n
         return out
 
     async def one(self, pull=('base', 'after', 'ids', 'fin')):

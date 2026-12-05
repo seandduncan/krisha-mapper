@@ -64,6 +64,20 @@ TIERS = {
                  budget_s=3600),
 }
 
+# rough seconds per job on the 2-vCPU VM, for scheduling only (run.py: longest job first, --shard splits by these).
+# The run also learns each job's real time in out/vt/job_history.json and orders by that; --shard always uses these,
+# so every machine splits a tier the same way. Measured 2026-12-05; they need not be exact.
+COST = {
+    'boot': 2,
+    'golden': {'*': 5, 'finished': 8, 'dialogs': 12},                                 # per state
+    'layout': {'*': 2, 'zoomed': 4, 'selected': 4, 'dialogs': 25, 'safe': 4},        # per state
+    'motion': {'*': 2, 'pan': 6, 'fastpan': 3, 'align': 5, 'release': 3, 'fit': 2, 'pinch': 8, 'wheel': 8, 'tween': 6, 'dock': 4, 'resize': 4,
+               'history': 4, 'rotate': 3, 'zoomtrip': 1, 'clock': 2, 'idle': 2, 'sheet': 2, 'scatter': 2, 'guard': 0},   # per case
+    'map': {'*': 1, 'pick': 16, 'sweep': 45, 'labels': 6, 'stable': 6, 'borders': 3, 'minimap': 3, 'states': 4},   # per check
+    'suite': {'errors': 7, 'sprites': 11, 'data': 5, 'flows': 12, 'perf': 33, 'themes': 26, 'pipeline': 13},
+    'special': {('errors', '_storage'): 12, ('layout', '_hdr'): 19, ('flows', '_ui'): 60, ('themes', '_check'): 1, ('themes', '_none'): 1},
+}
+
 # golden clock and seed (section 7.1)
 T_GOLD = 4000
 SEED = 12345

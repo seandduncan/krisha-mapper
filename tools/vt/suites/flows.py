@@ -44,6 +44,11 @@ async def run(C, job):
         if job['game'] in kmh.SCENES:
             try: await plaza(C, job)
             except Exception as e: C.rep.add(cid('flows', 'plaza', job), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(job))
+            try: await flag_modes(C, job)
+            except Exception as e: C.rep.add(cid('flows', 'flag_modes', job), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(job))
+            for v in ('phone', 'desktop'):
+                try: await plaza_board(C, dict(job, vp=v))
+                except Exception as e: C.rep.add(cid('flows', 'plaza_board', dict(job, vp=v)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, vp=v)))
 
 
 async def first_run(C, job):
@@ -448,6 +453,92 @@ async def plaza(C, job):
         p += await g.errs()
     finally: await g.close()
     await ok(C, job, 'plaza', p)
+
+
+async def flag_modes(C, job):
+    """World Flags' questions and views: a tap on a bare pole asks its flag; Find the flag: a typed name chooses the
+    country, its flag is among four with every lookalike of it (maps/flag_lookalikes.js), a wrong pick is named, the
+    right one raises the flag; Lookalikes: a set of similar flags, the answer shows how to tell them apart; the Globe
+    view replaces the plaza with the map and a tap on the asked country answers it; UN brings the plaza back"""
+    game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
+    try:
+        # a bare pole asks its own flag
+        st = await g.ev("KM_PLAZA.state()"); order = await g.ev("KM_PLAZA.order()")
+        pt = await g.ev("(() => { const r = document.querySelector('#plz').getBoundingClientRect(), s = KM_PLAZA.state(); return [r.left + (7 + 3 * 11 - s.scroll + 1) * s.px, r.top + (s.gy - 10) * s.px] })()")
+        await g.tap(*pt); await g.pg.wait_for_timeout(300)
+        if (await g.dbg())['sel'] != order[3]: p.append(f'a tap on the pole of {order[3]} did not ask its flag ({(await g.dbg())["sel"]})')
+        # Find the flag
+        await g.pg.click('#fbar [data-q=pick]'); await g.pg.wait_for_timeout(300)
+        await g.ev("(() => { document.querySelector('#guess').value = 'Chad'; document.querySelector('#sheet').requestSubmit() })()"); await g.pg.wait_for_timeout(600)
+        ids = await g.ev("[...document.querySelectorAll('#fchoices .ftile')].map(t => t.dataset.id)")
+        if len(ids) != 4 or 'TD' not in ids: p.append(f'Find the flag for Chad offered {ids}')
+        for want in ('RO', 'AD', 'MD'):
+            if want not in ids: p.append(f'the lookalike {want} is not among the choices for Chad')
+        wrong = next((i for i in ids if i != 'TD'), None)
+        if wrong:
+            await g.pg.click(f'#fchoices .ftile[data-id={wrong}]'); await g.pg.wait_for_timeout(300)
+            if not (await g.ev(f"document.querySelector('#fchoices .ftile[data-id={wrong}] .fcap').textContent")): p.append('a wrong pick does not show whose flag it is')
+        await g.pg.click('#fchoices .ftile[data-id=TD]'); await g.pg.wait_for_timeout(2200)
+        if 'TD' not in (await g.ev("KM_PLAZA.state()"))['raising'] and not any(v['id'] == 'TD' for v in await g.ev("KM_PLAZA.visible()")): p.append("the right pick did not raise Chad's flag")
+        # Lookalikes
+        await g.pg.click('#fbar [data-q=look]'); await g.pg.wait_for_timeout(400)
+        n = await g.ev("document.querySelectorAll('#fchoices .ftile').length"); ask = await text(g, '#ask')
+        if n < 2 or not ask.startswith('Which one is'): p.append(f'Lookalikes shows {n} flags and asks {ask!r}')
+        await g.pg.click('#fchoices .ftile:nth-child(1)'); await g.pg.wait_for_timeout(400)
+        if not await vis(g, '#fnote') or len(await text(g, '#fnote')) < 20: p.append('Lookalikes does not say how to tell the flags apart after an answer')
+        # the Globe view, a tap on the asked country, and back
+        await g.pg.click('#fbar [data-q=flag]'); await g.pg.wait_for_timeout(300)
+        await g.pg.click('#fview'); await g.pg.wait_for_timeout(3500)
+        if await vis(g, '#plz'): p.append('the Globe view did not replace the plaza')
+        if g.kt:
+            # ask the biggest unnamed country on screen (a tiny one is a pixel or two at this zoom), then tap its middle
+            big = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}, st = KM_TEST.state(); for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; let best = null;
+                for (const r of KM_TEST.req()) if (n[r.i] && (!best || n[r.i] > n[best.i])) best = r; return best && best.name }""")
+            await g.ev("n => __kmSel(KM_TEST.req().find(x => x.name === n).i)", big); await g.pg.wait_for_timeout(200); asked = big
+            pt = await g.ev("""n => { const s = document.querySelector('#pc')._s, r = KM_TEST.req().find(x => x.name === n); if (!r) return null; let c = 0, sx = 0, sy = 0; for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === r.i) { sx += k % s.W; sy += k / s.W | 0; c++ } if (!c) return null; return KM_TEST.toPage(sx / c + .5, sy / c + .5) }""", asked)
+            if pt:
+                before = (await g.state())['solved']; await g.tap(*pt); await g.pg.wait_for_timeout(600)
+                if (await g.state())['solved'] != before + 1: p.append(f'a tap on {asked} on the globe did not answer its flag')
+        await g.pg.click('#fview'); await g.pg.wait_for_timeout(3500)
+        if not await vis(g, '#plz'): p.append('UN did not bring the plaza back')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'flag_modes', p)
+
+
+async def plaza_board(C, job):
+    """the UN plaza's roll-call board: the button opens it; all 198 countries fit above the panel (it never scrolls);
+    every pixel is alpha 0 or 255; a tap on Kenya's cell takes the street to Kenya's pole, lit; Escape closes the board
+    before it pauses the game; Ctrl+wheel opens it on a computer"""
+    game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
+    try:
+        await g.pg.click('#plzall'); await g.pg.wait_for_timeout(500)
+        st = await g.ev("KM_PLAZA.state()")
+        if st['view'] != 'board': p.append('the button did not open the board')
+        else:
+            b = st['board']
+            if b['bh'] > st['vb'] - st['top']: p.append(f'the board needs {b["bh"]} rows, the scene has {st["vb"] - st["top"]}')
+            if len(st['cells']) != st['n']: p.append(f'the board shows {len(st["cells"])} of {st["n"]} countries')
+            part = await g.ev("(() => { const c = document.querySelector('#plz'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] && d[i] < 255) n++; return n })()")
+            if part: p.append(f'{part} board pixels have partial alpha')
+            ke = next((c for c in st['cells'] if c['name'] == 'Kenya'), None)
+            await g.tap(ke['x'], ke['y']); await g.pg.wait_for_timeout(700)
+            st2 = await g.ev("KM_PLAZA.state()"); order = await g.ev("KM_PLAZA.order()"); i = order.index('Kenya')
+            x = 7 + i * 11 - st2['scroll']
+            if st2['view'] != 'street': p.append('a tap on a country did not take the board back to the street')
+            if not (0 < x < st2['W']): p.append("Kenya's pole is not on screen after picking it on the board")
+            if st2['lit'] != i: p.append("Kenya's pole is not lit after picking it on the board")
+        await g.pg.click('#plzall'); await g.pg.wait_for_timeout(400)
+        await g.pg.keyboard.press('Escape'); await g.pg.wait_for_timeout(400)
+        if (await g.ev("KM_PLAZA.state()"))['view'] != 'street': p.append('Escape did not close the board')
+        if await vis(g, '#paused'): p.append('Escape paused the game instead of closing the board first')
+        if not g.is_touch:
+            r = await g.ev("(() => { const r = document.querySelector('#plz').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 40] })()")
+            await g.pg.mouse.move(*r); await g.pg.keyboard.down('Control'); await g.pg.mouse.wheel(0, 120); await g.pg.keyboard.up('Control'); await g.pg.wait_for_timeout(400)
+            if (await g.ev("KM_PLAZA.state()"))['view'] != 'board': p.append('Ctrl + wheel did not open the board')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'plaza_board', p)
 
 
 async def themes(C, job):
