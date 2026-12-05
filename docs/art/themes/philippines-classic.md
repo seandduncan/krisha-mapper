@@ -8,7 +8,7 @@
   flecks on the reef band, sun glints, a bangka (outrigger boat) sailing a lane of open sea, a pawikan (sea turtle)
   surfacing now and then, a vinta riding in the Sulu Sea, fish schools, a coconut palm leaning in from the left edge
   of the home view, and a pale high sun (a round disc with two hard-edged glow rings) in open sea. Provinces: the sea
-  graded from the sun's cream and gold through red to deep blue, a low hazy orange sun (a round disc with two
+  graded from a hazy orange round the sun through gold and red to deep blue, a low hazy orange sun (a round disc with two
   hard-edged glow rings, nothing blinking), glitter on the water below it, a few birds.
 - **Boats:** the bangka has a white sail with a red foot over a white and green hull (a common bangka paint; the old
   blue band made white, red and blue read as the flag). The vinta has a lug sail in vertical strips, a generic stripe
@@ -84,6 +84,10 @@ stream; the fix is proposed in the art-pass report (decision item).
   (phi, php), the sunset section and its identifiers renamed (`sunsetSea`, `SUNSET_GRAD`), bangka hull band green,
   vinta redrawn (white strips, forked prow and stern, outrigger), turtle and island-count sources replaced, coconut
   sourced. Shots: `docs/art/reviews/2026-12-05/philippines/round2/`.
+- 2026-12-05 fix round 2 (art-director HOLD on the low sun): values now fall off outward: an orange disc
+  (255,170,84), rings (246,138,58) and (226,104,50), and the field round the sun darkened to (236,120,52) then
+  (240,150,56) (the pale-hot disc was the other option; the orange disc keeps the hazy low sun).
+  Bangka wake opaque (white, then sea foam); vinta gunwale a lighter step.
 - Recommended before release: a reviewer from the Philippines (ideally one from Mindanao or the Sulu archipelago for
   the vinta) reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.

@@ -2,8 +2,8 @@
 
 - **Region:** metro-manila   **Palette:** palettes/metro-manila-classic.hex (16 colours; exported from `app.js` TH.mnl)
 - **Games:** mnl (17 cities and towns). Scene `mnl` in `art.js` ("METRO MANILA").
-- **Motif:** the sun setting over Manila Bay as a low, hazy orange disc with two hard-edged glow rings, the bay graded from cream and gold
-  round the sun through red to deep blue, a glitter path running east from the sun toward the city, a few ships at
+- **Motif:** the sun setting over Manila Bay as a low, hazy orange disc with two hard-edged glow rings, the bay graded from a hazy orange round the sun through gold
+  and red to deep blue, a glitter path running east from the sun toward the city, a few ships at
   anchor with their lights on, the bamboo fish pens of Laguna de Bay (broken lines of stakes, never closed boxes), and
   a string of banderitas (fiesta bunting, `PENNANTS` in the code) over the bay near the top of the home view.
 - **Decision (2026-12-05, the reviewer's option A):** the setting sun was drawn as the flag's eight-ray sun; it is now a
@@ -51,5 +51,8 @@ proposed fix in the art-pass report.
 - 2026-12-05 art pass: palette exported; no art change. Ships at anchor belong to the moving-sprites stream this run.
 - 2026-12-05 fix round 1 (art-director and cultural-reviewer HOLD): the flag's sun replaced by a natural low sun;
   shots in `docs/art/reviews/2026-12-05/philippines/round2/`.
+- 2026-12-05 fix round 2 (art-director HOLD on the low sun): values now fall off outward: an orange disc
+  (255,170,84), rings (246,138,58) and (226,104,50), and the field round the sun darkened to (236,120,52) then
+  (240,150,56) (the pale-hot disc was the other option; the orange disc keeps the hazy low sun).
 - Recommended before release: a reviewer from Metro Manila reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.

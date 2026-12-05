@@ -359,13 +359,13 @@ const BANGKA = SP(['.......m......', '......wm......', '.....wwm......', '....ww
    to families and clans, so none is copied), a slim hull with the forked prow and stern of the boat, and its bamboo
    outrigger float on two crossbeams */
 const VINTA = SP(['...ry........', '...rywg......', '...rywgbr....', '...rywgbryw..', '...rywgbryw..', '...rywgbry...', '.....m.......',
-  'k....m......k', '.khhhhhhhhhk.', 'k.hhhhhhhhh.k', '...o.....o...', '.fffffffffff.'],
-  { r: [230, 40, 50], y: [255, 210, 30], w: [250, 250, 240], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], k: [60, 36, 24], o: [90, 60, 40], f: [214, 190, 130] });
+  'k....m......k', '.kHHHHHHHHHk.', 'k.hhhhhhhhh.k', '...o.....o...', '.fffffffffff.'],
+  { r: [230, 40, 50], y: [255, 210, 30], w: [250, 250, 240], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], H: [150, 96, 56], k: [60, 36, 24], o: [90, 60, 40], f: [214, 190, 130] });
 const TPAL = { f: [60, 130, 90], s: [110, 90, 50], S: [150, 130, 70], h: [70, 150, 100] };
 const TURTLE = [SP(['.f.f.', '.sss.', 'hsSs.', '.sss.', '.f.f.'], TPAL), SP(['f...f', '.sss.', 'hsSs.', '.sss.', 'f...f'], TPAL)];
 /* the sun as nature shows it, not the flag's emblem: a round disc with two hard-edged glow rings (whole pixels, no
    partial alpha, no rays, no stars). pal: [disc, inner ring, outer ring] */
-const SUN_LOW = [[250, 138, 60], [255, 182, 96], [255, 214, 142]];    /* a low, hazy orange sun over the sunset sea */
+const SUN_LOW = [[255, 170, 84], [246, 138, 58], [226, 104, 50]];    /* a low, hazy orange sun over the sunset sea (the field round it is a darker orange, so values fall off outward) */
 const SUN_HIGH = [[255, 246, 204], [255, 222, 124], [236, 198, 112]]; /* a high, pale sun on the islands' bright sea */
 const SUNS = new Map();
 function sunDisc(r, pal) {
@@ -392,7 +392,7 @@ const PALM = (() => {   /* a coconut palm leaning in from the left edge */
 })();
 const PHI_RAMP = [[0, [72, 200, 208]], [2, [72, 200, 208]], [3, [48, 178, 204]], [4.4, [48, 178, 204]], [5.2, [30, 150, 192]], [7, [30, 150, 192]], [10, [20, 124, 176]], [22, [16, 100, 158]]];
 (() => { const r = PHI_RAMP, last = r.length - 1; r.lo = []; r.hi = []; r.f = new Float32Array(256); r.lo32 = new Uint32Array(256); r.hi32 = new Uint32Array(256); for (let v = 0; v < 256; v++) { const pd = v / 3; let k = 0; while (k < last && r[k + 1][0] <= pd) k++; r.lo[v] = r[k][1]; r.hi[v] = r[Math.min(last, k + 1)][1]; r.f[v] = k < last ? (pd - r[k][0]) / (r[k + 1][0] - r[k][0]) : 0; r.lo32[v] = PACK(r.lo[v]); r.hi32[v] = PACK(r.hi[v]) } })();
-const FISH = [14, 84, 120], WAKE = [240, 252, 250], CORAL = [[120, 200, 190], [200, 232, 220], [100, 180, 170]];
+const FISH = [14, 84, 120], WAKE = [240, 252, 250], FOAM = [150, 224, 226], CORAL = [[120, 200, 190], [200, 232, 220], [100, 180, 170]];
 S.define('phi', {
   reach: 22,
   fields(c, D, T) {
@@ -409,7 +409,7 @@ S.define('phi', {
     const sun = sunDiscItem(P, sr, [home.x + W * .76, home.y + H * .26], SUN_HIGH); if (sun) out.push(sun);   /* a pale high sun in open sea at the upper right of the home view */
     const ln = findLane(M, { x0: safe.x0, x1: safe.x1, y0: home.y + Math.round(H * .35), y1: Math.min(safe.y1, home.y + Math.round(H * .9)) }, home.y + H * .64, BANGKA.w, BANGKA.h, BANGKA.w * 4, keep, 10);
     if (ln) out.push(laneMover('bangka', BANGKA, ln, kH, 9, .2, { ext: 12,   /* the bangka sails a lane of open sea */
-      extra(X, Y, a, T, back, px) { for (let j = 1; j < 7; j++) px(Math.round(back ? X + BANGKA.w + j * 1.6 : X - j * 1.6), Y + BANGKA.h - 1 + (j & 1), WAKE, (.55 - j * .07) * a) } }));
+      extra(X, Y, a, T, back, px) { for (let j = 1; j < 7; j++) px(Math.round(back ? X + BANGKA.w + j * 1.6 : X - j * 1.6), Y + BANGKA.h - 1 + (j & 1), j < 4 ? WAKE : FOAM, a) } }));   /* opaque wake: white, then sea foam */
     const tl = findLane(M, { x0: safe.x0, x1: safe.x1, y0: home.y + Math.round(H * .2), y1: Math.min(safe.y1, home.y + Math.round(H * .85)) }, home.y + H * .4, 5, 5, 40, keep);
     if (tl) { const len = (tl.x1 - tl.x0 - 5) / kH, per = 60000;   /* a pawikan (sea turtle) surfaces now and then and paddles across a lane of open sea */
       out.push({ id: 'turtle', kind: 'mover', sprite: T => TURTLE[(T / 500 | 0) & 1], kmin: kH, alpha: T => { const f = (T % per) / 30000; return f >= 1 ? 0 : .9 * Math.min(1, f * 30, (1 - f) * 30) },
@@ -426,10 +426,10 @@ S.define('phi', {
 });
 
 /* ================= PHILIPPINE sunset sea (provinces, Metro Manila) =================
-   The sky is a field graded by the distance from the sun's map position (a pale cream field round the sun, gold,
+   The sky is a field graded by the distance from the sun's map position (a hazy orange field round the sun, gold,
    red, then deep blue), dithered on the map's pixel grid and flat right next to land, so tiny islets never hide in the
    checker. No buffer per sun position: one buffer per scene, refilled only when the raster changes. */
-const SUNSET_GRAD = [[0, [255, 246, 214]], [.06, [255, 236, 170]], [.12, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
+const SUNSET_GRAD = [[0, [236, 120, 52]], [.06, [240, 150, 56]], [.12, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
 const GRADN = 1024, GRAD_LO = new Uint8Array(GRADN * 3), GRAD_HI = new Uint8Array(GRADN * 3), GRAD_F = new Float32Array(GRADN);
 (() => { const G = SUNSET_GRAD, last = G.length - 1; for (let q = 0; q < GRADN; q++) { const t = q / GRADN * 1.3; let k = 0; while (k < last && G[k + 1][0] <= t) k++; const a = G[k][1], b = G[Math.min(last, k + 1)][1]; GRAD_LO.set(a, q * 3); GRAD_HI.set(b, q * 3); GRAD_F[q] = k < last ? (t - G[k][0]) / (G[k + 1][0] - G[k][0]) : 0 } })();
 function sunsetSea(c, D, cache, sx, sy, lift) {
@@ -1037,7 +1037,7 @@ function parol(px, x, y, col, T, k, al) {
   const E = PAROL.edge; for (let j = 0; j < E.length; j += 2) px(x + E[j], y + E[j + 1], dk, al);
   const F = PAROL.fill; for (let j = 0; j < F.length; j += 3) px(x + F[j], y + F[j + 1], F[j + 2] ? PAROL_MID : col, al);
   PAROL.tails.forEach(([tx, ty], t) => { const sd = tx < 0 ? -1 : 1;   /* the buntot: two long 1 px streamers that splay a little and flutter out of step, a pale fringe at the end; every pixel opaque */
-    for (let j = 0; j < PTAIL; j++) { const sw = Math.round(fsin(T / 650 + j * .32 + k + t * 2.3) * (.2 + j * .07)) + sd * Math.round(j * j / 130); px(x + tx + sw, y + ty + j, j < PTAIL - 4 ? col : tip, al) }
+    for (let j = 0; j < PTAIL; j++) { const sw = Math.round(fsin(T / 650 + j * .32 + k + t * 2.3) * (.2 + j * .07) + sd * j * j / 130); px(x + tx + sw, y + ty + j, j < PTAIL - 4 ? col : tip, al) }
   });
 }
 const PAROL_AT = [[.8, .2], [.16, .32], [.72, .62], [.3, .74], [.5, .45]];
