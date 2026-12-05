@@ -42,18 +42,6 @@
    "reason": "one unhealed border pixel at the home view"
   },
   {
-   "id": "map.borders.nyhd.*",
-   "reason": "some historic-district borders against neighbouring context land are not darkened (far-neighbour exemption)"
-  },
-  {
-   "id": "map.borders.nyc.*",
-   "reason": "0.9-1.8 % of neighbourhood border pixel pairs are not drawn darker (borders against parks and context land)"
-  },
-  {
-   "id": "map.borders.php.*.desktop",
-   "reason": "7.7 % of province border pixel pairs at the desktop home view are not drawn darker (tiny provinces at the whole-country scale)"
-  },
-  {
    "id": "map.states.php.*",
    "reason": "the selected province (the biggest unnamed one on screen) does not show the two selection colours: it is painted in one colour only ((24, 18, 36) classic, (16, 15, 27) habagat, (179, 191, 205) parol); not investigated further"
   },
@@ -104,10 +92,6 @@
   {
    "id": "perf.idle.nysub.*",
    "reason": "the subway map repaints about 20 times a second while idle (budget 10)"
-  },
-  {
-   "id": "map.borders.phi.*.phone",
-   "reason": "2 of 21 border pixel pairs between islands at the phone home view are not drawn darker (so few pairs that 2 make 9.5 %)"
   }
  ]
 }

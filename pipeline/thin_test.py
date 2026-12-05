@@ -33,14 +33,15 @@ KNOWN_B = {'The Battery-Governors Island-Ellis Island-Liberty Island': 'The Batt
 COUNT = """([zm, KNOWN]) => {
   /* B. places that share a border in the data must touch in the raster wherever that border is 2 px or longer */
   const L0 = __kmP().L, adj = L0.adjList || (L0.adjList = (() => { const cell = new Map(), pairs = new Map(); let x0 = 1e9, x1 = -1e9; for (const f of L0.feats) if (f.bb) { x0 = Math.min(x0, f.bb[0]); x1 = Math.max(x1, f.bb[2]) } const eps = (x1 - x0) / 20000;
-    for (const f of L0.feats) for (const p of f.pp || []) for (const r of p) for (let j = 0; j < r.length; j += 2) { const q = Math.round(r[j] / eps) + ',' + Math.round(r[j + 1] / eps); let c = cell.get(q); if (!c) cell.set(q, c = { s: new Set(), x: r[j], y: r[j + 1] }); c.s.add(f.i) }
+    const pa = r => { let a = 0; for (let j = 0, n = r.length; j < n; j += 2) { const q = (j + 2) % n; a += r[j] * r[q + 1] - r[q] * r[j + 1] } return Math.abs(a) / 2 };
+    for (const f of L0.feats) for (const p of f.pp || []) { const ap = pa(p[0]); for (const r of p) for (let j = 0; j < r.length; j += 2) { const q = Math.round(r[j] / eps) + ',' + Math.round(r[j + 1] / eps); let c = cell.get(q); if (!c) cell.set(q, c = { s: new Set(), a: new Map(), x: r[j], y: r[j + 1] }); c.s.add(f.i); c.a.set(f.i, Math.max(c.a.get(f.i) || 0, ap)) } }
     /* the border two places share: the edges of one place's outline whose both ends are vertices of the other too
        (places that only meet at a point, or across a river at a bridge end, share no edge) */
     const key = (x, y) => Math.round(x / eps) + ',' + Math.round(y / eps);
-    for (const f of L0.feats) for (const p of f.pp || []) for (const r of p) for (let j = 0; j + 3 < r.length; j += 2) {
+    for (const f of L0.feats) for (const p of f.pp || []) { const ap = pa(p[0]); for (const r of p) for (let j = 0; j + 3 < r.length; j += 2) {
       const A = cell.get(key(r[j], r[j + 1])), B = cell.get(key(r[j + 2], r[j + 3])); if (!A || !B || A.s.size < 2 || B.s.size < 2) continue;
-      for (const g of A.s) { if (g === f.i || !B.s.has(g)) continue; const k2 = Math.min(f.i, g) * 65536 + Math.max(f.i, g); let b = pairs.get(k2); if (!b) pairs.set(k2, b = [1e9, 1e9, -1e9, -1e9, 0, []]); if (b[5].length < 400) b[5].push((r[j] + r[j + 2]) / 2, (r[j + 1] + r[j + 3]) / 2);
-        b[0] = Math.min(b[0], r[j], r[j + 2]); b[1] = Math.min(b[1], r[j + 1], r[j + 3]); b[2] = Math.max(b[2], r[j], r[j + 2]); b[3] = Math.max(b[3], r[j + 1], r[j + 3]); b[4] += Math.hypot(r[j + 2] - r[j], r[j + 3] - r[j + 1]) / 2 } }   /* each shared edge is walked from both sides */
+      for (const g of A.s) { if (g === f.i || !B.s.has(g)) continue; const k2 = Math.min(f.i, g) * 65536 + Math.max(f.i, g); let b = pairs.get(k2); if (!b) pairs.set(k2, b = [1e9, 1e9, -1e9, -1e9, 0, [], []]); if (b[5].length < 400) b[5].push((r[j] + r[j + 2]) / 2, (r[j + 1] + r[j + 3]) / 2);
+        b[0] = Math.min(b[0], r[j], r[j + 2]); b[1] = Math.min(b[1], r[j + 1], r[j + 3]); b[2] = Math.max(b[2], r[j], r[j + 2]); b[3] = Math.max(b[3], r[j + 1], r[j + 3]); const hl = Math.hypot(r[j + 2] - r[j], r[j + 3] - r[j + 1]) / 2; b[4] += hl; b[6].push(hl, Math.min(ap, Math.max(A.a.get(g), B.a.get(g)))) } } }   /* each shared edge is walked from both sides; b[6]: its half length and the area of the smaller of the two parts it divides */
     return pairs })());
   const STRAY = 4;
   const P = __kmP(), L = P.L, v = P.view, k = v.s * (P.home ? P.home.z : v.z) * zm, out = [];
@@ -62,7 +63,11 @@ COUNT = """([zm, KNOWN]) => {
   }
   const P2 = __kmP(), kk = P2.view.s * (P2.home ? P2.home.z : P2.view.z) * zm;
   for (const [key, b] of adj) { const fa = L0.feats[Math.floor(key / 65536)], fb = L0.feats[key % 65536]; if (!fa.req && !fb.req) continue; if (KNOWN.includes(fa.name) || KNOWN.includes(fb.name)) continue;
-    const far = b[4]; if (far * kk < 2) continue;   /* a border shorter than 2 px may be a single blended pixel */
+    /* only the border between parts of 2 px or more: a smaller part (an islet, a pier) may have no pixel it covers half of
+       and bridges nothing, so the raster may draw it as no pixel at all, by the sub-pixel phase of the zoom (the piers of
+       Financial District-Battery Park City on the Brooklyn shore at 2x: about one zoom in three) */
+    let far = 0; for (let j = 0; j < b[6].length; j += 2) if (b[6][j + 1] * kk * kk >= 2) far += b[6][j];
+    if (far * kk < 2) continue;   /* a border shorter than 2 px may be a single blended pixel */
     const X0 = Math.floor(b[0] * kk) - 8, Y0 = Math.floor(b[1] * kk) - 8, w = Math.ceil(b[2] * kk) - X0 + 8, h = Math.ceil(b[3] * kk) - Y0 + 8; if (w * h > 4e6) continue;
     const al = new Uint8Array(w * h), m = KM_ENGINE.rasterWin(L0, kk, X0, Y0, w, h, null, al); let touch = false, na = 0, nb = 0;
     { let dry = 0, all = 0; const mids = b[5]; for (let j = 0; j < mids.length; j += 2) { const x = Math.floor(mids[j] * kk) - X0, y = Math.floor(mids[j + 1] * kk) - Y0; if (x >= 0 && y >= 0 && x < w && y < h) { all++; if (al[y * w + x] > 0) dry++ } }

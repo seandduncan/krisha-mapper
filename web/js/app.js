@@ -729,7 +729,7 @@ function rasterWin(L, k, X0, Y0, w, h, out, alphaOut, cx) {
   const d = x.getImageData(0, 0, w, h).data, n = L.feats.length, m = out || new Int16Array(w * h);
   for (let i = 0; i < w * h; i++) m[i] = dec(d, i * 4, n);
   healSeams(m, d, w, h);
-  thinLand(L, k, X0, Y0, m, d, w, h, 8); thinLand(L, k, X0, Y0, m, d, w, h, 8);   /* thin land keeps a one-pixel spine (twice: the second pass sees what the first added) */
+  for (let q = 0; q < THIN_PASSES; q++) thinLand(L, k, X0, Y0, m, d, w, h, 8);   /* thin land keeps a one-pixel spine (each pass sees what the one before added) */
   if (alphaOut) for (let i = 0; i < w * h; i++) alphaOut[i] = d[i * 4 + 3];
   return m;
 }
@@ -856,8 +856,13 @@ function healPick(m, i, x, y, W, H) {
    whole-city view) the blended patch is wider, so healing goes on while it still finds pixels, up to this many passes;
    only pixels that are mostly land (alpha >= 128) are ever filled, so coasts do not grow. */
 const HEAL_PASSES = 6;
+/* A spine pixel counts a part-covered neighbour only when that neighbour is stronger, so the spine grows from its weaker
+   pixels towards the strongest one: a strip about a pixel wide whose best pixel is all but covered (alpha 254, its colour
+   one off, so not exact land) needs three passes. With two, Burias broke at about one zoom in seven (1 px off the
+   window was enough to land on one: tools/vt pipeline.thin.phi). */
+const THIN_PASSES = 3;
 /* how far a pixel of the id raster can depend on its neighbours: the heal passes, plus one for each thinLand pass */
-const HEAL_MAX = HEAL_PASSES + 2;
+const HEAL_MAX = HEAL_PASSES + THIN_PASSES;
 function healRows(m, a, st, W, H, y0, y1) {   /* a: alpha, one value every st bytes (st - 1 = its offset) */
   /* a seam pixel takes the most common of its four neighbours as they were before this pass: filling in place let one
      place's colour run along a whole border between two others (Montana's edge leaking down the Dakotas' border) */
