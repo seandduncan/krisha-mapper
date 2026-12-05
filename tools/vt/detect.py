@@ -48,6 +48,18 @@ def flier_mask(a, b, sx, sy):
     return m
 
 
+def near_at(X, Y, M):
+    """M & (the colour of X at a pixel is found in Y within 2 px of it), worked out only where M is set (D1's
+    unexplained pixels are few: the dense 5x5 scan over the whole frame was most of the cost of a pan check)"""
+    out = np.zeros(M.shape, bool); ys, xs = np.nonzero(M)
+    if not len(ys): return out
+    P = np.pad(Y, ((2, 2), (2, 2), (0, 0)), constant_values=-999); xv = X[ys, xs]; hit = np.zeros(len(ys), bool)
+    for oy in range(5):
+        for ox in range(5): hit |= np.all(xv == P[ys + oy, xs + ox], axis=1)
+    out[ys, xs] = hit
+    return out
+
+
 def rigid_or_fixed(a, b, tol=TOL):
     """D1. Returns dict with counts and the mask (in b's screen space) of unexplained decoration pixels.
     A decoration pixel of b is explained if the same decoration is at its map position in a (rigid) or at the same
@@ -73,14 +85,9 @@ def rigid_or_fixed(a, b, tol=TOL):
     U = appear | vanish
     # texture or object? a pixel whose colour is present within 2 px of its counterpart is a texture that crawls
     # (dither phase, a hashed sparkle one pixel off, a coast band); otherwise something appeared, vanished or jumped
-    def near(X, Y):
-        H, W = X.shape[:2]; out = np.zeros((H, W), bool); P = np.pad(Y, ((2, 2), (2, 2), (0, 0)), constant_values=-999)
-        for oy in range(5):
-            for ox in range(5): out |= np.all(X == P[oy:oy + H, ox:ox + W], axis=2)
-        return out
     Bs_back, _ = _shift(B, -sx, -sy)                      # b's pixels in a's screen space
-    tex_app = appear & near(B, As)
-    tex_van_a = vanish_a & near(A, Bs_back); tex_van, _ = _shift(tex_van_a, sx, sy, False)
+    tex_app = near_at(B, As, appear)
+    tex_van_a = near_at(A, Bs_back, vanish_a); tex_van, _ = _shift(tex_van_a, sx, sy, False)
     O = (appear & ~tex_app) | (vanish & ~tex_van)
     lab, n = ndimage.label(O, structure=np.ones((3, 3)))
     sizes = ndimage.sum(O, lab, range(1, n + 1)) if n else np.array([])
