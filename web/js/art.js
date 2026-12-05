@@ -139,7 +139,7 @@ const FALLS = [[230, 246, 252], [200, 230, 240], [150, 196, 220]], MIST = [236, 
 const LAKER = SP(['.k...........ww.', '.k..........www.', 'wwwhhhhhhhhhhwww', 'rrrrrrrrrrrrrrrr', '.rrrrrrrrrrrrr..'], { h: [96, 86, 80], k: [60, 50, 48], r: [170, 50, 36], w: [240, 238, 230] });
 const CANOPY = [[150, 96, 60], [176, 120, 50]];
 /* a Hudson River sloop, bow to the right: one mast well forward, a big gaff mainsail and a jib */
-const SLOOP = SP(['...wwk...', '..wwwk...', '.wwwwkw..', '.wwwwkww.', 'wwwwwkwww', 'kkkkkk...', 'rkkkkkkkr', '.kkkkkkk.'], { k: [70, 46, 34], r: [150, 40, 30], w: [246, 240, 226] });
+const SLOOP = SP(['..kkkk...', '..wwwk...', '.wwwwkw..', '.wwwwkww.', 'wwwwwkwww', 'kkkkkk..k', 'rrrrrrrrr', '.kkkkkkk.'], { k: [70, 46, 34], r: [150, 40, 30], w: [246, 240, 226] });
 /* little 3-px tree clumps on the surrounding land (never on counties) */
 const CLUMP = { w: 2, h: 2, cx: 0, cy: 0, m: 2, one: false, draw(X, Y, a, T, h, px) { const c0 = CANOPY[(h * 997) % 1 < .5 ? 0 : 1]; px(X, Y, c0, .75 * a); px(X + 1, Y, c0, .75 * a); px(X, Y + 1, CANOPY[0], .5 * a) } };
 S.define('ny', {
@@ -283,7 +283,7 @@ function skylineFrames(P, colour, glow, pre) {
 }
 /* the Staten Island Ferry: orange from the waterline up, double-ended (a pilothouse at each end, so it never turns
    round), one mast amidships */
-const FERRY = SP(['......f......', '..ow..k..ow..', '.ooooooooooo.', '.oyoyoyoyoyo.', 'ooooooooooooo', '.ddddddddddd.', '..kkkkkkkkk..'], { d: [176, 70, 20], f: [230, 40, 40], k: [60, 30, 20], o: [255, 122, 28], w: [244, 244, 236], y: [255, 214, 110] });
+const FERRY = SP(['......f......', '..ow..k..wo..', '.ooooooooooo.', '.oyoyoyoyoyo.', 'ooooooooooooo', '.ddddddddddd.', '..kkkkkkkkk..'], { d: [176, 70, 20], f: [230, 40, 40], k: [60, 30, 20], o: [255, 122, 28], w: [244, 244, 236], y: [255, 214, 110] });
 const ESB_CYCLE = [[255, 60, 170], [60, 230, 255], [255, 230, 60], [240, 240, 255]];
 const SHORE_COLS = [[255, 206, 120], [255, 220, 150], [255, 236, 190], [255, 196, 110], [255, 150, 200], [140, 220, 255]];
 const WIN_W = [255, 214, 120], WIN_C = [170, 220, 255], BEACON_ON = [255, 50, 40], BEACON_OFF = [90, 20, 30], FL1 = [255, 140, 40], FL2 = [255, 210, 90], STAT1 = [92, 168, 148], STAT2 = [70, 140, 126], CABLE = [255, 240, 200], CROWN = [236, 236, 222];
@@ -353,7 +353,7 @@ S.define('nyhd', nightHarbour(false));
 /* ================= PHILIPPINES islands: tropical turquoise sea ================= */
 /* a paraw-style bangka: a slim painted hull with upswept bow and stern, a bamboo
    outrigger float (katig) along the waterline on its crossbeams, a tall sail with a red foot (no flag stripes) */
-const BANGKA = SP(['......m.......', '......mw......', '......mww.....', '......mwww....', '......mwwww...', '......mrrrrr..', 'h.....m......h', '.hwwwwwwwwwwh.', '.fbbbbbbbbbbf.', 'ffffffffffffff'], { b: [40, 90, 200], f: [214, 190, 130], h: [120, 70, 40], m: [90, 60, 40], r: [230, 50, 60], w: [250, 250, 240] });
+const BANGKA = SP(['.......m......', '......wm......', '.....wwm......', '....wwwm......', '...wwwwm......', '..rrrrrm......', 'h......m.....h', '.hwwwwwwwwwwh.', '.hbbbbbbbbbbh.', 'ffffffffffffff'], { b: [40, 90, 200], f: [214, 190, 130], h: [120, 70, 40], m: [90, 60, 40], r: [230, 50, 60], w: [250, 250, 240] });
 const VINTA = SP(['..ry.......', '..rygb.....', '..rygbry...', '..rygbrygb.', '..rygbrygb.', '..rygbryg..', '....m......', 'khhhhhhhhhk', '.hhhhhhhhh.'],
   { r: [230, 40, 50], y: [255, 210, 30], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], k: [60, 36, 24] });
 const TPAL = { f: [60, 130, 90], s: [110, 90, 50], S: [150, 130, 70], h: [70, 150, 100] };
