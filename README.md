@@ -7,6 +7,7 @@ A pixel-art geography game for iPhone, made for Krisha. Swipe through the games,
 | Game | What you name |
 |---|---|
 | The World | 199 countries (UN members except Israel, plus Vatican City, Palestine, Taiwan, Kosovo; the United Kingdom as England, Scotland, Wales and Northern Ireland) |
+| World Flags | 198 flags (the world game's countries except Northern Ireland, which has no flag of its own): a flag is shown, you type the country ([`docs/flags.md`](docs/flags.md)) |
 | United States | 50 states |
 | State Capitals | 50 capitals |
 | New York State | 62 counties |

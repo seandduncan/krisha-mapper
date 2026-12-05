@@ -7,6 +7,7 @@ the borders and fills, never the framing. They carry the same `geo` in `LV` (`we
 |---|---|---|
 | `ph` | phi (major islands), php (provinces) | the same PSGC land; islands are provinces dissolved, plus the minor islands as one context feature |
 | `us` | usa (states), usc (capitals) | the same globe: usc draws the 50 states as context under its capitals |
+| `world` | world (countries), flg (flags) | the same globe and countries; the flag game has no data of its own (`LV.flg.src`), see `docs/flags.md` |
 
 **Not siblings: nyc, nysub, nyhd.** They share the NYC land, but not a framing: nyhd opens zoomed in on Manhattan
 (`HOMEBOX`), nysub's bounds take in the lines into Westchester and its map is drawn by the subway layer (stations and

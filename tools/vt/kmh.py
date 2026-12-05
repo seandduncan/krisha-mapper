@@ -14,8 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ROOT = os.environ.get('KM_ROOT', os.path.join(REPO, 'web'))
 INJECT = open(os.path.join(HERE, 'inject.js')).read()
-FALLBACK_GAMES = ['world', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag']
-GLOBES = {'world', 'usa', 'usc'}
+FALLBACK_GAMES = ['world', 'flg', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag']
+GLOBES = {'world', 'flg', 'usa', 'usc'}
+SAME_MAP = {'flg': 'world'}   # games that are another game's map (LV src): their data is that game's file
 from scenarios import VIEWPORTS
 
 _DATA = {}
@@ -23,6 +24,7 @@ _DATA = {}
 
 def map_data(game, root=None):
     """the game's map file as Python data (feats with id, name, req), read from disk: works on any commit"""
+    game = SAME_MAP.get(game, game)
     key = (root or ROOT, game)
     if key not in _DATA:
         s = open(os.path.join(root or ROOT, 'maps', game + '.js')).read()
@@ -33,7 +35,8 @@ def map_data(game, root=None):
 
 def req_ids(game, root=None):
     """the places to name, A-Z by name: [(id, name)]"""
-    return sorted(((f['id'], f['name']) for f in map_data(game, root)['feats'] if f.get('req')), key=lambda x: x[1])
+    skip = {'GB-NIR'} if game == 'flg' else set()   # the flag game asks only about places with a flag of their own (app.js NO_OWN_FLAG)
+    return sorted(((f['id'], f['name']) for f in map_data(game, root)['feats'] if f.get('req') and f['id'] not in skip), key=lambda x: x[1])
 
 
 def subset(lst, frac):
@@ -270,6 +273,11 @@ class Game:
                 await self.touch('touchStart', [(x, y)]); await self.touch('touchEnd', []); await self.pg.wait_for_timeout(60)
         else:
             await self.pg.mouse.click(x, y); await self.pg.wait_for_timeout(60); await self.pg.mouse.click(x, y)
+
+    async def pick_one(self, wait=800):
+        """select a place to answer: "Find one I missed". The flag game has no such button: it always asks about a flag, so it is selected already"""
+        if not (await self.state() or {}).get('sel'): await self.pg.click('#findbtn')
+        await self.pg.wait_for_timeout(wait)
 
     async def tap(self, x, y):
         if self.is_touch:

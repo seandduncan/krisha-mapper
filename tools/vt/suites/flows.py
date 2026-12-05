@@ -63,7 +63,7 @@ async def first_run(C, job):
 async def play_loop(C, job):
     g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
     try:
-        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800)
+        await g.pick_one(800)
         s0 = await g.state(); name = s0['sel']
         if not name: p.append('"Find one I missed" selected nothing')
         else:
@@ -105,7 +105,7 @@ async def spelling(C, job):
     """spelling help: a near miss asks to confirm, the question expires, a second Guess while it shows accepts"""
     g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
     try:
-        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800); name = (await g.state())['sel']
+        await g.pick_one(800); name = (await g.state())['sel']
         typo = None
         if g.kt:
             res = await g.ev("p => KM_TEST.answers(p)", [[t, name] for t in typos(name)])
@@ -168,7 +168,7 @@ async def finish(C, job):
         await g.pg.click('#dsolve'); await g.pg.wait_for_timeout(400)
         if await vis(g, '#settings'): await close_settings(g)
         await g.pg.click('#cplay'); await g.pg.wait_for_timeout(700)
-        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(900); name = (await g.state())['sel']
+        await g.pick_one(900); name = (await g.state())['sel']
         await g.type(name or 'x'); await g.pg.wait_for_timeout(2200)
         if not await vis(g, '#win'): p.append('naming the last place did not show the win dialog')
         else:
@@ -254,10 +254,10 @@ async def keyboard(C, job):
             if not await vis(g, '#paused'): p.append('Escape does not pause')
             await g.pg.keyboard.press('Escape'); await g.pg.wait_for_timeout(300)
             if await vis(g, '#paused'): p.append('a second Escape does not resume')
-            await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(700); await g.pg.keyboard.type('ab'); v = await g.ev("document.querySelector('#guess').value")
+            await g.pick_one(700); await g.pg.keyboard.type('ab'); v = await g.ev("document.querySelector('#guess').value")
             if v.lower() != 'ab': p.append(f'typing did not reach the answer box ({v!r})')
         else:                # on-screen keyboard (kb, kh)
-            await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800)
+            await g.pick_one(800)
             if not (await g.state())['kbd']: p.append('the on-screen keyboard did not come up')
             await g.type('AB', enter=False); v = await g.ev("document.querySelector('#guess').value")
             if v.lower() != 'ab': p.append(f'the on-screen keys did not type ({v!r})')
@@ -455,7 +455,7 @@ async def themes(C, job):
         await pg.keyboard.press('t'); await pg.wait_for_timeout(300)
         ok('T in play with nothing selected does not switch (it asks for a place)', await tid() == last and 'first' in (await text(g, '#ask')))
         await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(200); ok('Alt+T in play switches', await tid() == ids[0])
-        await pg.click('#findbtn'); await pg.wait_for_timeout(500)
+        await g.pick_one(500)
         await pg.keyboard.type('Tt'); v = await g.ev("document.querySelector('#guess').value")
         ok('T while a place is selected types a letter, theme unchanged', v.lower() == 'tt' and await tid() == ids[0], v)
         await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(200)

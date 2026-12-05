@@ -44,7 +44,7 @@ async def run(C, job):
                 await g.pg.click('#zin'); await g.pg.wait_for_timeout(350); await g.pg.click('#zin'); await g.pg.wait_for_timeout(600)
             if state == 'selected':
                 if g.kt: await g.ev("KM_TEST.select(0)")
-                else: await g.pg.click('#findbtn')
+                else: await g.pick_one(0)
                 await g.pg.wait_for_timeout(500)
             if state == 'named' and g.kt: await g.ev("KM_TEST.solve(.4)"); await g.pg.wait_for_timeout(300)
             await audit(C, job, g, state)
