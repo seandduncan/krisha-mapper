@@ -91,9 +91,8 @@ All are plain CLI tools with exit codes:
   - check_themes (0 failing);
   - pipeline/verify.py;
   - thin_test (all games).
-- Full vt tier: 3145 pass, 4 fail, 0 changed, 0 new (885 goldens skipped on this Mac). The 4 failures also fail on main
-  and are logged as decisions-needed item 27: the schooner pop in `motion.tween.usa.classic` (phone and desktop), Prince St
-  in `map.sweep.nysub.classic.desktop`, and the Palawan learn card in `flows.learn.php.classic.phone`.
+- Full vt tier: 0 failures, 0 changed, 0 new (goldens are skipped on this Mac). The four failures main already had are
+  fixed (decisions-needed item 27): the Palawan learn card, the Prince St tap, and the schooner check on globes.
 
 ## 5. Toolkit usage
 See `toolkit-usage.md`.
@@ -103,7 +102,6 @@ See `toolkit-usage.md`.
 - 16: the flag sun, option B.
 - 19: drawing the UI font in Aseprite.
 - 21: landscape on iPhone.
-- 27: full-tier failures that main already had (the Palawan learn card, the Prince St tap, the schooner pop).
 - Human reviewers before release.
 
 ## 7. Ideas

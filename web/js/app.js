@@ -1281,6 +1281,9 @@ function gestures(cv, h) {
     else if (pts.size === 1) { const [q] = pts.values(); start = { x: q.x, y: q.y, t: 0, far: 99 }; dragging = true }  /* after a pinch, the finger left keeps panning smoothly */
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  /* the pointer events above handle every touch: cancel the browser's follow-up click, which would land on whatever a tap
+     just opened under the finger (a place's card puts its Previous button there) */
+  cv.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault() }, { passive: false });
   let wheelT = 0;
   cv.addEventListener('wheel', e => { e.preventDefault(); active = true; clearTimeout(wheelT); wheelT = setTimeout(() => { if (!pts.size) { active = false; h.up && h.up() } }, 150); wake(); h.zoom(Math.exp(-e.deltaY * .002), { x: e.clientX, y: e.clientY }) }, { passive: false });
 }

@@ -177,13 +177,15 @@ LAYERS.nysub = {
     if (!near.length) return ctxBest;
     near.sort((a, b) => a[0] - b[0]);
     const [d0, f0] = near[0];
-    if (probe || near.length === 1 || near[1][0] - d0 > 4) return f0.i;
+    /* one station clearly under the finger: more than 4 px nearer than the next, or nearer by 2 px with the next at least twice as far */
+    if (probe || near.length === 1 || near[1][0] - d0 > 4 || near[1][0] > 2 * d0 + 2) return f0.i;
     // several stations under one finger: zoom in on the tap instead of guessing
     const sep = Math.max(1, Math.hypot(near[1][1].sp[0].x - f0.sp[0].x, near[1][1].sp[0].y - f0.sp[0].y) * k);
     const v = P.view, z1 = Math.min(24, v.z * Math.max(1.8, Math.min(5, 14 / sep)));
     if (z1 <= v.z + 1e-6) return f0.i;
-    const ux = v.cx + (gx - s.W / 2) / k, uy = v.cy + (gy - s.H / 2) / k, z0 = v.z, t0 = performance.now();
+    const ux = v.cx + (gx - s.W / 2) / k, uy = v.cy + (gy - s.H / 2) / k, z0 = v.z, t0 = performance.now(), tok = L$.zt = {};   /* a newer tap's zoom takes over */
     const step = now => {
+      if (L$.zt !== tok) return;
       const e = Math.min(1, (now - t0) / 280), q = e < .5 ? 2 * e * e : 1 - (-2 * e + 2) ** 2 / 2, z = z0 + (z1 - z0) * q, k2 = v.s * z;
       v.z = z; v.cx = ux - (gx - s.W / 2) / k2; v.cy = uy - (gy - s.H / 2) / k2; P.dirty = P.lblDirty = true;
       if (e < 1) requestAnimationFrame(step);
