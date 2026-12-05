@@ -3,7 +3,8 @@
 
   python3 tools/vt/run.py --changed          games touched by this change (about 1 to 3 minutes): before every commit
   python3 tools/vt/run.py                    quick tier, every game, phone + desktop (about 10 minutes): before a merge
-  python3 tools/vt/run.py --full             everything (about 60 minutes; -j 2 helps): before a deploy or iOS build
+  python3 tools/vt/run.py --full             everything: before a deploy or iOS build (-j defaults to one page per CPU)
+  python3 tools/vt/run.py --full --shard 1/2   half of it (machine A; 2/2 on machine B), then --merge DIR DIR
   python3 tools/vt/run.py --games phi,bag --suites motion,errors     while working on something
   python3 tools/vt/run.py --only 'motion.pan.phi.*'                  one check (prefix or glob of check ids)
   python3 tools/vt/run.py --only 'golden.nyc.*' --against main       A/B: the same checks on another commit, side by side

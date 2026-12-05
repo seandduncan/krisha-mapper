@@ -5,8 +5,9 @@
 Read [`docs/TESTING.md`](docs/TESTING.md). In short:
 
 - **Before every commit:** `python3 tools/vt/run.py --changed`. It must exit 0. Review every golden change and accept it (`tools/vt/intent.json`, `out/vt/review.json`, `python3 tools/vt/run.py --accept`). Commit the baselines with the code.
-- **Before merging a branch:** `python3 tools/vt/run.py -j 2` (quick tier, every game).
-- **Before a deploy** (a push to `main` deploys the web version) **or an iOS build for the owner:** `python3 tools/vt/run.py --full -j 2`. Quote its totals line in your hand-off.
+- **Before merging a branch:** `python3 tools/vt/run.py` (quick tier, every game).
+- **Before a deploy** (a push to `main` deploys the web version) **or an iOS build for the owner:** `python3 tools/vt/run.py --full` (or `--shard i/n` on several machines, then `--merge`). Quote its totals line in your hand-off.
+- `-j` defaults to one page per CPU. Beside another running test or build, pass a smaller `-j` (`-j 1` on the 2-vCPU VM).
 - Never commit with a failing check. Never use `--update` to hide a failure. A bug the owner reports gets a failing check before it gets a fix.
 - If you fix a known issue, remove its entry from `tools/vt/expectations.json`.
 - New games and themes are picked up automatically from the app (`KM_TEST.games()`, `KM_THEMES`). Review and accept their first goldens.

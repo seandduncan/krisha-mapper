@@ -23,6 +23,16 @@ Always:
   before release.
 - Run `python3 tools/qa/check_art.py` before committing art.
 
+## Testing
+Details: [docs/TESTING.md](docs/TESTING.md) and [AGENTS.md](AGENTS.md).
+- Before every commit: `python3 tools/vt/run.py --changed`. Before merging a branch: `python3 tools/vt/run.py` (quick).
+  Before pushing to `main` (it deploys) or an iOS build: `python3 tools/vt/run.py --full`; quote its totals line.
+- Never commit with a failing check, and never use `--update` to hide one; golden changes go through review and `--accept`.
+- `-j` defaults to one page per CPU (at most one per 1.5 GB free memory). Beside another running test or build, pass `-j 1`;
+  more pages than CPUs does not help.
+- To split a tier over machines: `--shard i/n` on each (same commit), then `python3 tools/vt/run.py --merge <dirs>`.
+  Don't run two shards side by side on one machine. `--list` shows the jobs and their estimated seconds.
+
 ## Art tooling
 - Map levels: `tools/mapgen/` (GeoJSON → pixel map + tap mask), skill `map-raster`. Game data must use region `key`, not numeric id.
 - New or revised region themes: `/new-theme <region> <idea>` (skill `theme-designer`; `tools/themes/check_distinct.py`, `tools/themes/preview.py`).
