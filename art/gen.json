@@ -1,0 +1,3 @@
+{
+ "_doc": "Sprites drawn in Aseprite whose exports become generated JS (tools/aseprite/png_to_sp.py --emit; docs/art/png_to_sp.md). NAME: {png, out, keys?, aseprite?}. Several names may share one out module."
+}
