@@ -40,3 +40,22 @@ Items the 2026-12-05 art pass could not settle on its own. Each: what, why, opti
 ## 7. Two historic districts not in the live LPC list
 **What:** the live LPC API lists 157 districts, our data 159: LP-02692 Beverley Square West and LP-02693 Ditmas Park West (both designated in our copy).
 **Recommendation:** keep them; check them against the LPC map before release.
+
+## 8. Moving sprites: stylised placements (moving-sprites stream)
+- Sloop sails sit off Long Island's south shore, not on the Hudson (they read on open water). Recommendation: keep.
+- The Staten Island Ferry crosses in ~13 s, not 25 min. Recommendation: keep (real time would look static).
+- The bangka's sail lost its flag stripes (no flags as costume): now white with a red foot. Recommendation: confirm with someone from the Philippines.
+- Sprites carry their own colours outside the theme palettes, as before. Recommendation: keep.
+
+## 9. NYC classic theme fails the colour-blind rule
+**What:** the classic NYC/historic selection outline (orange FF7828, `TH.nyc`/`TH.nyhd` in `app.js`) is 18.6 from the pink named colour under CVD simulation (needs 20). Classic is "the original look" and lives in `app.js`, outside the theme tables.
+**Recommendation:** change `sel2` in `app.js` (a small readability fix).
+
+## 10. Unhealed seams along hair-thin rivers round NYC
+**What:** `map.seams.nyc/nysub/nyhd` (known issues): rivers narrower than a pixel in NJ, the Bronx River and Jamaica Bay marsh are cut out of the context land and leave water pixels that are mostly land (`app.js` `rasterWin`/`healSeams`).
+**Options:** heal them into land, or draw them as deliberate 1-px rivers.
+**Recommendation:** heal into land on context (non-playable) land only.
+
+## 11. Goldens skip on this Mac
+**What:** `tools/vt` golden baselines were made on Linux, so every golden check is `skip` on macOS; GitHub Actions is blocked by the billing lock, so they can't run in CI either.
+**Recommendation:** clear the billing lock and run `tools/vt/run.py --full` in CI (or on the Linux VM) after this merge; re-baseline the goldens there.
