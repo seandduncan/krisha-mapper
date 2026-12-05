@@ -255,7 +255,7 @@ async def s8(b):
     ok('the keyboard works it too (Enter): back to spring', (await pg.evaluate("__kmEgg.state().mood")) == 'spring')
     await pg.keyboard.press('Space'); await pg.wait_for_timeout(1100); ok('and Space: snow again', (await pg.evaluate("__kmEgg.state().mood")) == 'snow')
     await pg.evaluate("__kmEgg.run(20)"); await pg.wait_for_timeout(200); await pg.click('#eggre'); await pg.wait_for_timeout(900); st = await pg.evaluate("__kmEgg.state()"); ok('play it again restarts in the version that is showing', st['mood'] == 'snow' and st['T'] < 3, st)
-    await pg.keyboard.press('Escape'); await pg.wait_for_function(gone, timeout=5000); await pg.wait_for_timeout(600)
+    await pg.keyboard.press('Escape'); await pg.wait_for_function(gone, timeout=5000); await pg.wait_for_timeout(1500)
     await pg.reload(); await pg.wait_for_function("window.__kmP&&__kmP()&&__kmP().L.ready", timeout=20000); await pg.wait_for_timeout(700)
     if await pg.evaluate("!document.querySelector('#paused').classList.contains('hide')"): await pg.click('#presume')
     elif await pg.evaluate("document.querySelector('#main').classList.contains('browse')"): await pg.click('#cplay')
