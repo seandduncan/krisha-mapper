@@ -177,8 +177,8 @@ LAYERS.nysub = {
     if (!near.length) return ctxBest;
     near.sort((a, b) => a[0] - b[0]);
     const [d0, f0] = near[0];
-    /* one station clearly under the finger: more than 4 px nearer than the next, or right on its dot with the next 3x as far */
-    if (probe || near.length === 1 || near[1][0] - d0 > 4 || near[1][0] > 3 * d0 + 2) return f0.i;
+    /* one station clearly under the finger: more than 4 px nearer than the next, or nearer by 2 px with the next at least twice as far */
+    if (probe || near.length === 1 || near[1][0] - d0 > 4 || near[1][0] > 2 * d0 + 2) return f0.i;
     // several stations under one finger: zoom in on the tap instead of guessing
     const sep = Math.max(1, Math.hypot(near[1][1].sp[0].x - f0.sp[0].x, near[1][1].sp[0].y - f0.sp[0].y) * k);
     const v = P.view, z1 = Math.min(24, v.z * Math.max(1.8, Math.min(5, 14 / sep)));
