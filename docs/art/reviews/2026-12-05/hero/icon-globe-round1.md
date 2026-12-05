@@ -5,7 +5,7 @@
 | pixel-art-composition-reviewer | PASS 80 (edge) | NEEDS_WORK 74, blocking |
 | pixel-art-animation-reviewer | N/A (static) | NEEDS_WORK 73, blocking |
 | pixel-art-style-reviewer | PASS 81 | REJECT 48, blocking |
-| pixel-art-interaction-reviewer | pending | pending |
+| pixel-art-interaction-reviewer | PASS 89 | PASS 84 |
 | art-director | pending | pending |
 
 ## Icon (composition, soft)
@@ -41,3 +41,7 @@
 - Clouds and ice: two colours, hard edges, no blending.
 - Internal country borders over-segment the continents at home scale: coastlines only, or borders in the land's own shadow step.
 - Same ring fix as the icon (dim the lower-right inner band).
+
+## Interaction (soft, both)
+- Icon: clouds flat with no shaded side: #c6d6e4 underside at (31-33,49), (35,48), (11,15), (13,18); delete the lone cloud pixel (17,9); rim dims from 4 to 7 o'clock (inner #7db6ee -> #3a6cbc, rows 46-58 right, 55-58 bottom); optional: heart 1 px left so its tip touches the coast; a lit pixel on the heart's top-left lobe.
+- Globe: shade clouds by the same light term (luma ~230 NW, ~185 middle, ~140 SE) with a darker underside; rim brightness by angle from the light; satellite at most ~30 px per frame at review capture and dimmed on the dark side; check the strip's frame spacing (7 to 8).
