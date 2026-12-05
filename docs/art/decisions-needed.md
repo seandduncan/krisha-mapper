@@ -13,3 +13,20 @@ Items the 2026-12-05 art pass could not settle on its own. Each: what, why, opti
 **Why:** moving it all into Aseprite would be a rewrite of the engine's art (a refactor, out of scope).
 **Options:** (a) keep code as the source of truth for procedural art and use Aseprite for new bitmap art (icon, glyphs); (b) port the art to Aseprite over time.
 **Recommendation:** (a), and say so in the style guide. This run exported every theme palette to `palettes/` so the palette tools apply.
+
+## 3. Toolkit: "Aseprite for all drawing" vs art drawn in code
+**What:** the Toolkit says all drawing goes through the `aseprite` MCP and every export through `tools/aseprite/*.lua`, but the game's art is drawn in code at runtime.
+**Why:** porting the renderers to bitmaps is a rewrite (out of scope), and the egg and the scenes are computed per frame and per screen size.
+**What this run does:** sprites and small motifs are drawn in `.aseprite` files, exported through the Lua scripts and ported into the code's sprite rows, with a check that the code still matches the export (`tools/aseprite/png_to_sp.py`). Runtime scenes (the egg, skies, globe) are captured into `.aseprite` review files for onion skins and frame comparisons. See `docs/art/reviews/2026-12-05/toolkit-brief.md`.
+**Recommendation:** keep this split, and say so in the style guide.
+
+## 4. `pixel-art-studio/scripts/quality_check.py` crashes on small images
+**What:** `ValueError: high <= 0` in `detect_block_size` for images under about 64 px (an 8x8 and a 32x32 test).
+**Why:** it samples blocks without guarding small sizes. It's third-party, audited code (`tools/vendor/AUDIT.md`), so this run doesn't patch it.
+**Workaround:** run it on the 4x export.
+**Recommendation:** add a size guard upstream or in a local patch recorded in `AUDIT.md`.
+
+## 5. `art/themes.json` is empty
+**What:** `check_art.py` and `export_all.sh` have nothing to check or export until PNGs are registered.
+**What this run does:** streams register their exports; the lead merges them into one manifest.
+**Recommendation:** commit the manifest together with the art tooling (item 1).
