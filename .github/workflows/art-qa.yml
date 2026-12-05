@@ -1,0 +1,19 @@
+name: art-qa
+on:
+  pull_request:
+    paths: ["art/**", "palettes/**", "tools/qa/**", ".github/workflows/art-qa.yml"]
+  push:
+    branches: [main]
+    paths: ["art/**", "palettes/**", "tools/qa/**", ".github/workflows/art-qa.yml"]
+permissions:
+  contents: read
+jobs:
+  check-art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pillow
+      - name: Pixel-art QA (palette, alpha)
+        run: python tools/qa/check_art.py

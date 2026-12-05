@@ -6,3 +6,14 @@ build/
 __pycache__/
 out/
 tools/vt/intent.json
+
+# Third-party clones (audited; pinned commits recorded in tools/vendor/AUDIT.md)
+tools/vendor/*
+!tools/vendor/AUDIT.md
+
+# Private personal reference photos (never commit)
+art/reference/private/
+
+# Claude Code: local-only state
+.claude/worktrees/
+.claude/settings.local.json

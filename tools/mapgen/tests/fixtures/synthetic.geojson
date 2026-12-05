@@ -1,0 +1,315 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "A",
+    "name": "Alpha",
+    "kind": "square"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "B",
+    "name": "Bravo",
+    "kind": "square"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       10,
+       0
+      ],
+      [
+       20,
+       0
+      ],
+      [
+       20,
+       10
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       10,
+       0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "C",
+    "name": "Charlie",
+    "kind": "triangle"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       10
+      ],
+      [
+       20,
+       10
+      ],
+      [
+       10,
+       18
+      ],
+      [
+       0,
+       10
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "D",
+    "name": "Delta",
+    "kind": "multipolygon"
+   },
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        25,
+        0
+       ],
+       [
+        30,
+        0
+       ],
+       [
+        30,
+        5
+       ],
+       [
+        25,
+        5
+       ],
+       [
+        25,
+        0
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        25,
+        10
+       ],
+       [
+        30,
+        10
+       ],
+       [
+        30,
+        15
+       ],
+       [
+        25,
+        15
+       ],
+       [
+        25,
+        10
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "E",
+    "name": "Echo",
+    "kind": "square-with-hole"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       35,
+       0
+      ],
+      [
+       45,
+       0
+      ],
+      [
+       45,
+       10
+      ],
+      [
+       35,
+       10
+      ],
+      [
+       35,
+       0
+      ]
+     ],
+     [
+      [
+       38,
+       3
+      ],
+      [
+       38,
+       7
+      ],
+      [
+       42,
+       7
+      ],
+      [
+       42,
+       3
+      ],
+      [
+       38,
+       3
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "T",
+    "name": "Tiny",
+    "kind": "tiny"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22,
+       19
+      ],
+      [
+       22.05,
+       19
+      ],
+      [
+       22.05,
+       19.05
+      ],
+      [
+       22,
+       19.05
+      ],
+      [
+       22,
+       19
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "Z",
+    "name": "Excluded",
+    "kind": "filtered-out"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       40,
+       15
+      ],
+      [
+       44,
+       15
+      ],
+      [
+       44,
+       19
+      ],
+      [
+       40,
+       19
+      ],
+      [
+       40,
+       15
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "L",
+    "name": "Line",
+    "kind": "ignored-line"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0,
+      0
+     ],
+     [
+      5,
+      5
+     ]
+    ]
+   }
+  }
+ ]
+}
