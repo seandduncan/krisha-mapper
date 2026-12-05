@@ -3,8 +3,9 @@
 - **Region:** philippines   **Palette:** palettes/philippines-parol.hex (16 colours, from `themes.js` phi/parol)
 - **Games:** phi, php. Scene `parol` in `art.js` ("Philippines: Parol Season").
 - **Motif:** a deep indigo night sea with starlight shimmering on the water, and up to four parols hanging over open
-  water: a five-pointed star inside a round frame (its tips touch the hoop), a lit pale centre, two long tails with a
-  fringed end, a short string with a hook. Each lantern slowly changes colour (orange, red, blue, pink, green) with a
+  water: a five-pointed star inside a round frame (its tips touch the hoop), a lit pale centre, two long 1 px tails (the
+  buntot, 18 px) that splay a little and flutter out of step and end in a pale fringe, a short dim cord with a hook.
+  Every pixel is opaque: no glow ring, no half-alpha fringe. Each lantern slowly changes colour (orange, red, blue, pink, green) with a
   300 ms cross-fade, like the electric lanterns of San Fernando. Lanterns keep clear of every place label.
 - **Art source:** drawn in code: `PAROL_ROWS` in `art.js` (21 x 21: frame, star outline, fill, lit centre; the
   colours are roles there: the lantern's dark, its colour, the lit centre). Drafted and checked at native size in the
@@ -12,7 +13,7 @@
   are).
 - **Why it is special to this place:** the Philippine Christmas season is one of the longest in the world (it starts
   with the "ber months" in September), and the parol, the star lantern hung in windows and over streets, is its
-  symbol across the country. The five-pointed bamboo parol is credited to Francisco Estanislao of Santa Lucia, San
+  symbol across the country. The five-pointed bamboo parol is credited by oral accounts to Francisco Estanislao of Santa Lucia, San
   Fernando, Pampanga (1908), and San Fernando's Giant Lantern Festival (Ligligan Parul, mid-December) made the lit,
   colour-changing lantern famous.
 
@@ -51,5 +52,9 @@ phi and php; tools/vt `map.colours.phi.parol.*`: pass after this pass's "Show me
 - 2026-12-05 art pass: "Show me" colour (rev) moved from (150,140,170) to (144,120,152): the silver selection
   outline was 21.0 from it (17.2 under colour-blind simulation), the last reason for the known issue
   `map.colours.phi.*`, now removed.
+- 2026-12-05 fix round 1 (art-director and cultural-reviewer HOLD): the leg outlines closed (row 16), spokes from the
+  side tips to the hoop (row 8) so all five tips touch the frame, the scattered 14 % "soft glow" ring removed, the
+  tails redrawn at full alpha and lengthened from 10 to 18 px with a thin pale end (they read as streamers, not legs),
+  the string an opaque dim cord. Shots: `docs/art/reviews/2026-12-05/philippines/round2/phi-parol-*`.
 - Recommended before release: a reviewer from the Philippines (Pampanga ideally) reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.

@@ -2,10 +2,14 @@
 
 - **Region:** metro-manila   **Palette:** palettes/metro-manila-classic.hex (16 colours; exported from `app.js` TH.mnl)
 - **Games:** mnl (17 cities and towns). Scene `mnl` in `art.js` ("METRO MANILA").
-- **Motif:** the sun setting over Manila Bay (the flag's sun shape, without stars), the bay graded from cream and gold
+- **Motif:** the sun setting over Manila Bay as a low, hazy orange disc with two hard-edged glow rings, the bay graded from cream and gold
   round the sun through red to deep blue, a glitter path running east from the sun toward the city, a few ships at
   anchor with their lights on, the bamboo fish pens of Laguna de Bay (broken lines of stakes, never closed boxes), and
-  a string of banderitas (fiesta bunting) over the bay near the top of the home view.
+  a string of banderitas (fiesta bunting, `PENNANTS` in the code) over the bay near the top of the home view.
+- **Decision (2026-12-05, the reviewer's option A):** the setting sun was drawn as the flag's eight-ray sun; it is now a
+  natural sun (a Manila Bay sunset is a low hazy orange disc). The sunset gradient stays; its code section is renamed
+  "PHILIPPINE sunset sea" (`sunsetSea`, `SUNSET_GRAD`). Option B (one deliberate patriotic scene with all three stars,
+  never blinking) is logged for Sean in `docs/art/decisions-needed.md`, item 16.
 - **Why it is special to this place:** the Manila Bay sunset seen from Roxas Boulevard and the Baywalk is the city's
   best-known view (writers call Roxas Boulevard the only road in Metro Manila with a direct view of it); ships have
   ridden at anchor off the harbour for centuries. Laguna de Bay, the country's largest lake, on the city's southeast
@@ -37,13 +41,15 @@ vs selection violet dL* 0.8. Colour-blind (tools/vt): known issue `map.colours.m
 proposed fix in the art-pass report.
 
 ## Do-not list
-- The sun is drawn as the flag's sun (eight rays) over the bay: never on land, never with the stars or text; see the
-  art-pass decision item about flag elements.
+- No national emblem as scenery: the sun is a natural disc, never the flag's eight-ray sun or its stars (RA 8491,
+  <https://lawphil.net/statutes/repacts/ra1998/ra_8491_1998.html>; decision item 16). Never on land, never with text.
 - Fish pens are broken stake lines on open water, never on land; no squatter shacks, garbage or pollution imagery,
   even though the bay's water quality is a real issue.
 - Banderitas only as bunting; no saints, images or church fronts from the fiesta.
 
 ## Review log
 - 2026-12-05 art pass: palette exported; no art change. Ships at anchor belong to the moving-sprites stream this run.
+- 2026-12-05 fix round 1 (art-director and cultural-reviewer HOLD): the flag's sun replaced by a natural low sun;
+  shots in `docs/art/reviews/2026-12-05/philippines/round2/`.
 - Recommended before release: a reviewer from Metro Manila reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.
