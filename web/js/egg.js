@@ -310,12 +310,12 @@ const A_PRO_R = [   /* facing right, towards him */
   'khhhhhhhhhhJts.....', 'khhhhhhhhhhhts.....', '.khhhhhhhhhJts.....', '.khhhhhhhhhhts.....'];
 const B_BACK_R = [
   '......KK.KKKK......', '....KKIIKGGGGKK....', '...KIIIIGGGGGGHK...', '..KIIIGGGGGGGGGHK..', '..KIIGGGGGGGGGGHHK.', '.KIIGGGGGGGGGGGGHK.', '.KIGGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGHHK.',
-  '.KGGGGGGGGGGGGHHHK.', 'TKGGGGGGGGGGGGHHHKT', 'TKGGGGGGGGGGGHHHHKT', '.TKGGGGGGGGGHHHHKT.', '.BTKHGHGGGHHHHKTB..', '..BTKKHKHHKHKKTB...', '...BTSSSSSSSSTB....', '....TSSSSSSSST.....',
-  '.....TSSSSSST......', '.....TSSSSSST......', '.....TSSSSSST......', '.....TSSSSSST......'];
+  '.KGGGGGGGGGGGGHHHK.', 'TKGGGGGGGGGGGGHHHKT', 'TKGGGGGGGGGGGHHHHKT', '.TKGGGGGGGGGHHHHKT.', '.BTKHGHGGGHHHHKTB..', '..BTKKHKHHKHKKTB...', '..BTSSSSSSSSSSTB...', '....TSSSSSSSSST....',
+  '....TSSSSSSSSST....', '....TSSSSSSSSST....', '....TSSSSSSSSST....', '....TSSSSSSSSST....'];
 const B_PRO_R = [   /* facing left, towards her */
   '.......KK.KK.......', '....KKKIIKGGKK.....', '...KIIIIGGGGGGK....', '..KIIGGIGGGGGGGHK..', '.KIIGGGGGGGGGGGHHK.', '.KIGGGGGGGGGGGGGHHK', '.KGIGGIGGGGGGGGGHHK', '.OUGUUGIGGGGGGGHHHK',
   '.OUnnnUSSGGGGGGHHK.', '.OSbwSSSSCTTTGHHHK.', 'OSSbSSSSSCTnTHHHHK.', '.OSSSSSSSCTnTHHHK..', '..BBSSSSSBBTTTHK...', '.mmBBBSSBBBBTTT....', '.BBBBBBBBBBBTS.....', '..BBBBBBBBBCSS.....',
-  '...CCCCCCCCSS......', '.........TSS.......', '.........TSS.......', '.........TSS.......'];
+  '...CCCCCCCCSS......', '........TSSS.......', '........TSSS.......', '........TSSS.......'];
 const A_BACK = SPR(A_BACK_R, PAL), B_BACK = SPR(B_BACK_R, PAL, 14), A_PRO = SPR(A_PRO_R, PAL, 16), B_PRO = SPR(B_PRO_R, PAL, 17);
 const A_TURN = SPR(ed(A_BACK_R, [[17, 8, 'a'], [18, 8, 'a'], [16, 9, 'u'], [17, 9, 's'], [16, 10, 't'], [17, 10, 's'], [18, 10, 'o'], [16, 11, 't'], [17, 11, 's'], [16, 12, 't'], [17, 12, 'o'], [16, 13, 't'], [17, 13, 'o']]), PAL);
 const B_TURN = SPR(ed(B_BACK_R, [[0, 8, 'n'], [1, 8, 'n'], [1, 9, 'S'], [2, 9, 'U'], [0, 10, 'O'], [1, 10, 'S'], [2, 10, 'S'], [1, 11, 'S'], [2, 11, 'T'], [1, 12, 'B'], [2, 12, 'B'], [3, 12, 'B'], [2, 13, 'B'], [3, 13, 'C']]), PAL, 14);
@@ -344,9 +344,12 @@ function people(L, T, out) {
   for (let y = aTop; y <= 24; y++) { const d = y - aTop, hw = aHW(d), c = aC(y); for (let x = c - hw; x <= c + hw; x++) set(x, y, x === c - hw || (d === 0 && x < c) ? CA[2] : x >= c + hw - 1 ? CA[1] : CA[0]) }
   /* his jacket: broader, a collar, a seam down the back (in winter a quilted puffer with a hood) */
   const CB = snow ? [M.puff, M.puff2, M.puff3] : [M.jack, M.jack2, M.jack3];
-  const bX = -k * 3, bTop = -22 + R(k * .5 + q), bC = y => 15 + R(bX * lift(y)), bHW = d => (d === 0 ? 8 : d === 1 ? 12 : d === 2 ? 14 : 15) + fat;
-  for (let y = bTop; y <= 24; y++) { const d = y - bTop, hw = bHW(d), c = bC(y);
-    for (let x = c - hw; x <= c + hw; x++) set(x, y, x === c - hw || (d === 0 && x < c) ? CB[2] : x >= c + hw - 1 ? CB[1] : snow ? (d % 5 === 4 ? CB[1] : d % 5 === 0 && d > 0 && x < c ? CB[2] : CB[0]) : (x === c && d > 3 ? CB[1] : CB[0])) }
+  /* an athletic build: a broad back, round deltoids (the widest rows), a slight taper to the waist; the puffer fuller */
+  const bX = -k * 3, bTop = -22 + R(k * .5 + q), bC = y => 15 + R(bX * lift(y)), bfat = snow ? 2 : 0;
+  const bHW = d => ([9, 13, 15, 16, 17, 17, 17, 17, 17][d] || Math.max(15, 17 - ((d - 8) >> 2))) + bfat;
+  for (let y = bTop; y <= 24; y++) { const d = y - bTop, hw = bHW(d), c = bC(y), up = d > 0 ? bHW(d - 1) : -1, cu = bC(y - 1);
+    for (let x = c - hw; x <= c + hw; x++) { const top = x < c && (d === 0 || x < cu - up);   /* the lit curve over the shoulder */
+      set(x, y, x === c - hw || top ? CB[2] : x >= c + hw - 1 || (x > c && d > 0 && x > cu + up) ? CB[1] : snow ? (d % 5 === 4 ? CB[1] : d % 5 === 0 && d > 0 && x < c ? CB[2] : CB[0]) : (x === c && d > 3 ? CB[1] : (x === c - hw + 5 || x === c + hw - 6) && d > 5 && d < 12 ? CB[1] : CB[0])) } }
   if (snow) { const c = aC(aTop + 1), hw = aHW(1) + 1; for (let x = c - hw; x <= c + hw; x++) { const b = (x * 7 + 3) % 5 < 2 ? 1 : 0; set(x, aTop - 1 - b, M.fur3); set(x, aTop - b, M.fur3); set(x, aTop + 1, M.fur); set(x, aTop + 2, (x + 1) % 4 === 0 ? M.fur2 : M.fur); if ((x + 2) % 3 !== 0) set(x, aTop + 3, M.fur2) } }   /* a fur collar across her shoulders */
   /* heads: they lean in for the kiss (nose tip to nose tip, lips meeting); afterwards hers comes to rest on his
      shoulder, tipped towards him, and his tips towards hers */
@@ -363,16 +366,19 @@ function people(L, T, out) {
   /* his collar (or his hood in winter): a soft roll behind his neck */
   const collar = () => { const c = bC(bTop) + (P.him === 2 ? -1 : 0);
     if (snow) for (let x = c - 6; x <= c + 6; x++) { if (Math.abs(x - c) < 5) set(x, bTop - 3, CB[2]); set(x, bTop - 2, x < c - 3 ? CB[2] : x > c + 3 ? CB[1] : CB[0]); set(x, bTop - 1, x > c + 4 ? CB[1] : CB[0]) }
-    else for (let x = c - 5; x <= c + 5; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } };
+    else for (let x = c - 6; x <= c + 6; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } };
   fall(0, 1); headB(); collar(); headA();
   /* his arm round her: a jacket sleeve from his shoulder across her back, over her hair, draped over her far
      shoulder, the hand resting on it with the fingers round its edge. Drawn last, so nothing breaks it */
   if (P.arm > 0) {
-    const edge = y => aC(y) - aHW(y - aTop), x0 = bC(bTop + 3) - bHW(3) + 6, y0 = bTop + 2, ya = aTop - 2, xd = edge(aTop) + 2, xe = edge(aTop + 3) + 1, N = x0 - xe, n = R(P.arm * N); let ex = x0, ey = y0;
-    for (let i = 0; i <= n; i++) { const x = x0 - i, y = x > xd ? R(lerp(y0, ya, ez(clamp((x0 - x) / (x0 - xd), 0, 1)))) : R(ya + (xd - x) * 4 / (xd - xe)), th = i < 6 ? 7 : 6; ex = x; ey = y;
-      for (let b = 0; b < th; b++) set(x, y + b, b === 0 ? CB[2] : b === th - 1 ? CB[1] : snow && i % 5 === 3 ? CB[1] : CB[0]) }
+    /* the sleeve grows out of the top of his shoulder: over his body its top follows the shoulder's curve, then it runs
+       on level over her back and drapes down over her far shoulder; 8 px thick, 7 towards the cuff */
+    const edge = y => aC(y) - aHW(y - aTop), c0 = bC(bTop), topAt = x => { for (let d = 0; d < 8; d++) if (x >= bC(bTop + d) - bHW(d)) return bTop + d; return bTop + 8 };
+    const x0 = c0 - 5, xb = bC(bTop + 4) - bHW(4), ya = Math.max(aTop - 2, topAt(xb) - 1), xd = edge(aTop) + 2, xe = edge(aTop + 3) + 1, N = x0 - xe, n = R(P.arm * N); let ex = x0, ey = topAt(x0);
+    for (let i = 0; i <= n; i++) { const x = x0 - i, y = x >= xb ? topAt(x) : x > xd ? R(lerp(topAt(xb), ya, ez(clamp((xb - x) / (xb - xd), 0, 1)))) : R(ya + (xd - x) * 4 / (xd - xe)), th = x > xd ? 8 : 7; ex = x; ey = y;
+      for (let b = 0; b < th; b++) set(x, y + b, b === 0 ? CB[2] : b === th - 1 && x < xb + 2 ? CB[1] : snow && i % 5 === 3 ? CB[1] : CB[0]) }
     if (n === N) { for (let b = 1; b < 6; b++) set(ex, ey + b, CB[1]);   /* the cuff, then the hand over the edge of her shoulder, fingers down */
-      const hand = ['.USS', 'USSS', 'SSST', 'SST.', 'ST..'], HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
+      const hand = ['.USS', 'USSS', 'SSST', 'SSST', 'SST.', 'ST..'], HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
       hand.forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') set(ex - 4 + xx, ey + 1 + yy, HP[r[xx]]) }) }
   }
   if (late > 0) {   /* late in the snowy evening a line of snow has settled on their shoulders */
