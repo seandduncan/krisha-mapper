@@ -19,7 +19,7 @@
 | usa-fourth-of-july / usa-road-atlas | 36.6 | 35.9 | 36.1 | 34.2 | 56 | 34.4 | ok |
 | usa-park-poster / usa-road-atlas | 16.3 | 16.1 | 16.3 | 16.0 | 19 | 19.0 | warn |
 
-  Colour-blind check: `tools/check_themes.py` and the vt `map.colours` rules (normal, protanopia, deuteranopia, tritanopia). Original look, exempt. Known: named colours 0 and 4 are 5.1 Lab apart under colour-blindness simulation, and the selection outline is 11.8-19.7 from the sea and a named colour (`map.colours.usa/usc.classic.*`); the context land is only 6.9 from the land. The fix needs `app.js` (decision item).
+  Colour-blind check: `tools/check_themes.py` and the vt `map.colours` rules (normal, protanopia, deuteranopia, tritanopia). Original look, exempt. Fixed 2026-12-05 (app.js `TH.usa`, shared by US capitals): the selection outline 20,200,90 -> 55,205,110 (a lighter, softer highway green, +2 L*) and named colour 4 (the brown) 150,84,60 -> 149,86,66, so named 0 vs 4 is at least 6 and the outline at least 20 Lab from every named colour, the sea and the land under simulated colour blindness (it was 11.8 from the gold under deuteranopia). `map.colours.usa/usc.classic.*` are no longer known issues. Still open (check_themes only, original look): the context land is 6.9 from the land. Sean's decision for the 2026-12-05 run: player-facing colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
   Preview sheet: `docs/art/reviews/2026-12-05/themes/palette-usa-siblings.png`.
 - **Do-not list for this theme:**
   - No brand names or logos of real atlas publishers.

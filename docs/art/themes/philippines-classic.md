@@ -39,10 +39,11 @@ Warnings (original look, not changed): border vs ocean dL* 9.8 and context land 
 and the sand-grey neighbours, Borneo and Taiwan, are close in value; they differ in hue by about 140 degrees and the
 coast is ringed by the pale shallows, so they read apart).
 
-Colour-blind (tools/vt `map.colours`): islands pass. Provinces (TH.php) fail, known issue
-`map.colours.php.*`: the unnamed land vs named colour 0 (the flag's sun yellow) 5.5 under CVD, named 0 vs named 5 3.5,
-the selection outline 23.1 (14.5 under CVD) from the colours around it. The colours live in `app.js` TH, outside this
-stream; the fix is proposed in the art-pass report (decision item).
+Colour-blind (tools/vt `map.colours`): islands pass. Provinces (TH.php) fixed 2026-12-05:
+the flag-yellow named colour 252,209,22 -> 237,192,0 (a deeper sun gold, about 6 L* darker, so it no longer melts into the
+sand land under colour blindness: 5.5 -> over 10), named colour 5 (lime) 170,220,60 -> 171,222,53 (invisible; keeps it 6
+from the gold under CVD) and the selection outline 24,18,36 -> 23,3,25 (a near-black plum, now 25 from the deep sea, 20
+under CVD). `map.colours.php.*` is no longer a known issue. Sean's decision for the 2026-12-05 run: player-facing colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
 
 ## Do-not list
 - No flag as wallpaper or costume; the flag's sun and stars appear once, as the sun over open sea, never on land or a
