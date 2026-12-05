@@ -2,7 +2,7 @@
    (web/js/scene.js; docs/background_framework.md). This file holds sprites, palettes and declarations only:
    where things go is decided by the framework's placement on the map (never by searching the screen), and every
    item is one of the seven kinds (field, prop, mover, scatter, flier, frame, sky).
-   Keys: home, world, usa, usc, ny, nyc, nysub, nyhd, phi, php, mnl, bag, and the theme scenes (themes.js picks them).
+   Keys: home, world, flg, usa, usc, ny, nyc, nysub, nyhd, phi, php, mnl, bag, and the theme scenes (themes.js picks them).
    Rule: never touch a pixel with ids >= 0 that is a place to name; context land only where a scene says so.
    Each theme scene lists the colours it puts on the map (cols(th)) for tools/check_themes.py:
    coast = water touching the coast, water = other water it recolours, fx = shapes drawn on water or sky
@@ -38,10 +38,11 @@ function nyHeart(c) {
 S.define('home', {
   sky(c, T) { const R = c.view && c.view.R || Math.min(c.W, c.H) * .44; U.starfield(T, { cols: STAR_COLS, seed: 3, density: 60 }); U.moon(c.W - 13, Math.max(11, (c.top || 0) + 8), 5); U.shootingStar(T, 6800, 7, [255, 250, 230]); nyHeart(c); U.satellite(T, R) }
 });
-S.define('world', {
+const WORLD_SCENE = {
   fields(c, D, T) { U.globeOcean(T, [40, 100, 140], [140, 180, 214]) },
   sky(c, T) { const R = c.view && c.view.R || Math.min(c.W, c.H) * .5; U.starfield(T, { cols: STAR_COLS, seed: 5, density: 70, mwk: .12 }); U.moon(c.W - 12, 12, 4); U.shootingStar(T, 11000, 3, [255, 250, 230]); U.satellite(T, R) }
-});
+};
+S.define('world', WORLD_SCENE); S.define('flg', WORLD_SCENE);   /* the flag game is the world's globe */
 
 /* ================= USA: vintage road-atlas ocean ================= */
 const INK = [92, 70, 50], PAPER = [246, 234, 204], ARED = [196, 58, 48];

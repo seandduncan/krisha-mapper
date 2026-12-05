@@ -4,6 +4,7 @@ hover, erase, bagtest, kbnav). Each flow is one row: flows.<flow>.<game>.<theme>
 
 '_ui' jobs run the interface flows on a small game (Metro Manila: 17 places); per-game jobs run Learn and its cards."""
 import json, os, re
+import kmh
 from suites import cid, tags
 
 UI_GAME = 'mnl'
@@ -40,6 +41,9 @@ async def run(C, job):
                 C.rep.add(cid('flows', fl.__name__, dict(job, game=UI_GAME)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, game=UI_GAME)))
     elif job.get('learn'):
         await learn(C, job)
+        if job['game'] in kmh.SCENES:
+            try: await plaza(C, job)
+            except Exception as e: C.rep.add(cid('flows', 'plaza', job), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(job))
 
 
 async def first_run(C, job):
@@ -63,7 +67,7 @@ async def first_run(C, job):
 async def play_loop(C, job):
     g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
     try:
-        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800)
+        await g.pick_one(800)
         s0 = await g.state(); name = s0['sel']
         if not name: p.append('"Find one I missed" selected nothing')
         else:
@@ -105,7 +109,7 @@ async def spelling(C, job):
     """spelling help: a near miss asks to confirm, the question expires, a second Guess while it shows accepts"""
     g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
     try:
-        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800); name = (await g.state())['sel']
+        await g.pick_one(800); name = (await g.state())['sel']
         typo = None
         if g.kt:
             res = await g.ev("p => KM_TEST.answers(p)", [[t, name] for t in typos(name)])
@@ -168,7 +172,7 @@ async def finish(C, job):
         await g.pg.click('#dsolve'); await g.pg.wait_for_timeout(400)
         if await vis(g, '#settings'): await close_settings(g)
         await g.pg.click('#cplay'); await g.pg.wait_for_timeout(700)
-        await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(900); name = (await g.state())['sel']
+        await g.pick_one(900); name = (await g.state())['sel']
         await g.type(name or 'x'); await g.pg.wait_for_timeout(2200)
         if not await vis(g, '#win'): p.append('naming the last place did not show the win dialog')
         else:
@@ -254,10 +258,10 @@ async def keyboard(C, job):
             if not await vis(g, '#paused'): p.append('Escape does not pause')
             await g.pg.keyboard.press('Escape'); await g.pg.wait_for_timeout(300)
             if await vis(g, '#paused'): p.append('a second Escape does not resume')
-            await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(700); await g.pg.keyboard.type('ab'); v = await g.ev("document.querySelector('#guess').value")
+            await g.pick_one(700); await g.pg.keyboard.type('ab'); v = await g.ev("document.querySelector('#guess').value")
             if v.lower() != 'ab': p.append(f'typing did not reach the answer box ({v!r})')
         else:                # on-screen keyboard (kb, kh)
-            await g.pg.click('#findbtn'); await g.pg.wait_for_timeout(800)
+            await g.pick_one(800)
             if not (await g.state())['kbd']: p.append('the on-screen keyboard did not come up')
             await g.type('AB', enter=False); v = await g.ev("document.querySelector('#guess').value")
             if v.lower() != 'ab': p.append(f'the on-screen keys did not type ({v!r})')
@@ -366,7 +370,11 @@ async def learn(C, job):
             await g.pg.wait_for_timeout(100); b = await g.view()
             if b == a: break
             a = b
-        tgt = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}; for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; const req = KM_TEST.req(), ri = new Set(req.map(r => r.i));
+        if game in kmh.SCENES:   # World Flags: Learn is the plaza with every flag up; tap the flag in the middle of the screen
+            vis_ = await g.ev("KM_PLAZA.visible()")
+            if not vis_: p.append('Learn shows no raised flag on screen'); tgt = None
+            else: f0 = vis_[len(vis_) // 2]; tgt = {'name': f0['name'], 'pt': [f0['x'], f0['y']]}
+        else: tgt = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}; for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; const req = KM_TEST.req(), ri = new Set(req.map(r => r.i));
             const u = KM_TEST.ui(), bot = u.dock ? u.dock[1] : innerHeight; let best = -1, bn = 0;
             for (const k in n) if (ri.has(+k) && n[k] > bn) { best = +k; bn = n[k] }
             if (best < 0) return null; let sx = 0, sy = 0, c = 0; for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === best) { sx += k % s.W; sy += k / s.W | 0; c++ }
@@ -406,6 +414,40 @@ async def learn(C, job):
         p += await g.errs()
     finally: await g.close()
     await ok(C, job, 'learn', p)
+
+
+async def plaza(C, job):
+    """World Flags: Play flies to the UN and the plaza covers the map (opaque, every pixel alpha 0 or 255, the map asleep
+    under it); a right answer pans to that country's pole and raises its flag; a tap on it opens its card; Back
+    dissolves the plaza and returns to the card"""
+    game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
+    try:
+        st = await g.ev("KM_PLAZA.state()")
+        if not st or not st['full']: p.append(f'the plaza does not cover the map after Play ({st})')
+        alpha = await g.ev("(() => { const c = document.querySelector('#plz'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let part = 0, clear = 0; for (let i = 3; i < d.length; i += 4) { if (d[i] && d[i] < 255) part++; if (!d[i]) clear++ } return [part, clear] })()")
+        if alpha[0]: p.append(f'{alpha[0]} plaza pixels have partial alpha')
+        if alpha[1]: p.append(f'{alpha[1]} plaza pixels are see-through once it has opened')
+        name = (await g.dbg())['sel']
+        if not name: p.append('no flag is asked')
+        else:
+            await g.type(name); await g.pg.wait_for_timeout(2600)
+            st2 = await g.ev("KM_PLAZA.state()"); vis_ = await g.ev("KM_PLAZA.visible()")
+            if not st2['raising']: p.append(f'naming {name} raised no flag')
+            hit = next((v for v in vis_ if v['name'] == name), None)
+            if not hit: p.append(f'the flag of {name} is not on screen after it was raised ({[v["name"] for v in vis_]})')
+            else:
+                order = await g.ev("KM_PLAZA.order()"); i = order.index(name)
+                if i and order[i - 1] > name and not order[i - 1].startswith('The'): p.append(f'the row is not alphabetical around {name}')
+                await g.tap(hit['x'], hit['y']); await g.pg.wait_for_timeout(900)
+                if not await vis(g, '#wiki'): p.append(f'tapping the flag of {name} did not open its card')
+                elif (await text(g, '#wtitle')) != name: p.append(f'tapping the flag of {name} opened {await text(g, "#wtitle")!r}')
+                await g.pg.click('#wclose'); await g.pg.wait_for_timeout(300)
+        await g.pg.click('#back'); await g.pg.wait_for_timeout(3200)
+        if await vis(g, '#plz'): p.append('the plaza is still up after Back')
+        if not await g.ev("document.querySelector('#main').classList.contains('browse')"): p.append('Back did not return to the game card')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'plaza', p)
 
 
 async def themes(C, job):
@@ -455,7 +497,7 @@ async def themes(C, job):
         await pg.keyboard.press('t'); await pg.wait_for_timeout(300)
         ok('T in play with nothing selected does not switch (it asks for a place)', await tid() == last and 'first' in (await text(g, '#ask')))
         await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(200); ok('Alt+T in play switches', await tid() == ids[0])
-        await pg.click('#findbtn'); await pg.wait_for_timeout(500)
+        await g.pick_one(500)
         await pg.keyboard.type('Tt'); v = await g.ev("document.querySelector('#guess').value")
         ok('T while a place is selected types a letter, theme unchanged', v.lower() == 'tt' and await tid() == ids[0], v)
         await pg.keyboard.press('Alt+t'); await pg.wait_for_timeout(200)

@@ -3,6 +3,7 @@
 window.KM_NOTES = {
   hello: 'I love you and hope you enjoy using this game to learn more about the world :)',
   world: '',
+  flg: '',
   usa: '',
   usc: '',
   ny: '',
