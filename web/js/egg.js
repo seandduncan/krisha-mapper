@@ -326,9 +326,9 @@ const lerp = (a, b, t) => a + (b - a) * t, ez = t => smooth(t, 0, 1);
    together, how far her head has come to rest on his shoulder, how far his arm has come round her */
 function pose(T) {
   const lean = T < TL.lean ? 0 : T < TL.kiss ? ez((T - TL.lean) / (TL.kiss - TL.lean)) : T < TL.part ? 1 : T < TL.back ? 1 - ez((T - TL.part) / (TL.back - TL.part)) * .6 : T < TL.settle ? .4 * (1 - ez((T - TL.back) / (TL.settle - TL.back))) : 0;
-  const rest = T < TL.settle ? 0 : ez(clamp((T - TL.settle) / (TL.rest - TL.settle), 0, 1));
+  const rest = ez(clamp((T - TL.settle - 1) / (TL.rest + .8 - TL.settle - 1), 0, 1));   /* her head comes to his shoulder just after his arm is round her */
   const turn = (t0, t1) => T < t0 ? 0 : T < t0 + .22 ? 1 : T < t1 ? 2 : T < t1 + .22 ? 1 : 0;
-  return { lean, rest, him: turn(TL.glance, TL.back), her: turn(TL.turn, TL.back + .3), arm: ez(clamp((T - TL.settle - .2) / 1.3, 0, 1)), kiss: T >= TL.kiss && T < TL.part, glance: T >= TL.glance && T < TL.lean };
+  return { lean, rest, him: turn(TL.glance, TL.back), her: turn(TL.turn, TL.back + .3), arm: clamp((T - TL.settle) / 1.4, 0, 1), kiss: T >= TL.kiss && T < TL.part, glance: T >= TL.glance && T < TL.lean };
 }
 function people(L, T, out) {
   const { cx, yb, W, H, snow } = L, M = MAT, P = pose(T), R = Math.round;
@@ -368,18 +368,25 @@ function people(L, T, out) {
     if (snow) for (let x = c - 6; x <= c + 6; x++) { if (Math.abs(x - c) < 5) set(x, bTop - 3, CB[2]); set(x, bTop - 2, x < c - 3 ? CB[2] : x > c + 3 ? CB[1] : CB[0]); set(x, bTop - 1, x > c + 4 ? CB[1] : CB[0]) }
     else for (let x = c - 6; x <= c + 6; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } };
   fall(0, 1); headB(); collar(); headA();
-  /* his arm round her: a jacket sleeve from his shoulder across her back, over her hair, draped over her far
-     shoulder, the hand resting on it with the fingers round its edge. Drawn last, so nothing breaks it */
-  if (P.arm > 0) {
-    /* the sleeve grows out of the top of his shoulder: over his body its top follows the shoulder's curve, then it runs
-       on level over her back and drapes down over her far shoulder; 8 px thick, 7 towards the cuff */
-    const edge = y => aC(y) - aHW(y - aTop), c0 = bC(bTop), topAt = x => { for (let d = 0; d < 8; d++) if (x >= bC(bTop + d) - bHW(d)) return bTop + d; return bTop + 8 };
-    const x0 = c0 - 5, xb = bC(bTop + 4) - bHW(4), ya = Math.max(aTop - 2, topAt(xb) - 1), xd = edge(aTop) + 2, xe = edge(aTop + 3) + 1, N = x0 - xe, n = R(P.arm * N); let ex = x0, ey = topAt(x0);
-    for (let i = 0; i <= n; i++) { const x = x0 - i, y = x >= xb ? topAt(x) : x > xd ? R(lerp(topAt(xb), ya, ez(clamp((xb - x) / (xb - xd), 0, 1)))) : R(ya + (xd - x) * 4 / (xd - xe)), th = x > xd ? 8 : 7; ex = x; ey = y;
-      for (let b = 0; b < th; b++) set(x, y + b, b === 0 ? CB[2] : b === th - 1 && x < xb + 2 ? CB[1] : snow && i % 5 === 3 ? CB[1] : CB[0]) }
-    if (n === N) { for (let b = 1; b < 6; b++) set(ex, ey + b, CB[1]);   /* the cuff, then the hand over the edge of her shoulder, fingers down */
-      const hand = ['.USS', 'USSS', 'SSST', 'SSST', 'SST.', 'ST..'], HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
-      hand.forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') set(ex - 4 + xx, ey + 1 + yy, HP[r[xx]]) }) }
+  /* his left arm, a jointed limb hung from the round shoulder: down his side until the settle, then in 1.4 s the
+     elbow bends, the upper arm swings up, the arm rises behind her elbow first, arcs over her back and her hair, and
+     the hand comes down onto her far shoulder with a small squeeze. Drawn last, so nothing breaks it */
+  { const edge = y => aC(y) - aHW(y - aTop), S0 = [bC(bTop + 3) - bHW(3) + 4, bTop + 4], F = [edge(aTop + 2) + 1, aTop + 1];
+    const S = (dx, dy) => [S0[0] + dx, S0[1] + dy], Fo = (dx, dy) => [F[0] + dx, F[1] + dy];
+    const KEYS = [[0, S(-4, 12), S(-3, 24)], [.18, S(-6, 10), S(-6, 1)], [.38, S(-9, -3), S(-5, -8)], [.58, S(-12, -7), Fo(7, -9)], [.78, S(-12, -4), Fo(0, -4)], [.92, S(-11, -1), Fo(0, 2)], [1, S(-11, 0), Fo(0, 1)]];
+    const t = ez(P.arm); let j = 0; while (j < KEYS.length - 2 && t > KEYS[j + 1][0]) j++;
+    const [t0, e0, h0] = KEYS[j], [t1, e1, h1] = KEYS[j + 1], u = clamp((t - t0) / (t1 - t0), 0, 1), lp = (p, q) => [lerp(p[0], q[0], u), lerp(p[1], q[1], u)];
+    const E = lp(e0, e1), Hd = lp(h0, h1), dl = Math.hypot(Hd[0] - E[0], Hd[1] - E[1]) || 1, C = [Hd[0] - (Hd[0] - E[0]) / dl * 3, Hd[1] - (Hd[1] - E[1]) / dl * 3];
+    /* the sleeve: a round brush 7 px across along shoulder, elbow, cuff; lit where nothing of it is above, shaded below */
+    const m = new Map(), key = (x, y) => (y + 200) * 1000 + x + 500, RR = 3.5;
+    const seg = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2) + 1; for (let i = 0; i <= n; i++) { const cx0 = lerp(p[0], q[0], i / n), cy0 = lerp(p[1], q[1], i / n);
+      for (let yy = Math.floor(cy0 - RR); yy <= Math.ceil(cy0 + RR); yy++) for (let xx = Math.floor(cx0 - RR); xx <= Math.ceil(cx0 + RR); xx++) if ((xx + .5 - cx0) ** 2 + (yy + .5 - cy0) ** 2 <= RR * RR) m.set(key(xx, yy), [xx, yy]) } };
+    seg([S0[0], S0[1] - 1], E); seg(E, C);
+    for (const [x, y] of m.values()) { const up = !m.has(key(x, y - 1)), dn = !m.has(key(x, y + 1)), cuff = Math.hypot(x + .5 - C[0], y + .5 - C[1]) < RR + .2 && Math.hypot(x + .5 - E[0], y + .5 - E[1]) > dl - 2.2;
+      set(x, y, cuff ? CB[1] : up || !m.has(key(x - 1, y)) ? CB[2] : dn || !m.has(key(x + 1, y)) ? CB[1] : CB[0]) }
+    /* the hand, 4 x 4, its knuckles towards the light */
+    const hx = Math.round(Hd[0] - 2), hy = Math.round(Hd[1] - 1), HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
+    ['.US.', 'USSS', 'SSST', '.ST.'].forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') set(hx + xx, hy + yy, HP[r[xx]]) });
   }
   if (late > 0) {   /* late in the snowy evening a line of snow has settled on their shoulders */
     for (let x = aC(aTop) - aHW(1) + 1; x <= aC(aTop) - 5; x++) if (hash(x, 31) < late) set(x, aTop - 2, M.snow);

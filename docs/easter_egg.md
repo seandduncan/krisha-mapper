@@ -95,7 +95,7 @@ The engine's "map spot" does four things (`app.js`). The mechanism is generic; t
 | 3.4, 4.3 | one glances at the other, who turns |
 | 5.0 to 6.2 | they lean together |
 | 6.2 to 8.8 | the kiss; a few small hearts float up |
-| 10.3 to 11.8 | a head comes to rest on a shoulder, an arm goes round |
+| 10.3 to 11.7 | an arm comes up and round; from 11.3 a head comes to rest on a shoulder |
 | 15 to 40 | the sun goes down along its line; the sky turns from gold to rose |
 | 40 to 56 | dusk; windows come on one by one, the first stars |
 | 56 on | it holds there; a small "again" button has appeared |
@@ -116,7 +116,7 @@ It runs 24 frames a second while they move, 12 through the sunset and 8 once dus
 
 Both: the lights of the far shore as in section 1, a few birds crossing the evening sky, and after dark the lights of a plane.
 
-**The two figures** are sprites drawn in code (`egg.js`, "the two of them"), each head 19 x 20 game pixels, in three views: from behind, turning (a lost profile, for about a fifth of a second) and in profile. They follow the usual small-sprite conventions: a dark outline round each hair mass with one or two highlight clusters, a ramp of three skin tones and a darker edge tone, the eye at mid-head as 1 to 2 px under a brow or lash line, the nose as a 1-px step in profile, the lips as 1 to 2 px of rose. In the kiss the eyes close to lash lines, the nose tips touch and the lips meet. At the settle the right-hand figure's sleeve runs unbroken from the shoulder across the other's back, over the hair, and drapes over the far shoulder, the hand resting on its outer edge. Hair is drawn in two or three tones with a rounded crown; in profile the hairline sweeps across the temple and tucks behind the ear, and the short cut has a broken fringe and a sideburn into the beard. The bodies are scaled to the heads (larger than life, like the rest of the foreground), and the tree limbs keep clear of them.
+**The two figures** are sprites drawn in code (`egg.js`, "the two of them"), each head 19 x 20 game pixels, in three views: from behind, turning (a lost profile, for about a fifth of a second) and in profile. They follow the usual small-sprite conventions: a dark outline round each hair mass with one or two highlight clusters, a ramp of three skin tones and a darker edge tone, the eye at mid-head as 1 to 2 px under a brow or lash line, the nose as a 1-px step in profile, the lips as 1 to 2 px of rose. In the kiss the eyes close to lash lines, the nose tips touch and the lips meet. The right-hand figure's near arm is a jointed limb hung from a round shoulder: it rests down his side until the settle, then in 1.4 s (seven keyframes, eased) the elbow bends, the upper arm swings up, the arm rises behind the other figure elbow first, arcs over the back and the hair, and the hand comes down onto the far shoulder with a small squeeze; the other head comes to rest on his shoulder just after. The sleeve is a 7-px round brush along shoulder, elbow and cuff, drawn last. Hair is drawn in two or three tones with a rounded crown; in profile the hairline sweeps across the temple and tucks behind the ear, and the short cut has a broken fringe and a sideburn into the beard. The bodies are scaled to the heads (larger than life, like the rest of the foreground), and the tree limbs keep clear of them.
 
 **Two compositions, one geometry.** The picture is laid out for the shape of the screen, not cropped from a master image:
 
