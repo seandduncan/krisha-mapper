@@ -1,6 +1,6 @@
 # United States - Road Atlas (original)
 
-- **Region:** usa   **Palette:** palettes/usa-road-atlas.hex (14 colours)
+- **Region:** usa   **Palette:** palettes/united-states-classic.hex (14 colours)
 - **Motif:** A vintage road atlas: pale blue water with engraved water-lining along the coasts, graticule, a compass rose in the Pacific, a schooner in the Gulf (states) or an airmail biplane (capitals), cream land.
 - **Why it is special to this place:** The fold-out and spiral road atlas is how Americans planned road trips for a century; water-lining is the engraver's way of drawing coasts on those maps.
 - **Source(s):**

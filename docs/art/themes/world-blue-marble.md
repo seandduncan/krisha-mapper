@@ -1,6 +1,6 @@
 # The World - Blue Marble (original)
 
-- **Region:** world   **Palette:** palettes/world-blue-marble.hex (14 colours)
+- **Region:** world   **Palette:** palettes/world-classic.hex (14 colours)
 - **Motif:** Realistic landscape colours on a spinning pixel globe over a starfield, with the Moon, a shooting star and a satellite; named countries in six bright colours. This is also the home-screen globe and the app icon.
 - **Why it is special to this place:** It is the Earth as one place: the Blue Marble photograph taken by the Apollo 17 crew on 7 December 1972 is the best-known image of the whole Earth, and the game opens on that view.
 - **Source(s):**

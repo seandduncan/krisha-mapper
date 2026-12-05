@@ -1,6 +1,6 @@
 # New York State - Lake-Effect Snow
 
-- **Region:** ny   **Palette:** palettes/ny-lake-effect-snow.hex (16 colours)
+- **Region:** ny   **Palette:** palettes/new-york-snow.hex (16 colours)
 - **Motif:** Snow-white land, a cold grey-blue lake, shore ice on Lakes Erie and Ontario, parallel snow bands streaming west-northwest to east-southeast across those two lakes, heavy snowfall over them and light snow elsewhere, a little snow lying on the land around the state.
 - **Why it is special to this place:** Lake-effect snow off Lakes Erie and Ontario gives the Buffalo Southtowns, Tug Hill, Oswego and Syracuse some of the heaviest snowfall in the eastern United States; the National Weather Service in Buffalo tracks every event.
 - **Source(s):**

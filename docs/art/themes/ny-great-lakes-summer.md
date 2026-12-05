@@ -1,6 +1,6 @@
 # New York State - Great Lakes Summer
 
-- **Region:** ny   **Palette:** palettes/ny-great-lakes-summer.hex (16 colours)
+- **Region:** ny   **Palette:** palettes/new-york-summer.hex (16 colours)
 - **Motif:** A sunny day on Lakes Ontario and Erie: bright blue water with sparkles, small boats with canvas sails on the two lakes (only where the whole boat fits on open water), gulls, summer-green land.
 - **Why it is special to this place:** New York is the one state on both Lake Erie and Lake Ontario, and summer sailing out of Rochester, Oswego and Sodus Bay and along the Great Lakes Seaway Trail is part of upstate life.
 - **Source(s):**

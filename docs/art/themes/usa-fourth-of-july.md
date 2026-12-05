@@ -1,6 +1,6 @@
 # United States - Fourth of July
 
-- **Region:** usa   **Palette:** palettes/usa-fourth-of-july.hex (16 colours)
+- **Region:** usa   **Palette:** palettes/united-states-july.hex (16 colours)
 - **Motif:** Independence Day night: navy sea, moonlit pale land, fireworks (peony bursts with a white flash, bright star heads and short trails) over open water and the sky beside the globe.
 - **Why it is special to this place:** The Fourth of July is the most widely shared public celebration in the country, and fireworks have marked it since 1777; John Adams wrote on 3 July 1776 that the day should be solemnised with "illuminations".
 - **Source(s):**

@@ -1,6 +1,6 @@
 # The World - Desk Globe
 
-- **Region:** world   **Palette:** palettes/world-desk-globe.hex (16 colours)
+- **Region:** world   **Palette:** palettes/world-desk.hex (16 colours)
 - **Motif:** A classroom globe on a full brass meridian ring and stand, in a wood-panelled study: pale printed sea with faint graticule, cream land, political-map colours for named countries, brass ticks and pole pivots.
 - **Why it is special to this place:** The desk globe is how most people first met the whole world: printed political colours and a meridian ring are a shared, non-national picture of the Earth.
 - **Source(s):**

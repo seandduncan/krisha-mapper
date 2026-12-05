@@ -1,6 +1,6 @@
 # United States - Park Poster
 
-- **Region:** usa   **Palette:** palettes/usa-park-poster.hex (16 colours)
+- **Region:** usa   **Palette:** palettes/united-states-park.hex (16 colours)
 - **Motif:** The flat, bold colours of the late-1930s national-park travel posters: deep teal sea in two flat coast bands, sand land, rust/forest/mustard/slate/plum/sage named states, a striped poster sun in the Pacific, spruce pines across Canada, birds.
 - **Why it is special to this place:** The national-park posters made under the WPA Federal Art Project (1938-41) are one of the best-known American graphic styles and are tied to the parks themselves.
 - **Source(s):**

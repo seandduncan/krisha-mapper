@@ -1,6 +1,6 @@
 # New York State - Autumn in New York (original)
 
-- **Region:** ny   **Palette:** palettes/ny-autumn.hex (15 colours)
+- **Region:** ny   **Palette:** palettes/new-york-classic.hex (15 colours)
 - **Motif:** Fall: tan land, dark lake blue water with shoreline foam and ripples, maple leaves drifting on the lakes, geese flying south-west, Niagara Falls, a lake freighter and a Hudson sloop, tree clumps on the land around the state.
 - **Why it is special to this place:** Fall foliage in the Adirondacks, Catskills and Hudson Valley is one of the state's best-known sights, and the state publishes a weekly foliage report.
 - **Source(s):**
