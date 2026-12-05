@@ -27,6 +27,8 @@
     <canvas id="lbl" class="lbl"></canvas>
     <canvas id="xfl" class="lbl xfl hide" aria-hidden="true"></canvas>
     <canvas id="plz" class="px plz hide" role="img" aria-label="The United Nations plaza in New York: a row of flagpoles, one for every country, and a flag on each country you have named"></canvas>
+    <div id="plzlbl" class="plzlbl hide" aria-live="polite"><span></span><span></span></div>
+    <button id="plzall" class="ic plzall" type="button" aria-label="Show all flags" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg></button>
     <canvas id="mini" class="mini hide" aria-hidden="true"></canvas>
     <button id="spot" class="spot hide" type="button" aria-label="A little surprise"></button>
     <div id="wipe" class="hide"><canvas id="dc" class="px"></canvas></div>
@@ -44,10 +46,13 @@
   </div>
   <div id="dock" class="dock only-play">
   <form id="sheet" class="sheet" autocomplete="off">
+    <div id="fbar" class="fbar hide"><div class="fmodes" role="group" aria-label="Question"><button type="button" data-q="flag" aria-pressed="true">Name the flag</button><button type="button" data-q="pick" aria-pressed="false">Find the flag</button><button type="button" data-q="look" aria-pressed="false">Lookalikes</button></div><button type="button" id="fview" class="fview" aria-label="Show the world map">Globe</button></div>
     <div id="flagbox" class="flagbox hide"><canvas id="flagc" class="px" role="img" aria-label="A flag to name"></canvas></div>
+    <div id="fchoices" class="fchoices hide" role="group" aria-label="Flags to choose from"></div>
+    <p id="fnote" class="fnote hide" aria-live="polite"></p>
     <label id="ask" for="guess"></label>
     <div class="row"><input id="guess" readonly inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type its name" aria-label="Your answer"><button class="btn" id="gb" disabled>Guess</button></div>
-    <div class="row links"><button type="button" id="findbtn" class="link">Find one I missed</button><button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button></div>
+    <div class="row links"><button type="button" id="findbtn" class="link">Find one I missed</button><button type="button" id="fskip" class="link hide">Skip</button><button type="button" id="fnext" class="link hide">Next</button><button type="button" id="peek" class="link" disabled>Stuck? Show me (+30 s)</button></div>
   </form>
   <div id="donebar" class="sheet donebar hide">
     <p class="donet"><b id="dtitle">Map complete</b><span id="dtime"></span></p>
@@ -186,6 +191,7 @@
 
 <div id="toast" role="status"></div>
 <script src="maps/answers.js"></script>
+<script src="maps/flag_lookalikes.js"></script>
 <script src="js/notes.js"></script>
 <!-- themes.js must load before app.js: app.js reads KM_THEMES while it loads the save -->
 <script src="js/themes.js"></script>
