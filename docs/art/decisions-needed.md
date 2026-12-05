@@ -122,6 +122,15 @@ The nyc and nyhd classic accents now match their new fill pink (#ff6dd1). `TH.ny
 The palm is kept and sourced to DOST-PCAARRD (coconut is grown in 69 of 82 provinces) and to a 2024 study of beach
 forests. The Philippine Coconut Authority site could not be fetched. Recommendation: keep it.
 
+## 27. Full-tier test failures that are already on main
+`tools/vt/run.py --full` fails these on origin/main too. This run did not cause them and leaves them alone:
+- `motion.tween.usa.classic.{desktop,phone}`: on a double-tap zoom the schooner pops in without a fade.
+- `motion.history.nysub.classic.phone`: 20 px differ between arriving by a pan and opening at the same view.
+- `map.sweep.nysub.classic.desktop`: "Prince St" can't be tapped at zoom 1.
+- `flows.learn.php.classic.phone`: the learn card shows "Oriental Mindoro" when it should show "Palawan".
+
+**Recommendation:** fix them in a separate bug pass, or add them to `tools/vt/expectations.json` with reasons. The Palawan card and the Prince St tap are the ones players would notice.
+
 ## Human review before release (from cultural-reviewer)
 - Vinta: someone from Mindanao or Sulu.
 - Parol: someone from Pampanga.
