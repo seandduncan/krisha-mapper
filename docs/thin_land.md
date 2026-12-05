@@ -7,7 +7,7 @@ fill, and healing needs two land neighbours. Land thinner than a pixel (the peni
 Rockaway, barrier islands, long islands such as Palawan or Burias at the whole-country zoom) has no fully covered
 pixel and at most one land neighbour per pixel, so it vanished in places and the land broke apart.
 
-**The fix** (`thinLand` in `web/js/app.js`, after the heal passes, twice). The colour of a part-covered pixel is still
+**The fix** (`thinLand` in `web/js/app.js`, after the heal passes, three times). The colour of a part-covered pixel is still
 its place's code, off by about 255 / alpha per channel after un-premultiplying, so `edgeId` reads it back: the one place
 whose code is that close and whose box holds the pixel (a pixel too faint to read takes the one place on the land round
 it). Such a pixel becomes land only where it is a bridge: its eight neighbours hold two or more separate runs of the
