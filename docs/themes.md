@@ -216,7 +216,8 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
 
 1. **Classic** (original). The neighbourhoods map's night harbour, now on all three maps: navy water, slate city,
    dark-green land outside it, shore lights, the lit skyline with the Empire State Building's changing crown, the
-   Staten Island Ferry. On the subway map the boroughs are a pale moonlit grey; on the historic-districts map the
+   Staten Island Ferry. The Statue of Liberty, One WTC, the Brooklyn Bridge, the Empire State and the Chrysler stand in
+   their real order from west to east (as seen from the Upper Bay). On the subway map the boroughs are a pale moonlit grey; on the historic-districts map the
    districts are brownstone. Decision: before, each map kept its own original look (night harbour, the MTA map's
    cream and pale blue, a sepia engraving with brownstones and a paddle steamer), and the three maps felt like three
    regions; the user asked for one look per theme across the NYC maps, so the region's first map's look is the
@@ -242,6 +243,17 @@ cemeteries, the same sky, sun and props, on every NYC map. Only what a map's rea
    water away from the shores, sparse: river ice needs a cold snap, as in January 2026, NASA), snow-white city, pale
    snowy parks, slate land outside the city, warm lights along the shore, the skyline's windows, falling snow.
 
+**Art pass 2026-12-05** (theme docs `docs/art/themes/nyc-{classic,day,henge,snow}.md`, review sheets
+`docs/art/reviews/2026-12-05/nyc/`). The skyline shared by all four themes is now a true view from the Upper Bay looking
+north: the Statue of Liberty, One World Trade Center, the Brooklyn Bridge, the Empire State and Chrysler Buildings in
+their real west-to-east order and with the towers' heights to one scale (One WTC tallest, the Chrysler shortest); the
+statue faces the viewer (torch on the left); light from the top left in every palette (roofs and left edges lit, right
+columns in shade). The landmarks are drawn in `art/nyc/landmarks/*.aseprite` and reach the game only through the
+generated module `web/js/gen/landmarks.js` (`tools/aseprite/png_to_sp.py`; their colour keys become the theme roles). A skyline group that would stand under the answer panel, the zoom buttons or the
+header is left out (it showed through the panel as a ghost). Colour-blind fixes inside the theme tables: Harbor Day's
+selection outline is now near-black and its purple darker; Manhattanhenge's and First Snow's land outside the city
+moved away from the water under simulation, and the historic districts' lilac and snow outline followed.
+
 Checker rules for the subway map: the boroughs stay light, parks and cemeteries are apart from the boroughs, the land
 outside the city is apart from the boroughs (ΔE 15) and from the parks and cemeteries (12), every kind is apart from
 the water, every water shade is ΔE 12 or more from every MTA line colour, and two subway themes differ in the water
@@ -263,8 +275,12 @@ two NYC maps the rules that compare with the surrounding land check every kind c
    Philippines is home to many faiths, including the Muslim communities of Mindanao, and nothing here suggests the
    country is defined by one.
 3. **Habagat**. The southwest monsoon, the rainy season (roughly June to October) whose name is a household word in
-   the Philippines: a warm grey-green sea and thin, steady rain blowing in from the west and southwest (it drifts
-   east as it falls, the opposite of the amihan, the northeast monsoon), with the rings of raindrops on the water.
+   the Philippines: a dark grey-green sea and thin, steady rain blowing in from the west and southwest (it drifts
+   east as it falls, the opposite of the amihan, the northeast monsoon), with the rings of raindrops on the water, and
+   rain squalls (the darker patches of heavier rain seen on the sea from above) stretched southwest to northeast and
+   drifting slowly northeast with the wind (one flat darker tone in two ordered-dither steps on the map's own grid).
+   PAGASA announces the monsoon's start every year (2026: 30 May; source:
+   <https://pagasa.dost.gov.ph/press-release/179>). Theme doc: `docs/art/themes/philippines-habagat.md`.
    Kept calm on purpose, so it evokes the everyday rainy season rather than the floods it can also bring: no storm
    or typhoon imagery, which would make light of real disasters.
 
@@ -409,11 +425,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | realistic landscape (biomes) |
 | surrounding land | #787060 |
 | shown with “Show me” | #968cb2 |
-| selected (blink / outline) | #ffffff ↔ #00ff78 / #00ff78 |
+| selected (blink / outline) | #ffffff ↔ #09ff7c / #09ff7c |
 | borders | land × 0.4 |
-| named (6) | #2fd3e0 #ffe246 #ff69b4 #a587ff #ff8c32 #eb3746 |
+| named (6) | #21c5d2 #ffe246 #ff69b4 #a587ff #ff8c32 #eb3746 |
 | label outline (text #ffffff) | #0b1a33 |
-| UI bg / panel / line / accent / button | #050a14 / #0b1a33 / #1f3b66 / #2fd3e0 / #ff6b5a (button text #1a0705) |
+| UI bg / panel / line / accent / button | #050a14 / #0b1a33 / #1f3b66 / #21c5d2 / #ff6b5a (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Aurora** · `world`
@@ -422,11 +438,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #163a5c #0e2a48 #081a32 |
 | unnamed land | #6c7880 |
-| surrounding land | #4a4f58 |
+| surrounding land | #4a474b |
 | shown with “Show me” | #c9b98f |
 | selected (blink / outline) | #ffffff ↔ #776977 / #f4f5ff |
 | borders | land × 0.4 |
-| named (6) | #ffd640 #ff6eb8 #65cafe #d291fc #ff923b #f04653 |
+| named (6) | #ffd640 #ff6eb8 #65cafe #d190fc #ff923b #f04653 |
 | label outline (text #ffffff) | #06141a |
 | UI bg / panel / line / accent / button | #030b0c / #0a1d20 / #21504c / #5cffb0 / #ff7aa8 (button text #1a0705) |
 | space / atmosphere | #02090c #051418 / #a88cff #5a46b4 |
@@ -442,7 +458,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #9696aa |
 | selected (blink / outline) | #261c3b ↔ #940027 / #7c055f |
 | borders | land × 0.55 |
-| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #df75ab #268ea4 |
+| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #e16fac #2e8da2 |
 | label outline (text #ffffff) | #2a1d12 |
 | UI bg / panel / line / accent / button | #140d08 / #2a1c12 / #5c4128 / #e8c070 / #c0503a (button text #ffffff) |
 | space / atmosphere | #281b14 #36251b / #d6ac54 #966c2c |
@@ -456,9 +472,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0e2be |
 | surrounding land | #d6ceba |
 | shown with “Show me” | #96a0c8 |
-| selected (blink / outline) | #ffffff ↔ #14c85a / #14c85a |
+| selected (blink / outline) | #ffffff ↔ #37cd6e / #37cd6e |
 | borders | land × 0.62 |
-| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #96543c #804e8c |
+| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #955642 #804e8c |
 | label outline (text #ffffff) | #2c2018 |
 | UI bg / panel / line / accent / button | #1b1410 / #2c2018 / #5a4330 / #e2aa3a / #c43a30 (button text #ffffff) |
 | scene (web/js/art.js) | the game’s own |
@@ -471,9 +487,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0e2be |
 | surrounding land | #d6ceba |
 | shown with “Show me” | #96a0c8 |
-| selected (blink / outline) | #ffffff ↔ #14c85a / #14c85a |
+| selected (blink / outline) | #ffffff ↔ #37cd6e / #37cd6e |
 | borders | land × 0.62 |
-| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #96543c #804e8c |
+| named (6) | #c43a30 #2c4880 #e2aa3a #c86096 #955642 #804e8c |
 | label outline (text #ffffff) | #2c2018 |
 | UI bg / panel / line / accent / button | #1b1410 / #2c2018 / #5a4330 / #e2aa3a / #c43a30 (button text #ffffff) |
 | scene (web/js/art.js) | the game’s own |
@@ -486,7 +502,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ccd0de |
 | surrounding land | #48506c |
 | shown with “Show me” | #8c84a8 |
-| selected (blink / outline) | #fcfdfc ↔ #11677d / #e4ff00 |
+| selected (blink / outline) | #fcfdfc ↔ #11677d / #edf007 |
 | borders | land × 0.55 |
 | named (6) | #df303d #4395ff #e09924 #d05baa #1a9678 #7c2bbe |
 | label outline (text #ffffff) | #0c1024 |
@@ -502,7 +518,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ccd0de |
 | surrounding land | #48506c |
 | shown with “Show me” | #8c84a8 |
-| selected (blink / outline) | #fcfdfc ↔ #11677d / #e4ff00 |
+| selected (blink / outline) | #fcfdfc ↔ #11677d / #edf007 |
 | borders | land × 0.55 |
 | named (6) | #df303d #4395ff #e09924 #d05baa #1a9678 #7c2bbe |
 | label outline (text #ffffff) | #0c1024 |
@@ -550,7 +566,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #d8ce9a |
 | surrounding land | #848068 |
 | shown with “Show me” | #6e82aa |
-| selected (blink / outline) | #ffffff ↔ #28aaff / #28aaff |
+| selected (blink / outline) | #ffffff ↔ #6dc5ff / #6dc5ff |
 | borders | land × 0.55 |
 | named (6) | #cc4028 #e88c28 #f2c446 #7e5a96 #3c6e3c #3c9696 |
 | label outline (text #ffffff) | #24180f |
@@ -563,9 +579,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #6082a0 #547696 #486a8c |
 | unnamed land | #e4eaf0 |
-| surrounding land | #8c94a0 |
+| surrounding land | #a8b0be |
 | shown with “Show me” | #9696be |
-| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8624 |
+| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8c28 |
 | borders | land × 0.6 |
 | named (6) | #be1042 #1935be #0da17f #844e65 #8a7623 #4e3517 |
 | label outline (text #ffffff) | #101826 |
@@ -582,7 +598,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #a0a0be |
 | selected (blink / outline) | #fdfffc ↔ #ff2a8f / #e003ff |
 | borders | land × 0.55 |
-| named (6) | #ce2826 #ffb402 #723852 #f8bad2 #e97b2a #1e5a28 |
+| named (6) | #da0b18 #ffb402 #723852 #f8bad2 #e97b2a #1c5a2b |
 | label outline (text #ffffff) | #14301e |
 | UI bg / panel / line / accent / button | #0a1d13 / #153222 / #2f5e3e / #ffd23f / #3cc4ff (button text #1a0705) |
 | scene (web/js/art.js) | `nysummer` |
@@ -597,9 +613,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #c8beaa |
 | selected (blink / outline) | #ffffff ↔ #ff7828 / #ff7828 |
 | borders | land × 0.45 |
-| named (6) | #ff3caa #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
+| named (6) | #ff6dd1 #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
 | label outline (text #ffffff) | #05050d |
-| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff6dd1 (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Classic** · `nysub` (original palette)
@@ -629,9 +645,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #c8beaa |
 | selected (blink / outline) | #ffffff ↔ #ff7828 / #ff7828 |
 | borders | land × 0.45 |
-| named (6) | #ff3caa #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
+| named (6) | #ff6dd1 #3ce6ff #ffe63c #96ff5a #b46eff #468cff |
 | label outline (text #ffffff) | #05050d |
-| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff3caa (button text #1a0705) |
+| UI bg / panel / line / accent / button | #05050d / #121226 / #2e2e55 / #3ce6ff / #ff6dd1 (button text #1a0705) |
 | scene (web/js/art.js) | the game’s own |
 
 **Harbor Day** · `nyc`
@@ -643,9 +659,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | surrounding land | #b0b2a8 |
 | subway map: boro / park / cemetery / outside / airport | #eee2c4 / #80c668 / #b0d496 / #b0b2a8 / #c8ccc4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff3cb3 |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #060a0e |
 | borders | land × 0.55 |
-| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #7000a3 #be7d41 |
 | label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -661,7 +677,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff288c |
 | borders | land × 0.8 |
-| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #7000a3 #be7d41 |
 | label outline (text #ffffff) | #151517 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -675,9 +691,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | surrounding land | #b0b2a8 |
 | subway map: boro / park / cemetery / outside / airport | #eee2c4 / #80c668 / #b0d496 / #b0b2a8 / #c8ccc4 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #1c1b2e ↔ #ff888b / #ff3cb3 |
+| selected (blink / outline) | #1c1b2e ↔ #ff888b / #060a0e |
 | borders | land × 0.55 |
-| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #8211af #be7d41 |
+| named (6) | #d51021 #0a3fb7 #cc9800 #1c7e36 #7000a3 #be7d41 |
 | label outline (text #ffffff) | #1a2430 |
 | UI bg / panel / line / accent / button | #0d1824 / #1a2c40 / #3a5a7a / #ffb030 / #ff6040 (button text #1a0705) |
 | scene (web/js/art.js) | `hdday`, `nycday`, `subday` |
@@ -688,8 +704,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #f6be96 |
-| surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
+| surrounding land | #c4aca6 |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #c4aca6 / #ccac9c |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
@@ -704,8 +720,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #ffe4c8 |
-| surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #ceba8c / #b49a8a / #e8c6ac |
+| surrounding land | #c4aca6 |
+| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #baa676 / #c4aca6 / #e8c6ac |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #ff288c |
 | borders | land × 0.8 |
@@ -719,9 +735,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
-| unnamed land | #d8c8e6 |
-| surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
+| unnamed land | #c4b4ee |
+| surrounding land | #c4aca6 |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #c4aca6 / #ccac9c |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
@@ -736,8 +752,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
 | unnamed land | #e6ecf5 |
-| surrounding land | #606a7e |
-| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
+| surrounding land | #72768a |
+| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #72768a / #a6b2ca |
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
 | borders | land × 0.6 |
@@ -752,8 +768,8 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
 | unnamed land | #f6f8fc |
-| surrounding land | #606a7e |
-| subway map: boro / park / cemetery / outside / airport | #f6f8fc / #a4bad8 / #b6c6e0 / #606a7e / #bec8dc |
+| surrounding land | #72768a |
+| subway map: boro / park / cemetery / outside / airport | #f6f8fc / #a4bad8 / #b6c6e0 / #72768a / #bec8dc |
 | shown with “Show me” | #9696b4 |
 | selected (blink / outline) | #ffffff ↔ #0578bb / #ff288c |
 | borders | land × 0.8 |
@@ -767,11 +783,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
-| unnamed land | #d2c8e6 |
-| surrounding land | #606a7e |
-| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
+| unnamed land | #d87a76 |
+| surrounding land | #72768a |
+| subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #72768a / #a6b2ca |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
+| selected (blink / outline) | #ece687 ↔ #0578bb / #121800 |
 | borders | land × 0.6 |
 | named (6) | #a3123a #1a6550 #360db7 #a18915 #7d40a4 #5ea09f |
 | label outline (text #ffffff) | #0a1022 |
@@ -801,9 +817,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #f0ce92 |
 | surrounding land | #aa9678 |
 | shown with “Show me” | #6e6e96 |
-| selected (blink / outline) | #ffffff ↔ #181224 / #181224 |
+| selected (blink / outline) | #ffffff ↔ #170319 / #170319 |
 | borders | land × 0.55 |
-| named (6) | #fcd116 #5aaaff #b060dc #28a05a #0096a0 #aadc3c |
+| named (6) | #edc000 #5aaaff #b060dc #28a05a #0096a0 #abde35 |
 | label outline (text #ffffff) | #06102a |
 | UI bg / panel / line / accent / button | #06102a / #0c2056 / #1f3a8a / #fcd116 / #ce1126 (button text #ffffff) |
 | scene (web/js/art.js) | the game’s own |
@@ -815,7 +831,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #22184e #19113e #110b30 |
 | unnamed land | #ead8ac |
 | surrounding land | #625a70 |
-| shown with “Show me” | #968caa |
+| shown with “Show me” | #907898 |
 | selected (blink / outline) | #ffffff ↔ #2ab0c4 / #b3bfcd |
 | borders | land × 0.55 |
 | named (6) | #d6283e #1e77db #fc9e00 #1f995b #b249b8 #ea6e1e |
@@ -830,7 +846,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #22184e #19113e #110b30 |
 | unnamed land | #ead8ac |
 | surrounding land | #625a70 |
-| shown with “Show me” | #968caa |
+| shown with “Show me” | #907898 |
 | selected (blink / outline) | #ffffff ↔ #2ab0c4 / #b3bfcd |
 | borders | land × 0.55 |
 | named (6) | #d6283e #1e77db #fc9e00 #1f995b #b249b8 #ea6e1e |
@@ -842,13 +858,13 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #4a7276 #40666c #365a62 |
+| sea (light/mid/dark) | #3a6068 #32565e #2a4c56 |
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #534a48 / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #564a49 / #030012 |
 | borders | land × 0.55 |
-| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
+| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1878 #d15393 |
 | label outline (text #ffffff) | #162426 |
 | UI bg / panel / line / accent / button | #0b1416 / #16262a / #38545a / #8fe3d0 / #ffb03a (button text #1a0705) |
 | scene (web/js/art.js) | `habagat` |
@@ -857,13 +873,13 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 
 | part | colours |
 |---|---|
-| sea (light/mid/dark) | #4a7276 #40666c #365a62 |
+| sea (light/mid/dark) | #3a6068 #32565e #2a4c56 |
 | unnamed land | #d2d8c6 |
 | surrounding land | #8c9282 |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ffffff ↔ #534a48 / #100f1b |
+| selected (blink / outline) | #ffffff ↔ #564a49 / #030012 |
 | borders | land × 0.55 |
-| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1d73 #d15393 |
+| named (6) | #c43a30 #0f4ed2 #e78500 #268f57 #6f1878 #d15393 |
 | label outline (text #ffffff) | #162426 |
 | UI bg / panel / line / accent / button | #0b1416 / #16262a / #38545a / #8fe3d0 / #ffb03a (button text #1a0705) |
 | scene (web/js/art.js) | `habagat` |
@@ -876,7 +892,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ded0b2 |
 | surrounding land | #786c5c |
 | shown with “Show me” | #a096aa |
-| selected (blink / outline) | #ffffff ↔ #a03cff / #a03cff |
+| selected (blink / outline) | #ffffff ↔ #852eff / #852eff |
 | borders | land × 0.5 |
 | named (6) | #e62832 #ffd21e #1e6edc #1eaa5a #f078c8 #ff8c1e |
 | label outline (text #ffffff) | #06102a |
@@ -951,7 +967,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #e0e4ea |
 | surrounding land | #3e585c |
 | shown with “Show me” | #a0a0ba |
-| selected (blink / outline) | #10110f ↔ #5d166a / #ed704a |
+| selected (blink / outline) | #10110f ↔ #5d166a / #ec7b59 |
 | borders | land × 0.55 |
 | named (6) | #b23146 #efb424 #208b80 #485ec3 #b160a5 #96630e |
 | label outline (text #ffffff) | #141c20 |
@@ -963,12 +979,12 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #14282c #102226 #0c1c20 (not on this map: Baguio has no water) |
-| unnamed land | #b08264 |
+| unnamed land | #d47a34 |
 | surrounding land | #102022 |
-| shown with “Show me” | #78808c |
+| shown with “Show me” | #787868 |
 | selected (blink / outline) | #fefdfd ↔ #333a56 / #de029c |
 | borders | land × 0.55 |
-| named (6) | #fce86e #ffa6c1 #6fcefe #78e8a0 #ffa71a #286edc |
+| named (6) | #faee77 #ffaac4 #6fcefe #78e8a0 #ffc300 #286edc |
 | label outline (text #ffffff) | #08181a |
 | UI bg / panel / line / accent / button | #061210 / #0c211e / #25504a / #ffc46a / #ff9a5a (button text #1a0705) |
 | scene (web/js/art.js) | `baglights` |

@@ -55,13 +55,23 @@ async def borders(C, job, g):
     lum = img @ np.array([.2126, .7152, .0722], np.float32)
     n = int(ids.max()) + 1 if ids.max() >= 0 else 0
     if n <= 0: return C.rep.add(cid('map', 'borders', job), 'map', 'skip', 'no places on screen', **tags(job))
-    fill = np.zeros(n, np.float32); flat = ids.ravel(); L = lum.ravel()
-    for i in np.unique(flat[flat >= 0]):
-        fill[i] = np.percentile(L[flat == i], 90)
     reqmask = np.zeros(n, bool)
     for r in await g.ev("KM_TEST.req()") if g.kt else []:
         if r['i'] < n: reqmask[r['i']] = True
     if not g.kt: reqmask[:] = True
+    # a place's fill: its pixels away from its borders (all four neighbours the same place). A place with none on screen
+    # (a scatter of islets, every pixel a border pixel and drawn darker) takes the fill of its kind (places to name, or
+    # context land) from the places that have some: its own pixels would make the border shade its fill
+    inner = np.zeros_like(ids, bool); inner[1:-1, 1:-1] = (ids[1:-1, 1:-1] >= 0) & (ids[1:-1, 1:-1] == ids[:-2, 1:-1]) & (ids[1:-1, 1:-1] == ids[2:, 1:-1]) & (ids[1:-1, 1:-1] == ids[1:-1, :-2]) & (ids[1:-1, 1:-1] == ids[1:-1, 2:])
+    fill = np.zeros(n, np.float32); flat = ids.ravel(); L = lum.ravel(); IN = inner.ravel(); none = []
+    for i in np.unique(flat[flat >= 0]):
+        m = flat == i
+        if (m & IN).any(): fill[i] = np.percentile(L[m & IN], 90)
+        else: none.append(i)
+    for kind in (True, False):
+        m = IN & (flat >= 0) & (reqmask[np.maximum(flat, 0)] == kind); kf = np.percentile(L[m], 90) if m.any() else None
+        for i in none:
+            if reqmask[i] == kind: fill[i] = kf if kf is not None else np.percentile(L[flat == i], 90)
     def pairs(a, b, la, lb):
         sel = (a >= 0) & (b >= 0) & (a != b)
         sel &= reqmask[np.maximum(a, 0)] | reqmask[np.maximum(b, 0)]
@@ -241,6 +251,9 @@ async def minimap(C, job, g):
     C.rep.add(cid('map', 'minimap', job), 'map', 'fail' if probs else 'pass', '; '.join(probs), metrics={'frame_px': frame}, **tags(job))
 
 
+LANDLOCKED = {'bag'}   # as tools/check_themes.py (docs/themes.md, readability rules: Baguio has no water)
+
+
 async def colours(C, job, g):
     """palette distances (CIE Lab) under normal vision and simulated protanopia, deuteranopia, tritanopia"""
     p = await g.ev("KM_TEST.palette()"); probs = []; m = {}
@@ -248,6 +261,8 @@ async def colours(C, job, g):
         return C.rep.add(cid('map', 'colours', job), 'map', 'skip', 'the subway layer draws its stations itself (MTA black and white)', **tags(job))
     land = [p['land']] if not (job['game'] == 'world' and not p.get('flat')) else []
     sol, oc, sel = p['sol'], p['oc'], [p['sel2']]
+    if job['game'] in LANDLOCKED:   # no water anywhere on the map: the sea colours never show, so the sea rules do not apply
+        oc = []
     def d(a, b): return color.delta_e(a, b)
     def dw(a, b): return color.worst_delta_e(a, b)
     def need(name, val, lim):

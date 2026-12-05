@@ -4,6 +4,8 @@ on water  a sprite that belongs on water has no land inside its box, at the home
 under ui  at the home view no sprite lies under the header, answer panel, zoom buttons, overview or arrows
 edges     during a pan a sprite slides off a screen edge; it never pops in or out away from an edge
 count     a game with a scene draws something at its home view (a scene that silently places nothing fails)
+path      every moving sprite at 120 Hz: whole pixels, no jump, no jitter, mirrored only at turns, no pop, on its surface
+          (spath.py)
 
 Games on the decoration framework report their items (KM_SCENE.items: id, kind, x, y, w, h, a) and are checked
 from that list; 'water' is then the framework's cut-sprite counter (KM_SCENE.stats.guard: every sprite pixel off its
@@ -13,6 +15,7 @@ import numpy as np
 import detect, sig, items as IT
 from suites import cid, tags, buf, outline, inter
 from suites.motion import fill, track_all
+from spath import run_path
 
 WATER = {'phi': ['sun', 'bangka'], 'php': ['sun'], 'mnl': ['sun', 'ship'], 'nyhd': ['steamer'], 'nyc': ['ferry'], 'ny': ['laker', 'sloop'], 'usa': ['schooner']}
 UI_KEYS = ('header', 'sheet', 'zoom', 'mini', 'prev', 'next', 'prevcap', 'nextcap', 'kbd')
@@ -37,6 +40,9 @@ async def run(C, job):
         # count
         n_items = len(await g.ev("KM_TEST.items() || []")) if fw else None
         C.rep.add(cid('sprites', 'count', job), 'sprites', 'pass' if drew or not art else 'fail', '' if drew or not art else 'the scene drew nothing at the home view', metrics={'scene': art, 'drew': drew, 'items': n_items}, **tags(job))
+        # path: every moving sprite at 120 Hz over its whole period (tools/vt/spath.py)
+        if fw: await run_path(C, cid('sprites', 'path', job), job, g)
+        else: C.rep.add(cid('sprites', 'path', job), 'sprites', 'skip', 'scene not on the decoration framework', **tags(job))
         if not heroes and not has_items:
             for c in ('water', 'ui', 'edges'): C.rep.add(cid('sprites', c, job), 'sprites', 'skip', 'no hero sprites in this scene (until it reports KM_SCENE.items)', **tags(job))
             return

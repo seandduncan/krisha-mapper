@@ -1,0 +1,806 @@
+{
+ "source": {
+  "publisher": "NYC Landmarks Preservation Commission",
+  "title": "Historic Districts, NYC Open Data skyk-mpzq (mirror in data/raw/lpc)",
+  "url": "https://data.cityofnewyork.us/resource/skyk-mpzq.json",
+  "read": "2026-12-05",
+  "note": "159 designated records in the mirror; the live API listed 157 on 2026-12-05, the same records without LP-02692 Beverley Square West and LP-02693 Ditmas Park West (designated after the API snapshot was last refreshed, or withdrawn from it: re-check before a release)"
+ },
+ "districts": [
+  {
+   "lp": "LP-00099",
+   "name": "Brooklyn Heights Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00224",
+   "name": "Charlton-King-Vandam Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00225",
+   "name": "MacDougal-Sullivan Gardens Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00249",
+   "name": "Sniffen Court Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00250",
+   "name": "St. Mark's Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00251",
+   "name": "Gramercy Park Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00279",
+   "name": "Turtle Bay Gardens Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00320",
+   "name": "Cobble Hill Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00322",
+   "name": "St. Nicholas Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00323",
+   "name": "Riverside-West 105th Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00450",
+   "name": "Hunters Point Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-00451",
+   "name": "Mott Haven Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-00452",
+   "name": "Mount Morris Park Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00454",
+   "name": "Henderson Place Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00489",
+   "name": "Greenwich Village Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00536",
+   "name": "Treadwell Farm Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00638",
+   "name": "Jumel Terrace Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00666",
+   "name": "Chelsea Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00695",
+   "name": "Stuyvesant Heights Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00696",
+   "name": "Carroll Gardens Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00709",
+   "name": "Park Slope Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00713",
+   "name": "Central Park West - 76th Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00767",
+   "name": "Boerum Hill Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00768",
+   "name": "SoHo-Cast Iron Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00861",
+   "name": "Carnegie Hill Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00872",
+   "name": "Hamilton Heights Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00893",
+   "name": "Stuyvesant Square Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00948",
+   "name": "South Street Seaport Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00955",
+   "name": "Metropolitan Museum Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00956",
+   "name": "Fulton Ferry Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00964",
+   "name": "Central Park West - West 73rd - 74th Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-00973",
+   "name": "Fort Greene Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00979",
+   "name": "Prospect Park South Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00989",
+   "name": "Albemarle-Kenmore Terraces Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-00994",
+   "name": "Fraunces Tavern Block Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01001",
+   "name": "Audubon Terrace Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01003",
+   "name": "Brooklyn Academy of Music Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-01024",
+   "name": "Prospect Lefferts Gardens Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-01051",
+   "name": "Upper East Side Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01075",
+   "name": "Longwood Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01088",
+   "name": "Chelsea Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01236",
+   "name": "Ditmas Park Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-01248",
+   "name": "Greenpoint Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-01258",
+   "name": "Morris High School Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01286",
+   "name": "Longwood Historic District Extension",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01392",
+   "name": "Morris Avenue Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01408",
+   "name": "New York City Farm Colony- Seaview Hospital Historic District",
+   "boro": "SI"
+  },
+  {
+   "lp": "LP-01418",
+   "name": "West End - Collegiate Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01420",
+   "name": "St. Mark's Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01429",
+   "name": "Riverside Drive-West 80th-81st Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01554",
+   "name": "Cobble Hill Historic District Extension",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-01559",
+   "name": "Gramercy Park Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01579",
+   "name": "Tudor City Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01609",
+   "name": "Ladies' Mile Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01611",
+   "name": "West 71st Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01626",
+   "name": "Riverside-West End Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01646",
+   "name": "South Street Seaport Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01647",
+   "name": "Upper West Side/Central Park West Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01663",
+   "name": "Riverdale Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01711",
+   "name": "Tribeca East Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01712",
+   "name": "Tribeca South Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01713",
+   "name": "Tribeca West Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01714",
+   "name": "Tribeca North Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01831",
+   "name": "Jackson Heights Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-01834",
+   "name": "Expanded Carnegie Hill Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01883",
+   "name": "St. George / New Brighton Historic District",
+   "boro": "SI"
+  },
+  {
+   "lp": "LP-01898",
+   "name": "Clay Avenue Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01899",
+   "name": "Mott Haven East Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01900",
+   "name": "Bertine Block Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-01901",
+   "name": "African Burial Ground & The Commons Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01902",
+   "name": "Ellis Island Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01938",
+   "name": "Stone Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01946",
+   "name": "Governors Island Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01952",
+   "name": "Vinegar Hill Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-01957",
+   "name": "Douglaston Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-01976",
+   "name": "East 17th Street / Irving Place Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-01985",
+   "name": "Hardenbergh/Rhinelander Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02017",
+   "name": "Clinton Hill Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02039",
+   "name": "NoHo Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02040",
+   "name": "Fort Totten Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02044",
+   "name": "Hamilton Heights Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02064",
+   "name": "Hamilton Heights/Sugar Hill Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02081",
+   "name": "Stockholm Street Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02097",
+   "name": "Madison Square North Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02102",
+   "name": "Murray Hill Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02103",
+   "name": "Hamilton Heights/Sugar Hill Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02104",
+   "name": "Hamilton Heights/Sugar Hill Northeast Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02105",
+   "name": "Hamilton Heights/Sugar Hill Northwest Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02122",
+   "name": "Tribeca South Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02129",
+   "name": "Noho East Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02132",
+   "name": "Gansevoort Market Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02138",
+   "name": "Fieldston Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-02140",
+   "name": "Murray Hill Historic District Extensions",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02147",
+   "name": "St. Paul's Avenue-Stapleton Heights Historic District",
+   "boro": "SI"
+  },
+  {
+   "lp": "LP-02155",
+   "name": "Douglaston Hill Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02183",
+   "name": "Weehawken Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02184",
+   "name": "Greenwich Village Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02204",
+   "name": "Crown Heights North Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02208",
+   "name": "Fiske Terrace-Midwood Park Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02255",
+   "name": "Douglaston Hill Historic District Amendment",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02256",
+   "name": "Manhattan Avenue Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02258",
+   "name": "Sunnyside Gardens Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02264",
+   "name": "Eberhard Faber Pencil Company Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02279",
+   "name": "DUMBO Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02287",
+   "name": "NoHo Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02302",
+   "name": "West Chelsea Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02309",
+   "name": "Alice and Agate Courts Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02314",
+   "name": "Prospect Heights Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02319",
+   "name": "Ridgewood North Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02324",
+   "name": "Lamartine Place Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02333",
+   "name": "Fillmore Place Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02334",
+   "name": "Ocean on the Park Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02335",
+   "name": "Audubon Park Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02339",
+   "name": "Perry Avenue Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-02348",
+   "name": "Ridgewood South Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02361",
+   "name": "Crown Heights North II Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02362",
+   "name": "SoHo-Cast Iron Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02366",
+   "name": "Greenwich Village Historic District Extension II",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02373",
+   "name": "Upper East Side Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02403",
+   "name": "Grand Concourse Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-02405",
+   "name": "Addisleigh Park Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02443",
+   "name": "Park Slope Historic District Extension",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02445",
+   "name": "Wallabout Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02446",
+   "name": "Park Place Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02448",
+   "name": "Central Ridgewood Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02449",
+   "name": "Borough Hall Skyscraper Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02462",
+   "name": "West End-Collegiate Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02463",
+   "name": "Riverside-West End Historic District Extension I",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02464",
+   "name": "Riverside-West End Historic District Extension II",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02489",
+   "name": "Crown Heights North III Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02491",
+   "name": "East Village / Lower East Side Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02492",
+   "name": "East 10th Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02496",
+   "name": "Bedford Stuyvesant/Expanded Stuyvesant Heights Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02514",
+   "name": "Bedford Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02546",
+   "name": "South Village Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02547",
+   "name": "Park Avenue Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02558",
+   "name": "Park Slope Historic District Extension II",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02567",
+   "name": "Chester Court Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02571",
+   "name": "Mount Morris Park Historic District Extension",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02584",
+   "name": "Morningside Heights Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02590",
+   "name": "Sullivan-Thompson Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02599",
+   "name": "Boerum Hill Historic District Extension",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02607",
+   "name": "Central Harlem – West 130th-132nd Streets Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02621",
+   "name": "Park Terrace West-West 217th Street Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02622",
+   "name": "Sunset Park South Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02623",
+   "name": "Sunset Park 50th Street Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02624",
+   "name": "Central Sunset Park Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02625",
+   "name": "Sunset Park North Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02631",
+   "name": "Bay Ridge Parkway-Doctors' Row Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02644",
+   "name": "Manida Street Historic District",
+   "boro": "BX"
+  },
+  {
+   "lp": "LP-02647",
+   "name": "East 25th Street Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02651",
+   "name": "Dorrance Brooks Square Historic District",
+   "boro": "MN"
+  },
+  {
+   "lp": "LP-02655",
+   "name": "Cambria Heights-222nd Street Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02656",
+   "name": "Cambria Heights-227th Street Historic District",
+   "boro": "QN"
+  },
+  {
+   "lp": "LP-02664",
+   "name": "Melrose Parkside Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02665",
+   "name": "Linden Street Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02683",
+   "name": "Willoughby-Hart Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02692",
+   "name": "Beverley Square West Historic District",
+   "boro": "BK"
+  },
+  {
+   "lp": "LP-02693",
+   "name": "Ditmas Park West Historic District",
+   "boro": "BK"
+  }
+ ]
+}

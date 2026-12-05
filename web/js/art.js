@@ -28,9 +28,15 @@ const along = (rt, u) => { const n = rt.length - 1, f = clamp(u, 0, 1) * n, j = 
 
 /* ================= SPACE: stars, moon, shooting star, satellite (the globes) ================= */
 const STAR_COLS = [[230, 238, 255], [255, 244, 214], [180, 206, 255], [255, 255, 255]];
+/* a tiny heart on New York while it faces the viewer (the app icon's heart) */
+const NY_HEART = SP(['h.h', 'hhh', '.h.'], { h: [242, 60, 85] }), NY_LL = [-74.0, 40.7];
+function nyHeart(c) {
+  const v = c.view; if (!v || !v.R) return; const g = U.gproj(v, NY_LL[0], NY_LL[1], c.W, c.H); if (g[2] < .53) return;   /* only well inside the limb (r/R under 0.85): no pop at the edge */
+  const X = Math.round(g[0]) - 1, Y = Math.round(g[1]) - 2; U.setSurf('any'); U.blit(NY_HEART, X, Y, 1);
+}
+/* the home globe: its sea (specular, shelves) is painted by app.js in the globe's fixed palette (paintHome) */
 S.define('home', {
-  fields(c, D, T) { U.globeOcean(T, [44, 110, 150], [150, 190, 220]) },
-  sky(c, T) { const R = c.view && c.view.R || Math.min(c.W, c.H) * .44; U.starfield(T, { cols: STAR_COLS, seed: 3, density: 60 }); U.moon(c.W - 13, 11, 5); U.shootingStar(T, 6800, 7, [255, 250, 230]); U.satellite(T, R) }
+  sky(c, T) { const R = c.view && c.view.R || Math.min(c.W, c.H) * .44; U.starfield(T, { cols: STAR_COLS, seed: 3, density: 60 }); U.moon(c.W - 13, Math.max(11, (c.top || 0) + 8), 5); U.shootingStar(T, 6800, 7, [255, 250, 230]); nyHeart(c); U.satellite(T, R) }
 });
 S.define('world', {
   fields(c, D, T) { U.globeOcean(T, [40, 100, 140], [140, 180, 214]) },
@@ -83,8 +89,9 @@ function graticule(cache, c) {
   }
   return (cache.gr = Int32Array.from(out));
 }
-const BIPLANE = [SP(['..k......', 'kkkkkkkr.', '.rrrrrrrw', 'kkkkkkkr.', '..k..k...'], { k: [110, 40, 34], r: ARED, w: PAPER }),
-  SP(['.........', 'kkkkkkkr.', '.rrrrrrrw', 'kkkkkkkr.', '..k..k...'], { k: [110, 40, 34], r: ARED, w: PAPER })];
+/* an airmail biplane, nose to the right: upper and lower wing with struts, tail fin, the propeller flickering */
+const BIPLANE = [SP(['....rrrr..', 'r...k..k.w', 'rrrrrrrrk.', 'r...kkkk.w', '.....k.k..'], { k: [110, 40, 34], r: [196, 58, 48], w: [246, 234, 204] }),
+  SP(['....rrrr..', 'r...k..k..', 'rrrrrrrrkw', 'r...kkkk..', '.....k.k..'], { k: [110, 40, 34], r: [196, 58, 48], w: [246, 234, 204] })];
 const atlas = capitals => ({
   reach: 11,
   fields(c, D, T, cache) {
@@ -114,7 +121,7 @@ const atlas = capitals => ({
       const c = U.ctx(); gproj(c.view, -90, 25.4, c.W, c.H); const cz = GP[2], al = U.smooth(cz, .2, .4); if (al <= 0) return;
       const cx = GP[0], cy = GP[1], a = T / 2600, rx = 16, ry = 5, fl = (T / 90 | 0) & 1, back = Math.sin(a) > 0;
       U.setSurf('sea'); for (let j = 2; j < 26; j += 2) { const q = a - j * .07; if ((j >> 1) & 1) U.pxm(cx + Math.cos(q) * rx, cy + Math.sin(q) * ry, INK, (.55 - j * .018) * al) }
-      U.setSurf('any'); U.blitm(BIPLANE[fl], cx + Math.cos(a) * rx - 4, cy + Math.sin(a) * ry - 2, al, back);   /* a plane flies over land too */
+      U.setSurf('any'); const bx = Math.round(cx + Math.cos(a) * rx) - 5, by = Math.round(cy + Math.sin(a) * ry) - 2; U.blitm(BIPLANE[fl], bx, by, al, back); U.note('biplane', 'flier', bx, by, BIPLANE[0].w, BIPLANE[0].h, al, 0, back);   /* a plane flies over land too */
     } });
     return out;
   },
@@ -133,9 +140,12 @@ const GOOSE = [SP(['x...x', '.x.x.', '..x..'], { x: [236, 228, 210] }), SP(['...
 const RIP = [170, 200, 220];
 const LEAF_AT = [[-79.75, 42.4], [-78.1, 43.55], [-76.75, 43.62], [-73.33, 44.55], [-73.3, 41.03], [-72.7, 41.17]];   /* on the Lakes, Lake Champlain and Long Island Sound */
 const FALLS = [[230, 246, 252], [200, 230, 240], [150, 196, 220]], MIST = [236, 244, 248];
-const LAKER = SP(['ww.........', 'www......k.', 'wwwhhhhhhkk', 'rrrrrrrrrrr', '.rrrrrrrrr.'], { w: [240, 238, 230], k: [60, 50, 48], h: [96, 86, 80], r: [170, 50, 36] });
+/* a Great Lakes freighter (laker), bow to the right: the pilothouse forward, a long low hold, the engine house and
+   funnel aft */
+const LAKER = SP(['.k...........ww.', '.k..........www.', 'wwwhhhhhhhhhhwww', 'rrrrrrrrrrrrrrrr', '.rrrrrrrrrrrrr..'], { h: [96, 86, 80], k: [60, 50, 48], r: [170, 50, 36], w: [240, 238, 230] });
 const CANOPY = [[150, 96, 60], [176, 120, 50]];
-const SLOOP = SP(['...w...', '..ww...', '..www..', '.wwww..', '.wwwww.', '...k...', 'rkkkkkr', '.kkkkk.'], { w: [246, 240, 226], k: [70, 46, 34], r: [150, 40, 30] });
+/* a Hudson River sloop, bow to the right: one mast well forward, a big gaff mainsail and a jib */
+const SLOOP = SP(['..kkkk...', '..wwwk...', '.wwwwkw..', '.wwwwkww.', 'wwwwwkwww', 'kkkkkk..k', 'rrrrrrrrr', '.kkkkkkk.'], { k: [70, 46, 34], r: [150, 40, 30], w: [246, 240, 226] });
 /* little 3-px tree clumps on the surrounding land (never on counties) */
 const CLUMP = { w: 2, h: 2, cx: 0, cy: 0, m: 2, one: false, draw(X, Y, a, T, h, px) { const c0 = CANOPY[(h * 997) % 1 < .5 ? 0 : 1]; px(X, Y, c0, .75 * a); px(X + 1, Y, c0, .75 * a); px(X, Y + 1, CANOPY[0], .5 * a) } };
 S.define('ny', {
@@ -167,81 +177,117 @@ S.define('ny', {
         for (let xx = -1; xx < 6; xx++) px(X + xx, Y + 5, MIST, .7 * a);
         px(X - 1 + m, Y + 6, MIST, .55 * a); px(X + 2, Y + 6 + m, MIST, .5 * a); px(X + 5 - m, Y + 6, MIST, .55 * a); px(X + 1 - m, Y + 4 - m * 5, MIST, .35 * a); px(X + 4 + m, Y + 4 - m * 5, MIST, .35 * a);
       } }) }
-    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-79.1 + u * 2.7, 43.47 + u * .12])), kl = fitLevel(routeTest(rt, LAKER.w + 4, LAKER.h + 2, 7, 4, 1), 'laker');   /* a lake freighter crossing Lake Ontario */
-      if (kl) out.push({ id: 'laker', kind: 'mover', sprite: LAKER, ax: 5, ay: 3, kmin: kl, ext: 3, pos(T) { const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2, p = along(rt, lu); return [p[0], p[1], lf > .5] },
-        extra(X, Y, a, T, fl, px) { px(fl ? X + 11 : X - 1, Y + 4, RIP, .5 * a) } }) }
-    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-73.75 + u * 1.5, 40.38 - u * .25])), kl = fitLevel(routeTest(rt, SLOOP.w + 2, SLOOP.h + 3, 4, 8, 1), 'sloop');   /* a Hudson River sloop tacking off the coast */
-      if (kl) out.push({ id: 'sloop', kind: 'mover', sprite: SLOOP, ax: 3, ay: 7, kmin: kl, ext: 7, bob: T => Math.round(Math.sin(T / 800) * .6), pos(T) { const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2, p = along(rt, su); return [p[0], p[1], sf > .5] },
-        extra(X, Y, a, T, fl, px) { for (let j = 1; j < 4; j++) px(X + (fl ? 7 + j * 2 : -j * 2), Y + 7, RIP, (.5 - j * .12) * a) } }) }
+    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-79.1 + u * 2.7, 43.47 + u * .12])), kl = fitLevel(routeTest(rt, LAKER.w + 4, LAKER.h + 2, 10, 4, 1), 'laker');   /* a lake freighter crossing Lake Ontario */
+      if (kl) out.push({ id: 'laker', kind: 'mover', sprite: LAKER, ax: 8, ay: 3, kmin: kl, ext: 3, pos(T) { const lf = (T % 120000) / 120000, lu = lf < .5 ? lf * 2 : 2 - lf * 2, p = along(rt, lu); return [p[0], p[1], lf > .5] },
+        extra(X, Y, a, T, fl, px) { px(fl ? X + LAKER.w : X - 1, Y + 4, RIP, .5 * a) } }) }
+    { const rt = route(L, [0, .25, .5, .75, 1].map(u => [-73.75 + u * 1.5, 40.38 - u * .25])), kl = fitLevel(routeTest(rt, SLOOP.w + 2, SLOOP.h + 3, 5, 8, 1), 'sloop');   /* a Hudson River sloop tacking off the coast */
+      if (kl) out.push({ id: 'sloop', kind: 'mover', sprite: SLOOP, ax: 4, ay: 7, kmin: kl, ext: 7, bob: T => Math.round(Math.sin(T / 800) * .6), pos(T) { const sf = (T % 90000) / 90000, su = sf < .5 ? sf * 2 : 2 - sf * 2, p = along(rt, su); return [p[0], p[1], sf > .5] },
+        extra(X, Y, a, T, fl, px) { for (let j = 1; j < 4; j++) px(X + (fl ? SLOOP.w + j * 2 : -j * 2), Y + 7, RIP, (.5 - j * .12) * a) } }) }
     return out;
   },
   sky(c, T) {   /* a skein of geese migrating south-west every ~26 s (fliers on a screen path) */
     const per = 26000, ph = (T % per) / 9000, { W, H } = c;
     if (ph < 1 && !still()) {
       const r = rng(Math.floor(T / per) + 5), x0 = W + 10 - ph * (W + 50), y0 = H * (.35 + r() * .4) + ph * H * .12, fl = (T / 260 | 0) & 1;
-      U.setSurf('any'); for (let j = 0; j < 7; j++) { const side = j & 1 ? 1 : -1, rank = (j + 1) >> 1; U.blitm(GOOSE[(fl + j) & 1], x0 + rank * 5, y0 + side * rank * 3.2, .95) }
+      U.setSurf('any'); for (let j = 0; j < 7; j++) { const side = j & 1 ? 1 : -1, rank = (j + 1) >> 1, gx = Math.round(x0 + rank * 5), gy = Math.round(y0 + side * rank * 3.2); U.blitm(GOOSE[(fl + j) & 1], gx, gy, .95); U.note('goose' + j, 'flier', gx, gy, 5, 3, .95) }
     }
   }
 });
 
-/* ================= NEW YORK CITY: skylines (frame props along the bottom of the home view) ================= */
-const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96];
-function buildSkyline(W, H) {
-  // pixel lists: idx, kind (0 body,1 window,2 lit crown,3 beacon,4 flame,5 statue,6 cable light,7 edge,10 white crown)
+/* ================= NEW YORK CITY: skylines (frame props along the bottom of the home view) =================
+   The skyline as seen from the Upper Bay, looking north: from left (west) to right (east) the Statue of Liberty on
+   Liberty Island, Lower Manhattan round One World Trade Center, the Brooklyn Bridge, then Midtown behind it with the
+   Empire State and Chrysler Buildings, in that order because that is their order by longitude (One WTC 74.013 W,
+   the bridge's towers 73.999 and 73.994 W, Empire State 73.986 W, Chrysler 73.975 W). Heights are to one scale,
+   0.088 rows per metre: One WTC roof 417 m, spire tip 541 m; Empire State 86th-floor setback 320 m, roof 381 m, tip
+   443 m; Chrysler 319 m (CTBUH). The statue and the bridge are nearer the viewer, so drawn about three times larger.
+   Light from the top left, as in every scene: roof lines and left-hand edges lit (7), right-hand columns in shade (11). */
+const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96], NIGHT_SHADE = [22, 23, 52];
+/* the colour keys of the landmark exports (art/nyc/landmarks/*.png.keys.json) -> skyline pixel kinds */
+const LM_KIND = { body: 0, win: 1, top: 2, beacon: 3, flame: 4, statue: 5, cable: 6, edge: 7, crown: 10, shade: 11, statue_shade: 13 };
+function buildSkyline(W, H, fits) {
+  // pixel lists: idx, kind (0 body, 1 window, 2 lit crown, 3 beacon, 4 flame, 5 statue, 6 cable light, 7 lit roof or left edge,
+  // 10 white crown, 11 shaded right side, 13 statue in shade)
   const I = [], K = [], Hh = [], G = []; let grp = 0; const put = (x, h, k) => { if (x < 0 || x >= W || h < 0 || h >= H) return; I.push((H - 1 - h) * W + x); K.push(k); Hh.push((hash(x, h) * 255) | 0); G.push(grp) };
   const r = rng(19);
-  const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : (wx > 0 && wx < w - 1 && wx % 2 === 1 && y % 3 === 1 && y < h - 2) ? 1 : 0) } };
+  const win = (x, x0, x1, y, top) => x > x0 && x < x1 && (x - x0) % 2 === 1 && y % 3 === 1 && y < top - 2;
+  const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : wx === w - 1 && w > 2 ? 11 : win(x, x0, x0 + w - 1, y, h) ? 1 : 0) } };
   const done = () => ({ I: Int32Array.from(I), K: Uint8Array.from(K), Hh: Uint8Array.from(Hh), G: Uint16Array.from(G), ng: grp + 1 });
-  // Statue of Liberty on her star-fort island, far left
-  const sx = Math.max(6, Math.round(W * .06)); grp++;
-  for (let x = sx - 6; x <= sx + 6; x++) put(x, 0, 0);
-  for (let x = sx - 4; x <= sx + 4; x++) put(x, 1, 0);
-  for (let y = 2; y < 8; y++) for (let x = sx - 2; x <= sx + 2; x++) put(x, y, y === 7 ? 7 : 0);
-  for (let y = 8; y < 17; y++) for (let x = sx - 1 - (y < 11 ? 1 : 0); x <= sx + 1; x++) put(x, y, 5);
-  put(sx, 17, 5); put(sx - 1, 17, 5); put(sx, 18, 5); put(sx - 1, 18, 5); put(sx - 2, 19, 5); put(sx, 19, 5); put(sx + 1, 19, 5); put(sx - 1, 20, 5);
-  for (let y = 14; y < 21; y++) put(sx + 2, y, 5);
-  put(sx + 2, 21, 4); put(sx + 2, 22, 4); put(sx + 3, 22, 4);
-  put(sx - 2, 12, 5); put(sx - 2, 13, 5);
-  // Brooklyn Bridge: two gothic towers with necklace-lit cables
-  grp++; const b0 = Math.round(W * .15), b1 = Math.round(W * .2), b2 = Math.round(W * .32), b3 = Math.round(W * .37), deck = 5, tw = 15;
-  for (let x = b0; x <= b3; x++) put(x, deck, 0);
-  for (const tx of [b1, b2]) for (let y = 0; y < tw; y++) for (let x = tx - 1; x <= tx + 1; x++) if (!(x === tx && y > deck + 2 && y < tw - 3)) put(x, y, y === tw - 1 ? 7 : 0);
-  const cable = (xa, ha, xb, hb, sag) => { for (let x = xa; x <= xb; x++) { const f = (x - xa) / (xb - xa), h = Math.round(ha + (hb - ha) * f - sag * 4 * f * (1 - f)); put(x, h, (x & 1) ? 6 : 0) } };
-  cable(b1 + 1, tw - 1, b2 - 1, tw - 1, tw - deck - 2); cable(b0, deck + 1, b1 - 1, tw - 1, 2); cable(b2 + 1, tw - 1, b3, deck + 1, 2);
-  // downtown + midtown clusters with the landmark trio, clear of the zoom buttons: everything iconic ends by W-24
-  const chr = Math.min(Math.round(W * .72), W - 29), esb = Math.min(Math.round(W * .62), chr - 15), wtc = Math.min(Math.round(W * .45), esb - 26);
-  const prof = xx => { const dt = Math.exp(-(((xx - wtc) / (W * .08)) ** 2)), mt = Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2)); return 6 + 16 * Math.max(dt, mt) };
-  let x = b3 + 3;
-  while (x < W) {
+  /* the landmarks are drawn in Aseprite (art/nyc/landmarks/<id>.aseprite) and come from the generated module
+     web/js/gen/landmarks.js (tools/aseprite/png_to_sp.py; never edit it): stamp(name, cx) stands one on the ground
+     centred on column cx, each pixel's colour key turned into its kind so the themes recolour it */
+  const gen = name => window.KM_GEN && window.KM_GEN[name];
+  const stamp = (name, cx) => { const g = gen(name); if (!g) return; grp++; const rows = g.frames[0], x0 = cx - (g.w >> 1);
+    for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) { const ch = rows[r][c]; if (ch !== '.') put(x0 + c, g.h - 1 - r, LM_KIND[g.legend[ch]]) } };
+  /* fits(pts): may these screen pixels hold the skyline (open water at the home view, clear of the interface)? */
+  const clear = (name, cx) => { const g = gen(name); if (!g || !fits) return true; const rows = g.frames[0], x0 = cx - (g.w >> 1), pts = [];
+    for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (rows[r][c] !== '.') pts.push([x0 + c, H - g.h + r]); return fits(pts) };
+  // the Statue of Liberty on Fort Wood's star walls, far left; she faces the viewer, so the torch (her right hand) is on our left
+  stamp('NYC_STATUE', Math.max(7, Math.round(W * .06)));
+  // Lower Manhattan round One World Trade Center, the Brooklyn Bridge to its right, Midtown behind and right of the bridge;
+  // everything iconic ends by W-24, clear of the zoom buttons
+  const bc = Math.round(W * .415), bw = window.KM_GEN && window.KM_GEN.NYC_BRIDGE ? window.KM_GEN.NYC_BRIDGE.w >> 1 : 21, b0 = bc - bw, b3 = bc + bw;   /* the bridge's ends */
+  const chr = Math.min(Math.round(W * .7), W - 29), wtc = Math.min(Math.round(W * .22), b0 - 7);
+  /* the Empire State stands at W*.6 if it can; if the map's land is there (Rockaway on a wide screen), at the nearest
+     column to the left, still east of the bridge, where all of it stands over water: the fillers give way to it */
+  let esb = Math.min(Math.round(W * .6), chr - 12);
+  for (let x = esb, lo = b3 + 8; x >= lo; x--) if (clear('NYC_ESB', x)) { esb = x; break }
+  const dt = xx => 5 + 15 * Math.exp(-(((xx - wtc) / (W * .06)) ** 2)), mt = xx => 5 + 13 * Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2));
+  const fill = (xa, xb, prof) => { let x = xa; while (x < xb) {
     if (Math.abs(x - wtc) < 6 || Math.abs(x - esb) < 7 || Math.abs(x - chr) < 6) { x++; continue }
-    const w = 3 + (r() * 5 | 0), h = Math.round(prof(x) * (.6 + r() * .6)); box(x, w, h); if (r() < .25 && w > 3) box(x + 1, w - 2, h + 3); x += w + (r() < .35 ? 1 : 0);
-  }
-  // One World Trade Center: tapering, chamfered, with antenna
-  grp++;
-  for (let y = 0; y < 36; y++) { const hw = Math.round(4.5 - y * 2.2 / 36); for (let xx = wtc - hw; xx <= wtc + hw; xx++) put(xx, y, xx === wtc - hw ? 7 : ((xx - wtc + hw) % 2 === 1 && y % 3 === 1 && Math.abs(xx - wtc) < hw ? 1 : 0)) }
-  for (let y = 36; y < 46; y++) put(wtc, y, y === 45 ? 3 : 0);
-  // Empire State Building: setbacks + lit top in the colours of the night
-  grp++; let y0 = 0; for (const [hw, top] of [[5, 20], [4, 27], [3, 31], [2, 34], [1, 37]]) { for (let y = y0; y < top; y++) for (let xx = esb - hw; xx <= esb + hw; xx++) put(xx, y, top >= 31 ? 2 : ((xx - esb + hw) % 2 === 1 && y % 3 === 1 && Math.abs(xx - esb) < hw ? 1 : 0)); y0 = top }
-  for (let y = 37; y < 45; y++) put(esb, y, y === 44 ? 3 : 2);
-  // Chrysler: shaft, then the stepped sunburst crown in white light, then the needle
-  grp++; for (let y = 0; y < 22; y++) for (let xx = chr - 4; xx <= chr + 4; xx++) put(xx, y, (xx - chr + 4) % 2 === 1 && y % 3 === 1 && Math.abs(xx - chr) < 4 ? 1 : 0);
-  for (let y = 22; y < 34; y++) { const hw = Math.max(0, 3 - ((y - 22) / 3 | 0)); for (let xx = chr - hw; xx <= chr + hw; xx++) put(xx, y, (Math.abs(xx - chr) === hw && (y & 1)) || (y - 22) % 3 === 2 ? 10 : 0) }
-  for (let y = 34; y < 40; y++) put(chr, y, 0);
+    const w = Math.min(3 + (r() * 5 | 0), xb - x); if (w < 2) break; const h = Math.round(prof(x) * (.6 + r() * .6)); box(x, w, h); if (r() < .25 && w > 3) box(x + 1, w - 2, h + 3); x += w + (r() < .35 ? 1 : 0) } };
+  fill(Math.max(0, wtc - 12), b0 - 1, dt);   /* downtown only: not over New Jersey */
+  fill(b3 + 2, W, mt);
+  // the Brooklyn Bridge: two granite towers with their pair of gothic arches, the necklace-lit cables, the deck; one
+  // fixed size, centred between Lower Manhattan and Midtown
+  stamp('NYC_BRIDGE', bc);
+  // One World Trade Center: the chamfered taper and the spire; the Empire State Building: the setbacks of the 72nd,
+  // 81st and 86th floors, its top 30 floors lit in the colours of the night; the Chrysler Building: the terraced crown
+  // of arches with its triangular windows in white light, the needle
+  stamp('NYC_ONE_WTC', wtc); stamp('NYC_ESB', esb); stamp('NYC_CHRYSLER', chr);
   return done();
 }
 /* the skyline as frame props: one item per building group (a house, a tower, the bridge, the statue), each shown only
    if all of it (and its glow) stands over water at the home view. colour(kind, h, i, T, k): the pixel's colour;
-   glow: [kind, colour, alpha] for the light round a flame */
+   glow: [kind, colour, alpha] for the light round a flame. A group that would stand under the interface (the answer
+   panel, the zoom buttons, the overview, the header, the carousel arrows) is left out: it would be hidden, or show
+   through the panel as a ghost (sprites.ui). The boxes are read from the page once per layout, as uiKeep does; the
+   answer panel may still be sliding in then, so it is taken as its width standing on the bottom edge, dock px tall. The
+   zoom buttons slide with the panel (CSS transition on bottom): while they move, a copy without the transition, put
+   there for the measurement, gives where they will rest (read mid-slide, the skyline lost or kept buildings by the
+   frame the layout changed on, and a resized page differed from a fresh one: tools/vt motion.resize) */
+const UI_SEL = ['header.bar', '#sheet', '.zoom', '#mini', '#prev', '#next', '#prevcap', '#nextcap'];
+function restRect(e) {
+  if (!e.getAnimations || !e.getAnimations().length) return e.getBoundingClientRect();
+  const k = e.cloneNode(true); k.removeAttribute('id'); for (const n of k.querySelectorAll('[id]')) n.removeAttribute('id');
+  k.style.transition = 'none'; k.style.visibility = 'hidden'; k.setAttribute('aria-hidden', 'true'); e.parentNode.insertBefore(k, e);
+  const r = k.getBoundingClientRect(); k.remove(); return r;
+}
+function uiBoxes(P) {
+  const c = U.ctx(), css = c && c.css || 1, cv = typeof document !== 'undefined' && document.getElementById('pc'), cr = cv && cv.getBoundingClientRect(), out = [];
+  if (!cr || !cr.width) return out;
+  for (const q of UI_SEL) {
+    const e = document.querySelector(q); if (!e || e.closest('.hide')) continue; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) continue;
+    const r = q === '.zoom' ? restRect(e) : e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    out.push([(r.left - cr.left) * css, q === '#sheet' && P.dock ? P.H - P.dock : (r.top - cr.top) * css, (r.right - cr.left) * css, q === '#sheet' && P.dock ? P.H : (r.bottom - cr.top) * css]);
+  }
+  return out;
+}
 function skylineFrames(P, colour, glow, pre) {
-  const { M, W, H, home } = P, sk = buildSkyline(W, H), { I, K, Hh, G } = sk, groups = new Map();
+  const { M, W, H, home } = P, ui = uiBoxes(P);
+  const okPx = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) };   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
+  const underUi = (x0, y0, x1, y1) => ui.some(b => x0 < b[2] && x1 + 1 > b[0] && y0 < b[3] && y1 + 1 > b[1]) || (typeof lblHit === 'function' && lblHit(x0, y0, x1 + 1, y1 + 1));   /* the interface, or a map label (app.js) */
+  const fits = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { if (!okPx(x, y)) return false; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) } return !underUi(x0, y0, x1, y1) };
+  const sk = buildSkyline(W, H, fits), { I, K, Hh, G } = sk, groups = new Map();
   for (let k = 0; k < I.length; k++) { let g = groups.get(G[k]); if (!g) groups.set(G[k], g = []); g.push(k) }
   const out = [];
   for (const [g, ks] of groups) {
     const pts = ks.map(k => [I[k] % W, (I[k] / W) | 0]), extra = [];
     if (glow) for (const k of ks) if (K[k] === glow[0]) { const x = I[k] % W, y = (I[k] / W) | 0; for (const [dx, dy] of glow[3] || [[-1, 0], [1, 0], [0, -1]]) extra.push([x + dx, y + dy]) }
     const all = pts.concat(extra);
-    if (!all.every(([x, y]) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) })) continue;   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
+    if (!all.every(([x, y]) => okPx(x, y))) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+    if (underUi(x0, y0, x1, y1)) continue;
     const ve = pre ? pre(sk, ks) : null;
     out.push({ id: 'sky' + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
       for (let q = 0; q < ks.length; q++) { const k = ks[q], c0 = colour(K[k], Hh[k], I[k], T, k, ve); if (c0) px(X + pts[q][0] - x0, Y + pts[q][1] - y0, c0, a) }
@@ -250,8 +296,9 @@ function skylineFrames(P, colour, glow, pre) {
   }
   return out;
 }
-const FERRY = SP(['......f......', '.....www.....', '..wwwwwwwww..', '.wywywywywyw.', 'kooooooooooook', '.ooooooooooo.', '..ddddddddd..'],
-  { f: [230, 40, 40], w: [244, 244, 236], y: [255, 214, 110], o: [255, 122, 28], d: [176, 70, 20], k: [60, 30, 20] });
+/* the Staten Island Ferry: orange from the waterline up, double-ended (a pilothouse at each end, so it never turns
+   round), one mast amidships */
+const FERRY = SP(['......f......', '..ow..k..wo..', '.ooooooooooo.', '.oyoyoyoyoyo.', 'ooooooooooooo', '.ddddddddddd.', '..kkkkkkkkk..'], { d: [176, 70, 20], f: [230, 40, 40], k: [60, 30, 20], o: [255, 122, 28], w: [244, 244, 236], y: [255, 214, 110] });
 const ESB_CYCLE = [[255, 60, 170], [60, 230, 255], [255, 230, 60], [240, 240, 255]];
 const SHORE_COLS = [[255, 206, 120], [255, 220, 150], [255, 236, 190], [255, 196, 110], [255, 150, 200], [140, 220, 255]];
 const WIN_W = [255, 214, 120], WIN_C = [170, 220, 255], BEACON_ON = [255, 50, 40], BEACON_OFF = [90, 20, 30], FL1 = [255, 140, 40], FL2 = [255, 210, 90], STAT1 = [92, 168, 148], STAT2 = [70, 140, 126], CABLE = [255, 240, 200], CROWN = [236, 236, 222];
@@ -307,52 +354,45 @@ const nightHarbour = sub => ({
         case 2: return (h & 3) ? ESB_CYCLE[(T / 4000 | 0) % 4] : NIGHT_EDGE;
         case 3: return (T / 600 | 0) & 1 ? BEACON_ON : BEACON_OFF;
         case 4: return ((T / 140 | 0) & 3) === 3 ? FL1 : FL2;
-        case 5: return h < 60 ? STAT1 : STAT2;
-        case 6: return CABLE; case 7: return NIGHT_EDGE; case 10: return CROWN;
+        case 5: return STAT1; case 13: return STAT2;
+        case 6: return CABLE; case 7: return NIGHT_EDGE; case 10: return CROWN; case 11: return NIGHT_SHADE;
         default: return NIGHT_BODY;
       }
-    }, [4, FL2, .3, [[-1, 0], [1, 0], [0, -1], [2, 0]]]));   /* the torch's glow */
+    }, [4, FL2, .3]));   /* the torch's glow */
   }
 });
 S.define('nyc', nightHarbour(false));
 S.define('nysub', nightHarbour(true));
 S.define('nyhd', nightHarbour(false));
 
-/* ================= PHILIPPINES islands: tropical turquoise sea ================= */
-const BANGKA = SP(['......r.......', '......ry......', '......ryy.....', '......ryyb....', '......ryybb...', '......ryybbb..', '......m.......', 'pppppppppppppp', '.h.wwwwwwwww.h', '..hhhhhhhhhh..', 'ff..........ff'],
-  { r: [230, 50, 60], y: [255, 206, 50], b: [40, 90, 200], m: [90, 60, 40], p: [214, 190, 130], h: [120, 70, 40], w: [250, 250, 240], f: [214, 190, 130] });
-const VINTA = SP(['..ry.......', '..rygb.....', '..rygbry...', '..rygbrygb.', '..rygbrygb.', '..rygbryg..', '....m......', 'khhhhhhhhhk', '.hhhhhhhhh.'],
-  { r: [230, 40, 50], y: [255, 210, 30], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], k: [60, 36, 24] });
+/* ================= PHILIPPINES islands: Coral Triangle shallows ================= */
+/* a paraw-style bangka: a slim painted hull with upswept bow and stern, a bamboo
+   outrigger float (katig) along the waterline on its crossbeams, a tall sail with a red foot, a green hull band
+   (a common bangka paint; with blue, the white, red and blue together read as the flag) */
+const BANGKA = SP(['.......m......', '......wm......', '.....wwm......', '....wwwm......', '...wwwwm......', '..rrrrrm......', 'h......m.....h', '.hwwwwwwwwwwh.', '.hbbbbbbbbbbh.', 'ffffffffffffff'], { b: [36, 132, 72], f: [214, 190, 130], h: [120, 70, 40], m: [90, 60, 40], r: [230, 50, 60], w: [250, 250, 240] });
+/* a vinta: a lug sail in vertical strips (a generic repeat of red, yellow, white, green and blue; sail patterns belong
+   to families and clans, so none is copied), a slim hull with the forked prow and stern of the boat, and its bamboo
+   outrigger float on two crossbeams */
+const VINTA = SP(['...ry........', '...rywg......', '...rywgbr....', '...rywgbryw..', '...rywgbryw..', '...rywgbry...', '.....m.......',
+  'k....m......k', '.kHHHHHHHHHk.', 'k.hhhhhhhhh.k', '...o.....o...', '.fffffffffff.'],
+  { r: [230, 40, 50], y: [255, 210, 30], w: [250, 250, 240], g: [30, 170, 90], b: [30, 110, 220], m: [90, 60, 40], h: [110, 64, 36], H: [150, 96, 56], k: [60, 36, 24], o: [90, 60, 40], f: [214, 190, 130] });
 const TPAL = { f: [60, 130, 90], s: [110, 90, 50], S: [150, 130, 70], h: [70, 150, 100] };
 const TURTLE = [SP(['.f.f.', '.sss.', 'hsSs.', '.sss.', '.f.f.'], TPAL), SP(['f...f', '.sss.', 'hsSs.', '.sss.', 'f...f'], TPAL)];
-const PF_Y = [252, 209, 22], PF_INK = [176, 120, 0];
-const STAR = ['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', 'xx...xx'];
-/* the flag's sun (and, with stars, its three stars round it) as one sprite: 0 = gold, 1 = dark-gold outline.
-   stars: a bit mask of the stars shown (7 = all three) */
-const SUNS = {};
-function sunSprite(r, stars) {
-  const key = r + '|' + stars; if (SUNS[key]) return SUNS[key];
-  const m = new Map(), put = (X, Y) => m.set(Math.round(X) + ',' + Math.round(Y), 1), L = r * 2.2, Lm = r * 1.75;
-  for (let q = 0; q < 8; q++) {
-    const a0 = q * Math.PI / 4;
-    { const ca = Math.cos(a0), sa = Math.sin(a0); for (let j = r - 1; j <= L; j += .5) { const ww = Math.max(.6, (1 - (j - r) / (L - r)) * r * .16); for (let o = -ww; o <= ww; o += .5) put(ca * j - sa * o, sa * j + ca * o) } }
-    for (const da of [-.19, .19]) { const ca = Math.cos(a0 + da), sa = Math.sin(a0 + da); for (let j = r + 2; j <= Lm; j += .5) put(ca * j, sa * j) }
-  }
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) put(dx, dy);
-  for (let k = 0; k < 3; k++) if (stars & (1 << k)) { const an = -Math.PI / 2 + k * 2 * Math.PI / 3 + .3, x = Math.round(Math.cos(an) * r * 3.4) - 3, y = Math.round(Math.sin(an) * r * 3.4) - 3; STAR.forEach((row, yy) => { for (let xx = 0; xx < 7; xx++) if (row[xx] === 'x') put(x + xx, y + yy) }) }
-  const list = [];
-  for (const kk of m.keys()) { const [x, y] = kk.split(',').map(Number); list.push(x, y, 0); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (!m.has((x + dx) + ',' + (y + dy))) list.push(x + dx, y + dy, 1) }
-  const seen = new Set(), out = []; for (let k = 0; k < list.length; k += 3) { const kk = list[k] + ',' + list[k + 1]; if (list[k + 2] === 0 || !m.has(kk)) { if (list[k + 2] === 1 && seen.has(kk)) continue; seen.add(kk); out.push(list[k], list[k + 1], list[k + 2]) } }
-  if (stars && stars !== 7) { const full = sunSprite(r, 7); out.push(-full.ox, -full.oy, -1, full.w - 1 - full.ox, full.h - 1 - full.oy, -1) }   /* the same box as with all stars (transparent corners), so the anchor stays put */
-  return (SUNS[key] = SPL(out, [PF_Y, PF_INK]));
+/* the sun as nature shows it, not the flag's emblem: a round disc with two hard-edged glow rings (whole pixels, no
+   partial alpha, no rays, no stars). pal: [disc, inner ring, outer ring] */
+const SUN_LOW = [[255, 170, 84], [246, 138, 58], [226, 104, 50]];    /* a low, hazy orange sun over the sunset sea (the field round it is a darker orange, so values fall off outward) */
+const SUN_HIGH = [[255, 246, 204], [255, 222, 124], [236, 198, 112]]; /* a high, pale sun on the islands' bright sea */
+const SUNS = new Map();
+function sunDisc(r, pal) {
+  if (!SUNS.has(pal)) SUNS.set(pal, {}); const memo = SUNS.get(pal); if (memo[r]) return memo[r];
+  const r1 = r + Math.max(1, Math.round(r * .22)), r2 = r1 + Math.max(2, Math.round(r * .3)), out = [];
+  for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { const d = Math.sqrt(dx * dx + dy * dy); if (d <= r2 + .3) out.push(dx, dy, d <= r + .3 ? 0 : d <= r1 + .3 ? 1 : 2) }
+  return (memo[r] = SPL(out, pal));
 }
-/* the sun searched once on the home mask (with its stars if they fit, else alone); returns the item or null */
-function flagSunItem(P, sr, prefer, stars, sprite) {
-  for (const st of stars ? [7, 0] : [0]) {
-    const sp = sunSprite(sr, st), at = P.findSprite(P.M, P.reg || P.safe, prefer, sp, sp.ox, sp.oy, 1, P.keep, Math.round(sr * 1.2));   /* every pixel of the sun and its stars on open water */
-    if (at) return { id: 'sun', kind: 'prop', sprite: st && sprite ? sprite : sp, m: [at[0] / P.kH, at[1] / P.kH], ax: sp.ox, ay: sp.oy, kmin: P.kH, at, stars: st, sr };
-  }
-  return null;
+/* the sun searched once on the home mask; returns the item or null */
+function sunDiscItem(P, sr, prefer, pal) {
+  const sp = sunDisc(sr, pal), at = P.findSprite(P.M, P.reg || P.safe, prefer, sp, sp.ox, sp.oy, 1, P.keep, Math.round(sr * 1.2));   /* every pixel of the sun and its rings on open water */
+  return at ? { id: 'sun', kind: 'prop', sprite: sp, m: [at[0] / P.kH, at[1] / P.kH], ax: sp.ox, ay: sp.oy, kmin: P.kH, at, sr } : null;
 }
 const PALM = (() => {   /* a coconut palm leaning in from the left edge */
   const p = [], put = (x, y, k) => p.push(x, y, k), cx = 17, cy = 9;
@@ -367,7 +407,7 @@ const PALM = (() => {   /* a coconut palm leaning in from the left edge */
 })();
 const PHI_RAMP = [[0, [72, 200, 208]], [2, [72, 200, 208]], [3, [48, 178, 204]], [4.4, [48, 178, 204]], [5.2, [30, 150, 192]], [7, [30, 150, 192]], [10, [20, 124, 176]], [22, [16, 100, 158]]];
 (() => { const r = PHI_RAMP, last = r.length - 1; r.lo = []; r.hi = []; r.f = new Float32Array(256); r.lo32 = new Uint32Array(256); r.hi32 = new Uint32Array(256); for (let v = 0; v < 256; v++) { const pd = v / 3; let k = 0; while (k < last && r[k + 1][0] <= pd) k++; r.lo[v] = r[k][1]; r.hi[v] = r[Math.min(last, k + 1)][1]; r.f[v] = k < last ? (pd - r[k][0]) / (r[k + 1][0] - r[k][0]) : 0; r.lo32[v] = PACK(r.lo[v]); r.hi32[v] = PACK(r.hi[v]) } })();
-const FISH = [14, 84, 120], WAKE = [240, 252, 250], CORAL = [[120, 200, 190], [200, 232, 220], [100, 180, 170]];
+const FISH = [14, 84, 120], WAKE = [240, 252, 250], FOAM = [150, 224, 226], CORAL = [[120, 200, 190], [200, 232, 220], [100, 180, 170]];
 S.define('phi', {
   reach: 22,
   fields(c, D, T) {
@@ -381,16 +421,16 @@ S.define('phi', {
   },
   place(P) {
     const { M, safe, kH, W, H, L, findLane, laneMover, fitLevel, home, keep } = P, out = [], sr = Math.round(Math.min(W, H) * .045);
-    const sun = flagSunItem(P, sr, [home.x + W * .76, home.y + H * .26], true); if (sun) out.push(sun);   /* the flag's sun in open sea at the upper right of the home view */
+    const sun = sunDiscItem(P, sr, [home.x + W * .76, home.y + H * .26], SUN_HIGH); if (sun) out.push(sun);   /* a pale high sun in open sea at the upper right of the home view */
     const ln = findLane(M, { x0: safe.x0, x1: safe.x1, y0: home.y + Math.round(H * .35), y1: Math.min(safe.y1, home.y + Math.round(H * .9)) }, home.y + H * .64, BANGKA.w, BANGKA.h, BANGKA.w * 4, keep, 10);
     if (ln) out.push(laneMover('bangka', BANGKA, ln, kH, 9, .2, { ext: 12,   /* the bangka sails a lane of open sea */
-      extra(X, Y, a, T, back, px) { for (let j = 1; j < 7; j++) px(Math.round(back ? X + BANGKA.w + j * 1.6 : X - j * 1.6), Y + BANGKA.h - 1 + (j & 1), WAKE, (.55 - j * .07) * a) } }));
+      extra(X, Y, a, T, back, px) { for (let j = 1; j < 7; j++) px(Math.round(back ? X + BANGKA.w + j * 1.6 : X - j * 1.6), Y + BANGKA.h - 1 + (j & 1), j < 4 ? WAKE : FOAM, a) } }));   /* opaque wake: white, then sea foam */
     const tl = findLane(M, { x0: safe.x0, x1: safe.x1, y0: home.y + Math.round(H * .2), y1: Math.min(safe.y1, home.y + Math.round(H * .85)) }, home.y + H * .4, 5, 5, 40, keep);
     if (tl) { const len = (tl.x1 - tl.x0 - 5) / kH, per = 60000;   /* a pawikan (sea turtle) surfaces now and then and paddles across a lane of open sea */
       out.push({ id: 'turtle', kind: 'mover', sprite: T => TURTLE[(T / 500 | 0) & 1], kmin: kH, alpha: T => { const f = (T % per) / 30000; return f >= 1 ? 0 : .9 * Math.min(1, f * 30, (1 - f) * 30) },
         pos: T => { const f = Math.min(1, (T % per) / 30000); return [tl.x0 / kH + f * len, tl.y / kH, true] } }) }
     { const [vx, vy] = L.P('', 121.5, 6.5), kv = fitLevel((Mk, k) => Mk.boxWater(Math.round(vx * k) - 8, Math.round(vy * k) - 7, VINTA.w + 5, VINTA.h + 5, 1), 'vinta');   /* a vinta in the Sulu Sea */
-      if (kv) out.push({ id: 'vinta', kind: 'prop', sprite: VINTA, m: [vx, vy], ax: 5, ay: 4, kmin: kv, bob: T => Math.round(Math.sin(T / 700) * .6) }) }
+      if (kv) out.push({ id: 'vinta', kind: 'prop', sprite: VINTA, m: [vx, vy], ax: 6, ay: 4, kmin: kv, bob: T => Math.round(Math.sin(T / 700) * .6) }) }
     for (let f = 0; f < 3; f++) { const at = P.findOpen(M, safe, [home.x + W * (.15 + hash(f, 3) * .7), home.y + H * (.2 + hash(f, 4) * .6)], 22, keep); if (!at) continue; const R = 8 + hash(f, 5) * 8;   /* fish schools circling spots of deep water */
       out.push({ id: 'fish' + f, kind: 'mover', sprite: boxSp(1, 1), m: [at[0] / kH, at[1] / kH], kmin: kH, ext: 20,
         extra(X, Y, a, T, fl, px) { const an = T / (2600 + f * 500) + f * 2, dx = Math.cos(an + 1.6) > 0 ? 1 : -1; for (let j = 0; j < 5; j++) { const x = Math.round(X + Math.cos(an - j * .13) * R + (j & 1)), y = Math.round(Y + Math.sin(an - j * .13) * R * .6 + (j % 3 - 1)); px(x, y, FISH, .8 * a); px(x + dx, y, FISH, .5 * a) } } }) }
@@ -400,14 +440,14 @@ S.define('phi', {
   }
 });
 
-/* ================= PHILIPPINE flag-colour sky (provinces, Metro Manila) =================
-   The sky is a field graded by the distance from the sun's map position (a pale cream field round the sun, gold, flag
-   red, then flag blue), dithered on the map's pixel grid and flat right next to land, so tiny islets never hide in the
+/* ================= PHILIPPINE sunset sea (provinces, Metro Manila) =================
+   The sky is a field graded by the distance from the sun's map position (a hazy orange field round the sun, gold,
+   red, then deep blue), dithered on the map's pixel grid and flat right next to land, so tiny islets never hide in the
    checker. No buffer per sun position: one buffer per scene, refilled only when the raster changes. */
-const PF_GRAD = [[0, [255, 246, 214]], [.06, [255, 236, 170]], [.12, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
+const SUNSET_GRAD = [[0, [236, 120, 52]], [.06, [240, 150, 56]], [.12, [246, 184, 60]], [.2, [214, 84, 52]], [.3, [168, 28, 50]], [.44, [96, 30, 96]], [.6, [22, 52, 140]], [.8, [12, 38, 108]], [1.2, [8, 26, 76]]];
 const GRADN = 1024, GRAD_LO = new Uint8Array(GRADN * 3), GRAD_HI = new Uint8Array(GRADN * 3), GRAD_F = new Float32Array(GRADN);
-(() => { const last = PF_GRAD.length - 1; for (let q = 0; q < GRADN; q++) { const t = q / GRADN * 1.3; let k = 0; while (k < last && PF_GRAD[k + 1][0] <= t) k++; const a = PF_GRAD[k][1], b = PF_GRAD[Math.min(last, k + 1)][1]; GRAD_LO.set(a, q * 3); GRAD_HI.set(b, q * 3); GRAD_F[q] = k < last ? (t - PF_GRAD[k][0]) / (PF_GRAD[k + 1][0] - PF_GRAD[k][0]) : 0 } })();
-function flagSky(c, D, cache, sx, sy, lift) {
+(() => { const G = SUNSET_GRAD, last = G.length - 1; for (let q = 0; q < GRADN; q++) { const t = q / GRADN * 1.3; let k = 0; while (k < last && G[k + 1][0] <= t) k++; const a = G[k][1], b = G[Math.min(last, k + 1)][1]; GRAD_LO.set(a, q * 3); GRAD_HI.set(b, q * 3); GRAD_F[q] = k < last ? (t - G[k][0]) / (G[k + 1][0] - G[k][0]) : 0 } })();
+function sunsetSea(c, D, cache, sx, sy, lift) {
   const { d, ids, W, H, mox, moy } = c, n = W * H, R = Math.max(W, H);
   if (cache.fk !== c.rv + ',' + sx + ',' + sy || !cache.sky || cache.sky.length !== n * 3) {
     cache.fk = c.rv + ',' + sx + ',' + sy; const sk = cache.sky && cache.sky.length === n * 3 ? cache.sky : (cache.sky = new Uint8Array(n * 3)), s32 = cache.sky32 && cache.sky32.length === n ? cache.sky32 : (cache.sky32 = new Uint32Array(n));
@@ -426,16 +466,16 @@ const BIRD = [SP(['.x.x.', 'x...x'], { x: [60, 40, 70] }), SP(['.....', 'xx.xx']
 const sunAt = (c, G) => [U.toX(G.sunM[0]), U.toY(G.sunM[1])];
 S.define('php', {
   reach: 4,
-  fields(c, D, T, cache) { const g = U.st(); if (!g.sunM) return; const [sx, sy] = sunAt(c, g); flagSky(c, D, cache, sx, sy, [22, 20, 26]) },
+  fields(c, D, T, cache) { const g = U.st(); if (!g.sunM) return; const [sx, sy] = sunAt(c, g); sunsetSea(c, D, cache, sx, sy, [22, 20, 26]) },
   place(P) {
     const { W, H, kH, home, safe } = P, sr = Math.round(Math.min(W, H) * .055), g = U.st();
     const prefer = W / H > 1.2 ? [home.x + W * .78, home.y + H * .25] : [home.x + W * .26, home.y + Math.max(sr * 3.6 + P.top + 4, H * .1)];
-    const sun = flagSunItem(P, sr, prefer, true, T => sunSprite(sr, [0, 1, 2].reduce((m, k) => ((T / 1100 + k * 1.7) | 0) % 6 ? m | (1 << k) : m, 0)));   /* the stars blink, one at a time */
+    const sun = sunDiscItem(P, sr, prefer, SUN_LOW);   /* a low hazy sun on the sea, nothing blinking */
     g.sunM = sun ? sun.m : [prefer[0] / kH, prefer[1] / kH];
     if (!sun) return [];
-    const Lg = Math.max(12, Math.round(home.y + H * .62) - (sun.at[1] + Math.round(sr * 2.4)));   /* the glitter path below the sun, as long as at the home view */
+    const Lg = Math.max(12, Math.round(home.y + H * .62) - (sun.at[1] + Math.round(sr * 1.7)));   /* the glitter path below the sun, as long as at the home view */
     sun.extra = (X, Y, a, T) => {   /* glitter on open water below the sun, hashed on rows relative to the sun (it rides with it) */
-      const c = U.ctx(), D = U.dist(), W = c.W, sx = X + sun.ax, sy = Y + sun.ay, tk = T / 220 | 0, Y0 = sy + Math.round(sr * 2.4);
+      const c = U.ctx(), D = U.dist(), W = c.W, sx = X + sun.ax, sy = Y + sun.ay, tk = T / 220 | 0, Y0 = sy + Math.round(sr * 1.7);
       for (let ry = 0; ry < Lg; ry += 4) {
         const y = Y0 + ry, f = ry / Lg, hw = sr * .5 + f * sr * 1.3; if (y < 0 || y >= c.H) continue;
         for (let j = 0; j < 3; j++) { const h = hash(ry * 3 + j, tk); if (h > .7 - f * .25) continue; const x = Math.round(sx + (hash(ry + j * 999, tk) * 2 - 1) * hw), len = 1 + (h * 3 | 0); let ok = true; for (let q = 0; q < len; q++) { const xx = x + q; if (xx < 0 || xx >= W || D[y * W + xx] < 8) { ok = false; break } } if (ok) for (let q = 0; q < len; q++) blend((y * W + x + q) * 4, [255, 250, 225], (.5 - f * .3) * a) }
@@ -450,7 +490,7 @@ S.define('php', {
 /* ================= METRO MANILA: Manila Bay sunset + banderitas ================= */
 const SHIP = SP(['.......s...', '......wws..', 'cbcgcbwww..', 'hhhhhhhhhhh', '.hhhhhhhhh.'], { h: [44, 48, 70], w: [226, 226, 234], s: [230, 40, 50], c: [220, 120, 40], b: [60, 140, 210], g: [70, 170, 100] });
 const PEN = [70, 80, 120];
-const FLAGS = [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [250, 250, 245], [240, 120, 200]];
+const PENNANTS = [[230, 40, 50], [255, 210, 30], [30, 110, 220], [30, 170, 90], [250, 250, 245], [240, 120, 200]];
 const STRING = [236, 226, 206], SHIPL1 = [255, 230, 140], SHIPL2 = [255, 120, 80], SHIPL3 = [255, 220, 130], GLIT2 = [255, 216, 130];
 const SHIPS = [[120.935, 14.62], [120.92, 14.555], [120.95, 14.505], [120.9, 14.66]];
 /* the scale from which an item at map point m (w x h px, sun-sized keep-out box sb in home px) stays clear of the sun */
@@ -470,17 +510,17 @@ function fishPens(P, col, alpha, sun) {
 }
 S.define('mnl', {
   reach: 6,
-  fields(c, D, T, cache) { const g = U.st(); if (!g.sunM) return; const [sx, sy] = sunAt(c, g); flagSky(c, D, cache, sx, sy, [18, 16, 22]) },
+  fields(c, D, T, cache) { const g = U.st(); if (!g.sunM) return; const [sx, sy] = sunAt(c, g); sunsetSea(c, D, cache, sx, sy, [18, 16, 22]) },
   place(P) {
     const { M, W, H, kH, home, safe, L, fitLevel, keep } = P, sr = Math.round(Math.min(W, H) * .06), g = U.st(), out = [];
     /* the sun in open water (Manila Bay), never on land, clear of the home screen's arrows */
     P.reg = { x0: safe.x0 + (P.left || 0), y0: safe.y0, x1: safe.x1, y1: safe.y1 };
-    const prefer = [home.x + Math.max(sr * 2.3, W * .3), home.y + Math.max(sr * 2.3 + P.top + 2, H * .35)], sun = flagSunItem(P, Math.round(sr), prefer, false);
+    const prefer = [home.x + Math.max(sr * 2.3, W * .3), home.y + Math.max(sr * 2.3 + P.top + 2, H * .35)], sun = sunDiscItem(P, Math.round(sr), prefer, SUN_LOW);
     g.sunM = sun ? sun.m : [prefer[0] / kH, prefer[1] / kH];
     if (sun) {
-      const Lg = Math.max(12, Math.round(home.x + W * .55) - (sun.at[0] + Math.round(sr * 2.4)));   /* the glitter path running east from the sun */
+      const Lg = Math.max(12, Math.round(home.x + W * .55) - (sun.at[0] + Math.round(sr * 1.7)));   /* the glitter path running east from the sun */
       sun.ext = Lg + sr * 3; sun.extra = (X, Y, a, T, f, px) => {
-        const sx = X + sun.ax, sy = Y + sun.ay, tk = T / 240 | 0, X0 = Math.round(sun.sr * 2.4);
+        const sx = X + sun.ax, sy = Y + sun.ay, tk = T / 240 | 0, X0 = Math.round(sun.sr * 1.7);
         for (let rx = X0; rx < X0 + Lg; rx += 2) {
           const ff = (rx - X0) / Lg, hh = sr * .4 + ff * sr * .9;
           for (let j = 0; j < 2; j++) { const h = hash(rx * 3 + j, tk); if (h > .75 - ff * .35) continue; const y = sy + (hash(rx + j * 777, tk) * 2 - 1) * hh; U.setSurf('water'); px(sx + rx, y, GLIT2, (.9 - ff * .6) * a); px(sx + rx + 1, y, GLIT2, (.6 - ff * .5) * a) }
@@ -507,7 +547,7 @@ S.define('mnl', {
             const ox = X + 1 - xa, oy = Y + 3 - y0, wav = T / 500;
             for (let x = xa; x <= xb; x++) px(ox + x, oy + Math.round(yAt(x)), STRING, .9 * a);
             for (let k = 0; k <= segs; k++) { const x = Math.round(xa + k * span); px(ox + x, oy + y0 - 1, STRING, a); px(ox + x, oy + y0 - 2, [120, 90, 60], a) }
-            for (let x = xa + 2, k = 0; x < xb - 2; x += 4, k++) { const y = Math.round(yAt(x)) + 1 + oy, c0 = FLAGS[k % FLAGS.length], fx = Math.round(Math.sin(wav + k * .9) * .7), X1 = ox + x;   /* 2x3 pennants, fluttering in place */
+            for (let x = xa + 2, k = 0; x < xb - 2; x += 4, k++) { const y = Math.round(yAt(x)) + 1 + oy, c0 = PENNANTS[k % PENNANTS.length], fx = Math.round(Math.sin(wav + k * .9) * .7), X1 = ox + x;   /* 2x3 pennants, fluttering in place */
               px(X1, y, c0, a); px(X1 + 1, y, c0, a); px(X1 + fx, y + 1, c0, a); px(X1 + 1 + fx, y + 1, c0, a); px(X1 + (fx > 0 ? 1 : 0), y + 2, c0, a) }
           } });
           break;
@@ -686,13 +726,41 @@ S.define('desk', {
    (anchored at lon/lat, each with the globe size from which its burst fits there) and spots of sky beside the globe
    (fixed to the screen, used only while the globe is clear of them). Burst k takes spot hash(k). */
 const FW = [[255, 86, 86], [255, 196, 80], [120, 184, 255], [255, 146, 226], [150, 220, 255], [255, 255, 255]];
+/* each firework colour's two burn-out steps, darker and hue-shifted: stars fade by stepping down this ramp, never by alpha */
+const FW_DIM = [[[184, 52, 74], [104, 36, 70]], [[204, 128, 56], [120, 68, 52]], [[72, 112, 200], [44, 60, 130]],
+  [[184, 88, 170], [104, 50, 110]], [[88, 150, 210], [48, 82, 140]], [[200, 210, 230], [120, 130, 170]]];
 const FW_T1 = [255, 232, 180], FW_T2 = [255, 180, 90], FW_T3 = [255, 140, 60], FW_SP = [255, 255, 230];
-function burst(x, y, c1, c2, n, R, f, T) {
-  const e = 1 - (1 - f) ** 3, rad = R * e, fall = f * f * 5, fade = Math.min(1, (1 - f) * 1.5), px = U.pxm;
-  for (let j = 0; j < n; j++) {
-    const a = j / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a), X = x + ca * rad, Y = y + sa * rad + fall;
-    px(X, Y, j & 1 ? c1 : c2, fade); px(x + ca * rad * .75, y + sa * rad * .75 + fall * .8, c1, fade * .45);
-    if (f > .55 && ((T / 180 + j) | 0) & 1) px(X, Y + 1, FW_SP, fade * .7);
+/* one spoke table for every burst, mirrored into all octants: 0 deg (1:0), 22.5 deg as 2:1 steps, 45 deg as 1:1 steps.
+   Pixel i of a spoke [a, b] (a >= b) is (i, floor(i * b / a)), so every spoke is a clean staircase; the 8-spoke burst
+   uses the 0 and 45 deg spokes only */
+const FW_OCT = [[1, 0], [2, 1], [1, 1]], FW_SPOKES = { 8: [], 16: [] };
+for (const [a, b] of FW_OCT) for (const sx of [1, -1]) for (const sy of [1, -1]) for (const s of [[a * sx, b * sy], [b * sx, a * sy]]) {
+  s[0] += 0; s[1] += 0;   /* no -0 */
+  for (const n of a === 2 ? [16] : [8, 16]) if (!FW_SPOKES[n].some(q => q[0] === s[0] && q[1] === s[1])) FW_SPOKES[n].push(s);
+}
+function spokePx(s, i) { const ax = Math.abs(s[0]), ay = Math.abs(s[1]), m = Math.max(ax, ay), k = Math.floor(i * Math.min(ax, ay) / m);
+  return ax >= ay ? [Math.sign(s[0]) * i, Math.sign(s[1]) * k] : [Math.sign(s[0]) * k, Math.sign(s[1]) * i] }
+/* a peony centred on a whole pixel: a white flash at the break, then the stars fly out along the spokes, each a
+   bright head (colour ci) with a short trail in the second colour (cj) back towards the centre, drooping as it
+   slows, then burning out down the colours' dim steps; the heads twinkle at the end. The burst stays inside its
+   radius R (plus 5 px of droop), the box its launch spot was tested for */
+function burst(x, y, ci, cj, n, R, f, T) {
+  x = Math.round(x); y = Math.round(y);
+  const e = 1 - (1 - f) ** 3, rad = R * e, px = U.pxm, sp = FW_SPOKES[n >= 18 && R >= 10 ? 16 : 8];
+  if (f < .06) { px(x, y, FW_SP, 1); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(x + dx, y + dy, FW_T1, 1) }
+  else if (f < .12) px(x, y, FW_T1, 1);
+  const step = f < .6 ? 0 : f < .8 ? 1 : 2;   /* burn-out: full colour, then the two dim steps */
+  const head = step ? FW_DIM[ci][step - 1] : FW[ci], trail = step ? FW_DIM[cj][1] : FW[cj], trail2 = FW_DIM[cj][step ? 1 : 0];
+  const tail = step === 2 ? 1 : Math.min(4, Math.max(1, Math.round(rad * .4)));
+  const drop = Math.round(f * f * 5);   /* one droop for the whole burst, so every spoke stays a clean staircase */
+  for (const s of sp) {
+    const len = Math.hypot(s[0], s[1]) / Math.max(Math.abs(s[0]), Math.abs(s[1])), i0 = Math.round(rad / len);
+    for (let q = 0; q < tail; q++) {
+      const i = i0 - q; if (i < 2) break;
+      const [dx, dy] = spokePx(s, i);
+      px(x + dx, y + dy + drop, q === 0 ? head : q === 1 ? trail : trail2, 1);
+    }
+    if (step === 2 && ((T / 180 + s[0] * 3 + s[1]) | 0) & 1) { const [dx, dy] = spokePx(s, i0); px(x + dx, y + dy + drop + 1, FW_SP, 1) }
   }
 }
 S.define('july', {
@@ -718,12 +786,13 @@ S.define('july', {
       const sp = (hash(k, 77) * all) | 0; let x, y, R;
       if (sp < sea.length) { const s = sea[sp]; gproj(v, s[0], s[1], c.W, c.H); if (GP[2] < .77 || v.R < .9 * s[3]) continue; x = GP[0]; y = GP[1]; R = s[2]; U.setSurf('sea') }
       else { const s = sky[sp - sea.length]; x = s[0]; y = s[1]; R = s[2]; if (Math.hypot(x - cx, y - cy) < v.R + R + 8) continue; U.setSurf('space') }   /* a sky burst only while the globe is clear of it */
-      const r2 = rng(k * 31 + 7), c1 = FW[(r2() * FW.length) | 0], c2 = FW[(r2() * FW.length) | 0], n = 14 + ((r2() * 8) | 0);
-      if (age < .16) { const f = age / .16, yy = y + (1 - f) * 30; U.pxm(x, yy, FW_T1, 1); U.pxm(x, yy + 1, FW_T2, .6); U.pxm(x, yy + 2, FW_T3, .3); continue }
+      const r2 = rng(k * 31 + 7), c1 = (r2() * FW.length) | 0, c2 = (r2() * FW.length) | 0, n = 14 + ((r2() * 8) | 0);
+      x = Math.round(x); y = Math.round(y);
+      if (age < .16) { const f = age / .16, yy = y + Math.round((1 - f) * 30); U.pxm(x, yy, FW_T1, 1); U.pxm(x, yy + 1, FW_T2, 1); U.pxm(x, yy + 2, FW_T3, 1); continue }   /* the rising shell: a solid three-step trail */
       burst(x, y, c1, c2, n, R, (age - .16) / .84, T);
     }
   },
-  cols: () => ({ spark: FW.concat([FW_T1, FW_T2, FW_T3, FW_SP]) })
+  cols: () => ({ spark: FW.concat(FW_DIM.flat(), [FW_T1, FW_T2, FW_T3, FW_SP]) })
 });
 
 /* ---------- United States: Park Poster (flat-tone coasts, a poster sun, pines in Canada) ----------
@@ -768,6 +837,7 @@ S.define('park', {
 const ICE = [234, 244, 252], ICE2 = [196, 220, 240], BAND = [250, 252, 255];
 const BAND_A = 22.5 * RAD, BAND_C = Math.cos(BAND_A), BAND_S = Math.sin(BAND_A);
 const LAKES = ['Lake Erie', 'Lake Ontario'];
+const LYING = .2;   /* snow lying on the surrounding land: light enough that it never reaches the snow-white counties */
 /* water of Lakes Erie and Ontario in the screen window: the two named lake polygons (maps/ny.js `water`) in map
    units, filled at the map pixel centres of the canonical raster, so the mask moves with the map */
 function greatLakes(c, cache) {
@@ -798,10 +868,10 @@ S.define('nysnow', {
       const x = i % W + mox, y = ((i / W) | 0) + moy, u = -BAND_S * x + BAND_C * y, w = x * BAND_C + y * BAND_S, f = u / 7 - Math.floor(u / 7);   /* parallel bands fixed to the lakes, the snow in them drifting downwind */
       if (f < .38) { const a = (.38 - f) / .38 * (.5 + .5 * fsin(w * .12 - tt / 1400 + Math.floor(u / 7) * 1.7)); if (a > .08) blend(o, BAND, a * .32) }
     }
-    const feats = c.feats; speckle(4, 505, (i, x, y, h, a) => { const id = ids[i]; if (id >= 0 && feats[id] && !feats[id].req && h < .95) blend(i * 4, SNOW, .4 * a) });   /* a little snow lying on the surrounding land */
+    const feats = c.feats; speckle(4, 505, (i, x, y, h, a) => { const id = ids[i]; if (id >= 0 && feats[id] && !feats[id].req && h < .95) blend(i * 4, SNOW, LYING * a) });   /* a little snow lying on the surrounding land */
   },
   sky(c, T) { U.snowfall(T, 1 / 220, .75, 17, SNOW, 'open'); U.snowfall(T, 1 / 45, .9, 29, SNOW, 'water', greatLakes(c, U.st().sh)) },   /* heavy snow over the lakes */
-  cols: th => ({ coast: [mix(th.oc[1], ICE, .4)], water: [mix(th.oc[1], ICE2, .7), mix(th.oc[1], BAND, .32)], ctx: [mix(th.ctx, SNOW, .4)], spark: [SNOW] })   /* spark: the falling flakes */
+  cols: th => ({ coast: [mix(th.oc[1], ICE, .4)], water: [mix(th.oc[1], ICE2, .7), mix(th.oc[1], BAND, .32)], ctx: [mix(th.ctx, SNOW, LYING)], spark: [SNOW] })   /* spark: the falling flakes */
 });
 
 /* ---------- New York State: Great Lakes Summer (sailboats on Lakes Ontario and Erie, sparkling water) ---------- */
@@ -816,7 +886,7 @@ S.define('nysummer', {
     SAILS.forEach(([lo, la], k) => {   /* sailing small loops round their spots, wholly on open water */
       const [mx, my] = L.P('', lo, la), kl = fitLevel((Mk, kk) => Mk.boxWater(Math.round(mx * kk) - 8, Math.round(my * kk) - 8, 16, 12, 1), 'sail' + k);
       if (kl) out.push({ id: 'sail' + k, kind: 'prop', sprite: SAIL, m: [mx, my], ax: 2, ay: 5, kmin: kl, ext: 5,
-        wob: T => { const a = T / (7000 + k * 900) + k; return [Math.round(Math.cos(a) * 4), Math.round(Math.sin(a * .7) * 1.5), Math.cos(a) < 0] },
+        wob: T => { const a = T / (7000 + k * 900) + k; return [Math.round(Math.cos(a) * 4), Math.round(Math.sin(a * .7) * 1.5), Math.sin(a) > 0] },   /* x = 4 cos a moves left while sin a > 0: it turns round at either end of the swing */
         extra(X, Y, a, T, fl, px) { px(X + 2 + (fl ? 4 : -2), Y + 6, WAKE2, .5 * a) } });
     });
     return out;
@@ -832,20 +902,20 @@ const skylinePal = pal => (kind, h, i, T, k, ve) => {
     case 2: return pal.top;
     case 3: return (T / 600 | 0) & 1 ? BEACON_ON : pal.body;
     case 4: return ((T / 140 | 0) & 3) === 3 ? pal.flame[0] : pal.flame[1];
-    case 5: return h < 60 ? pal.statue[0] : pal.statue[1];
+    case 5: return pal.statue[0]; case 13: return pal.statue[1];
     case 6: return pal.cable;
     case 7: return pal.vedge && ve && ve.has(k) ? pal.vedge : pal.edge;
-    case 10: return pal.crown;
+    case 10: return pal.crown; case 11: return pal.shade;
     default: return pal.body;
   }
 };
 /* edges that run up a tower's side (One WTC's chamfer) take the body colour, so snow sits only on tops */
 function cityFrames(P, pal) { return skylineFrames(P, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
-const DAY = { body: [156, 168, 186], edge: [120, 132, 152], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
-const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
-const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
+const DAY = { body: [131, 141, 157], edge: [171, 180, 194], shade: [103, 112, 130], win: [200, 228, 246], dark: [101, 110, 127], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
+const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], shade: [56, 22, 44], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
+const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], shade: [24, 27, 54], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
 /* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */
-const skyCols = p => [p.body, p.dark, p.vedge].filter(Boolean);   /* the silhouettes */
+const skyCols = p => [p.body, p.dark, p.vedge, p.shade].filter(Boolean);   /* the silhouettes */
 const skyLights = p => [p.edge, p.win, p.top, p.flame[0], p.flame[1], p.statue[0], p.statue[1], p.cable, p.crown, BEACON_ON];   /* 1-px roof lines, windows, lamps, the torch */
 const FERRYC = ['w', 'y', 'o', 'd', 'k'].map(ch => FERRY.lut[ch.charCodeAt(0)]);
 /* a warm sunset glow that rises from the bottom of the view (the skyline sits on that "horizon"): a sky tint on water */
@@ -983,27 +1053,28 @@ for (const [key, sub] of [['nyc', false], ['nysub', true], ['nyhd', false]]) {
    lantern is a prop on open water, searched once on the home view, clear of the others and of the place labels'
    anchors. */
 const PAROL_C = [[255, 166, 24], [255, 96, 96], [110, 196, 255], [255, 140, 220], [140, 255, 170]];
-const PAROL = (() => {   /* a five-pointed star 13 px across, its outline, a ring around it, two tails from the lower points */
-  const R = 6.4, r = 2.6, pts = []; for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, m = q & 1 ? r : R; pts.push([Math.cos(a) * m, Math.sin(a) * m]) }
-  const inside = (x, y) => { let c = false; for (let i = 0, j = 9; i < 10; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c };
-  const fill = [], edge = [], ring = [];
-  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
-    if (inside(x, y)) fill.push(x, y, Math.hypot(x, y) < 2 ? 1 : 0); else if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)) edge.push(x, y);
-    else { const q = Math.hypot(x, y); if (q > 7.5 && q <= 8.5) ring.push(x, y) }
-  }
-  return { fill: Int8Array.from(fill), edge: Int8Array.from(edge), ring: Int8Array.from(ring), tails: [[-4, 7], [4, 7]] };
+/* the lantern body, drawn pixel by pixel (these rows are its source). A = the dark of the lantern's colour (the round
+   frame and the star's outline; the star's five tips touch the frame, as on a parol's bamboo hoop), B = its colour,
+   C = the lit centre. 21 x 21, centre (10, 10) */
+const PAROL_ROWS = ['.....................', '.......AAAAAAA.......', '.....AA...A...AA.....', '....A....ABA....A....', '...A.....ABA.....A...', '..A......ABA......A..', '..A.....ABBBA.....A..',
+  '.A...AAAABBBAAAA...A.', '.AAAABBBBBBBBBBBAAAA.', '.A...ABBBCCCBBBA...A.', '.A....ABBCCCBBA....A.', '.A.....ABCCCBA.....A.', '.A....ABBBBBBBA....A.', '.A....ABBBABBBA....A.',
+  '..A..ABBBA.ABBBA..A..', '..A..ABBA...ABBA..A..', '...A.AAA.....AAA.A...', '....A...........A....', '.....AA.......AA.....', '.......AAAAAAA.......', '.....................'];
+const PAROL = (() => {   /* the rows as offsets from the centre: fill (x, y, lit centre?) and the dark edge and ring */
+  const fill = [], edge = []; PAROL_ROWS.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const ch = row[x]; if (ch === 'A') edge.push(x - 10, y - 10); else if (ch !== '.') fill.push(x - 10, y - 10, ch === 'C' ? 1 : 0) } });
+  return { fill: Int8Array.from(fill), edge: Int8Array.from(edge), tails: [[-4, 7], [4, 7]] };   /* tails hang from the two lower tips */
 })();
-const STRING2 = [214, 200, 170], STARLIT = [255, 244, 214], PAROL_MID = [255, 252, 230];
+const STRING2 = [128, 120, 106], STARLIT = [255, 244, 214], PAROL_MID = [255, 252, 230];
 const PCOL = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];   /* this frame's lantern colour, its dark edge and its pale tassel tips (reused, no allocation) */
 const PSTR = 8;   /* the string: a short stub with a hook above the ring */
+const PTAIL = 18;   /* tail length below the lower tips (the ring's box ends 3 px below them) */
 function parol(px, x, y, col, T, k, al) {
   const dk = PCOL[1], tip = PCOL[2]; for (let j = 0; j < 3; j++) { dk[j] = col[j] * .45; tip[j] = col[j] + (255 - col[j]) * .5 }
-  for (let j = 0; j < PSTR; j++) px(x, y - 9 - j, STRING2, .55 * al); px(x + 1, y - 9 - PSTR, STRING2, .55 * al); px(x + 1, y - 10 - PSTR, STRING2, .4 * al);   /* the string and its hook */
-  for (let a = 0; a < 26; a++) { const q = a / 26 * 6.2832; px(x + Math.round(Math.cos(q) * 10), y + Math.round(Math.sin(q) * 10), col, .14 * al) }   /* soft glow */
-  const Rg = PAROL.ring; for (let j = 0; j < Rg.length; j += 2) px(x + Rg[j], y + Rg[j + 1], dk, al);
+  for (let j = 0; j < PSTR - 1; j++) px(x, y - 10 - j, STRING2, al); px(x + 1, y - 9 - PSTR, STRING2, al); px(x + 1, y - 10 - PSTR, STRING2, al);   /* the string and its hook (a dim opaque cord) */
   const E = PAROL.edge; for (let j = 0; j < E.length; j += 2) px(x + E[j], y + E[j + 1], dk, al);
   const F = PAROL.fill; for (let j = 0; j < F.length; j += 3) px(x + F[j], y + F[j + 1], F[j + 2] ? PAROL_MID : col, al);
-  for (const [tx, ty] of PAROL.tails) for (let j = 0; j < 10; j++) { const sw = Math.round(fsin(T / 500 + j * .7 + k) * (.4 + j * .09)); px(x + tx + sw, y + ty + j, j > 6 ? tip : col, (.95 - j * .07) * al); if (j > 6) { px(x + tx + sw - 1, y + ty + j, tip, .5 * al); px(x + tx + sw + 1, y + ty + j, tip, .5 * al) } }   /* tails with a fringed end */
+  PAROL.tails.forEach(([tx, ty], t) => { const sd = tx < 0 ? -1 : 1;   /* the buntot: two long 1 px streamers that splay a little and flutter out of step, a pale fringe at the end; every pixel opaque */
+    for (let j = 0; j < PTAIL; j++) { const sw = Math.round(fsin(T / 650 + j * .32 + k + t * 2.3) * (.2 + j * .07) + sd * j * j / 130); px(x + tx + sw, y + ty + j, j < PTAIL - 4 ? col : tip, al) }
+  });
 }
 const PAROL_AT = [[.8, .2], [.16, .32], [.72, .62], [.3, .74], [.5, .45]];
 S.define('parol', {
@@ -1013,11 +1084,11 @@ S.define('parol', {
     const { M, W, H, kH, home, safe, L, keep, findOpen } = P, out = [];
     /* keep-outs: every place's label anchor at the home view (a lantern never hangs over a name) */
     for (const f of L.feats) if (f.req && f.c) { const [mx, my] = L.P(f.id, f.c[0], f.c[1]), X = Math.round(mx * kH), Y = Math.round(my * kH); keep.push([X - 16, Y - 6, X + 16, Y + 6]) }
-    const reg = { x0: safe.x0, y0: safe.y0 + 12 + PSTR, x1: safe.x1 - 8, y1: safe.y1 - 18 };
+    const reg = { x0: safe.x0, y0: safe.y0 + 12 + PSTR, x1: safe.x1 - 8, y1: safe.y1 - 26 };
     for (let k = 0; k < PAROL_AT.length && out.length < 4; k++) {
-      const at = findOpen(M, reg, [home.x + PAROL_AT[k][0] * W, home.y + PAROL_AT[k][1] * H], 13, keep, (x, y) => M.boxWater(x - 11, y - 11 - PSTR, 23, 31 + PSTR, 1));
-      if (!at) continue; keep.push([at[0] - 12, at[1] - 24 - PSTR, at[0] + 12, at[1] + 34]);   /* strings at least 24 px apart sideways */
-      out.push({ id: 'parol' + k, kind: 'prop', sprite: boxSp(23, 31 + PSTR), m: [at[0] / kH, at[1] / kH], ax: 11, ay: 11 + PSTR, kmin: kH, bob: T => Math.round(fsin(T / 1400 + k * 2)),
+      const at = findOpen(M, reg, [home.x + PAROL_AT[k][0] * W, home.y + PAROL_AT[k][1] * H], 13, keep, (x, y) => M.boxWater(x - 11, y - 11 - PSTR, 23, 39 + PSTR, 1));
+      if (!at) continue; keep.push([at[0] - 12, at[1] - 24 - PSTR, at[0] + 12, at[1] + 42]);   /* strings at least 24 px apart sideways */
+      out.push({ id: 'parol' + k, kind: 'prop', sprite: boxSp(23, 39 + PSTR), m: [at[0] / kH, at[1] / kH], ax: 11, ay: 11 + PSTR, kmin: kH, bob: T => Math.round(fsin(T / 1400 + k * 2)),
         extra(X, Y, a, T, f, px) {
           const ph = T / 1800 + k * 1.3, ci = (ph | 0) % PAROL_C.length, fr = (ph - (ph | 0)) * 1800, w = fr > 1500 ? (fr - 1500) / 300 : 0, A = PAROL_C[ci], B = PAROL_C[(ci + 1) % PAROL_C.length], col = PCOL[0];
           for (let j = 0; j < 3; j++) col[j] = A[j] + (B[j] - A[j]) * w;   /* a 300 ms cross-fade to the next colour */
@@ -1030,8 +1101,17 @@ S.define('parol', {
 });
 
 /* ---------- Philippines: Habagat (the southwest monsoon: steady rain on the sea) ----------
-   The habagat blows from the west and southwest, so the rain drifts east (to the right) as it falls. */
-const RAIN = [150, 190, 196];
+   The habagat blows from the west and southwest, so the rain drifts east (to the right) as it falls, and the rain
+   squalls (the dark grey patches of heavier rain seen on the sea from above) drift slowly northeast with the wind.
+   A squall is one flat darker tone of the sea in two ordered-dither steps on the map's own pixel grid (the pattern
+   stays on the map; only the squall's edge moves), so the sea never shimmers. */
+const RAIN = [196, 224, 224], SQUALL = [30, 46, 54], SQ_A = .42;
+const SQ_B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];   /* 4x4 Bayer thresholds */
+function squall(X, Y, d) {   /* 0..1 how deep in a squall the map pixel (X, Y) is at drift d (map px moved to the NE) */
+  const x = X - d, y = Y + d * .6;
+  const n = fsin(x * .052 + y * .028) + fsin(x * .019 - y * .061 + 2.1) + .55 * fsin((x + y) * .09 + 4.2);
+  return n < .8 ? 0 : n > 1.4 ? 1 : (n - .8) / .6;
+}
 S.define('habagat', {
   reach: 4,
   fields(c, D, T) {   /* raindrop rings on spots fixed to the sea, a few new ones every 160 ms */
@@ -1039,8 +1119,12 @@ S.define('habagat', {
     speckle(8, 77, (i, x, y, h, a) => { if (U.idAt(x, y) !== -1 || U.dAt(x, y) < 9) return; const hk = (h * 1e6) | 0;
       for (let back = 0; back < 3; back++) { if (hash(hk, slot - back) >= .05) continue; const r = back + 1, al = (.4 - back * .12) * a; U.setSurf('water'); U.pxm(x - r, y, RAIN, al); U.pxm(x + r, y, RAIN, al); U.pxm(x, y - r, RAIN, al * .7); U.pxm(x, y + r, RAIN, al * .7) } }, 4, 4);
   },
-  sky(c, T) { U.rain(T, 1 / 130, RAIN, 5, 'open') },
-  cols: th => ({ fx: [mix(th.oc[1], RAIN, .5)] })   /* streaks are drawn at most half opaque */
+  sky(c, T) {
+    const d = Math.round((still() ? 0 : T) / 4000), mx = c.mox, my = c.moy;   /* 15 map px a minute */
+    U.tint(SQUALL, 'water', (x, y) => { const X = x + mx, Y = y + my, v = squall(X, Y, d), q = v < .33 ? 0 : v < .8 ? 8 : 16; return q > SQ_B4[(Y & 3) * 4 + (X & 3)] ? SQ_A : 0 });   /* edge: half the pixels, core: all */
+    U.rain(T, 1 / 110, RAIN, 5, 'open');
+  },
+  cols: th => ({ fx: [mix(th.oc[1], RAIN, .5), mix(th.oc[1], SQUALL, SQ_A)], coast: [mix(th.oc[0], SQUALL, SQ_A)] })   /* streaks are drawn at most half opaque */
 });
 
 /* ---------- Metro Manila: Laguna Dawn (mist on the lake, the low sun's reflection, egrets, bamboo fish pens) ---------- */

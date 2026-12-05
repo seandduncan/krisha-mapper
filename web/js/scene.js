@@ -323,7 +323,7 @@ function zfade(key, on, was) {
 /* something validated at kmin (shown from 0.95 kmin: it fits from 0.9) and gone by kmax (from 0.875 kmax) */
 const zoomOn = (k, kmin, kmax) => k >= .95 * kmin && (!kmax || k < .875 * kmax);
 const zoomA = (kmin, kmax, id) => { const on = zoomOn(C.k, kmin, kmax), was = G.pk === undefined ? on : zoomOn(G.pk, kmin, kmax); return on === was && !G.zf.size ? (on ? 1 : 0) : zfade('z|' + (id || kmin + ',' + kmax), on, was) };
-function note(id, kind, x, y, w, h, a, e) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100, e: e || 0 }) }   /* e: the reach of its extras (glow, wake) included in the box */
+function note(id, kind, x, y, w, h, a, e, f) { if (S.record) S.items.push({ id, kind, x, y, w, h, a: Math.round(a * 100) / 100, e: e || 0, f: f ? 1 : 0 }) }   /* e: the reach of its extras (glow, wake) included in the box; f: drawn mirrored (tools/vt sprites.path: a sprite turns only where it turns round) */
 /* time fade towards a target (only for things that are not a function of the view: frame props, tiles that arrived
    late, items after a re-placement). from: where a fade that has no state yet starts */
 function fadeTo(id, target, from) {
@@ -436,7 +436,7 @@ function runFlat(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e, flip);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   for (const it of G.placed) {
@@ -455,7 +455,7 @@ function flier(it, T0) {
   const p = it.pos(T0); if (!p) return;
   const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, X = (it.screen ? Math.round(p[0]) : toX(p[0])) - (it.ax || 0), Y = (it.screen ? Math.round(p[1]) : toY(p[1])) - (it.ay || 0);
   const a = it.screen ? 1 : zoomA(it.kmin || G.kH, it.kmax || 0, it.id); if (a <= 0) return;
-  surf = SURF.any; blit(sp, X, Y, a, !!p[2], it.lut); note(it.id, 'flier', X, Y, sp.w, sp.h, a);
+  surf = SURF.any; blit(sp, X, Y, a, !!p[2], it.lut); note(it.id, 'flier', X, Y, sp.w, sp.h, a, 0, p[2]);
   if (it.extra) it.extra(X, Y, a, T0, !!p[2], pxm, blit, U);
 }
 
@@ -612,7 +612,7 @@ function runGlobe(def, c, T0) {
     if (X + sp.w + e < 0 || Y + sp.h + e < 0 || X - e >= C.W || Y - e >= C.H) continue;
     surf = SURF[it.surface || 'water'];
     if (sp.p.length) blit(sp, X, Y, a, flip, it.lut);
-    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e);
+    note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e, flip);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
   runVeil(def, T0);
@@ -664,7 +664,7 @@ function moon(x0, y0, r) {
     const p = [];
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (dx * dx + dy * dy > r * r + r * .6) continue;
-      const sx = dx + r * .95, sy = dy + r * .25, shadow = sx * sx + sy * sy < r * r * 1.02;
+      const sx = dx - r * .7, sy = dy - r * .65, shadow = sx * sx + sy * sy < r * r * 1.02;
       const cr = !shadow && ((dx === 1 && dy === -1) || (dx === 2 && dy === 1) || (dx === 0 && dy === 2) || (dx === 3 && dy === -2));
       const rim = dx * dx + dy * dy > (r - 1) * (r - 1) + r * .6;
       p.push(dx, dy, shadow ? 0 : cr ? 2 : rim ? 3 : 1);
@@ -682,21 +682,33 @@ function shootingStar(T, period, seed, c) {
   const vx = dir * .85, vy = .52, hx = x0 + vx * L * Math.min(1, ph), hy = y0 + vy * L * Math.min(1, ph), fade = ph > 1 ? 1 - (ph - 1) * 4 : 1;
   surf = SURF.space; for (let j = 0; j < 9; j++) pxm(hx - vx * j, hy - vy * j, c, (j === 0 ? 1 : (1 - j / 9) * .7) * fade);
 }
-/* the satellite: a flier on an orbit round the disc. In front of the globe it passes over it; behind, the disc
-   hides it (by the disc equation, not by the ids, so it is never cut by a coast) */
+/* the satellite: a flier on an orbit round the disc. On the near half it passes in front of the planet, with a dark
+   keyline so it reads over the sea; on the far half its pixels within 4 px of the rim are hidden (by the disc equation,
+   not by the ids), so it slides behind a clear gap of space and never rides on the rim, and in the planet's shadow
+   (the far half, away from the top-left sun) it is dimmed by a palette swap */
 const SAT = SP(['bbb...bbb', 'lbl.o.lbl', 'bbbsgsbbb', 'lbl.o.lbl', 'bbb...bbb'], { b: [60, 100, 200], l: [140, 175, 245], o: [210, 210, 220], s: [150, 150, 160], g: [240, 196, 60] });
+const SAT_DIM = SP(['b'], { b: [30, 50, 110], l: [70, 96, 150], o: [110, 112, 130], s: [80, 80, 96], g: [150, 120, 50] }).lut;   /* the same sprite in the planet's shadow (a palette swap) */
+const SAT_KC = [11, 26, 52], SAT_KEY = (() => { const on = new Set(), out = []; for (let k = 0; k < SAT.p.length; k += 3) on.add(SAT.p[k] + ',' + SAT.p[k + 1]);
+  for (let y = -1; y <= SAT.h; y++) for (let x = -1; x <= SAT.w; x++) if (!on.has(x + ',' + y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => on.has((x + a) + ',' + (y + b)))) out.push(x, y);
+  return out })();   /* the 1 px keyline round the sprite (and its blinking light's spot) */
 function satellite(T, R) {
   const v = C.view, a = T / 5200, cx = C.W / 2, cy = C.H / 2 + (v && v.oy || 0), ex = R * 1.32, ey = R * .3, tl = -.42;
   const ox = Math.cos(a) * ex, oy = Math.sin(a) * ey, x = cx + ox * Math.cos(tl) - oy * Math.sin(tl), y = cy + ox * Math.sin(tl) + oy * Math.cos(tl);
-  const X = Math.round(x) - 4, Y = Math.round(y) - 2, front = Math.sin(a) > 0, R2 = (R + 3) * (R + 3);
-  const put1 = (xx, yy, c) => { if (front || (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 > R2) { surf = SURF.any; pxm(xx, yy, c, 1) } };
-  const p = SAT.p; for (let k = 0; k < p.length; k += 3) put1(X + p[k], Y + p[k + 1], SAT.lut[p[k + 2]]);
-  if ((T / 500 | 0) % 2) put1(X + 4, Y - 1, [255, 70, 60]);
+  const X = Math.round(x) - 4, Y = Math.round(y) - 2, R2 = (R + 4) * (R + 4), p = SAT.p, near = Math.sin(a) > 0;
+  {
+    const dx = x - cx, dy = y - cy, lit = (-.45 * dx - .5 * dy) / (Math.hypot(dx, dy) || 1) / .673, lut = !near && lit < -.25 ? SAT_DIM : SAT.lut;
+    const put1 = (xx, yy, c) => { if (near || (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 > R2) pxm(xx, yy, c, 1) };
+    surf = SURF.any;
+    if (near) for (let k = 0; k < SAT_KEY.length; k += 2) put1(X + SAT_KEY[k], Y + SAT_KEY[k + 1], SAT_KC);
+    for (let k = 0; k < p.length; k += 3) put1(X + p[k], Y + p[k + 1], lut[p[k + 2]]);
+    if ((T / 500 | 0) % 2) put1(X + 4, Y - 1, lut === SAT_DIM ? [150, 50, 50] : [255, 70, 60]);
+  }
+  note('satellite', 'flier', X - 1, Y - 2, SAT.w + 2, SAT.h + 3, 1);   /* with the keyline and the light */
 }
 /* realistic ocean on a globe: shallow shelves at coasts (a field on the globe raster) and the sun's specular glint
    (lighting is fixed to the screen, like the shading) */
 function globeOcean(T, shelf, glint) {
-  const { d, ids, sh, W, H } = C, gk = still() ? 0 : (T / 260 | 0);
+  const { d, ids, sh, W, H } = C, gk = still() ? 0 : (T / 750 | 0);   /* the sparkles move on every 750 ms, not on every frame (shimmer) */
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const i = y * W + x; if (ids[i] !== -1) continue;
     const o = i * 4;
@@ -704,7 +716,7 @@ function globeOcean(T, shelf, glint) {
     const g = sh[i];
     if (glint && g > .86) {
       const a = (g - .86) / .14; if (a > bay(x, y) * 1.15) blend(o, glint, a * .4);
-      if (g > .95 && hash(i, gk) < .012) { d[o] = 255; d[o + 1] = 255; d[o + 2] = 250 }
+      if (g > .95 && hash(i, gk) < .012) { d[o] = glint[0]; d[o + 1] = glint[1]; d[o + 2] = glint[2] }   /* the glint's own colour, never white: a white pixel on the sea reads as a star */
     }
   }
 }

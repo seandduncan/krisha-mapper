@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Render the app icon: a 64x64 pixel-art Earth (real coastlines, biome colours, clouds) scaled to 1024."""
-import json, math, os, random
+"""LEGACY (before 2026-12-05): rendered the old app icon from code. The icon is now drawn in Aseprite:
+source art/app/icon/icon.aseprite (+ icon-32.aseprite for the 32 px favicon), exported by tools/aseprite/export_icon.sh.
+Running this would overwrite those exports, so it refuses unless given --legacy."""
+import json, math, os, random, sys
+if "--legacy" not in sys.argv: sys.exit("pipeline/make_icon.py is superseded: edit art/app/icon/icon.aseprite and run tools/aseprite/export_icon.sh")
 import numpy as np
 from PIL import Image, ImageDraw
 

@@ -1,0 +1,26 @@
+name: geo-checks
+# Fast scripted geography checks on the shipped game data (tools/checks, a few seconds, python + numpy only):
+# names against official lists, every place tappable at the home view, fact cards against sourced numbers.
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy
+      - name: Region names, counts and spelling vs official lists
+        run: python tools/checks/geo_names.py
+      - name: Every place tappable at the home view (pixels or a tap marker)
+        run: python tools/checks/geo_mask.py
+      - name: Fact cards vs sourced data (capitals, flags, census numbers)
+        run: python tools/checks/geo_facts.py
+      - name: The checks fail on planted errors
+        run: python tools/checks/test_checks.py

@@ -1,0 +1,158 @@
+{ "frames": [
+   {
+    "filename": "globe-spin-0",
+    "frame": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-1",
+    "frame": { "x": 260, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-2",
+    "frame": { "x": 520, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-3",
+    "frame": { "x": 780, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-4",
+    "frame": { "x": 1040, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-5",
+    "frame": { "x": 1300, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-6",
+    "frame": { "x": 1560, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-7",
+    "frame": { "x": 1820, "y": 0, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-8",
+    "frame": { "x": 0, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-9",
+    "frame": { "x": 260, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-10",
+    "frame": { "x": 520, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-11",
+    "frame": { "x": 780, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-12",
+    "frame": { "x": 1040, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-13",
+    "frame": { "x": 1300, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-14",
+    "frame": { "x": 1560, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   },
+   {
+    "filename": "globe-spin-15",
+    "frame": { "x": 1820, "y": 308, "w": 260, "h": 308 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 260, "h": 308 },
+    "sourceSize": { "w": 260, "h": 308 },
+    "duration": 100
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.18.1-arm64",
+  "image": "globe-spin-strip.png",
+  "format": "RGBA8888",
+  "size": { "w": 2080, "h": 616 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "spin", "from": 0, "to": 15, "direction": "forward", "color": "#000000ff" }
+  ]
+ }
+}

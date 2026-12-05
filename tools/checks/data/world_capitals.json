@@ -1,0 +1,632 @@
+{
+ "source": {
+  "title": "National capitals of the 199 places of The World",
+  "checked_against": [
+   {
+    "title": "List of national capitals",
+    "url": "https://en.wikipedia.org/wiki/List_of_national_capitals",
+    "read": "2026-12-05"
+   },
+   {
+    "title": "Equatorial Guinea: capital moved to Ciudad de la Paz by presidential decree of 2 January 2026",
+    "url": "https://www.africanews.com/2026/01/05/equatorial-guinea-relocates-capital/",
+    "read": "2026-12-05"
+   },
+   {
+    "title": "Indonesia: Constitutional Court, May 2026: Jakarta stays the capital until a presidential decree moves it",
+    "url": "https://www.thejakartapost.com/indonesia/2026/05/15/court-ruling-raises-further-questions-over-nusantaras-future.html",
+    "read": "2026-12-05"
+   }
+  ],
+  "rule": "the capital(s) the country's own law names; where the law names several, or the seat of government differs, both (constitutional first)",
+  "first_built_from": "mledoze/countries (data/raw/facts) with the corrections in pipeline/facts/build_facts.py CAPITAL_FIX, reviewed one by one on 2026-12-05"
+ },
+ "capitals": {
+  "AF": [
+   "Kabul"
+  ],
+  "DZ": [
+   "Algiers"
+  ],
+  "AO": [
+   "Luanda"
+  ],
+  "AR": [
+   "Buenos Aires"
+  ],
+  "AU": [
+   "Canberra"
+  ],
+  "BO": [
+   "Sucre",
+   "La Paz"
+  ],
+  "BW": [
+   "Gaborone"
+  ],
+  "BR": [
+   "Brasília"
+  ],
+  "BF": [
+   "Ouagadougou"
+  ],
+  "CM": [
+   "Yaoundé"
+  ],
+  "CA": [
+   "Ottawa"
+  ],
+  "CF": [
+   "Bangui"
+  ],
+  "TD": [
+   "N'Djamena"
+  ],
+  "CL": [
+   "Santiago"
+  ],
+  "CN": [
+   "Beijing"
+  ],
+  "CO": [
+   "Bogotá"
+  ],
+  "CG": [
+   "Brazzaville"
+  ],
+  "CI": [
+   "Yamoussoukro"
+  ],
+  "CD": [
+   "Kinshasa"
+  ],
+  "EC": [
+   "Quito"
+  ],
+  "EG": [
+   "Cairo"
+  ],
+  "ET": [
+   "Addis Ababa"
+  ],
+  "FI": [
+   "Helsinki"
+  ],
+  "FR": [
+   "Paris"
+  ],
+  "GA": [
+   "Libreville"
+  ],
+  "DE": [
+   "Berlin"
+  ],
+  "GH": [
+   "Accra"
+  ],
+  "GN": [
+   "Conakry"
+  ],
+  "IN": [
+   "New Delhi"
+  ],
+  "ID": [
+   "Jakarta"
+  ],
+  "IR": [
+   "Tehran"
+  ],
+  "IQ": [
+   "Baghdad"
+  ],
+  "IT": [
+   "Rome"
+  ],
+  "JP": [
+   "Tokyo"
+  ],
+  "KZ": [
+   "Astana"
+  ],
+  "KE": [
+   "Nairobi"
+  ],
+  "LY": [
+   "Tripoli"
+  ],
+  "MG": [
+   "Antananarivo"
+  ],
+  "MY": [
+   "Kuala Lumpur"
+  ],
+  "ML": [
+   "Bamako"
+  ],
+  "MR": [
+   "Nouakchott"
+  ],
+  "MX": [
+   "Mexico City"
+  ],
+  "MN": [
+   "Ulaanbaatar"
+  ],
+  "MA": [
+   "Rabat"
+  ],
+  "MZ": [
+   "Maputo"
+  ],
+  "MM": [
+   "Naypyidaw"
+  ],
+  "NA": [
+   "Windhoek"
+  ],
+  "NZ": [
+   "Wellington"
+  ],
+  "NE": [
+   "Niamey"
+  ],
+  "NG": [
+   "Abuja"
+  ],
+  "NO": [
+   "Oslo"
+  ],
+  "OM": [
+   "Muscat"
+  ],
+  "PK": [
+   "Islamabad"
+  ],
+  "PG": [
+   "Port Moresby"
+  ],
+  "PY": [
+   "Asunción"
+  ],
+  "PE": [
+   "Lima"
+  ],
+  "PH": [
+   "Manila"
+  ],
+  "PL": [
+   "Warsaw"
+  ],
+  "RO": [
+   "Bucharest"
+  ],
+  "RU": [
+   "Moscow"
+  ],
+  "SA": [
+   "Riyadh"
+  ],
+  "SO": [
+   "Mogadishu"
+  ],
+  "ZA": [
+   "Pretoria",
+   "Bloemfontein",
+   "Cape Town"
+  ],
+  "SS": [
+   "Juba"
+  ],
+  "ES": [
+   "Madrid"
+  ],
+  "SD": [
+   "Khartoum"
+  ],
+  "SE": [
+   "Stockholm"
+  ],
+  "TH": [
+   "Bangkok"
+  ],
+  "TR": [
+   "Ankara"
+  ],
+  "TM": [
+   "Ashgabat"
+  ],
+  "UG": [
+   "Kampala"
+  ],
+  "UA": [
+   "Kyiv"
+  ],
+  "TZ": [
+   "Dodoma"
+  ],
+  "US": [
+   "Washington, D.C."
+  ],
+  "UZ": [
+   "Tashkent"
+  ],
+  "VE": [
+   "Caracas"
+  ],
+  "VN": [
+   "Hanoi"
+  ],
+  "YE": [
+   "Sana'a"
+  ],
+  "ZM": [
+   "Lusaka"
+  ],
+  "ZW": [
+   "Harare"
+  ],
+  "AL": [
+   "Tirana"
+  ],
+  "AD": [
+   "Andorra la Vella"
+  ],
+  "AG": [
+   "St. John's"
+  ],
+  "AM": [
+   "Yerevan"
+  ],
+  "AT": [
+   "Vienna"
+  ],
+  "AZ": [
+   "Baku"
+  ],
+  "BS": [
+   "Nassau"
+  ],
+  "BH": [
+   "Manama"
+  ],
+  "BD": [
+   "Dhaka"
+  ],
+  "BB": [
+   "Bridgetown"
+  ],
+  "BY": [
+   "Minsk"
+  ],
+  "BE": [
+   "Brussels"
+  ],
+  "BZ": [
+   "Belmopan"
+  ],
+  "BJ": [
+   "Porto-Novo"
+  ],
+  "BT": [
+   "Thimphu"
+  ],
+  "BA": [
+   "Sarajevo"
+  ],
+  "BN": [
+   "Bandar Seri Begawan"
+  ],
+  "BG": [
+   "Sofia"
+  ],
+  "BI": [
+   "Gitega"
+  ],
+  "CV": [
+   "Praia"
+  ],
+  "KH": [
+   "Phnom Penh"
+  ],
+  "KM": [
+   "Moroni"
+  ],
+  "CR": [
+   "San José"
+  ],
+  "HR": [
+   "Zagreb"
+  ],
+  "CU": [
+   "Havana"
+  ],
+  "CY": [
+   "Nicosia"
+  ],
+  "CZ": [
+   "Prague"
+  ],
+  "KP": [
+   "Pyongyang"
+  ],
+  "DK": [
+   "Copenhagen"
+  ],
+  "DJ": [
+   "Djibouti"
+  ],
+  "DM": [
+   "Roseau"
+  ],
+  "DO": [
+   "Santo Domingo"
+  ],
+  "SV": [
+   "San Salvador"
+  ],
+  "GQ": [
+   "Ciudad de la Paz"
+  ],
+  "ER": [
+   "Asmara"
+  ],
+  "EE": [
+   "Tallinn"
+  ],
+  "SZ": [
+   "Mbabane",
+   "Lobamba"
+  ],
+  "FJ": [
+   "Suva"
+  ],
+  "GM": [
+   "Banjul"
+  ],
+  "GE": [
+   "Tbilisi"
+  ],
+  "GR": [
+   "Athens"
+  ],
+  "GD": [
+   "St. George's"
+  ],
+  "GT": [
+   "Guatemala City"
+  ],
+  "GW": [
+   "Bissau"
+  ],
+  "GY": [
+   "Georgetown"
+  ],
+  "HT": [
+   "Port-au-Prince"
+  ],
+  "HN": [
+   "Tegucigalpa"
+  ],
+  "HU": [
+   "Budapest"
+  ],
+  "IS": [
+   "Reykjavík"
+  ],
+  "IE": [
+   "Dublin"
+  ],
+  "JM": [
+   "Kingston"
+  ],
+  "JO": [
+   "Amman"
+  ],
+  "KI": [
+   "South Tarawa"
+  ],
+  "KW": [
+   "Kuwait City"
+  ],
+  "KG": [
+   "Bishkek"
+  ],
+  "LA": [
+   "Vientiane"
+  ],
+  "LV": [
+   "Riga"
+  ],
+  "LB": [
+   "Beirut"
+  ],
+  "LS": [
+   "Maseru"
+  ],
+  "LR": [
+   "Monrovia"
+  ],
+  "LI": [
+   "Vaduz"
+  ],
+  "LT": [
+   "Vilnius"
+  ],
+  "LU": [
+   "Luxembourg"
+  ],
+  "MW": [
+   "Lilongwe"
+  ],
+  "MV": [
+   "Malé"
+  ],
+  "MT": [
+   "Valletta"
+  ],
+  "MH": [
+   "Majuro"
+  ],
+  "MU": [
+   "Port Louis"
+  ],
+  "FM": [
+   "Palikir"
+  ],
+  "MC": [
+   "Monaco"
+  ],
+  "ME": [
+   "Podgorica"
+  ],
+  "NR": [
+   "Yaren"
+  ],
+  "NP": [
+   "Kathmandu"
+  ],
+  "NL": [
+   "Amsterdam"
+  ],
+  "NI": [
+   "Managua"
+  ],
+  "MK": [
+   "Skopje"
+  ],
+  "PW": [
+   "Ngerulmud"
+  ],
+  "PA": [
+   "Panama City"
+  ],
+  "PT": [
+   "Lisbon"
+  ],
+  "QA": [
+   "Doha"
+  ],
+  "KR": [
+   "Seoul"
+  ],
+  "MD": [
+   "Chișinău"
+  ],
+  "RW": [
+   "Kigali"
+  ],
+  "KN": [
+   "Basseterre"
+  ],
+  "LC": [
+   "Castries"
+  ],
+  "VC": [
+   "Kingstown"
+  ],
+  "WS": [
+   "Apia"
+  ],
+  "SM": [
+   "City of San Marino"
+  ],
+  "ST": [
+   "São Tomé"
+  ],
+  "SN": [
+   "Dakar"
+  ],
+  "RS": [
+   "Belgrade"
+  ],
+  "SC": [
+   "Victoria"
+  ],
+  "SL": [
+   "Freetown"
+  ],
+  "SG": [
+   "Singapore"
+  ],
+  "SK": [
+   "Bratislava"
+  ],
+  "SI": [
+   "Ljubljana"
+  ],
+  "SB": [
+   "Honiara"
+  ],
+  "LK": [
+   "Sri Jayawardenepura Kotte",
+   "Colombo"
+  ],
+  "SR": [
+   "Paramaribo"
+  ],
+  "CH": [
+   "Bern"
+  ],
+  "SY": [
+   "Damascus"
+  ],
+  "TJ": [
+   "Dushanbe"
+  ],
+  "TL": [
+   "Dili"
+  ],
+  "TG": [
+   "Lomé"
+  ],
+  "TO": [
+   "Nuku'alofa"
+  ],
+  "TT": [
+   "Port of Spain"
+  ],
+  "TN": [
+   "Tunis"
+  ],
+  "TV": [
+   "Funafuti"
+  ],
+  "AE": [
+   "Abu Dhabi"
+  ],
+  "UY": [
+   "Montevideo"
+  ],
+  "VU": [
+   "Port Vila"
+  ],
+  "VA": [
+   "Vatican City"
+  ],
+  "PS": [
+   "Ramallah"
+  ],
+  "TW": [
+   "Taipei"
+  ],
+  "XK": [
+   "Pristina"
+  ],
+  "GB-ENG": [
+   "London"
+  ],
+  "GB-SCT": [
+   "Edinburgh"
+  ],
+  "GB-WLS": [
+   "Cardiff"
+  ],
+  "GB-NIR": [
+   "Belfast"
+  ]
+ },
+ "flags": {
+  "GB-NIR": "gb"
+ },
+ "flags_note": "every place's flag is its lower-case id (flag-icons) except Northern Ireland, which shows the Union Flag (no official flag of its own; STATUS.md)"
+}

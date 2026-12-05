@@ -1,8 +1,9 @@
 """Signature colours of hero decorations per art key (exact RGB of opaque sprite pixels), used by the blob tracker
 on the current code. The new framework reports its items itself (KM_ART debug list), so this table goes away."""
-SUN = [(252, 209, 22)]
+SUN = [(255, 170, 84)]   # the low sunset sun's disc (php, mnl)
+SUN_HIGH = [(255, 246, 204)]   # the islands' high sun (phi)
 SIG = {
-    'phi': {'sun': SUN, 'bangka': [(230, 50, 60), (255, 206, 50), (40, 90, 200)], 'palm': [(20, 90, 70), (60, 170, 90)]},
+    'phi': {'sun': SUN_HIGH, 'bangka': [(230, 50, 60), (255, 206, 50), (36, 132, 72)], 'palm': [(20, 90, 70), (60, 170, 90)]},
     'php': {'sun': SUN},
     'mnl': {'sun': SUN, 'ship': [(44, 48, 70)], 'bunting': [(236, 226, 206)]},
     'nyhd': {'brownstone': [(96, 56, 42), (88, 52, 40), (130, 82, 60), (118, 74, 54)], 'steamer': [(44, 32, 24), (222, 196, 150)]},

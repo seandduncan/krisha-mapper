@@ -20,7 +20,7 @@ const U = window.KM_SCENE.util, { hash, rng, bay, clamp, smooth, mix } = U;
 const RAD = Math.PI / 180, EYE = 3.5;   /* the eye of someone sitting on the esplanade, metres above the water */
 
 /* ---------- the story, in seconds ---------- */
-const TL = { glance: 3.4, turn: 4.3, lean: 5.0, kiss: 6.2, part: 8.8, back: 9.7, settle: 10.3, rest: 11.8, sunset: 14, dusk: 30, hold: 41 };
+const TL = { moved: 19.3, nuzzle: 17, glance: 3.4, turn: 4.3, lean: 5.0, kiss: 6.2, part: 8.8, back: 9.7, settle: 10.3, rest: 11.8, sunset: 14, dusk: 30, hold: 41 };
 /* after the settle the evening runs 35% faster: the light, the sun and the lamp follow warp(T) (the light was
    drawn for the old pace; T stays the clock of everything that moves) */
 const warp = T => T < 12 ? T : 12 + (T - 12) / .65;
@@ -72,12 +72,16 @@ const MATS = [null], MAT = {};
   m('hairA', '#241b26', 'p'); m('hairA2', '#0c090f', 'p'); m('hairA3', '#4c3a46', 'p'); m('hairA4', '#33263a', 'p');
   m('skinA', '#dca985', 'p'); m('skinA2', '#bb8562', 'p'); m('skinA3', '#eec7a3', 'p'); m('skinAo', '#7e4c38', 'p'); m('eyeA', '#5a3220', 'p'); m('lash', '#1a1016', 'p'); m('white', '#f6f1ea', 'p'); m('lips', '#c66474', 'p'); m('lips2', '#9a4a58', 'p');
   m('coat', '#7b5541', 'p'); m('coat2', '#5a3c2f', 'p'); m('coat3', '#a47657', 'p');
-  m('wcoat', '#5b3a30', 'p'); m('wcoat2', '#432a24', 'p'); m('wcoat3', '#7a5142', 'p'); m('fur', '#8e6c50', 'p'); m('fur2', '#5a4032', 'p'); m('fur3', '#b89470', 'p');
+  /* her spring top: black with big cream polka dots (as in the reference); a hoop earring each side */
+  m('top', '#2c2934', 'p'); m('top2', '#1f1830', 'p'); m('top3', '#4a4452', 'p'); m('dot', '#efe3cb', 'p'); m('dot2', '#bfae96', 'p'); m('hoop', '#e9e4da', 'p'); m('hoop2', '#a9a39a', 'p'); m('hoopB', '#ebe6dc', 'p'); m('whiteB', '#f4efe8', 'p');
+  m('wcoat', '#5b3a30', 'p'); m('wcoat2', '#3e2830', 'p'); m('wcoat3', '#7a5142', 'p'); m('fur', '#8e6c50', 'p'); m('fur2', '#5a4032', 'p'); m('fur3', '#b89470', 'p');
   /* the figure on the right: hair and beard, skin, a jacket (and its winter puffer) */
-  m('hairB', '#d8b56a', 'p'); m('hairB2', '#b08a48', 'p'); m('hairB3', '#f2dc9a', 'p'); m('hairBo', '#7a5a2a', 'p');
-  m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('skinB3', '#fbd9c2', 'p'); m('skinBo', '#a0624c', 'p'); m('beard', '#a8773e', 'p'); m('beard2', '#86592a', 'p'); m('eyeB', '#3f7fd6', 'p'); m('brow', '#8a6430', 'p'); m('mouth', '#b9685a', 'p');
-  m('jack', '#3e4757', 'p'); m('jack2', '#2b313e', 'p'); m('jack3', '#66738a', 'p');
-  m('puff', '#3c4350', 'p'); m('puff2', '#2c323d', 'p'); m('puff3', '#5a6577', 'p');
+  /* the figure on the right: a sandy-blonde buzz cut, a trimmed beard a little warmer, fair skin, light eyes */
+  m('hairB', '#c4a874', 'p'); m('hairB2', '#9c7a56', 'p'); m('hairB3', '#e6d69a', 'p'); m('hairBo', '#6e5246', 'p');
+  m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('skinB3', '#fbd9c2', 'p'); m('skinBo', '#a0624c', 'p'); m('beard', '#b5844e', 'p'); m('beard2', '#8c6034', 'p'); m('beard3', '#6e4630', 'p'); m('eyeB', '#7aa6d0', 'p'); m('brow', '#9a7a4a', 'p'); m('mouth', '#b9685a', 'p');
+  /* his plaid button-up: blue ground, cream lines, a fine rust stripe (base, shade, lit; cream and rust in light and shade) */
+  m('jack', '#7a92b4', 'p'); m('jack2', '#525e8c', 'p'); m('jack3', '#a8bacc', 'p'); m('plc', '#cfcab8', 'p'); m('plc2', '#8e96a8', 'p'); m('plr', '#9c6a5c', 'p'); m('plr2', '#6a4650', 'p'); m('plx', '#ece4cc', 'p');
+  m('puff', '#3c4350', 'p'); m('puff2', '#2a2b40', 'p'); m('puff3', '#667078', 'p');
   m('heart', '#ff5d8f', 'b'); m('heart2', '#ffc9da', 'b');
   /* winter */
   m('snow', '#f4f7fb', 's'); m('snow2', '#d5deec', 's'); m('snow3', '#a9b8d4', 's'); m('snow4', '#7f8fb6', 's');
@@ -171,9 +175,11 @@ function background(L) {
   for (let a = 226.5; a < 266; a += 6) bld(L.X(a), L.X(a + 4.4) - 1, 14 + ((a * 7 | 0) % 3), B_BRK, B_BRKL, 3, a | 0);   /* the apartment slabs, on to the left edge */
   for (const a of [314, 322.6, 331.2, 339.8]) bld(L.X(a), L.X(a + 6.6) - 1, 8, B_BRK, B_BRKL, 2, a | 0);           /* the long low hospital */
   { const a = VIEW.marks.octagon[0], mx = R(L.X(a)), wg = R(11 * k), th = R(11 * k), tw = R(3 * k);                  /* the Octagon: wings, tower, dome, finial */
-    box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - 1, B_STONE); box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - R(7 * k), B_ROOF); box(mx - tw - wg, mx - tw - wg, wl - R(7 * k) + 1, wl - 1, B_STONEL);
-    box(mx - tw, mx + tw, wl - th, wl - 1, B_STONE); box(mx - tw, mx - tw, wl - th, wl - 1, B_STONEL); box(mx - tw, mx + tw, wl - th, wl - th, B_STONEL);
-    box(mx - tw + 1, mx + tw - 1, wl - th - 2, wl - th - 1, B_STONE); box(mx - tw + 2, mx + tw - 2, wl - th - 3, wl - th - 3, B_STONEL); box(mx, mx, wl - th - 5, wl - th - 4, B_STONE);
+    box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - 1, B_MAN); box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - R(7 * k), B_ROOF); box(mx - tw - wg, mx - tw - wg, wl - R(7 * k) + 1, wl - 1, B_STONE);
+    /* (the tower stands right behind their heads at its true bearing: its top and dome are kept low in contrast, a grey
+       dome, tower and wings in the far grey, only the lit corners in pale stone, so they do not ring the heads) */
+    box(mx - tw, mx + tw, wl - th, wl - 1, B_MAN); box(mx - tw, mx - tw, wl - th, wl - 1, B_STONE);
+    box(mx - tw + 1, mx + tw - 1, wl - th - 2, wl - th - 1, B_MAN); box(mx - tw + 2, mx + tw - 2, wl - th - 3, wl - th - 3, B_MAN); box(mx, mx, wl - th - 5, wl - th - 4, B_MAN);
     wins.push([(wl - th + 3) * W + mx, .05, 2, 1], [(wl - R(7 * k) + 2) * W + mx - tw - 4, .3, 0, 1], [(wl - R(7 * k) + 2) * W + mx + tw + 5, .5, 0, 1]) }
   { const x = R(L.X(VIEW.marks.lighthouse[0])), h = R(6 * k); box(x, x + 1, wl - h, wl - 1, B_STONEL); set(x, wl - h - 1, B_STONE); set(x + 1, wl - h - 1, B_STONE); L.light = x >= 0 && x < W - 1 ? (wl - h) * W + x : -1 }
   /* the canopy's lit edge (top left), frost specks for winter, and the lamps along the sea wall */
@@ -226,6 +232,8 @@ function foreground(L) {
   /* trees: one each side of the bench; in a wide picture farther apart, so the sun stands between them */
   const tx0 = Math.max(9, cx - (L.tall ? 84 : Math.max(112, Math.round(W * .38)))), tx1 = Math.min(W - 10, cx + (L.tall ? 82 : Math.max(116, Math.round(W * .36))));
   tree(L, set, tx0, yg + 9, 1, 3); tree(L, set, tx1, yg + 5, -1, 11);
+  if (L.tall) for (const s of [-1, 1]) { const x0 = cx + s * 78, x1 = cx + s * 44, y1 = yb + 38;   /* a paving seam from each lower corner to a bench leg */
+    for (let y = H - 1; y > y1; y--) { const x = Math.round(x0 + (x1 - x0) * (H - 1 - y) / (H - 1 - y1)), i = y * W + x; if (POOL.has(g[i]) || g[i] === M.bl2 || g[i] === M.bl3 || g[i] === M.bl4) g[i] = snow ? M.snow3 : (g[i] === M.grass || g[i] === M.grass2 || g[i] === M.grass3 ? M.grass3 : M.path2) } }
   /* the bench, from behind: iron ends and a middle leg (the back slats are drawn over the people: L.slats) */
   const bw = 46, sl = L.slats = [], put = (x, y, v) => { if (x >= 0 && x < W && y >= 0 && y < H) sl.push(y * W + x, v) };
   const SL = snow ? [M.wslat, M.wslat2, M.wslat2] : [M.slat, M.slat2, M.slatLit], IR = snow ? [M.wiron, M.wiron2] : [M.iron, M.iron2];
@@ -233,15 +241,18 @@ function foreground(L) {
   for (let y = yb; y <= yb + 20; y++) { const q = (y - yb) % 4; if (q === 3) continue; for (let x = cx - bw; x <= cx + bw; x++) put(x, y, y === yb ? SL[2] : q === 0 ? SL[1] : SL[0]) }
   for (let x = cx - bw - 1; x <= cx + bw + 1; x++) { put(x, yb + 23, SL[1]); put(x, yb + 24, SL[0]) }   /* the seat's back edge */
   for (const s of [-1, 0, 1]) {
-    const x = cx + s * (bw - 2);
+    const x = cx + s * (bw - 2) - (s > 0 ? 1 : 0);   /* the two ends stand symmetric about the middle */
     for (let y = yb - 1; y <= yb + 37; y++) { put(x, y, IR[0]); put(x + 1, y, y < yb + 25 ? IR[1] : IR[0]) }
     put(x - 1, yb + 37, IR[0]); put(x + 2, yb + 37, IR[0]); put(x - 1, yb + 36, IR[0]); put(x + 2, yb + 36, IR[0]);
-    if (s) for (let a = 0; a <= 16; a++) { const t = -1.5708 + a / 16 * 1.75, ax = x + .5 + s * 2, px = Math.round(ax + s * Math.cos(t) * 6), py = Math.round(yb + 23 + Math.sin(t) * 7); put(px, py, IR[0]); if (snow && a < 9) put(px, py - 1, M.snow) }   /* the arm: a quarter hoop */
+    if (s) for (let a = 0; a <= 16; a++) { const t = -1.5708 + a / 16 * 1.75, ax = x + .5 + s * 2, px = Math.round(ax + s * Math.cos(t) * 3), py = Math.round(yb + 23 + Math.sin(t) * 7); put(px, py, IR[0]); if (snow && a < 9) put(px, py - 1, M.snow) }   /* the arm: a quarter hoop */
   }
   if (snow) {   /* snow lies on the top slat and the seat's edge, except where they sit */
     for (let x = cx - bw; x <= cx + bw; x++) { const sat = x > cx - 27 && x < cx + 29; if (!sat) { put(x, yb - 2, hash(x, 4) < .2 ? M.snow2 : M.snow); put(x, yb - 1, M.snow2); put(x, yb + 22, M.snow) } }
   }
   lamp(L, set, box);   /* the park lamp, in both versions */
+  /* where the bench's back stands in front of the people, and the right-hand edges of its right end (the lamp rims them) */
+  const sm = L.slatM = new Uint8Array(W * H); for (let q = 0; q < sl.length; q += 2) sm[sl[q]] = 1;
+  L.benchRim = []; for (let q = 0; q < sl.length; q += 2) { const i = sl[q], x = i % W; if (x > cx + bw - 6 && x < W - 1 && !sm[i + 1]) L.benchRim.push(i) }
 }
 /* the park lamp right of the bench: a post, an arm and a lantern (snow on it in winter); L.lampAt is where its light comes from */
 function lamp(L, set, box) {
@@ -275,7 +286,7 @@ function tree(L, set, x0, yBase, dir, seed) {
     if (dep < 4 && len > 5) { const n = dep === 0 ? 3 : 2; for (let q = 0; q < n; q++) limb(x, y, a + (q - (n - 1) / 2) * (.62 + r() * .3) + (r() - .5) * .2, len * (.66 + r() * .16), Math.max(1, w - 1), dep + 1) }
     else if (clear(x, y)) puffs.push([x, y, 3 + r() * 3]);
   };
-  const reach = L.tall ? fork * .3 : Math.min(40, fork * .3);
+  const reach = L.tall ? fork * .24 : Math.min(40, fork * .3);   /* ornamental cherries (Okame, Kwanzan): small trees; in a tall picture they frame the sky, not fill it */
   for (const a of L.tall ? [-.7, -.34, -.04, .2] : [-1.05, -.42, .14, .66]) limb(lean(fork), fork, a * (dir > 0 ? 1 : -1) + dir * (L.tall ? .12 : .22), reach * (.8 + r() * .3), 3, 0);
   if (snow) {   /* snow on the limbs, small clumps where they fork */
     for (let i = 0; i < lines.length; i += 3) { const x = lines[i], y = lines[i + 1], d = lines[i + 2]; if (x < 0 || x >= W || y < 1 || y >= H) continue;
@@ -287,156 +298,79 @@ function tree(L, set, x0, yBase, dir, seed) {
   const cl = []; for (let q = 0; q < 6 && puffs.length; q++) { let best = 0, bd = -1; for (let i = 0; i < puffs.length; i++) { let d = 1e9; for (const c of cl) d = Math.min(d, Math.hypot(puffs[i][0] - c[0], puffs[i][1] - c[1])); if (!cl.length) d = puffs[i][2]; if (d > bd) { bd = d; best = i } } cl.push([puffs[best][0], puffs[best][1], 0, 0, 0, 0]) }
   const own = puffs.map(p => { let b = 0, bd = 1e9; cl.forEach((c, i) => { const d = Math.hypot(p[0] - c[0], p[1] - c[1]); if (d < bd) { bd = d; b = i } }); const c = cl[b]; c[2] += p[0]; c[3] += p[1]; c[4]++; return b });
   for (const c of cl) { c[0] = c[2] / c[4]; c[1] = c[3] / c[4]; c[5] = 6 } puffs.forEach((p, i) => { const c = cl[own[i]]; c[5] = Math.max(c[5], Math.hypot(p[0] - c[0], p[1] - c[1]) + p[2]) });
-  puffs.forEach(([px, py, pr], pi) => { const c = cl[own[pi]]; for (let dy = -Math.ceil(pr); dy <= pr; dy++) for (let dx = -Math.ceil(pr) - 1; dx <= pr + 1; dx++) {
+  /* in a tall picture the lobes that lean into the gap over the skyline sit one value step down (the brightest pink
+     stays on the outer and upper lobes), and the lowest of them are lifted 9 px clear of the skyline */
+  const inner = (x, y) => L.tall && Math.abs(x - cx) < 70 && y > hy - 150, low = (x, y) => L.tall && Math.abs(x - cx) < 70 && y > hy - 95;
+  for (const p of puffs) if (low(p[0], p[1])) p[1] -= 9;
+  puffs.forEach(([px, py, pr], pi) => { const c = cl[own[pi]], dim = inner(px, py) && hash(pi, seed) < .8; for (let dy = -Math.ceil(pr); dy <= pr; dy++) for (let dx = -Math.ceil(pr) - 1; dx <= pr + 1; dx++) {
     const x = Math.round(px + dx), y = Math.round(py + dy), q = Math.hypot(dx / 1.25, dy) / pr; if (q > 1 || x < 0 || x >= W || y < 0 || y >= H) continue;
     const h = hash(x * 7 + seed, y * 3), i = y * W + x, under = g[i]; if (q > .72 && h < (q - .72) * 2.2 && under !== M.twig && under !== M.trunk2) continue;   /* airy at the rim, but never a hole onto a twig */
     const lit = (-(x - c[0]) * .5 + (y - c[1]) * .85) / c[5] + (-dx * .3 + dy * .5) / pr * .35 + (h - .5) * .28;
-    g[i] = lit > .52 ? M.bl4 : lit > .02 ? M.bl3 : lit > -.74 ? M.bl2 : M.bl1;
+    const v = lit > .52 ? 3 : lit > .02 ? 2 : lit > -.74 ? 1 : 0; g[i] = [M.bl1, M.bl2, M.bl3, M.bl4][Math.max(0, v - (dim ? 1 : 0))];
   } });
+  /* where a lifted lobe leaves a twig bare: small blossom clusters along it every few pixels (Okame flowers before it leafs) */
+  if (L.tall) for (let y = Math.max(0, hy - 104); y < hy; y++) for (let x = Math.max(0, Math.round(cx - 70)); x < Math.min(W - 1, cx + 70); x++) { const i = y * W + x;
+    if ((g[i] === M.twig || g[i] === M.trunk2) && hash(x * 5 + seed, y * 3) < .3) { g[i - W] = M.bl2; if (hash(x, y + seed) < .5) g[i - W + 1] = M.bl3 } }
 }
 
 /* ---------- the two of them, from behind (x from the middle of the bench, y from the top of its back) ----------
-   Simple pixel-art heads, 19 x 20: a dark outline round each hair mass with one or two highlight clusters, three skin
-   tones, the eye at mid-head under a dark brow or lash line, a 1-px nose in profile, 1-2 px of rose for the lips.
-   From behind (0), turning (1: a lost profile, cheek and lash showing), in profile (2: eye, nose, lips, chin). In the
-   kiss the eyes close to lash lines and the lips meet; the noses touch at the tip. */
-const SPR = (rows, pal, neck) => { const p = []; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') p.push(x, y, MAT[pal[r[x]]]) }); return { w: rows[0].length, h: rows.length, p, neck: neck || 99 } };
-const PAL = { k: 'hairA2', h: 'hairA', j: 'hairA3', J: 'hairA4', s: 'skinA', t: 'skinA2', u: 'skinA3', o: 'skinAo', e: 'eyeA', a: 'lash', l: 'lips', L: 'lips2', w: 'white',
-  K: 'hairBo', G: 'hairB', H: 'hairB2', I: 'hairB3', S: 'skinB', T: 'skinB2', U: 'skinB3', O: 'skinBo', B: 'beard', C: 'beard2', b: 'eyeB', m: 'mouth', n: 'brow' };
-const ed = (rows, ch) => rows.map((r, y) => r.split('').map((c, x) => { const k = ch.find(q => q[0] === x && q[1] === y); return k ? k[2] : c }).join(''));
-const A_BACK_R = [
-  '......kkkkkkk......', '....kkhhhhhhhkk....', '..khhhhjjjhhhhhk...', '.khhhjjhhhhhhhhhk..', '.khhjhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhhk', 'khhhhJhhhhhhhhhhhhk',
-  'khhhhJhhhhhhhhJhhhk', 'khhhJhhhhhhhhhJhhhk', 'khhhJhhhhhhhhhhJhhk', 'khhhJhhhhhhhhhhJhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk',
-  'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', '.khhhhhhhhhhhhhhhk.', '.khhhhhhhhhhhhhhhk.'];
-const A_PRO_R = [   /* facing right, towards him */
-  '......kkkkk........', '....kkhhhhhkk......', '...khhhhjjhhhk.....', '..khhhjjhhhhhhk....', '.khhjJhhhhhhhhhk...', '.khhhhhhhhhhhhhhk..', 'khhhhhhhhhhhhhhuuo.', 'khhhhhhhhhhhhJuuuo.',
-  'khhhhhhhhhhhJtaaso.', 'khhhhhhhhhhJssweso.', 'khhhhhhhhhutsssesso', 'khhhhhhhhJtussssso.', 'khhhhhhhhhhtsssssl.', 'khhhhhhhhhhttsssLl.', 'khhhhhhhhhhttssso..', 'khhhhhhhhhhhttoo...',
-  'khhhhhhhhhhJts.....', 'khhhhhhhhhhhts.....', '.khhhhhhhhhJts.....', '.khhhhhhhhhhts.....'];
-const B_BACK_R = [
-  '......KK.KKKK......', '....KKIIKGGGGKK....', '...KIIIIGGGGGGHK...', '..KIIIGGGGGGGGGHK..', '..KIIGGGGGGGGGGHHK.', '.KIIGGGGGGGGGGGGHK.', '.KIGGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGHHK.',
-  '.KGGGGGGGGGGGGHHHK.', 'TKGGGGGGGGGGGGHHHKT', 'TKGGGGGGGGGGGHHHHKT', '.TKGGGGGGGGGHHHHKT.', '.BTKHGHGGGHHHHKTB..', '..BTKKHKHHKHKKTB...', '..BTSSSSSSSSSSTB...', '....TSSSSSSSSST....',
-  '....TSSSSSSSSST....', '....TSSSSSSSSST....', '....TSSSSSSSSST....', '....TSSSSSSSSST....'];
-const B_PRO_R = [   /* facing left, towards her */
-  '.......KK.KK.......', '....KKKIIKGGKK.....', '...KIIIIGGGGGGK....', '..KIIGGIGGGGGGGHK..', '.KIIGGGGGGGGGGGHHK.', '.KIGGGGGGGGGGGGGHHK', '.KGIGGIGGGGGGGGGHHK', '.OUGUUGIGGGGGGGHHHK',
-  '.OUnnnUSSGGGGGGHHK.', '.OSbwSSSSCTTTGHHHK.', 'OSSbSSSSSCTnTHHHHK.', '.OSSSSSSSCTnTHHHK..', '..BBSSSSSBBTTTHK...', '.mmBBBSSBBBBTTT....', '.BBBBBBBBBBBTS.....', '..BBBBBBBBBCSS.....',
-  '...CCCCCCCCSS......', '........TSSS.......', '........TSSS.......', '........TSSS.......'];
-const A_BACK = SPR(A_BACK_R, PAL), B_BACK = SPR(B_BACK_R, PAL, 14), A_PRO = SPR(A_PRO_R, PAL, 16), B_PRO = SPR(B_PRO_R, PAL, 17);
-const A_TURN = SPR(ed(A_BACK_R, [[17, 8, 'a'], [18, 8, 'a'], [16, 9, 'u'], [17, 9, 's'], [16, 10, 't'], [17, 10, 's'], [18, 10, 'o'], [16, 11, 't'], [17, 11, 's'], [16, 12, 't'], [17, 12, 'o'], [16, 13, 't'], [17, 13, 'o']]), PAL);
-const B_TURN = SPR(ed(B_BACK_R, [[0, 8, 'n'], [1, 8, 'n'], [1, 9, 'S'], [2, 9, 'U'], [0, 10, 'O'], [1, 10, 'S'], [2, 10, 'S'], [1, 11, 'S'], [2, 11, 'T'], [1, 12, 'B'], [2, 12, 'B'], [3, 12, 'B'], [2, 13, 'B'], [3, 13, 'C']]), PAL, 14);
-const A_KISS = SPR(ed(A_PRO_R, [[14, 9, 's'], [15, 9, 's'], [14, 10, 'a'], [15, 10, 'a'], [17, 12, 'l'], [18, 12, 'l'], [17, 13, 'L'], [18, 13, 'l']]), PAL, 16);
-const B_KISS = SPR(ed(B_PRO_R, [[3, 9, 'S'], [4, 9, 'S'], [3, 10, 'n'], [4, 10, 'n'], [0, 13, 'm']]), PAL, 17);
-const lerp = (a, b, t) => a + (b - a) * t, ez = t => smooth(t, 0, 1), PI_ = Math.PI;
-const ARM = [15, 12];   /* his bones, game px: shoulder to elbow, elbow to wrist (0.55 : 0.45) */
-/* where everything is at time T: which way each head faces (0 away, 1 turning, 2 in profile), how far they lean
-   together, how far her head has come to rest on his shoulder, how far his arm has come round her */
+   Sean and Krisha are hand-animated, frame by frame, in art/egg/couple-spring.aseprite and couple-snow.aseprite
+   (the same bodies; only their clothes change), exported with tools/aseprite/globe_frames.lua and turned into
+   web/js/gen/egg_figures.js by tools/aseprite/png_to_sp.py (KM_GEN.EGG_SPRING, KM_GEN.EGG_SNOW). One frame holds
+   both of them, so who lies over whom is drawn, not computed. Each colour of the art names a material (the
+   <png>.keys.json sidecar), so the scene's light tints them like the rest of the foreground.
+   The Aseprite tags are the motions: look (idle, breathing, her hair stirring), glance, turn, lean, kiss, part,
+   settle (his arm comes round her, her head to his shoulder), rest (idle), nuzzle (his head tips to hers) and end
+   (the closing idle, looped). Frame durations come from the art, so the timeline below is a pure function of T. */
+const FIG_O = [28, 42];   /* the sprite pixel that sits on the bench origin (the middle of the top of its back) */
+const FIGS = {}, LOOPS = ['look', 'rest', 'end'];
+function figSheet(mood) {
+  if (FIGS[mood]) return FIGS[mood];
+  const G = (window.KM_GEN || {})[mood === 'snow' ? 'EGG_SNOW' : 'EGG_SPRING'];
+  if (!G) return (FIGS[mood] = null);
+  const lut = {}; for (const ch in G.legend) { const v = MAT[G.legend[ch]]; if (v === undefined) throw new Error('egg: no material ' + G.legend[ch]); lut[ch] = v }
+  /* the timeline: when each frame starts, and which motion (tag) it belongs to */
+  const tagOf = []; for (const t in G.tags) for (let i = G.tags[t][0]; i <= G.tags[t][1]; i++) tagOf[i] = t;
+  const start = []; let t = 0; for (let i = 0; i < G.durs.length; i++) { start.push(t); t += G.durs[i] / 1000 }
+  const [e0, e1] = G.tags.end, endLen = t - start[e0];
+  return (FIGS[mood] = { G, lut, start, total: t, endLen, e0, e1, tagOf, px: [] });
+}
+/* which frame shows at time T: the story plays once, then the closing idle loops. A still picture shows the first
+   (named) frame of a loop, so reduced motion and tests see the same frame however long the loop has run */
+function figFrame(S, T, still) {
+  let t = T; if (t >= S.total) t = S.start[S.e0] + ((t - S.total) % S.endLen);
+  let i = S.start.length - 1; while (i > 0 && S.start[i] > t + 1e-9) i--;
+  const tag = S.tagOf[i]; if (still && LOOPS.includes(tag)) i = S.G.tags[tag][0];
+  return [i, tag];
+}
+function figPixels(S, i) {   /* decoded once: [x, y, material] triples in bench coordinates */
+  if (S.px[i]) return S.px[i];
+  const p = []; S.G.frames[i].forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') p.push(x - FIG_O[0], y - FIG_O[1], S.lut[r[x]]) });
+  return (S.px[i] = p);
+}
+const lerp = (a, b, t) => a + (b - a) * t, ez = t => smooth(t, 0, 1);
+/* where the story is at time T (for the hearts, the breath in the cold and the tests): which way each head faces
+   (0 away, 1 turning, 2 in profile), how far they lean together, how far her head has come to rest on his shoulder */
 function pose(T) {
   const lean = T < TL.lean ? 0 : T < TL.kiss ? ez((T - TL.lean) / (TL.kiss - TL.lean)) : T < TL.part ? 1 : T < TL.back ? 1 - ez((T - TL.part) / (TL.back - TL.part)) * .6 : T < TL.settle ? .4 * (1 - ez((T - TL.back) / (TL.settle - TL.back))) : 0;
-  const rest = ez(clamp((T - TL.settle - 1.2) / 1.3, 0, 1));   /* her head comes to his shoulder just after his arm is round her */
+  const rest = ez(clamp((T - TL.settle - 1.2) / 1.3, 0, 1));
   const turn = (t0, t1) => T < t0 ? 0 : T < t0 + .22 ? 1 : T < t1 ? 2 : T < t1 + .22 ? 1 : 0;
-  return { lean, rest, him: turn(TL.glance, TL.back), her: turn(TL.turn, TL.back + .3), arm: clamp((T - TL.settle) / 1.6, 0, 1), kiss: T >= TL.kiss && T < TL.part, glance: T >= TL.glance && T < TL.lean };
+  const nuzzle = ez(clamp((T - TL.nuzzle) / 1.8, 0, 1));
+  return { lean, rest, nuzzle, him: turn(TL.glance, TL.back), her: turn(TL.turn, TL.back + .3), arm: clamp((T - TL.settle) / 1.6, 0, 1), kiss: T >= TL.kiss && T < TL.part, glance: T >= TL.glance && T < TL.lean };
 }
-function people(L, T, out) {
-  const { cx, yb, W, H, snow } = L, M = MAT, P = pose(T), R = Math.round;
-  const set = (x, y, v) => { x += cx; y += yb; if (x >= 0 && x < W && y >= 0 && y < H) out[y * W + x] = v };
-  const has = (x, y) => { x += cx; y += yb; return x >= 0 && x < W && y >= 0 && y < H && out[y * W + x] };
-  /* a sprite; its neck rows (from s.neck down) only fill pixels nothing else holds, so a collar or the hair lies over them */
-  const sp = (s, x0, y0, shear) => { for (let k = 0; k < s.p.length; k += 3) { const yy = s.p[k + 1], x = x0 + s.p[k] + (shear ? R((s.h - 1 - yy) * shear) : 0), y = y0 + yy; if (yy >= s.neck && has(x, y)) continue; set(x, y, s.p[k + 2]) } };
-  const k = P.lean, q = P.rest, lift = y => clamp(1 - (y + 6) / 28, 0, 1), fat = snow ? 1 : 0;   /* a lean bends the shoulders, not the hips; winter coats are a pixel wider */
-  const late = snow && warp(T) > 45 ? clamp((warp(T) - 45) / 6, 0, 1) : 0;                                 /* snow settling on shoulders */
-  /* her coat: round shoulders, lit along the left edge by the low sun */
-  const CA = snow ? [M.wcoat, M.wcoat2, M.wcoat3] : [M.coat, M.coat2, M.coat3];
-  const aX = k * 3 + q * (snow ? 5 : 4), aTop = -19 + R(q), aC = y => -14 + R(aX * lift(y)), aHW = d => (d === 0 ? 7 : d === 1 ? 10 : d === 2 ? 12 : 13) + fat;
-  for (let y = aTop; y <= 24; y++) { const d = y - aTop, hw = aHW(d), c = aC(y); for (let x = c - hw; x <= c + hw; x++) set(x, y, x === c - hw || (d === 0 && x < c) ? CA[2] : x >= c + hw - 1 ? CA[1] : CA[0]) }
-  /* his jacket: broader, a collar, a seam down the back (in winter a quilted puffer with a hood) */
-  const CB = snow ? [M.puff, M.puff2, M.puff3] : [M.jack, M.jack2, M.jack3];
-  /* the puffer's quilting, one rule for back, shoulders and arms at rest: a channel every 6 rows, curving down
-     towards the sides as round a body, a 1-px seam (shade) and below it the lit top of the next puff, dithered
-     away from the light (lit side left) so it never reads as a bar */
-  const quilt = (x, y) => { const c = bC(y), hw = bHW(clamp(y - bTop, 0, 30)), e = clamp((x - c) / hw, -1.3, 1.3), k = (((y - bTop + Math.round(e * e * 1.6)) % 6) + 6) % 6;
-    return y - bTop < 3 ? 0 : k === 5 ? 1 : k === 0 && bay(x, y) > .55 + e * .35 ? 2 : 0 };
-  /* an athletic build: a broad back, round deltoids (the widest rows), a slight taper to the waist; the puffer fuller */
-  const bX = -k * 3 - q, bTop = -22 + R(k * .5 + q), bC = y => 15 + R(bX * lift(y)), bfat = snow ? 2 : 0;
-  const bHW = d => ([9, 13, 15, 16, 17, 17, 17, 17, 17][d] || Math.max(15, 17 - ((d - 8) >> 2))) + bfat;
-  for (let y = bTop; y <= 24; y++) { const d = y - bTop, hw = bHW(d), c = bC(y), up = d > 0 ? bHW(d - 1) : -1, cu = bC(y - 1);
-    for (let x = c - hw; x <= c + hw; x++) { const top = x < c && (d === 0 || x < cu - up);   /* the lit curve over the shoulder */
-      set(x, y, x === c - hw || top ? CB[2] : x >= c + hw - 1 || (x > c && d > 0 && x > cu + up) ? CB[1] : snow ? CB[quilt(x, y)] : (x === c && d > 3 ? CB[1] : CB[0])) } }
-  { const cS = bC(bTop + 5);   /* both shoulder caps, round, unioned with his back (the arms hang from their middles) */
-    for (const sd of [-1, 1]) { const ox = cS + sd * 12; for (let y = bTop; y <= bTop + 10; y++) for (let x = ox - 6; x <= ox + 6; x++) if (((x + .5 - ox) / 5.5) ** 2 + ((y + .5 - bTop - 5) / 5) ** 2 <= 1) { const lit = y === bTop || !(((x + .5 - ox) / 5.5) ** 2 + ((y - .5 - bTop - 5) / 5) ** 2 <= 1) && y < bTop + 5; set(x, y, lit && (sd < 0 || x < ox) ? CB[2] : snow ? CB[quilt(x, y)] : CB[0]) } } }
-  let torsoW, capOn;   /* (tests) his back's width and the near shoulder cap, before anything lies over them */
-  { const cS = bC(bTop + 5), row = bTop + 8; let l = cS, r = cS; while (CB.includes(has(l - 1, row))) l--; while (CB.includes(has(r + 1, row))) r++; torsoW = r - l + 1; capOn = CB.includes(has(cS - 12, bTop + 5)) }
-  if (snow) { const c = aC(aTop + 1), hw = aHW(1) + 1; for (let x = c - hw; x <= c + hw; x++) { const b = (x * 7 + 3) % 5 < 2 ? 1 : 0; set(x, aTop - 1 - b, M.fur3); set(x, aTop - b, M.fur3); set(x, aTop + 1, M.fur); set(x, aTop + 2, (x + 1) % 4 === 0 ? M.fur2 : M.fur); if ((x + 2) % 3 !== 0) set(x, aTop + 3, M.fur2) } }   /* a fur collar across her shoulders */
-  /* heads: they lean in for the kiss (nose tip to nose tip, lips meeting); afterwards hers comes to rest on his
-     shoulder, tipped towards him, and his tips towards hers */
-  const hx = R(-23 + k * 4 + q * 8), hy0 = R(-36 - k + q * 2), mx = R(6 - k * 6 - q * 2) - (P.glance && !k ? 1 : 0), my = R(-39 + k * 2 + q), shA = q * .24, shB = -q * .1;
-  /* her hair down her back: one mass with an outline, a sheen down it and a notched hem. Across, from 0 (her
-     left) to 1; in profile it hangs behind her head only */
-  const pro = P.her === 2, hTop = hy0 + 13, hEnd = -2;
-  const fall = (f0, f1) => { for (let y = hTop; y <= hEnd; y++) { const f = (y - hTop) / (hEnd - hTop), o = R((A_BACK.h - 1 - 13) * shA);
-      const l = R(lerp(hx + o, aC(y) - 10, f)), r = R(lerp(hx + o + (pro ? 11 : 18), aC(y) + (pro ? 2 : 8), f)), u0 = l + R((r - l) * f0), u1 = l + R((r - l) * f1);
-      for (let x = u0; x <= u1; x++) { const u = x - l; if (y >= hEnd - 1 && (u % 4 === 1 || (y === hEnd && u % 4 === 2))) continue;
-        set(x, y, x === l ? M.hairA2 : x === r ? (pro && (y & 3) ? M.hairA4 : M.hairA2) : (u === 4 || u === r - l - 4) && y % 4 !== 0 ? M.hairA4 : M.hairA) } } };
-  const headA = () => sp(P.her === 2 ? (P.kiss ? A_KISS : A_PRO) : P.her === 1 ? A_TURN : A_BACK, hx, hy0, shA);
-  const headB = () => sp(P.him === 2 ? (P.kiss ? B_KISS : B_PRO) : P.him === 1 ? B_TURN : B_BACK, mx, my, shB);
-  /* his collar (or his hood in winter): a soft roll behind his neck */
-  const collar = () => { const c = bC(bTop) + (P.him === 2 ? -1 : 0);
-    if (snow) for (let x = c - 6; x <= c + 6; x++) { if (Math.abs(x - c) < 5) set(x, bTop - 3, CB[2]); set(x, bTop - 2, x < c - 3 ? CB[2] : x > c + 3 ? CB[1] : CB[0]); set(x, bTop - 1, x > c + 4 ? CB[1] : CB[0]) }
-    else for (let x = c - 6; x <= c + 6; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } };
-  fall(0, 1); collar(); headB(); headA();   /* the collar first: his face and beard always lie over it */
-  /* his arms: a simple rig drawn on the lattice every frame. Each arm is two bones of fixed length, shoulder to
-     elbow (ARM[0]) and elbow to wrist (ARM[1]), drawn as tapered capsules (upper arm 9.5 px across at the shoulder
-     to 7 at the elbow, forearm 6) with a round elbow, a cuff and a 4 x 5 hand, and hung from a round shoulder cap
-     unioned with the back. The right arm rests at his side. The left one is animated by its joint angles over 1.6 s
-     at the settle: rest (arm down, elbow a little bent, hand by the hip), the shoulder abducts and extends back as
-     the elbow flexes, the arm passes behind her at shoulder height elbow first, the elbow opens as the forearm comes
-     over her far shoulder, and the hand settles there (the last pose by two-bone IK, elbow up). Angles are clamped
-     to human ranges; lengths and widths never change. Drawn over her hair */
-  const rig = P.rig = { L: ARM, arms: [] };
-  { const cS = bC(bTop + 5), lift = P.arm > .05 ? 1 : 0, edge = y => aC(y) - aHW(y - aTop);
-    const ShL = [cS - 12, bTop + 5 - lift], ShR = [cS + 12, bTop + 5];
-    rig.torso = torsoW; rig.cap = capOn;
-    const ik = (S, T, up) => { const dx = T[0] - S[0], dy = T[1] - S[1], d = clamp(Math.hypot(dx, dy), Math.abs(ARM[0] - ARM[1]) + .5, ARM[0] + ARM[1] - .5), a = Math.atan2(dy, dx);
-      const al = Math.acos(clamp((ARM[0] * ARM[0] + d * d - ARM[1] * ARM[1]) / (2 * ARM[0] * d), -1, 1)), t1 = a + (up ? al : -al);
-      const E = [S[0] + Math.cos(t1) * ARM[0], S[1] + Math.sin(t1) * ARM[0]], w = v => Math.atan2(Math.sin(v), Math.cos(v)); return [(w(t1) + 2 * Math.PI) % (2 * Math.PI), w(Math.atan2(T[1] - E[1], T[0] - E[0]) - t1)] };
-    const PI = Math.PI, F = [edge(aTop + 2) + 1, aTop + 1];
-    /* key poses: [time, shoulder angle (0 right, PI/2 down, PI left), elbow bend (forearm angle minus upper arm angle)] */
-    const fin = ik(ShL, [F[0] - 2, F[1] + 4], true), pre = ik(ShL, [F[0] - 2, F[1] + 5], true), over = ik(ShL, [F[0] - 1, F[1] - 3], true);
-    const KEYS = [[0, PI / 2 + .12, -.2], [.25, PI / 2 + .95, -.95], [.5, PI + .1, -.6], [.72, over[0], over[1]], [.9, pre[0], pre[1]], [1, fin[0], fin[1]]];
-    const t = P.arm; let j = 0; while (j < KEYS.length - 2 && t > KEYS[j + 1][0]) j++;
-    const [t0, a0, b0] = KEYS[j], [t1, a1, b1] = KEYS[j + 1], u = ez(clamp((t - t0) / (t1 - t0), 0, 1));
-    const th1 = clamp(lerp(a0, a1, u), PI / 2 - .3, PI + .45), th2 = clamp(lerp(b0, b1, u), -2.4, .15);
-    rig.arms.push(limb(ShL, th1, th2, -1, P.arm === 0), limb(ShR, PI / 2 - .12, .2, 1, true));   /* an arm at rest is part of the back's silhouette */
-  }
-  function limb(Sh, th1, th2, side, merge) {
-    const E = [Sh[0] + Math.cos(th1) * ARM[0], Sh[1] + Math.sin(th1) * ARM[0]], f2 = th1 + th2, Wr = [E[0] + Math.cos(f2) * ARM[1], E[1] + Math.sin(f2) * ARM[1]];
-    const m = new Map(), key = (x, y) => (y + 200) * 1000 + x + 500;
-    const capsule = (A, B, r0, r1, part, s0, bulge) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), rm = Math.max(r0, r1) + 1;
-      for (let y = Math.floor(Math.min(A[1], B[1]) - rm); y <= Math.ceil(Math.max(A[1], B[1]) + rm); y++) for (let x = Math.floor(Math.min(A[0], B[0]) - rm); x <= Math.ceil(Math.max(A[0], B[0]) + rm); x++) {
-        const px = x + .5 - A[0], py = y + .5 - A[1], uu = clamp((px * (B[0] - A[0]) + py * (B[1] - A[1])) / (L * L), 0, 1), dd = Math.hypot(px - uu * (B[0] - A[0]), py - uu * (B[1] - A[1]));
-        if (dd <= lerp(r0, r1, uu) + (bulge ? .45 * Math.sin(PI_ * Math.min(1, uu * 1.4)) : 0)) { const k0 = key(x, y); if (!m.has(k0) || part >= m.get(k0)[2]) m.set(k0, [x, y, part, s0 + uu * L]) } } };
-    capsule(Sh, E, 4.75, 3.5, 0, 0, true); capsule(E, Wr, 3, 3, 1, ARM[0], false);
-    const cuff = ARM[0] + ARM[1] - 1.6, pts = [];
-    /* a raised arm is outlined on its own: lit on top and outside, shaded underneath and on the inner side. An arm at
-       rest merges into the back: the back's pixels count as its own, so only its outer contour shows (lit on the
-       left, in shade on the right, as the back's edges are), with a faint 1-px line where it meets the back low down;
-       the snowy puffer's bands run across back and sleeve by row, as one garment */
-    const backPx = new Set(); if (merge) for (const [x, y] of m.values()) if (CB.includes(has(x, y))) backPx.add(key(x, y));
-    const body = new Set(); if (merge) for (const [x, y] of m.values()) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2]]) if (!m.has(key(x + dx, y + dy)) && CB.includes(has(x + dx, y + dy))) body.add(key(x + dx, y + dy));
-    const on = (x, y) => m.has(key(x, y)) || body.has(key(x, y));
-    for (const [x, y, part, sl] of m.values()) { const up = !on(x, y - 1), dn = !on(x, y + 1), dn2 = !on(x, y + 2), out = !on(x + side, y), inn = !on(x - side, y), d = y - bTop;
-      if (merge) { const onBack = backPx.has(key(x, y));
-        if (sl > 11 && sl < 15.5 && !m.has(key(x - side, y)) && onBack) set(x, y, CB[1]);   /* the crease at the elbow */
-        else if (!onBack) set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : out ? (side < 0 ? CB[2] : CB[1]) : snow ? CB[quilt(x, y)] : CB[0]) }
-      else set(x, y, sl > cuff ? (up ? CB[2] : CB[1]) : up || (out && !dn) ? CB[2] : dn || (part === 0 && dn2) || inn ? CB[1] : snow && Math.floor(sl) % 6 === 5 ? CB[1] : snow && Math.floor(sl) % 6 === 0 && up === false && !m.has(key(x, y - 2)) ? CB[2] : CB[0]);
-      pts.push(x, y) }
-    const hd = [Math.cos(f2), Math.sin(f2)], hx = Math.round(Wr[0] + hd[0] * 2 - 2), hy = Math.round(Wr[1] + hd[1] * 2 - 2), HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
-    const HAND = side < 0 ? ['.US.', 'USSS', 'SSST', 'SSST', '.ST.'] : ['.UU.', 'USSS', 'SSST', 'SSST', '.TT.'];
-    HAND.forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') { set(hx + xx, hy + yy, HP[r[xx]]); pts.push(hx + xx, hy + yy) } });
-    return { Sh, E, Wr, th1, th2, pts, hand: [hx, hy] };
-  }
-  if (late > 0) {   /* late in the snowy evening a line of snow has settled on their shoulders */
-    for (let x = aC(aTop) - aHW(1) + 1; x <= aC(aTop) - 5; x++) if (hash(x, 31) < late) set(x, aTop - 2, M.snow);
-    for (let x = bC(bTop) + 6; x <= bC(bTop) + bHW(1) - 1; x++) if (hash(x, 32) < late) set(x, bTop - (x < bC(bTop) + 9 ? 1 : 0), M.snow);
-  }
+const COATS = new Set(['wcoat', 'wcoat2', 'wcoat3', 'fur', 'fur2', 'fur3', 'puff', 'puff2', 'puff3'].map(k => MAT[k]));
+function people(L, T, out, still) {
+  const { cx, yb, W, H, snow } = L, P = pose(T), S = figSheet(L.mood);
+  if (!S) return P;
+  const [i, tag] = figFrame(S, T, still), p = figPixels(S, i);
+  P.frame = i; P.tag = tag;
+  const top = {};
+  for (let k = 0; k < p.length; k += 3) { const x = cx + p[k], y = yb + p[k + 1]; if (x < 0 || x >= W || y < 0 || y >= H) continue; out[y * W + x] = p[k + 2];
+    if (COATS.has(p[k + 2]) && !(x in top && top[x] <= y)) top[x] = y }
+  /* in the snowy evening snow settles on their shoulders: from dusk on, 2 px deep where the shoulder is flat */
+  const late = snow && warp(T) > 36 ? clamp((warp(T) - 36) / 8, 0, 1) : 0;
+  if (late > 0) for (const x in top) { const y = top[x] - 1, X = +x; if (y < 1 || out[y * W + X] || hash(X, 31) >= late) continue; out[y * W + X] = MAT.snow;
+    if (top[X - 1] === top[X] && top[X + 1] === top[X] && late > .5 && hash(X, 32) < late && !out[(y - 1) * W + X]) out[(y - 1) * W + X] = MAT.snow }
   return P;
 }
 
@@ -473,7 +407,8 @@ function frame(W, H, T, opt) {
   { const r = 5, rim = mix(sunC, stops[4], .35); let all = 0; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const x = Math.round(sx) + xx, y = Math.round(sy) + yy, q = xx * xx + yy * yy; if (q > r * r + 2) continue; all++; if (x < 0 || x >= W || y < 0 || y > hy) continue; if (!L.bg[y * W + x]) seen++; put(y * W + x, q > (r - 1.4) ** 2 ? rim : sunC) } seen /= all }
   /* far flakes fall behind the far shore's lights but in front of the sky */
   const flake = (layer, cnt, sp, size, col) => { for (let j = 0; j < cnt; j++) { const span = H + 12, y = Math.round(((hash(j, 40 + layer) * span + tt * sp * (.8 + hash(j, 43) * .4)) % span) - 6), x = Math.round(((hash(j, 41 + layer * 3) * (W + 20) + tt * sp * .22 + Math.sin(tt * (.5 + hash(j, 42)) + j) * (1 + layer)) % (W + 20)) - 10);
-      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { const X = x + a, Y = y + b; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; if (layer === 0 && (Y >= yw || L.fg[Y * W + X])) continue; if (layer === 1 && L.ppl && L.ppl[Y * W + X]) continue;   /* small flakes fall behind the two of them: no specks on their backs */ let c = col;
+      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { const X = x + a, Y = y + b; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; if (layer === 0 && (Y >= yw || L.fg[Y * W + X])) continue; let c = col;
+        if (L.ppl && L.ppl[Y * W + X]) { if (layer === 1 || hash(j, 44) < .5) continue; c = pal[MAT.snow2] }   /* small flakes fall behind the two of them; of the big ones half do, and the rest show dimmer on their backs */
         if (L.lit && layer > 0) { const [lx, ly, lb] = L.lampAt, dy = Y - ly; if (dy > 0 && Y < lb && Math.abs(X - lx) < dy * .62 + 2) c = C_LAMP } put(Y * W + X, c) } } };
   const pal = MATS.map(m => m && at4(TINT[m[1]], Lt).map((t, q) => m[0][q] * t));
   L.lit = Tw >= 22 && !(Tw < 22.7 && !still && hash(Math.floor(T * 14), 3) < .45);   /* the lamp flickers on, in both versions */
@@ -508,17 +443,49 @@ function frame(W, H, T, opt) {
     if (la > 0) for (const x of L.lamps) { add((wl + 1) * W + x, C_WIN[1], la * .7); add((wl + 2) * W + x, C_WIN[1], la * .4); if (hash(x, 5) < .5) add((wl + 4) * W + x, C_WIN[1], la * .22) }
     if (snow) for (let j = 0, m = Math.round(W / 16); j < m; j++) { const y = hy + 7 + Math.round(hash(j, 71) * (yw - hy - 10)), w = 3 + Math.round(hash(j, 72) * 3 + (y - hy) / 12), x = Math.round(((hash(j, 73) * (W + 30) + tt * (.5 + hash(j, 74) * .6)) % (W + 30)) - 15); for (let a = 0; a < w; a++) if (x + a >= 0 && x + a < W) { put(y * W + x + a, ice); if (a > 0 && a < w - 1 && hash(j, 75) < .5) add((y + 1) * W + x + a, shade, .35) } }
   }
+  /* a small boat goes by now and then, right to left, behind the railing: a dark hull on a water row, a pale cabin, a
+     lit window after dusk, a little wake. It rocks 1 px on its own beat; where it is is a pure function of T */
+  { const per = 90, u = (tt + 52) % per, x0 = Math.round(W + 12 - u * (W + 40) / (per * .8)), wy = L.yr + 6, bob = !still && Math.sin(tt * 2.3) > .35 ? 1 : 0;
+    const F = FAR[L.mood], wo = (wy * W + clamp(x0 + 5, 0, W - 1)) * 4, water = [d[wo], d[wo + 1], d[wo + 2]], hull = water.map(v => v * .58), cab = at4(F[B_STONEL], Lt), cab2 = at4(F[B_STONE], Lt), wk = mix(stops[4], [255, 255, 255], .3), gun = Lt > 1.6 ? C_WIN[1] : null;
+    const px = (x, y, c) => { if (x >= 0 && x < W && y > hy && y < yw) put(y * W + x, c) };
+    if (x0 > -14 && x0 < W + 2) {
+      for (let x = 1; x <= 8; x++) px(x0 + x, wy, hull); for (let x = 0; x <= 9; x++) for (let y = wy - 1 - bob; y < wy; y++) px(x0 + x, y, hull);
+      for (let x = 3; x <= 6; x++) px(x0 + x, wy - 2 - bob, x === 3 ? cab : cab2); for (let x = 4; x <= 5; x++) px(x0 + x, wy - 3 - bob, cab);
+      if (Lt > 1.3) px(x0 + 5, wy - 2 - bob, C_WIN[1]); if (gun) for (let x = 1; x <= 8; x += 2) px(x0 + x, wy - 1 - bob, gun);
+      for (let x = 10; x <= 14; x++) if (x0 + x < W && x0 + x >= 0 && (x < 12 || bay(x0 + x, wy) > .4)) add(wy * W + x0 + x, wk, .85 - (x - 10) * .15) } }
   /* the foreground in today's light */
   const fg = L.fg; for (let i = 0; i < n; i++) if (fg[i]) put(i, pal[fg[i]]);
+  /* a tall picture: the bottom of the ground lies in the cherries' shadow (two value steps down, a ragged top edge) */
+  if (L.tall) for (let x = 0; x < W; x++) { const top = H - 50 + Math.round(Math.sin(x * .23) * 1.2 + hash(x >> 1, 7) * 2);
+    for (let y = Math.max(0, top); y < H; y++) { const o = (y * W + x) * 4; d[o] *= .74; d[o + 1] *= .74; d[o + 2] *= .78 } }
+  /* while the sun is up the bench throws a long shadow towards us, away from the sun, striped by its slats; it shortens
+     as the sun sinks into the haze and is gone when it sets */
+  if (alt > 0) { const yb = L.yb, len = Math.round(clamp(8 + (8.6 - alt) * 1.4, 8, 20) * Math.min(1, alt / 1.5)), sk = clamp((cx - sx) / 160, -.7, .7), sc = pal[snow ? M.snow3 : M.shade];
+    for (let j = 0; j < len; j++) { if (j % 4 === 3) continue; const y = yb + 40 + j, off = sk * j, hw = 44 - j * .4; if (y >= H) break;
+      for (let x = Math.round(cx - hw + off); x <= Math.round(cx + hw + off); x++) { const i = y * W + x; if (x >= 0 && x < W && POOL.has(fg[i]) && bay(x, y) > .15 + .6 * j / len) put(i, sc) } } }
   /* the lamp's light on the snow, and its glow */
-  if (L.lit) { const [lx, ly, lb] = L.lampAt, amt = clamp(.25 + (Lt - 1) * .35, .25, .7);
-    for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(lx) - 40; x <= lx + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - lx) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (q < 1 && POOL.has(fg[y * W + x]) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
+  if (L.lit) { const [lx, ly, lb] = L.lampAt, amt = clamp(.25 + (Lt - 1) * .35, .25, .7), pc = lx - 12, bx = L.cx + 47, by = L.yb + 37;   /* the pool reaches the bench end; the bench shades a strip of it to the left */
+    for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(pc) - 40; x <= pc + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - pc) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (y >= by && y <= by + 3 && x < bx - (y - by) * 4) continue; if (q < 1 && POOL.has(fg[y * W + x]) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
     for (let yy = -8; yy <= 8; yy++) for (let xx = -8; xx <= 8; xx++) { const q = Math.hypot(xx, yy) / 8.5, X = Math.round(lx) + xx, Y = ly + yy; if (q < 1 && X >= 0 && X < W && Y >= 0 && bay(X, Y) > q * .9) add(Y * W + X, C_LAMP, (1 - q) * .55) }
     for (let yy = -2; yy <= 2; yy++) for (let xx = -1; xx <= 2; xx++) put((ly + yy) * W + Math.round(lx - .5) + xx - 0, C_LAMP) }
   /* the people, then the bench's back in front of them */
   const ppl = L.ppl || (L.ppl = new Uint8Array(n)), y0 = Math.max(0, L.yb - 52), y1 = Math.min(H, L.yb + 26); ppl.fill(0, y0 * W, y1 * W);
-  const P = people(L, T, ppl); for (let i = y0 * W; i < y1 * W; i++) if (ppl[i]) put(i, pal[ppl[i]]);
+  const P = people(L, T, ppl, still); for (let i = y0 * W; i < y1 * W; i++) if (ppl[i]) put(i, pal[ppl[i]]);
   for (let q = 0, s = L.slats; q < s.length; q += 2) put(s[q], pal[s[q + 1]]);
+  /* rims: once the lamp is on it catches the right-hand edges of the two of them and of the bench's right end; in the
+     spring sunset the low sun ahead of them puts a warm line along their tops and the edges that face it */
+  { const sm = L.slatM, vis = i => ppl[i] && !sm[i];
+    if (L.lit) { const [lx] = L.lampAt, a = clamp(.5 + (Lt - 1) * .2, .5, .8);
+      for (let y = y0; y < y1; y++) for (let x = Math.max(0, cx - 40); x < Math.min(W - 1, lx - 2); x++) { const i = y * W + x; if (vis(i) && !ppl[i + 1]) add(i, C_LAMP, a * (1 - (lx - x) / 110)) }
+      for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = cx + 1; x < Math.min(W - 2, lx - 2); x++) { const i = y * W + x; if (!vis(i)) continue;
+        if (!ppl[i - W]) add(i, C_LAMP, a * .75); else if (!ppl[i + 2] && x > cx + 8) add(i, C_LAMP, a * .5) }
+      for (const i of L.benchRim) add(i, C_LAMP, a * .8) }
+    if (snow && Lt > 1.8) { const a = clamp((Lt - 1.8) * 1.5, 0, 1) * .45;   /* the night sky's cool light along their tops */
+      for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = Math.max(0, cx - 40); x < Math.min(W, cx + 40); x++) { const i = y * W + x; if (vis(i) && !ppl[i - W] && ppl[i] !== M.snow) add(i, [196, 210, 240], a) } }
+    const back = snow ? 0 : clamp((10 - alt) / 6, 0, 1) * clamp((alt + 1.5) / 2, 0, 1);
+    if (back > 0) { const rc = mix(sunC, [255, 222, 160], .5), a = .8 * back;
+      for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!vis(i)) continue;
+        if (!ppl[i - W]) add(i, rc, a); else if (!ppl[x < sx ? i + 1 : i - 1]) add(i, rc, a * .6) } } }
   if (snow && Tw > 45) { const a = clamp((Tw - 45) / 6, 0, 1); for (let x = cx - 26; x <= cx + 28; x++) if (!ppl[(L.yb - 1) * W + x] && hash(x, 33) < a) put((L.yb - 1) * W + x, pal[M.snow]) }
   /* hearts from the kiss: a small burst that floats up and thins out (in winter two fewer, and a breath in the cold
      air as they part); one still heart in a calm picture */
@@ -542,7 +509,26 @@ function frame(W, H, T, opt) {
       const f = clamp((T - .4) / 1.7, 0, 1), px = Math.round(cx + 36 - (1 - f) * 16 + Math.sin(f * 7) * 3 * (1 - f)), py = Math.round(L.yb - 1 - (1 - f) * (1 - f) * 34); put(py * W + px, pal[M.bl3]); put(py * W + px + 1, pal[f < 1 ? M.bl2 : M.bl4]);
     }
   } else if (snow) for (let j = 0, m = Math.round(n / 1500); j < m; j++) { const x = hash(j, 61) * W | 0, y = hash(j, 62) * H | 0; if (!ppl[y * W + x]) put(y * W + x, pal[M.snow]) }   /* a still scatter of flakes */
-  return { W, H, data: d, phase: phaseAt(T), light: Lt, pose: P, mood: L.mood, sun: [sx, sy, seen], lit: !!L.lit, lights: L.nLit };
+  return { W, H, data: d, phase: phaseAt(T), light: Lt, pose: P, mood: L.mood, sun: [sx, sy, seen], lit: !!L.lit, lights: L.nLit, fig: opt.fig ? figures(L, P) : null };
+}
+/* (tests: tools/checks/egg_motion.py) each figure from its own visible pixels, in bench coordinates (x from the
+   middle of the bench, y from the top of its back): bounding box, pixel count, the crown, the width of the row they
+   sit on, the head's own pixels (hair, skin, face) in the top 14 rows of its sprite (above the neck), and the mask itself as row runs */
+const OWN = {}; for (const k of ['hairA', 'hairA2', 'hairA3', 'hairA4', 'skinA', 'skinA2', 'skinA3', 'skinAo', 'eyeA', 'lash', 'white', 'lips', 'lips2', 'coat', 'coat2', 'coat3', 'wcoat', 'wcoat2', 'wcoat3', 'fur', 'fur2', 'fur3', 'top', 'top2', 'top3', 'dot', 'dot2', 'hoop', 'hoop2']) OWN[MAT[k]] = 'her';
+for (const k of ['hairB', 'hairB2', 'hairB3', 'hairBo', 'skinB', 'skinB2', 'skinB3', 'skinBo', 'beard', 'beard2', 'beard3', 'eyeB', 'brow', 'mouth', 'jack', 'jack2', 'jack3', 'puff', 'puff2', 'puff3', 'plc', 'plc2', 'plr', 'plr2', 'plx', 'hoopB', 'whiteB']) OWN[MAT[k]] = 'him';
+const HEADM = new Set(['hairA', 'hairA2', 'hairA3', 'hairA4', 'skinA', 'skinA2', 'skinA3', 'skinAo', 'eyeA', 'lash', 'white', 'lips', 'lips2', 'hoop', 'hoop2', 'hairB', 'hairB2', 'hairB3', 'hairBo', 'skinB', 'skinB2', 'skinB3', 'skinBo', 'beard', 'beard2', 'beard3', 'eyeB', 'brow', 'mouth', 'hoopB', 'whiteB'].map(k => MAT[k]));
+function figures(L, P) {   /* (tests) each figure's box, pixel count, seat row and head size (head pixels in the 14 rows under the crown) */
+  const { W, cx, yb } = L, ppl = L.ppl, o = {};
+  for (const who of ['her', 'him']) o[who] = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0, head: 0, seat: [1e9, -1e9], runs: [] };
+  for (let y = Math.max(0, yb - 52); y < Math.min(L.H, yb + 26); y++) { let run = null;
+    for (let x = 0; x <= W; x++) { const v = x < W ? ppl[y * W + x] : 0, who = OWN[v], f = who && o[who], X = x - cx, Y = y - yb;
+      if (run && run[0] !== who) { o[run[0]].runs.push(Y, run[1], X - 1); run = null } if (who && !run) run = [who, X];
+      if (!f) continue; f.n++; if (X < f.x0) f.x0 = X; if (X > f.x1) f.x1 = X; if (Y < f.y0) f.y0 = Y; if (Y > f.y1) f.y1 = Y;
+      if (Y === 24) { f.seat[0] = Math.min(f.seat[0], X); f.seat[1] = Math.max(f.seat[1], X) } } }
+  for (const who of ['her', 'him']) { const f = o[who];
+    for (let y = yb + f.y0; y < yb + f.y0 + 14; y++) for (let x = 0; x < W; x++) { const v = ppl[y * W + x]; if (OWN[v] === who && HEADM.has(v)) f.head++ } }
+  o.frame = P.frame; o.tag = P.tag;
+  return o;
 }
 function heart(d, W, H, x, y, big, c, c2, faint) {
   const rows = big ? ['.x.x.', 'xoxxx', 'xxxxx', '.xxx.', '..x..'] : faint ? ['x'] : ['x.x', 'oxx', '.x.'];
@@ -557,7 +543,7 @@ function heart(d, W, H, x, y, big, c, c2, faint) {
    (down for snow, up for spring); the story goes on from the same moment, and the choice is kept (api.setState).
    With reduced motion everything fades instead, and the story is told in four still pictures that fade into one
    another: no petals, no falling snow, no flying hearts, no shimmer.
-   The loop draws 24 frames a second while the two of them move, 12 through the sunset and 8 once dusk has settled;
+   The loop draws 24 frames a second while the two of them move (to TL.moved, the end of the story), 12 after that and 8 once dusk has settled;
    between frames it sleeps on a timer. While the page is hidden nothing runs and the story's clock stands still. */
 const $ = q => document.querySelector(q), now = () => performance.now();
 const CALM = [[2, 3.4], [7.4, 3.8], [13, 4.4], [70, 1e9]], FADE = 1.2;   /* reduced motion: [scene time, seconds shown] */
@@ -584,7 +570,7 @@ function draw(t) {
     S.next = f < 1 ? 66 : i < CALM.length - 1 ? Math.max(30, (CALM[i][1] - e) * 1000) : -1; S.T = CALM[i][0];
   } else {
     const T = S.T = sceneT(t), a = frame(W, H, T, { mood }); ph = a.phase; d.set(a.data);
-    S.next = T < TL.sunset ? 41 : T < TL.hold ? 83 : 125;
+    S.next = T < Math.max(TL.sunset, TL.moved) ? 41 : T < TL.hold ? 83 : 125;
     if (!S.sung && T >= TL.kiss && T < TL.kiss + .5 && S.hold === null) { S.sung = true; S.api.sfx(659, .16, 784); setTimeout(() => S && S.api.sfx(988, .24, 1175), 190) }
   }
   if (S.old) {   /* the picture before a switch or a replay gives way to the new one: a wipe or a dissolve on the grid, a fade when calm */
@@ -657,5 +643,7 @@ if (typeof document !== 'undefined' && document && document.addEventListener) {
   if (DBG) window.__kmEgg = { state: () => S && { T: S.T, phase: $('#bench').dataset.phase, mood: S.mood, W: S.W, H: S.H, px: S.px, calm: S.calm, closing: S.closing, held: S.hold, next: S.next, swapping: !!S.old }, hold: T => { if (S) { S.hold = T; kick() } }, run: T => { if (S) { S.hold = null; S.t0 = now() - (T || 0) * 1000; kick() } }, close, again, swap };
 }
 
-window.KM_EGG = { frame, layout, TL, phaseAt, VIEW, MAT, MOODS };
+/* (tests) the couple's timeline for a version: frame start times, tags, durations, and which frame shows at T */
+const figs = mood => { const S = figSheet(mood); return S && { w: S.G.w, h: S.G.h, n: S.G.frames.length, start: S.start, total: S.total, durs: S.G.durs, tags: S.G.tags, at: (T, still) => figFrame(S, T, !!still) } };
+window.KM_EGG = { frame, layout, TL, phaseAt, VIEW, MAT, MOODS, figs, FIG_O };
 })();

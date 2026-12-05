@@ -1,0 +1,43 @@
+{
+ "_doc": "Sprites drawn in Aseprite whose exports become generated JS (tools/aseprite/png_to_sp.py --emit; docs/art/png_to_sp.md). NAME: {png, out, keys?, aseprite?}. Several names may share one out module.",
+ "EGG_SPRING": {
+  "png": "art/egg/couple-spring.png",
+  "out": "web/js/gen/egg_figures.js",
+  "aseprite": "art/egg/couple-spring.aseprite"
+ },
+ "EGG_SNOW": {
+  "png": "art/egg/couple-snow.png",
+  "out": "web/js/gen/egg_figures.js",
+  "aseprite": "art/egg/couple-snow.aseprite"
+ },
+ "NYC_STATUE": {
+  "png": "art/nyc/landmarks/statue-of-liberty.png",
+  "out": "web/js/gen/landmarks.js",
+  "keys": "art/nyc/landmarks/statue-of-liberty.png.keys.json",
+  "aseprite": "art/nyc/landmarks/statue-of-liberty.aseprite"
+ },
+ "NYC_ONE_WTC": {
+  "png": "art/nyc/landmarks/one-wtc.png",
+  "out": "web/js/gen/landmarks.js",
+  "keys": "art/nyc/landmarks/one-wtc.png.keys.json",
+  "aseprite": "art/nyc/landmarks/one-wtc.aseprite"
+ },
+ "NYC_BRIDGE": {
+  "png": "art/nyc/landmarks/brooklyn-bridge.png",
+  "out": "web/js/gen/landmarks.js",
+  "keys": "art/nyc/landmarks/brooklyn-bridge.png.keys.json",
+  "aseprite": "art/nyc/landmarks/brooklyn-bridge.aseprite"
+ },
+ "NYC_ESB": {
+  "png": "art/nyc/landmarks/empire-state.png",
+  "out": "web/js/gen/landmarks.js",
+  "keys": "art/nyc/landmarks/empire-state.png.keys.json",
+  "aseprite": "art/nyc/landmarks/empire-state.aseprite"
+ },
+ "NYC_CHRYSLER": {
+  "png": "art/nyc/landmarks/chrysler.png",
+  "out": "web/js/gen/landmarks.js",
+  "keys": "art/nyc/landmarks/chrysler.png.keys.json",
+  "aseprite": "art/nyc/landmarks/chrysler.aseprite"
+ }
+}
