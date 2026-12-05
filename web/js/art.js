@@ -252,14 +252,23 @@ function buildSkyline(W, H, fits) {
    glow: [kind, colour, alpha] for the light round a flame. A group that would stand under the interface (the answer
    panel, the zoom buttons, the overview, the header, the carousel arrows) is left out: it would be hidden, or show
    through the panel as a ghost (sprites.ui). The boxes are read from the page once per layout, as uiKeep does; the
-   answer panel may still be sliding in then, so it is taken as its width standing on the bottom edge, dock px tall */
+   answer panel may still be sliding in then, so it is taken as its width standing on the bottom edge, dock px tall. The
+   zoom buttons slide with the panel (CSS transition on bottom): while they move, a copy without the transition, put
+   there for the measurement, gives where they will rest (read mid-slide, the skyline lost or kept buildings by the
+   frame the layout changed on, and a resized page differed from a fresh one: tools/vt motion.resize) */
 const UI_SEL = ['header.bar', '#sheet', '.zoom', '#mini', '#prev', '#next', '#prevcap', '#nextcap'];
+function restRect(e) {
+  if (!e.getAnimations || !e.getAnimations().length) return e.getBoundingClientRect();
+  const k = e.cloneNode(true); k.removeAttribute('id'); for (const n of k.querySelectorAll('[id]')) n.removeAttribute('id');
+  k.style.transition = 'none'; k.style.visibility = 'hidden'; k.setAttribute('aria-hidden', 'true'); e.parentNode.insertBefore(k, e);
+  const r = k.getBoundingClientRect(); k.remove(); return r;
+}
 function uiBoxes(P) {
   const c = U.ctx(), css = c && c.css || 1, cv = typeof document !== 'undefined' && document.getElementById('pc'), cr = cv && cv.getBoundingClientRect(), out = [];
   if (!cr || !cr.width) return out;
   for (const q of UI_SEL) {
     const e = document.querySelector(q); if (!e || e.closest('.hide')) continue; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) continue;
-    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const r = q === '.zoom' ? restRect(e) : e.getBoundingClientRect(); if (!r.width || !r.height) continue;
     out.push([(r.left - cr.left) * css, q === '#sheet' && P.dock ? P.H - P.dock : (r.top - cr.top) * css, (r.right - cr.left) * css, q === '#sheet' && P.dock ? P.H : (r.bottom - cr.top) * css]);
   }
   return out;
