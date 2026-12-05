@@ -68,7 +68,7 @@ function sanitize(sv) {
   if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
-  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'dev', 'wlock']) if (k in sv) out[k] = !!sv[k];
+  for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'tipFlag', 'hello', 'dev', 'wlock']) if (k in sv) out[k] = !!sv[k];
   /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
      rather than dropped, and KM_THEMES.current() still ignores anything unknown when it is used */
   if (isObj(sv.theme)) out.theme = window.KM_THEMES ? KM_THEMES.clean(sv.theme) : Object.fromEntries(Object.entries(sv.theme).filter(([, v]) => typeof v === 'string'));
@@ -1607,19 +1607,20 @@ const step = d => { const list = games(); if (!P) return; if (busy) { pendStep +
 
 function play() {
   if (!P || busy) return; const k = P.key, L = P.L;
+  if (L.flag && !plazaReady()) { toUN().then(ok => { if (ok) play() }); return }   /* World Flags: the globe flies down to the UN first */
   let pr = progOf(k);
   if (pr.done || pr.s.length + pr.r.length >= L.req.length) { pr = save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false }
   else { P.solved = new Set(pr.s); P.rev = new Set(pr.r); P.done = false }
   P.lblDirty = P.miniDirty = P.dirty = P.redraw = true;
   P.preview = false; P.base = pr.t || 0; P.t0 = performance.now(); paused = false;
-  if (pr.v) Object.assign(P.view, pr.v);
+  if (pr.v && !L.flag) Object.assign(P.view, pr.v);
   const tt = CARD[k] ? CARD[k][0] : L.name, shared = CAROUSEL.some(o => o !== k && CARD[o] && CARD[o][0] === tt);
   $('#lname').textContent = shared ? ({ world: 'The World', usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
   fitTitle();
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08, 0, 'move');
-  if (L.flag) { flagNext(); warmFlags(L) }   /* the flag game: a flag to name from the start (the panel is up and the keyboard with it) */
+  if (L.flag) { flagNext(); warmFlags(L); plazaIn() }   /* the flag game: a flag to name from the start (the panel is up and the keyboard with it), in the UN plaza */
   if (L.kind !== 'globe' || L.key === 'usa' || L.key === 'usc') { const h = homeView(L); if (L.kind !== 'globe') P.home = Object.assign({}, h); if (!pr.v) Object.assign(P.view, h) }   /* refit with room for the answer panel (US globes on a phone: all 50 states); [framework] P.home: the view this game opens at */
-  if (!save.tip) overlay('tip', true);
+  if (L.flag ? !save.tipFlag : !save.tip) { $('#tip').dataset.kind = L.flag ? 'flag' : ''; $('.how:not(.flaghow)').classList.toggle('hide', !!L.flag); $('.flaghow').classList.toggle('hide', !L.flag); overlay('tip', true) }   /* World Flags has its own: it is played with a flag, not a map */
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
   setTimeout(() => { if (P && P.key === k && navigator.onLine !== false) downloadWiki(true, k) }, 4000);   /* this game's summaries, for offline */
 }
@@ -1639,7 +1640,7 @@ function fitTitle() {
   });
 }
 let winT = 0;
-function toBrowse() { if (!P) return; clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); setMode('browse'); resetHome(); renderCard() }
+function toBrowse(then) { if (!P) return; if (window.KM_PLAZA && KM_PLAZA.isOpen()) { if (!busy) plazaOut(then); return } clearTimeout(winT); $('#main').classList.remove('finished', 'learning'); if (P.learn) { P.learn = false; P.done = !!progOf(P.key).done } else snapshot(true);   /* Learn never saves */ P.preview = true; P.solved = new Set(); P.rev = new Set(); P.lblDirty = P.miniDirty = P.redraw = true; P.sel = -1; overlay('paused', false); paused = false; $('#guess').blur(); setMode('browse'); resetHome(); renderCard(); if (typeof then === 'function') then() }
 /* the home screen always shows the game's own browse framing: no pan, zoom or slide left over from play or Learn, and no
    camera tween (auto-next, Show me, a double tap) still running. Measured after setMode('browse'): the play framing
    leaves room for the answer panel and the zoom buttons, the browse one does not */
@@ -1743,6 +1744,38 @@ function flagNext(prev, group) {
   const pool = rest.length > 1 ? rest.filter(o => !prev || o.id !== prev.id) : rest;
   setSel(pool[Math.floor(Math.random() * pool.length)].i, true);
 }
+/* ---------- the UN plaza (js/plaza.js): where World Flags is played ----------
+   Play (or Learn) flies the globe down to the UN headquarters in New York, then the globe dissolves into the plaza,
+   where a flag goes up for every country named. Back dissolves it into the globe again, which flies home. */
+const UN_AT = [-73.968, 40.749, 12];
+const plazaOn = () => !!(window.KM_PLAZA && KM_PLAZA.isOpen());
+const plazaReady = () => !window.KM_PLAZA || plazaOn() || !!(P && P.atUN);
+const plazaApi = () => ({
+  list: () => P && P.L.flag ? P.L.req.map(f => ({ id: f.id, name: f.name, code: P.L.fcode && P.L.fcode[f.id] })) : [],
+  up: id => !!P && (P.solved.has(id) || P.rev.has(id)),
+  tap: id => { const f = P && P.L.req.find(o => o.id === id); if (f) { blip(440, .05); buzz('tap'); openWiki(f) } },
+  px: () => pxScale(3), top: () => lay().hdr, reduced: REDUCED,
+  asleep: () => !!document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)'),
+  show: on => { $('#main').classList.toggle('plaza', on); if (!on) { P && (P.dirty = P.lblDirty = P.redraw = true); wake() } }
+});
+async function toUN() {   /* on the card's globe: fly to New York; resolves true once there */
+  if (!P || busy || !P.L.flag) return false; busy = true; P.transit = true; $('#card').classList.add('busy');
+  try { stopTweens(P.view); await flyGlobe(UN_AT) } catch (e) {}
+  busy = false; $('#card').classList.remove('busy'); if (!P || !P.L.flag) return false; P.transit = false; P.atUN = true; return true;
+}
+function plazaIn() {
+  if (!window.KM_PLAZA || plazaOn() || !P) { P && (P.atUN = false); if (plazaOn()) KM_PLAZA.refresh(); return }
+  P.atUN = false; const st = $('#stage').getBoundingClientRect(), l = lay(), y = st.top + (l.hdr + Math.max(l.hdr + 40, st.height - l.sheetH - l.kbdH)) / 2;
+  const last = [...P.solved].pop();
+  KM_PLAZA.open(plazaApi(), { from: [st.left + st.width / 2, y], at: last });
+}
+async function plazaOut(then) {   /* Back: the plaza dissolves into the globe over New York, which flies home with the card up */
+  busy = true; holdTimer(true); try { await KM_PLAZA.close() } catch (e) {} busy = false;
+  const v = P && { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }; toBrowse();
+  if (P && P.L.flag && v && !REDUCED) { busy = true; P.transit = true; $('#card').classList.add('busy'); Object.assign(P.view, v); try { const h = homeView(P.L); await flyGlobe([h.lam, h.phi, h.zoom]) } catch (e) {} if (P) { resetHome(); P.transit = false } busy = false; $('#card').classList.remove('busy'); renderCard() }
+  if (typeof then === 'function') then();
+}
+function plazaRaise(f) { if (plazaOn()) KM_PLAZA.raise(f.id); else flagShow(f) }
 /* a right answer or "Show me": turn the globe so the country comes to the middle (the zoom stays), so you see where it is */
 function flagShow(f) {
   if (!P || !f.c || P.L.kind !== 'globe' || REDUCED) return; const v = P.view;
@@ -2084,6 +2117,7 @@ function fitWords(h) {
 /* ---------- Learn: the whole map named, every place one tap from its card ---------- */
 function learn(finished) {
   if (!P || busy) return; const k = P.key, L = P.L;
+  if (L.flag && !plazaReady()) { toUN().then(ok => { if (ok) learn(finished) }); return }
   if (mode === 'play' && !P.learn) snapshot(true);
   P.learn = true; P.preview = false; P.done = true; P.sel = -1; P.solved = new Set(L.req.map(f => f.id)); P.rev = new Set(); paused = false; syncFlag();
   $('#lname').textContent = CARD[k] ? (({ flg: 'World Flags', usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' })[k] || CARD[k][0]) : L.name; fitTitle();
@@ -2094,7 +2128,7 @@ function learn(finished) {
     $('#dhint').textContent = `${TAP} any ${L.unit} to see its name and facts.`; $('#dnext').textContent = 'Play this map'; $('#dnext').dataset.k = '';
     $('#dnext').dataset.play = '1';
   }
-  { const h = homeView(L); P.home = Object.assign({}, h); Object.assign(P.view, h) } P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
+  if (L.flag) plazaIn(); else { const h = homeView(L); P.home = Object.assign({}, h); Object.assign(P.view, h) } P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
@@ -2399,10 +2433,10 @@ $('#sheet').addEventListener('submit', e => {
     askConfirm(f, g.value); blip(560, .06, 0, 'tap'); return;
   }
   if (P.confirm) endConfirm();
-  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { flagShow(f); flagNext(f); say(`Yes! ${f.name}!`, 'good') } else if (save.auto !== false) { say(`Yes! ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
+  if (ok) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { plazaRaise(f); flagNext(f); say(`Yes! ${f.name}!`, 'good') } else if (save.auto !== false) { say(`Yes! ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale'); kbCaps() }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { flagShow(f); flagNext(f); say(`That one was ${f.name}.`, 'good') } else if (save.auto !== false) { say(`That one was ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { plazaRaise(f); flagNext(f); say(`That one was ${f.name}.`, 'good') } else if (save.auto !== false) { say(`That one was ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
 $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEventListener('click', () => findLeft());
@@ -2424,8 +2458,10 @@ function doneMode(on) {
 }
 $('#wlook').addEventListener('click', () => { overlay('win', false); learn(true) });
 $('#dhome').addEventListener('click', () => { doneMode(false); toBrowse() });
-$('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k, pl = $('#dnext').dataset.play; $('#dnext').dataset.play = ''; doneMode(false); toBrowse(); if (pl) $('#cplay').click(); else if (k) goTo(k, true) });
-$('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(); goTo(b.dataset.k, true) });
+$('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k, pl = $('#dnext').dataset.play; $('#dnext').dataset.play = ''; doneMode(false);
+  if (pl && P && P.L.flag && plazaReady()) { P.learn = false; $('#main').classList.remove('finished', 'learning'); play(); return }   /* Learn, then Play, in the UN plaza: no flight out and back */
+  toBrowse(() => { if (pl) $('#cplay').click(); else if (k) goTo(k, true) }) });
+$('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(() => goTo(b.dataset.k, true)) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(isWorld(P.L) ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
 $('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
 $('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L, true), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
@@ -2436,12 +2472,12 @@ $('#cplay').addEventListener('click', e => {
   if (pr && pr.done && !b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = `${TAP} again to start fresh`; setTimeout(() => { b.classList.remove('armed'); renderCard() }, 3000); return }
   b.classList.remove('armed'); play();
 });
-$('#tipok').addEventListener('click', () => { if (fresh('tip')) return; save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
+$('#tipok').addEventListener('click', () => { if (fresh('tip')) return; if ($('#tip').dataset.kind === 'flag') save.tipFlag = true; else save.tip = true; persist(); overlay('tip', false); $('#ask').classList.add('pulse') });
 $('#listbtn').addEventListener('click', () => { $('#gsearch').value = ''; renderList(''); overlay('games', true) });
 $('#gclose').addEventListener('click', () => overlay('games', false));
 $('#gsearch').addEventListener('input', e => renderList(e.target.value));
 $('#glist').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('games', false); goTo(b.dataset.k) });
-document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
+document.addEventListener('keydown', e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !$('#wiki').classList.contains('hide') && !$('.wnav').classList.contains('hide')) { $(e.key === 'ArrowLeft' ? '#wprev' : '#wnext').click(); e.preventDefault(); return } if (e.key === 'Escape') { if (!$('#hello').classList.contains('hide')) { $('#hellook').click(); return } if (!$('#tip').classList.contains('hide')) { $('#tipok').click(); return } if (!$('#win').classList.contains('hide')) { $('#wlook').click(); return } for (const id of ['restart', 'import', 'erase', 'wiki', 'places', 'settings', 'games']) if (!$('#' + id).classList.contains('hide')) { overlay(id, false); if (id === 'settings') renderCard(); return } if (paused && !$('#paused').classList.contains('hide')) { $('#presume').click(); return } } if (e.key === 'Escape' && mode === 'play' && !paused && !document.querySelector('.over:not(.hide)')) { if (P && P.sel >= 0 && !flagMode()) setSel(-1); else pause(true); return } if (mode === 'browse' && !document.querySelector('.over:not(.hide)')) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Enter' && !e.target.closest('button, a, input, select, summary')) $('#cplay').click() } });
 
 /* settings + hidden developer mode (tap the version 7 times) */
 $('#gear').addEventListener('click', () => {
@@ -2481,7 +2517,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'hello', 'theme', 'wlock', 'spot'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'tipFlag', 'hello', 'theme', 'wlock', 'spot'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -2664,7 +2700,7 @@ const SPIN_MS = 50, AMBIENT_MS = 110, SPIN_RATE = .0024, CLOUD_DRIFT = .08;   /*
 let lastInput = performance.now();
 const ambient = () => REDUCED || performance.now() - lastInput > 30000 ? 400 : AMBIENT_MS;   /* idle: the water and stars move slower, to save battery */
 for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => { lastInput = performance.now() }, { passive: true, capture: true });
-function wake() { clearTimeout(napT); napT = 0; if (!rafId) rafId = requestAnimationFrame(frame) }
+function wake() { clearTimeout(napT); napT = 0; if (!rafId) rafId = requestAnimationFrame(frame); if (window.KM_PLAZA) KM_PLAZA.wake() }
 function frame(t) {
   rafId = 0;
   const ms = update(t);
@@ -2677,6 +2713,7 @@ function update(t) {
   const moving = active || tw0, dtf = Math.min(3, (t - lastT) / 33.3); lastT = t;
   if (document.hidden) return -1;
   if (!P || !P.L.ready) return 100;
+  if (window.KM_PLAZA && KM_PLAZA.covers()) return -1;   /* the flag game's plaza covers the map: the map sleeps (js/plaza.js) */
   /* behind a dialog the map sleeps, except one forced repaint (a theme chosen in Settings shows at once behind the sheet) */
   if (document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)') && !P.redraw) return moving ? 0 : -1;
   const cv = $('#pc'), L = P.L, globe = L.kind === 'globe', ly0 = lay(), s = surf(cv, pxScale(globe ? 3 : 2), ly0.pc), v = P.view;

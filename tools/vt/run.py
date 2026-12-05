@@ -65,24 +65,26 @@ class Ctx:
 def plan(cfg, args, games, info):
     """the job list: (suite, job dict). A new game or theme from the app adds its jobs here, with no test code."""
     vps = cfg['viewports']; jobs = []
+    maps = [g for g in games if g not in kmh.SCENES]   # a scene game's map is another game's: map, motion, sprites, perf and theme checks run there
+    scene_states = ('browse', 'play', 'finished', 'pause', 'settings', 'games', 'card', 'finder')
     two = [v for v in ('phone', 'desktop') if v in vps] or vps[:2]
     for su in cfg['suites']:
         if su == 'errors':
             jobs += [(su, dict(game=g, vp=v)) for g in games for v in vps]
             jobs += [(su, dict(game='_storage', vp=v)) for v in two]
         elif su == 'golden':
-            jobs += [(su, dict(game=g, vp=v, states=states_at(cfg, cfg['states'], v))) for g in games for v in vps]
+            jobs += [(su, dict(game=g, vp=v, states=[x for x in states_at(cfg, cfg['states'], v) if g not in kmh.SCENES or x in scene_states])) for g in games for v in vps]
             if cfg.get('dialog_states'):
                 jobs += [(su, dict(game=g, vp=v, states=cfg['dialog_states'])) for g in games if g in DIALOG_GAMES for v in cfg['dialog_viewports'] if v in vps]
         elif su == 'motion':
-            jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('motion_viewports', vps)]
+            jobs += [(su, dict(game=g, vp=v)) for g in maps for v in cfg.get('motion_viewports', vps)]
         elif su == 'sprites':
-            jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('sprites_viewports', vps)]
+            jobs += [(su, dict(game=g, vp=v)) for g in maps for v in cfg.get('sprites_viewports', vps)]
         elif su == 'layout':
-            jobs += [(su, dict(game=g, vp=v, states=states_at(cfg, cfg.get('layout_states', ['browse', 'play']), v))) for g in games for v in cfg.get('layout_viewports', vps)]
+            jobs += [(su, dict(game=g, vp=v, states=[x for x in states_at(cfg, cfg.get('layout_states', ['browse', 'play']), v) if g not in kmh.SCENES or x in scene_states + ('dialogs', 'safe')])) for g in games for v in cfg.get('layout_viewports', vps)]
             if cfg.get('header_sizes'): jobs.append((su, dict(game='_hdr', vp='desktop')))
         elif su == 'map':
-            jobs += [(su, dict(game=g, vp=v)) for g in games for v in cfg.get('map_viewports', vps)]
+            jobs += [(su, dict(game=g, vp=v)) for g in maps for v in cfg.get('map_viewports', vps)]
         elif su == 'flows':
             jobs += [(su, dict(game='_ui', vp=v)) for v in two]
             jobs += [(su, dict(game=g, vp=v, learn=True)) for g in games for v in two[:1]]
@@ -96,10 +98,10 @@ def plan(cfg, args, games, info):
         elif su == 'perf':
             jobs += [(su, dict(game=g, vp='phone')) for g in games]
             th = info.get('themes') or {}
-            if cfg.get('perf_themes'): jobs += [(su, dict(game=g, vp='phone', theme=(th[g]['group'], t))) for g, t in theme_selection(cfg, args, th, games)]
+            if cfg.get('perf_themes'): jobs += [(su, dict(game=g, vp='phone', theme=(th[g]['group'], t))) for g, t in theme_selection(cfg, args, th, maps)]
         elif su == 'themes':
             th = info.get('themes') or {}
-            sel = theme_selection(cfg, args, th, games)
+            sel = theme_selection(cfg, args, th, maps)
             if not th: jobs.append((su, dict(game='_none', vp='desktop')))
             jobs += [(su, dict(game=g, vp=v, theme=(th[g]['group'], t))) for g, t in sel for v in two]
             if th: jobs.append((su, dict(game='_check', vp='desktop')))

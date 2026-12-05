@@ -17,6 +17,7 @@ INJECT = open(os.path.join(HERE, 'inject.js')).read()
 FALLBACK_GAMES = ['world', 'flg', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag']
 GLOBES = {'world', 'flg', 'usa', 'usc'}
 SAME_MAP = {'flg': 'world'}   # games that are another game's map (LV src): their data is that game's file
+SCENES = {'flg': 'plaza'}     # games played in a scene over the map (World Flags: the UN plaza, js/plaza.js). Their map is another game's (SAME_MAP), tested there: the map suites skip them
 from scenarios import VIEWPORTS
 
 _DATA = {}
@@ -98,7 +99,7 @@ class Game:
             if r.request.url.startswith('file:'): await r.continue_()
             else: self.blocked.append(r.request.url); await r.abort()
         await pg.route('**/*', route)
-        sv = {'tip': True, 'hello': True, 'cur': self.game}
+        sv = {'tip': True, 'tipFlag': True, 'hello': True, 'cur': self.game}
         if self.theme: sv['theme'] = {self.theme[0]: self.theme[1]}
         if self.save: sv.update(self.save)
         if self.storage == 'none':
@@ -125,7 +126,21 @@ class Game:
 
     async def enter(self, mode='play'):
         pg = self.pg
+        if self.game in SCENES:   # after Back the plaza dissolves and the globe flies home: the card is busy until then
+            idle = "document.querySelector('#main').classList.contains('browse') && !document.querySelector('#card').classList.contains('busy')"
+            if self.clock0 and not self.app_clock:
+                for _ in range(160):
+                    if await pg.evaluate(idle): break
+                    await self.step(50); await self.frames(1)
+            await pg.wait_for_function(idle, timeout=30000)
         await pg.click('#clearn' if mode == 'learn' else '#cplay')
+        if self.game in SCENES:   # the globe flies to the scene first, then the scene dissolves in: on a frozen clock, run it
+            done = "document.querySelector('#main').classList.contains('playing') && !!window.KM_PLAZA && KM_PLAZA.covers()"
+            if self.clock0 and not self.app_clock:
+                for _ in range(160):
+                    if await pg.evaluate(done): break
+                    await self.step(50); await self.frames(1)
+            await pg.wait_for_function(done, timeout=30000)
         await pg.wait_for_function("document.querySelector('#main').classList.contains('playing')")
         if not self.clock0: await pg.wait_for_timeout(500)
         else: await self.frames(3)

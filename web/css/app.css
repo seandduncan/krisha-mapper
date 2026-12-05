@@ -639,3 +639,7 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
   .dock #sheet .flagbox{grid-column:1;grid-row:1;margin:0;justify-content:flex-start}
   #main.playing.flagging:has(#dock.kb-on) #ask:not(.confirm){display:none}
 }
+
+/* World Flags: the UN plaza (js/plaza.js) over the map; the map's own controls step aside */
+canvas.px.plz{position:absolute;left:0;top:0;width:auto;height:auto}
+#main.plaza .zoom,#main.plaza #mini,#main.plaza #spot{display:none}

@@ -7,7 +7,7 @@ import color
 from scenarios import TH
 from suites import cid, tags, buf, outline, inter
 
-MAXZ = {'world': 14, 'flg': 14, 'usa': 30, 'usc': 30}
+MAXZ = {'world': 14, 'usa': 30, 'usc': 30}
 
 
 async def run(C, job):
@@ -297,7 +297,7 @@ async def colours(C, job, g):
     p = await g.ev("KM_TEST.palette()"); probs = []; m = {}
     if job['game'] == 'nysub':
         return C.rep.add(cid('map', 'colours', job), 'map', 'skip', 'the subway layer draws its stations itself (MTA black and white)', **tags(job))
-    land = [p['land']] if not (job['game'] in ('world', 'flg') and not p.get('flat')) else []
+    land = [p['land']] if not (job['game'] == 'world' and not p.get('flat')) else []
     sol, oc, sel = p['sol'], p['oc'], [p['sel2']]
     if job['game'] in LANDLOCKED:   # no water anywhere on the map: the sea colours never show, so the sea rules do not apply
         oc = []
@@ -353,7 +353,7 @@ CHECKS = {'seams': seams, 'borders': borders, 'markers': markers, 'pick': pick, 
 NEEDS_HOOK = {markers, pick, labels, props, colours, states}
 
 
-SWEEP_ZOOMS = {'world': [1.15, 2, 3, 5, 9, 14], 'flg': [1.15, 2, 3, 5, 9, 14], 'usa': [2.7, 5, 10, 20, 30], 'usc': [2.7, 5, 10, 20, 30]}
+SWEEP_ZOOMS = {'world': [1.15, 2, 3, 5, 9, 14], 'usa': [2.7, 5, 10, 20, 30], 'usc': [2.7, 5, 10, 20, 30]}
 SWEEP_FLAT = [1, 2, 4, 8, 16, 24]
 SWEEP_N = 12   # places per game and viewport (seeded); pipeline/sweep_test.py runs every place
 

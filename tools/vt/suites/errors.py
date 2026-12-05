@@ -21,7 +21,7 @@ async def run(C, job):
         steps = [(-4 * px, -3 * px)] + [(-3 * px, 2 * px)] * 8
         if g.is_touch: await g.touch_drag(cx, cy, steps); await g.pinch(cx, cy, 80, 220, 8); await g.pinch(cx, cy, 220, 90, 8)
         else: await g.mouse_drag(cx, cy, steps); await g.wheel(cx, cy, [-80] * 6 + [80] * 6)
-        await g.pg.click('#zfit'); await g.pg.wait_for_timeout(500)
+        if await g.ev("!!document.querySelector('#zfit').offsetParent"): await g.pg.click('#zfit'); await g.pg.wait_for_timeout(500)   # (World Flags: the plaza has no zoom; the drag pans it)
         await g.pick_one(700)          # "Find one I missed": selects a place (the flag game has one selected already)
         await g.type('Zzyzx Qqq'); await g.pg.wait_for_timeout(300)             # one wrong typed answer
         errs = await g.errs(); net = g.net()
