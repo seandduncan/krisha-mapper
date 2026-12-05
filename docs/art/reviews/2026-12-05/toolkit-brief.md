@@ -17,6 +17,13 @@ Use each tool for its job; don't hand-roll a replacement for something that exis
 | `pixel-art-{style,animation,composition,interaction}-reviewer` agents | Full review of hero assets. (The lead runs all four.) |
 | `cultural-reviewer` agent | All Philippines and Baguio art and themes. (The lead runs it.) |
 
+## Scope rule (Sean, mid-run; overrides the section below where they conflict)
+Aseprite-sourced, imported only via `tools/aseprite/png_to_sp.py` into generated code (never hand-edited, `--check` in CI):
+**Sean and Krisha** (hand-animated frame by frame; egg.js picks frames by T; legend colours mapped to the egg's 4-light
+colour keys), **iconic landmarks** (colours mapped to theme role keys), **the UI panels, buttons and font**, and the app
+icon (already a bitmap). **Procedural, unchanged:** maps, globe, weather, light, the egg's environment, every other scene
+and sprite (moving sprites stay as SP rows in code). Don't convert anything else; the MCP may be used as a scratchpad.
+
 ## How the toolkit applies here (art drawn in code)
 All game art is drawn in code at runtime (`art.js`, `egg.js`), so Aseprite is used like this:
 1. **Sprites and small motifs** (boats, planes, landmarks, faces, icons): draw or redraw them at native size in an

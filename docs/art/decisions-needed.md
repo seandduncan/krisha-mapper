@@ -18,7 +18,7 @@ Items the 2026-12-05 art pass could not settle on its own. Each: what, why, opti
 **What:** the Toolkit says all drawing goes through the `aseprite` MCP and every export through `tools/aseprite/*.lua`, but the game's art is drawn in code at runtime.
 **Why:** porting the renderers to bitmaps is a rewrite (out of scope), and the egg and the scenes are computed per frame and per screen size.
 **What this run does:** sprites and small motifs are drawn in `.aseprite` files, exported through the Lua scripts and ported into the code's sprite rows, with a check that the code still matches the export (`tools/aseprite/png_to_sp.py`). Runtime scenes (the egg, skies, globe) are captured into `.aseprite` review files for onion skins and frame comparisons. See `docs/art/reviews/2026-12-05/toolkit-brief.md`.
-**Recommendation:** keep this split, and say so in the style guide.
+**Decided by Sean (mid-run):** characters (hand-animated), iconic landmarks, and the UI panels, buttons and font are Aseprite-sourced through `png_to_sp.py` into generated code; maps, globe, weather, light, the egg's environment and everything else stay procedural. Documented in the style guide and `CLAUDE.md`. Resolved.
 
 ## 4. `pixel-art-studio/scripts/quality_check.py` crashes on small images
 **What:** `ValueError: high <= 0` in `detect_block_size` for images under about 64 px (an 8x8 and a 32x32 test).
