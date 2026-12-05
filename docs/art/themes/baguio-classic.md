@@ -8,7 +8,9 @@
   colours as they are named.
 - **Why it is special to this place:** Baguio is the "City of Pines", built about 1,500 m up in the Cordillera among
   stands of Benguet pine (*Pinus kesiya*); it is cool and often misty, and La Trinidad, the valley town on its northern
-  edge, grows most of the country's strawberries.
+  edge, grows most of the country's strawberries. The
+  city was built on Kafagway, Ibaloi pasture and farmland, by the American colonial government after 1900; an Ibaloi
+  landowner's claim there, Cariño v. Insular Government (1909), is the leading case on native title.
 
 ## Sources
 - Baguio, Wikipedia <https://en.wikipedia.org/wiki/Baguio> (City of Pines, elevation, climate).
@@ -16,6 +18,12 @@
 - La Trinidad, Benguet <https://en.wikipedia.org/wiki/La_Trinidad,_Benguet> and La Trinidad Strawberry Farm
   <https://en.wikipedia.org/wiki/La_Trinidad_Strawberry_Farm>.
 - Panagbenga (the blossoms): <https://en.wikipedia.org/wiki/Panagbenga_Festival>.
+- Kafagway and the Ibaloi: Cariño v. Insular Government of the Philippine Islands, 212 U.S. 449 (1909)
+  <https://www.law.cornell.edu/supremecourt/text/212/449> (fetched 2026-12-05: an Igorot of Benguet whose family had
+  held the land for generations; registration granted); Inquirer, "How the Ibaloi lost their land"
+  <https://newsinfo.inquirer.net/563875/how-the-ibaloi-lost-their-land> and "Retracing Ibaloy heritage in
+  American-built Baguio" <https://newsinfo.inquirer.net/1677258/retracing-ibaloy-heritage-in-american-built-baguio>
+  (Kafagway as Ibaloi cattle and farm land before Baguio; seen in web search results, not fetched).
 
 ## Distinctness vs siblings (check_distinct.py, 2026-12-05)
 | Pair | dE00 normal | protan | deutan | tritan | d hue | d L* | Result |

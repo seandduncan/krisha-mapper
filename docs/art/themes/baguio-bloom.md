@@ -8,11 +8,13 @@
   flowers; petals drifting over the towns; at the home view one float covered in flowers with a big sunflower on top
   (no riders). Blush city, festive named colours.
 - **Why it is special to this place:** Panagbenga (Kankanaey for "season of blooming") is Baguio's best-known
-  festival; its logo is a spray of wild sunflowers (*Tithonia diversifolia*), and its Grand Float Parade is floats
+  festival; its logo is a spray of wild sunflowers (*Tithonia diversifolia*), taken from a
+  painting by Trisha Tabangin, a Baguio City National High School student, in a Camp John Hay art contest (1995), and its Grand Float Parade is floats
   covered in fresh flowers from Benguet's farms.
 
 ## Sources
-- Panagbenga Festival, Wikipedia <https://en.wikipedia.org/wiki/Panagbenga_Festival>.
+- Panagbenga Festival, Wikipedia <https://en.wikipedia.org/wiki/Panagbenga_Festival> (the logo from Trisha
+  Tabangin's contest entry, chosen by judges led by BenCab; seen in a web search result, not fetched in this round).
 - Inquirer, "The great Baguio debate: Everlasting or sunflower?"
   <https://newsinfo.inquirer.net/1943772/the-great-baguio-debate-everlasting-or-sunflower>.
 - Eurasia Review, "Where Have All The Sunflowers Gone?" <https://www.eurasiareview.com/?p=235388>.
