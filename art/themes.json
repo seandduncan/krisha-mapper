@@ -1,5 +1,8 @@
 {
   "art/nyc/landmarks/**/*.png": "palettes/nyc_landmarks.hex",
   "art/app/icon/export/*.png": "palettes/app-icon.hex",
-  "art/app/icon/layers/*.png": "palettes/app-icon.hex"
+  "art/app/icon/layers/*.png": "palettes/app-icon.hex",
+  "art/egg/figures-her*.png": "palettes/egg-her.hex",
+  "art/egg/figures-him*.png": "palettes/egg-him.hex",
+  "art/egg/couple-*.png": "palettes/egg-couple.hex"
 }
