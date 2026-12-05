@@ -184,56 +184,82 @@ S.define('ny', {
   }
 });
 
-/* ================= NEW YORK CITY: skylines (frame props along the bottom of the home view) ================= */
-const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96];
+/* ================= NEW YORK CITY: skylines (frame props along the bottom of the home view) =================
+   The skyline as seen from the Upper Bay, looking north: from left (west) to right (east) the Statue of Liberty on
+   Liberty Island, Lower Manhattan round One World Trade Center, the Brooklyn Bridge, then Midtown behind it with the
+   Empire State and Chrysler Buildings, in that order because that is their order by longitude (One WTC 74.013 W,
+   the bridge's towers 73.999 and 73.994 W, Empire State 73.986 W, Chrysler 73.975 W). Heights are to one scale,
+   0.088 rows per metre: One WTC roof 417 m, spire tip 541 m; Empire State 86th-floor setback 320 m, roof 381 m, tip
+   443 m; Chrysler 319 m (CTBUH). The statue and the bridge are nearer the viewer, so drawn about three times larger.
+   Light from the top left, as in every scene: roof lines and left-hand edges lit (7), right-hand columns in shade (11). */
+const NIGHT_BODY = [30, 32, 68], NIGHT_EDGE = [48, 50, 96], NIGHT_SHADE = [22, 23, 52];
 function buildSkyline(W, H) {
-  // pixel lists: idx, kind (0 body,1 window,2 lit crown,3 beacon,4 flame,5 statue,6 cable light,7 edge,10 white crown)
+  // pixel lists: idx, kind (0 body, 1 window, 2 lit crown, 3 beacon, 4 flame, 5 statue, 6 cable light, 7 lit roof or left edge,
+  // 10 white crown, 11 shaded right side, 13 statue in shade)
   const I = [], K = [], Hh = [], G = []; let grp = 0; const put = (x, h, k) => { if (x < 0 || x >= W || h < 0 || h >= H) return; I.push((H - 1 - h) * W + x); K.push(k); Hh.push((hash(x, h) * 255) | 0); G.push(grp) };
   const r = rng(19);
-  const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : (wx > 0 && wx < w - 1 && wx % 2 === 1 && y % 3 === 1 && y < h - 2) ? 1 : 0) } };
+  const win = (x, x0, x1, y, top) => x > x0 && x < x1 && (x - x0) % 2 === 1 && y % 3 === 1 && y < top - 2;
+  const box = (x0, w, h) => { grp++; for (let x = x0; x < x0 + w; x++) for (let y = 0; y < h; y++) { const wx = x - x0; put(x, y, y === h - 1 ? 7 : wx === w - 1 && w > 2 ? 11 : win(x, x0, x0 + w - 1, y, h) ? 1 : 0) } };
   const done = () => ({ I: Int32Array.from(I), K: Uint8Array.from(K), Hh: Uint8Array.from(Hh), G: Uint16Array.from(G), ng: grp + 1 });
-  // Statue of Liberty on her star-fort island, far left
-  const sx = Math.max(6, Math.round(W * .06)); grp++;
-  for (let x = sx - 6; x <= sx + 6; x++) put(x, 0, 0);
-  for (let x = sx - 4; x <= sx + 4; x++) put(x, 1, 0);
-  for (let y = 2; y < 8; y++) for (let x = sx - 2; x <= sx + 2; x++) put(x, y, y === 7 ? 7 : 0);
-  for (let y = 8; y < 17; y++) for (let x = sx - 1 - (y < 11 ? 1 : 0); x <= sx + 1; x++) put(x, y, 5);
-  put(sx, 17, 5); put(sx - 1, 17, 5); put(sx, 18, 5); put(sx - 1, 18, 5); put(sx - 2, 19, 5); put(sx, 19, 5); put(sx + 1, 19, 5); put(sx - 1, 20, 5);
-  for (let y = 14; y < 21; y++) put(sx + 2, y, 5);
-  put(sx + 2, 21, 4); put(sx + 2, 22, 4); put(sx + 3, 22, 4);
-  put(sx - 2, 12, 5); put(sx - 2, 13, 5);
-  // Brooklyn Bridge: two gothic towers with necklace-lit cables
-  grp++; const b0 = Math.round(W * .15), b1 = Math.round(W * .2), b2 = Math.round(W * .32), b3 = Math.round(W * .37), deck = 5, tw = 15;
-  for (let x = b0; x <= b3; x++) put(x, deck, 0);
-  for (const tx of [b1, b2]) for (let y = 0; y < tw; y++) for (let x = tx - 1; x <= tx + 1; x++) if (!(x === tx && y > deck + 2 && y < tw - 3)) put(x, y, y === tw - 1 ? 7 : 0);
-  const cable = (xa, ha, xb, hb, sag) => { for (let x = xa; x <= xb; x++) { const f = (x - xa) / (xb - xa), h = Math.round(ha + (hb - ha) * f - sag * 4 * f * (1 - f)); put(x, h, (x & 1) ? 6 : 0) } };
-  cable(b1 + 1, tw - 1, b2 - 1, tw - 1, tw - deck - 2); cable(b0, deck + 1, b1 - 1, tw - 1, 2); cable(b2 + 1, tw - 1, b3, deck + 1, 2);
-  // downtown + midtown clusters with the landmark trio, clear of the zoom buttons: everything iconic ends by W-24
-  const chr = Math.min(Math.round(W * .72), W - 29), esb = Math.min(Math.round(W * .62), chr - 15), wtc = Math.min(Math.round(W * .45), esb - 26);
-  const prof = xx => { const dt = Math.exp(-(((xx - wtc) / (W * .08)) ** 2)), mt = Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2)); return 6 + 16 * Math.max(dt, mt) };
-  let x = b3 + 3;
-  while (x < W) {
+  // the Statue of Liberty on Fort Wood's star walls, far left; she faces the viewer, so the torch (her right hand) is on our left
+  const sx = Math.max(7, Math.round(W * .06)); grp++;
+  for (let x = sx - 6; x <= sx + 6; x++) put(x, 0, x === sx + 6 ? 11 : 0);
+  for (let x = sx - 4; x <= sx + 4; x++) put(x, 1, x === sx - 4 ? 7 : x === sx + 4 ? 11 : 0);
+  for (let y = 2; y < 10; y++) { const hw = y < 4 ? 3 : 2; for (let x = sx - hw; x <= sx + hw; x++) put(x, y, y === 9 || y === 3 ? 7 : x === sx + hw ? 11 : x === sx - hw ? 7 : 0) }   /* the pedestal, about as tall as the figure */
+  /* the figure, drawn in art/nyc/skyline/landmarks.aseprite (s copper in light, t in shade, f the flame): the torch
+     raised in her right hand, the rays of the crown, the tablet in her left arm, the robe flaring to the hem */
+  const FIG = ['.f......', 'fff.....', '.s......', '.s.s.s..', '.s.sst..', '.s..st..', '.sssst..', '..ssstt.', '..ssstt.', '..ssst..', '..ssst..', '..sssst.', '.ssssstt'];
+  for (let r = 0; r < FIG.length; r++) for (let c = 0; c < 8; c++) { const ch = FIG[r][c]; if (ch !== '.') put(sx - 4 + c, 10 + FIG.length - 1 - r, ch === 's' ? 5 : ch === 't' ? 13 : 4) }
+  // Lower Manhattan round One World Trade Center, the Brooklyn Bridge to its right, Midtown behind and right of the bridge;
+  // everything iconic ends by W-24, clear of the zoom buttons
+  const b0 = Math.round(W * .31), b1 = Math.round(W * .36), b2 = Math.round(W * .47), b3 = Math.round(W * .52);
+  const chr = Math.min(Math.round(W * .7), W - 29), esb = Math.min(Math.round(W * .6), chr - 12), wtc = Math.min(Math.round(W * .22), b0 - 7);
+  const dt = xx => 5 + 15 * Math.exp(-(((xx - wtc) / (W * .06)) ** 2)), mt = xx => 5 + 13 * Math.exp(-(((xx - (esb + chr) / 2) / (W * .12)) ** 2));
+  const fill = (xa, xb, prof) => { let x = xa; while (x < xb) {
     if (Math.abs(x - wtc) < 6 || Math.abs(x - esb) < 7 || Math.abs(x - chr) < 6) { x++; continue }
-    const w = 3 + (r() * 5 | 0), h = Math.round(prof(x) * (.6 + r() * .6)); box(x, w, h); if (r() < .25 && w > 3) box(x + 1, w - 2, h + 3); x += w + (r() < .35 ? 1 : 0);
-  }
-  // One World Trade Center: tapering, chamfered, with antenna
+    const w = Math.min(3 + (r() * 5 | 0), xb - x); if (w < 2) break; const h = Math.round(prof(x) * (.6 + r() * .6)); box(x, w, h); if (r() < .25 && w > 3) box(x + 1, w - 2, h + 3); x += w + (r() < .35 ? 1 : 0) } };
+  fill(Math.round(W * .14), b0 - 1, dt);
+  fill(b3 + 2, W, mt);
+  // the Brooklyn Bridge: two granite towers with their pair of gothic arches, the necklace-lit cables, the deck
+  grp++; const deck = 4, tw = 12;
+  for (let x = b0; x <= b3; x++) put(x, deck, 0);
+  for (const tx of [b1, b2]) for (let y = 0; y < tw; y++) for (let x = tx - 2; x <= tx + 2; x++) if (!((x === tx - 1 || x === tx + 1) && y > deck && y < tw - 3)) put(x, y, y === tw - 1 || x === tx - 2 ? 7 : x === tx + 2 ? 11 : 0);
+  const cable = (xa, ha, xb, hb, sag) => { for (let x = xa; x <= xb; x++) { const f = (x - xa) / (xb - xa), h = Math.round(ha + (hb - ha) * f - sag * 4 * f * (1 - f)); put(x, h, (x & 1) ? 6 : 0) } };
+  cable(b1 + 3, tw - 1, b2 - 3, tw - 1, tw - deck - 3); cable(b0, deck + 1, b1 - 3, tw - 1, 1); cable(b2 + 3, tw - 1, b3, deck + 1, 1);
+  // One World Trade Center: the chamfered taper and the spire (roof row 36, tip 46)
   grp++;
-  for (let y = 0; y < 36; y++) { const hw = Math.round(4.5 - y * 2.2 / 36); for (let xx = wtc - hw; xx <= wtc + hw; xx++) put(xx, y, xx === wtc - hw ? 7 : ((xx - wtc + hw) % 2 === 1 && y % 3 === 1 && Math.abs(xx - wtc) < hw ? 1 : 0)) }
+  for (let y = 0; y < 36; y++) { const hw = Math.round(4.4 - y * 2.2 / 36); for (let xx = wtc - hw; xx <= wtc + hw; xx++) put(xx, y, xx === wtc - hw || y === 35 ? 7 : xx === wtc + hw ? 11 : win(xx, wtc - hw, wtc + hw, y, 36) ? 1 : 0) }
   for (let y = 36; y < 46; y++) put(wtc, y, y === 45 ? 3 : 0);
-  // Empire State Building: setbacks + lit top in the colours of the night
-  grp++; let y0 = 0; for (const [hw, top] of [[5, 20], [4, 27], [3, 31], [2, 34], [1, 37]]) { for (let y = y0; y < top; y++) for (let xx = esb - hw; xx <= esb + hw; xx++) put(xx, y, top >= 31 ? 2 : ((xx - esb + hw) % 2 === 1 && y % 3 === 1 && Math.abs(xx - esb) < hw ? 1 : 0)); y0 = top }
-  for (let y = 37; y < 45; y++) put(esb, y, y === 44 ? 3 : 2);
-  // Chrysler: shaft, then the stepped sunburst crown in white light, then the needle
-  grp++; for (let y = 0; y < 22; y++) for (let xx = chr - 4; xx <= chr + 4; xx++) put(xx, y, (xx - chr + 4) % 2 === 1 && y % 3 === 1 && Math.abs(xx - chr) < 4 ? 1 : 0);
-  for (let y = 22; y < 34; y++) { const hw = Math.max(0, 3 - ((y - 22) / 3 | 0)); for (let xx = chr - hw; xx <= chr + hw; xx++) put(xx, y, (Math.abs(xx - chr) === hw && (y & 1)) || (y - 22) % 3 === 2 ? 10 : 0) }
-  for (let y = 34; y < 40; y++) put(chr, y, 0);
+  // the Empire State Building: the base, the shaft, the setbacks of the 72nd, 81st and 86th floors, the mast and the
+  // antenna; its top 30 floors lit in the colours of the night (from row 23)
+  grp++; let ya = 0; for (const [hw, top] of [[5, 3], [4, 23], [3, 26], [2, 28], [1, 33]]) { for (let y = ya; y < top; y++) for (let xx = esb - hw; xx <= esb + hw; xx++) put(xx, y, y >= 23 ? 2 : y === top - 1 || xx === esb - hw ? 7 : xx === esb + hw ? 11 : win(xx, esb - hw, esb + hw, y, top) ? 1 : 0); ya = top }
+  for (let y = 33; y < 39; y++) put(esb, y, y === 38 ? 3 : 2);
+  // the Chrysler Building: the base, the shaft, the terraced crown of arches with its triangular windows in white light, the needle (tip row 28)
+  grp++; for (let y = 0; y < 20; y++) { const hw = y < 5 ? 4 : 3; for (let xx = chr - hw; xx <= chr + hw; xx++) put(xx, y, y === 4 && Math.abs(xx - chr) === 4 ? 7 : xx === chr - hw ? 7 : xx === chr + hw ? 11 : win(xx, chr - hw, chr + hw, y, 20) ? 1 : 0) }
+  for (let y = 20; y < 26; y++) { const hw = 3 - ((y - 20) >> 1); for (let xx = chr - hw; xx <= chr + hw; xx++) put(xx, y, ((y - 20) & 1) || Math.abs(xx - chr) === hw ? 10 : 0) }   /* the arches' rims and bands lit, the triangular windows dark between them */
+  for (let y = 26; y < 29; y++) put(chr, y, 10);
   return done();
 }
+if (typeof window !== 'undefined') window.KM_NYC_SKYLINE = buildSkyline;   /* for tools/check_skyline.py: the landmarks against their Aseprite source (art/nyc/skyline) */
 /* the skyline as frame props: one item per building group (a house, a tower, the bridge, the statue), each shown only
    if all of it (and its glow) stands over water at the home view. colour(kind, h, i, T, k): the pixel's colour;
-   glow: [kind, colour, alpha] for the light round a flame */
+   glow: [kind, colour, alpha] for the light round a flame. A group that would stand under the interface (the answer
+   panel, the zoom buttons, the overview, the header, the carousel arrows) is left out: it would be hidden, or show
+   through the panel as a ghost (sprites.ui). The boxes are read from the page once per layout, as uiKeep does; the
+   answer panel may still be sliding in then, so it is taken as its width standing on the bottom edge, dock px tall */
+const UI_SEL = ['header.bar', '#sheet', '.zoom', '#mini', '#prev', '#next', '#prevcap', '#nextcap'];
+function uiBoxes(P) {
+  const c = U.ctx(), css = c && c.css || 1, cv = typeof document !== 'undefined' && document.getElementById('pc'), cr = cv && cv.getBoundingClientRect(), out = [];
+  if (!cr || !cr.width) return out;
+  for (const q of UI_SEL) {
+    const e = document.querySelector(q); if (!e || e.closest('.hide')) continue; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    out.push([(r.left - cr.left) * css, q === '#sheet' && P.dock ? P.H - P.dock : (r.top - cr.top) * css, (r.right - cr.left) * css, q === '#sheet' && P.dock ? P.H : (r.bottom - cr.top) * css]);
+  }
+  return out;
+}
 function skylineFrames(P, colour, glow, pre) {
-  const { M, W, H, home } = P, sk = buildSkyline(W, H), { I, K, Hh, G } = sk, groups = new Map();
+  const { M, W, H, home } = P, sk = buildSkyline(W, H), { I, K, Hh, G } = sk, groups = new Map(), ui = uiBoxes(P);
   for (let k = 0; k < I.length; k++) { let g = groups.get(G[k]); if (!g) groups.set(G[k], g = []); g.push(k) }
   const out = [];
   for (const [g, ks] of groups) {
@@ -242,6 +268,7 @@ function skylineFrames(P, colour, glow, pre) {
     const all = pts.concat(extra);
     if (!all.every(([x, y]) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const id = M.id(home.x + x, home.y + y); return id === -1 || (id >= 0 && P.feats[id] && !P.feats[id].req && (!P.skyOutside || outsideF(P.feats[id]))) })) continue;   /* skyOutside (subway): water or the land outside the city only, never a borough, a line or a station */
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+    if (ui.some(b => x0 < b[2] && x1 + 1 > b[0] && y0 < b[3] && y1 + 1 > b[1])) continue;
     const ve = pre ? pre(sk, ks) : null;
     out.push({ id: 'sky' + g, kind: 'frame', surface: 'open', sprite: boxSp(x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0, extra(X, Y, a, T, f, px) {
       for (let q = 0; q < ks.length; q++) { const k = ks[q], c0 = colour(K[k], Hh[k], I[k], T, k, ve); if (c0) px(X + pts[q][0] - x0, Y + pts[q][1] - y0, c0, a) }
@@ -307,11 +334,11 @@ const nightHarbour = sub => ({
         case 2: return (h & 3) ? ESB_CYCLE[(T / 4000 | 0) % 4] : NIGHT_EDGE;
         case 3: return (T / 600 | 0) & 1 ? BEACON_ON : BEACON_OFF;
         case 4: return ((T / 140 | 0) & 3) === 3 ? FL1 : FL2;
-        case 5: return h < 60 ? STAT1 : STAT2;
-        case 6: return CABLE; case 7: return NIGHT_EDGE; case 10: return CROWN;
+        case 5: return STAT1; case 13: return STAT2;
+        case 6: return CABLE; case 7: return NIGHT_EDGE; case 10: return CROWN; case 11: return NIGHT_SHADE;
         default: return NIGHT_BODY;
       }
-    }, [4, FL2, .3, [[-1, 0], [1, 0], [0, -1], [2, 0]]]));   /* the torch's glow */
+    }, [4, FL2, .3]));   /* the torch's glow */
   }
 });
 S.define('nyc', nightHarbour(false));
@@ -832,20 +859,20 @@ const skylinePal = pal => (kind, h, i, T, k, ve) => {
     case 2: return pal.top;
     case 3: return (T / 600 | 0) & 1 ? BEACON_ON : pal.body;
     case 4: return ((T / 140 | 0) & 3) === 3 ? pal.flame[0] : pal.flame[1];
-    case 5: return h < 60 ? pal.statue[0] : pal.statue[1];
+    case 5: return pal.statue[0]; case 13: return pal.statue[1];
     case 6: return pal.cable;
     case 7: return pal.vedge && ve && ve.has(k) ? pal.vedge : pal.edge;
-    case 10: return pal.crown;
+    case 10: return pal.crown; case 11: return pal.shade;
     default: return pal.body;
   }
 };
 /* edges that run up a tower's side (One WTC's chamfer) take the body colour, so snow sits only on tops */
 function cityFrames(P, pal) { return skylineFrames(P, skylinePal(pal), null, pal.vedge ? (sk, ks) => { const W = P.W, at = new Set(); for (const k of ks) if (sk.K[k] === 7) at.add(sk.I[k]); const out = new Set(); for (const k of ks) if (sk.K[k] === 7 && at.has(sk.I[k] - W) && at.has(sk.I[k] + W)) out.add(k); return out } : null) }
-const DAY = { body: [156, 168, 186], edge: [120, 132, 152], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
-const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
-const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
+const DAY = { body: [156, 168, 186], edge: [198, 208, 224], shade: [126, 138, 160], win: [200, 228, 246], dark: [124, 136, 156], lit: 120, top: [214, 216, 224], flame: [[255, 196, 80], [255, 220, 120]], statue: [[100, 178, 158], [82, 152, 134]], cable: [70, 76, 90], crown: [238, 238, 240] };
+const HENGE = { body: [72, 30, 54], edge: [146, 64, 84], shade: [56, 22, 44], win: [255, 196, 120], dark: [72, 30, 54], lit: 34, top: [255, 176, 96], flame: [[255, 150, 60], [255, 214, 120]], statue: [[92, 44, 66], [82, 38, 60]], cable: [255, 196, 140], crown: [255, 214, 160] };
+const NSNOW = { body: [32, 36, 66], edge: [232, 238, 248], vedge: [44, 50, 86], shade: [24, 27, 54], win: [255, 212, 136], dark: [32, 36, 66], lit: 140, top: [160, 176, 210], flame: [[255, 140, 40], [255, 210, 90]], statue: [[92, 168, 148], [70, 140, 126]], cable: [255, 240, 200], crown: [236, 236, 222] };
 /* the colours of a skyline palette, for cols() (the towers stand on the water along the bottom edge) */
-const skyCols = p => [p.body, p.dark, p.vedge].filter(Boolean);   /* the silhouettes */
+const skyCols = p => [p.body, p.dark, p.vedge, p.shade].filter(Boolean);   /* the silhouettes */
 const skyLights = p => [p.edge, p.win, p.top, p.flame[0], p.flame[1], p.statue[0], p.statue[1], p.cable, p.crown, BEACON_ON];   /* 1-px roof lines, windows, lamps, the torch */
 const FERRYC = ['w', 'y', 'o', 'd', 'k'].map(ch => FERRY.lut[ch.charCodeAt(0)]);
 /* a warm sunset glow that rises from the bottom of the view (the skyline sits on that "horizon"): a sky tint on water */

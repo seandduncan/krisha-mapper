@@ -1,0 +1,3 @@
+{
+  "art/nyc/landmarks/**/*.png": "palettes/nyc_landmarks.hex"
+}

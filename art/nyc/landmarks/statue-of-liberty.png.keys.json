@@ -1,0 +1,14 @@
+{
+ "_comment": "colour of the export -> role key of the theme skyline palettes in web/js/art.js (classic night, DAY, HENGE, NSNOW)",
+ "161734": "shade",
+ "1E2044": "body",
+ "303260": "edge",
+ "468C7E": "statue_shade",
+ "5CA894": "statue",
+ "FF3228": "beacon",
+ "3CE6FF": "top",
+ "FFD25A": "flame",
+ "FFD678": "win",
+ "ECECDE": "crown",
+ "FFF0C8": "cable"
+}
