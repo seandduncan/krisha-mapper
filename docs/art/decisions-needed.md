@@ -146,6 +146,11 @@ With 09120 removed, the build finishes, but the rebuild changes 7 shipped maps:
 - bag is unchanged.
 
 CI's bot commits whatever the build produces, so fixing the build would ship these geography changes live without review.
+A local run of the whole workflow with the one-line fix shows two more problems further on:
+- `pipeline/verify.py` fails on two NYC sliver gaps between the new Morris County context and Essex and Passaic
+  counties, near (-74.2806, 40.8975) and (-74.3015, 40.9996).
+- `pipeline/wiki_bundle.py` crashes with `ValueError: substring not found` in `level()`, while reading a map file
+  after nyc.
 **Recommendation:** remove "09120" from `ctx_fips` in `build_nyc`. Run `python3 pipeline/build.py` locally, review
 the new NYC context and the changed centroids with `tools/vt` (map.sweep, map.pick, flows.learn for those games), then
 commit the data together with the fix. Separately: GitHub Actions is locked on the account over billing, so no workflow
