@@ -1,0 +1,661 @@
+{
+ "source": {
+  "publisher": "Philippine Statistics Authority",
+  "title": "PSGC 3Q 2026, City of Baguio rows (2024 POPCEN counts)",
+  "url": "https://psa.gov.ph/classification/psgc",
+  "read": "2026-12-05",
+  "via": "data/raw/psa/psgc_2026q3_baguio.csv"
+ },
+ "city": {
+  "psgc": "1430300000",
+  "name": "City of Baguio",
+  "pop2024": 368426
+ },
+ "barangays": [
+  {
+   "psgc": "1430300001",
+   "name": "Apugan-Loakan",
+   "pop2024": 3172
+  },
+  {
+   "psgc": "1430300002",
+   "name": "Asin Road",
+   "pop2024": 12926
+  },
+  {
+   "psgc": "1430300003",
+   "name": "Atok Trail",
+   "pop2024": 1934
+  },
+  {
+   "psgc": "1430300004",
+   "name": "Bakakeng Central",
+   "pop2024": 12931
+  },
+  {
+   "psgc": "1430300005",
+   "name": "Bakakeng North",
+   "pop2024": 11756
+  },
+  {
+   "psgc": "1430300006",
+   "name": "Happy Hollow",
+   "pop2024": 2927
+  },
+  {
+   "psgc": "1430300007",
+   "name": "Balsigan",
+   "pop2024": 2447
+  },
+  {
+   "psgc": "1430300008",
+   "name": "Bayan Park West",
+   "pop2024": 1245
+  },
+  {
+   "psgc": "1430300010",
+   "name": "Bayan Park East",
+   "pop2024": 1017
+  },
+  {
+   "psgc": "1430300011",
+   "name": "Brookspoint",
+   "pop2024": 2152
+  },
+  {
+   "psgc": "1430300012",
+   "name": "Brookside",
+   "pop2024": 1855
+  },
+  {
+   "psgc": "1430300013",
+   "name": "Cabinet Hill-Teacher's Camp",
+   "pop2024": 2850
+  },
+  {
+   "psgc": "1430300016",
+   "name": "Camp Allen",
+   "pop2024": 2573
+  },
+  {
+   "psgc": "1430300017",
+   "name": "Camp 7",
+   "pop2024": 12597
+  },
+  {
+   "psgc": "1430300018",
+   "name": "Camp 8",
+   "pop2024": 2761
+  },
+  {
+   "psgc": "1430300019",
+   "name": "Campo Filipino",
+   "pop2024": 1388
+  },
+  {
+   "psgc": "1430300022",
+   "name": "City Camp Central",
+   "pop2024": 2224
+  },
+  {
+   "psgc": "1430300023",
+   "name": "City Camp Proper",
+   "pop2024": 1857
+  },
+  {
+   "psgc": "1430300025",
+   "name": "Country Club Village",
+   "pop2024": 1751
+  },
+  {
+   "psgc": "1430300026",
+   "name": "Cresencia Village",
+   "pop2024": 1632
+  },
+  {
+   "psgc": "1430300028",
+   "name": "Dagsian, Upper",
+   "pop2024": 708
+  },
+  {
+   "psgc": "1430300029",
+   "name": "DPS Area",
+   "pop2024": 1030
+  },
+  {
+   "psgc": "1430300030",
+   "name": "Dizon Subdivision",
+   "pop2024": 1558
+  },
+  {
+   "psgc": "1430300034",
+   "name": "Quirino Hill, East",
+   "pop2024": 3248
+  },
+  {
+   "psgc": "1430300035",
+   "name": "Engineers' Hill",
+   "pop2024": 1584
+  },
+  {
+   "psgc": "1430300036",
+   "name": "Fairview Village",
+   "pop2024": 7714
+  },
+  {
+   "psgc": "1430300037",
+   "name": "Fort del Pilar",
+   "pop2024": 3744
+  },
+  {
+   "psgc": "1430300038",
+   "name": "General Luna, Upper",
+   "pop2024": 1385
+  },
+  {
+   "psgc": "1430300039",
+   "name": "General Luna, Lower",
+   "pop2024": 149
+  },
+  {
+   "psgc": "1430300040",
+   "name": "Gibraltar",
+   "pop2024": 7781
+  },
+  {
+   "psgc": "1430300041",
+   "name": "Greenwater Village",
+   "pop2024": 1398
+  },
+  {
+   "psgc": "1430300042",
+   "name": "Guisad Central",
+   "pop2024": 2325
+  },
+  {
+   "psgc": "1430300043",
+   "name": "Guisad Sorong",
+   "pop2024": 1662
+  },
+  {
+   "psgc": "1430300045",
+   "name": "Hillside",
+   "pop2024": 1689
+  },
+  {
+   "psgc": "1430300046",
+   "name": "Holy Ghost Extension",
+   "pop2024": 2951
+  },
+  {
+   "psgc": "1430300047",
+   "name": "Holy Ghost Proper",
+   "pop2024": 2437
+  },
+  {
+   "psgc": "1430300049",
+   "name": "Imelda Village",
+   "pop2024": 2017
+  },
+  {
+   "psgc": "1430300050",
+   "name": "Irisan",
+   "pop2024": 36932
+  },
+  {
+   "psgc": "1430300051",
+   "name": "Kayang Extension",
+   "pop2024": 994
+  },
+  {
+   "psgc": "1430300052",
+   "name": "Kias",
+   "pop2024": 6544
+  },
+  {
+   "psgc": "1430300053",
+   "name": "Kagitingan",
+   "pop2024": 400
+  },
+  {
+   "psgc": "1430300054",
+   "name": "Loakan Proper",
+   "pop2024": 12154
+  },
+  {
+   "psgc": "1430300055",
+   "name": "Lopez Jaena",
+   "pop2024": 1147
+  },
+  {
+   "psgc": "1430300056",
+   "name": "Lourdes Subdivision Extension",
+   "pop2024": 1523
+  },
+  {
+   "psgc": "1430300058",
+   "name": "Dagsian, Lower",
+   "pop2024": 1568
+  },
+  {
+   "psgc": "1430300059",
+   "name": "Lourdes Subdivision, Lower",
+   "pop2024": 458
+  },
+  {
+   "psgc": "1430300061",
+   "name": "Quirino Hill, Lower",
+   "pop2024": 2026
+  },
+  {
+   "psgc": "1430300062",
+   "name": "General Emilio F. Aguinaldo",
+   "pop2024": 2275
+  },
+  {
+   "psgc": "1430300063",
+   "name": "Lualhati",
+   "pop2024": 1205
+  },
+  {
+   "psgc": "1430300064",
+   "name": "Lucnab",
+   "pop2024": 2389
+  },
+  {
+   "psgc": "1430300065",
+   "name": "Magsaysay, Lower",
+   "pop2024": 1216
+  },
+  {
+   "psgc": "1430300066",
+   "name": "Magsaysay Private Road",
+   "pop2024": 1336
+  },
+  {
+   "psgc": "1430300067",
+   "name": "Aurora Hill Proper",
+   "pop2024": 951
+  },
+  {
+   "psgc": "1430300068",
+   "name": "Bal-Marcoville",
+   "pop2024": 581
+  },
+  {
+   "psgc": "1430300069",
+   "name": "Quirino Hill, Middle",
+   "pop2024": 2747
+  },
+  {
+   "psgc": "1430300071",
+   "name": "Military Cut-off",
+   "pop2024": 1266
+  },
+  {
+   "psgc": "1430300072",
+   "name": "Mines View Park",
+   "pop2024": 1694
+  },
+  {
+   "psgc": "1430300074",
+   "name": "Modern Site, East",
+   "pop2024": 2505
+  },
+  {
+   "psgc": "1430300075",
+   "name": "Modern Site, West",
+   "pop2024": 1415
+  },
+  {
+   "psgc": "1430300076",
+   "name": "New Lucban",
+   "pop2024": 2291
+  },
+  {
+   "psgc": "1430300078",
+   "name": "Aurora Hill, North Central",
+   "pop2024": 408
+  },
+  {
+   "psgc": "1430300079",
+   "name": "Sanitary Camp, North",
+   "pop2024": 2597
+  },
+  {
+   "psgc": "1430300081",
+   "name": "Outlook Drive",
+   "pop2024": 2247
+  },
+  {
+   "psgc": "1430300082",
+   "name": "Pacdal",
+   "pop2024": 7308
+  },
+  {
+   "psgc": "1430300086",
+   "name": "Pinget",
+   "pop2024": 7422
+  },
+  {
+   "psgc": "1430300087",
+   "name": "Pinsao Pilot Project",
+   "pop2024": 4264
+  },
+  {
+   "psgc": "1430300088",
+   "name": "Pinsao Proper",
+   "pop2024": 8822
+  },
+  {
+   "psgc": "1430300089",
+   "name": "Poliwes",
+   "pop2024": 2954
+  },
+  {
+   "psgc": "1430300090",
+   "name": "Pucsusan",
+   "pop2024": 737
+  },
+  {
+   "psgc": "1430300091",
+   "name": "MRR-Queen Of Peace",
+   "pop2024": 1691
+  },
+  {
+   "psgc": "1430300092",
+   "name": "Rock Quarry, Lower",
+   "pop2024": 1786
+  },
+  {
+   "psgc": "1430300094",
+   "name": "Salud Mitra",
+   "pop2024": 1460
+  },
+  {
+   "psgc": "1430300096",
+   "name": "San Antonio Village",
+   "pop2024": 1174
+  },
+  {
+   "psgc": "1430300097",
+   "name": "San Luis Village",
+   "pop2024": 8935
+  },
+  {
+   "psgc": "1430300098",
+   "name": "San Roque Village",
+   "pop2024": 760
+  },
+  {
+   "psgc": "1430300099",
+   "name": "San Vicente",
+   "pop2024": 5654
+  },
+  {
+   "psgc": "1430300100",
+   "name": "Santa Escolastica",
+   "pop2024": 1755
+  },
+  {
+   "psgc": "1430300101",
+   "name": "Santo Rosario",
+   "pop2024": 1763
+  },
+  {
+   "psgc": "1430300102",
+   "name": "Santo Tomas School Area",
+   "pop2024": 1345
+  },
+  {
+   "psgc": "1430300103",
+   "name": "Santo Tomas Proper",
+   "pop2024": 7136
+  },
+  {
+   "psgc": "1430300105",
+   "name": "Scout Barrio",
+   "pop2024": 1263
+  },
+  {
+   "psgc": "1430300106",
+   "name": "Session Road Area",
+   "pop2024": 100
+  },
+  {
+   "psgc": "1430300107",
+   "name": "Slaughter House Area",
+   "pop2024": 1875
+  },
+  {
+   "psgc": "1430300109",
+   "name": "Sanitary Camp, South",
+   "pop2024": 2144
+  },
+  {
+   "psgc": "1430300110",
+   "name": "Saint Joseph Village",
+   "pop2024": 4301
+  },
+  {
+   "psgc": "1430300111",
+   "name": "Teodora Alonzo",
+   "pop2024": 1257
+  },
+  {
+   "psgc": "1430300112",
+   "name": "Trancoville",
+   "pop2024": 3161
+  },
+  {
+   "psgc": "1430300114",
+   "name": "Rock Quarry, Upper",
+   "pop2024": 1644
+  },
+  {
+   "psgc": "1430300115",
+   "name": "Victoria Village",
+   "pop2024": 2381
+  },
+  {
+   "psgc": "1430300116",
+   "name": "Quirino Hill, West",
+   "pop2024": 1667
+  },
+  {
+   "psgc": "1430300117",
+   "name": "Andres Bonifacio",
+   "pop2024": 949
+  },
+  {
+   "psgc": "1430300119",
+   "name": "Legarda-Burnham-Kisad",
+   "pop2024": 664
+  },
+  {
+   "psgc": "1430300120",
+   "name": "Imelda R. Marcos",
+   "pop2024": 767
+  },
+  {
+   "psgc": "1430300122",
+   "name": "Lourdes Subdivision, Proper",
+   "pop2024": 747
+  },
+  {
+   "psgc": "1430300124",
+   "name": "Quirino-Magsaysay, Upper",
+   "pop2024": 2953
+  },
+  {
+   "psgc": "1430300125",
+   "name": "A. Bonifacio-Caguioa-Rimando",
+   "pop2024": 777
+  },
+  {
+   "psgc": "1430300126",
+   "name": "Ambiong",
+   "pop2024": 3102
+  },
+  {
+   "psgc": "1430300128",
+   "name": "Aurora Hill, South Central",
+   "pop2024": 969
+  },
+  {
+   "psgc": "1430300129",
+   "name": "Abanao-Zandueta-Kayong-Chugum-Otek",
+   "pop2024": 884
+  },
+  {
+   "psgc": "1430300130",
+   "name": "Bagong Lipunan",
+   "pop2024": 0
+  },
+  {
+   "psgc": "1430300131",
+   "name": "BGH Compound",
+   "pop2024": 1836
+  },
+  {
+   "psgc": "1430300132",
+   "name": "Bayan Park Village",
+   "pop2024": 680
+  },
+  {
+   "psgc": "1430300133",
+   "name": "Camdas Subdivision",
+   "pop2024": 1805
+  },
+  {
+   "psgc": "1430300134",
+   "name": "Palma-Urbano",
+   "pop2024": 1137
+  },
+  {
+   "psgc": "1430300135",
+   "name": "Dominican Hill-Mirador",
+   "pop2024": 5143
+  },
+  {
+   "psgc": "1430300136",
+   "name": "Alfonso Tabora",
+   "pop2024": 1588
+  },
+  {
+   "psgc": "1430300137",
+   "name": "Dontogan",
+   "pop2024": 6355
+  },
+  {
+   "psgc": "1430300138",
+   "name": "Ferdinand",
+   "pop2024": 2125
+  },
+  {
+   "psgc": "1430300139",
+   "name": "Happy Homes",
+   "pop2024": 1493
+  },
+  {
+   "psgc": "1430300140",
+   "name": "Harrison-Claudio Carantes",
+   "pop2024": 58
+  },
+  {
+   "psgc": "1430300141",
+   "name": "Honeymoon",
+   "pop2024": 3618
+  },
+  {
+   "psgc": "1430300142",
+   "name": "Kabayanihan",
+   "pop2024": 35
+  },
+  {
+   "psgc": "1430300143",
+   "name": "Kayang-Hilltop",
+   "pop2024": 618
+  },
+  {
+   "psgc": "1430300144",
+   "name": "Gabriela Silang",
+   "pop2024": 2783
+  },
+  {
+   "psgc": "1430300145",
+   "name": "Liwanag-Loakan",
+   "pop2024": 4874
+  },
+  {
+   "psgc": "1430300147",
+   "name": "Malcolm Square-Perfecto",
+   "pop2024": 34
+  },
+  {
+   "psgc": "1430300148",
+   "name": "Manuel A. Roxas",
+   "pop2024": 943
+  },
+  {
+   "psgc": "1430300149",
+   "name": "Padre Burgos",
+   "pop2024": 3312
+  },
+  {
+   "psgc": "1430300150",
+   "name": "Quezon Hill, Upper",
+   "pop2024": 2077
+  },
+  {
+   "psgc": "1430300151",
+   "name": "Rock Quarry, Middle",
+   "pop2024": 1706
+  },
+  {
+   "psgc": "1430300152",
+   "name": "Phil-Am",
+   "pop2024": 512
+  },
+  {
+   "psgc": "1430300153",
+   "name": "Quezon Hill Proper",
+   "pop2024": 1140
+  },
+  {
+   "psgc": "1430300154",
+   "name": "Middle Quezon Hill Subdivision",
+   "pop2024": 3073
+  },
+  {
+   "psgc": "1430300155",
+   "name": "Rizal Monument Area",
+   "pop2024": 149
+  },
+  {
+   "psgc": "1430300156",
+   "name": "SLU-SVP Housing Village",
+   "pop2024": 2298
+  },
+  {
+   "psgc": "1430300157",
+   "name": "South Drive",
+   "pop2024": 394
+  },
+  {
+   "psgc": "1430300159",
+   "name": "Magsaysay, Upper",
+   "pop2024": 101
+  },
+  {
+   "psgc": "1430300160",
+   "name": "Market Subdivision, Upper",
+   "pop2024": 1200
+  },
+  {
+   "psgc": "1430300161",
+   "name": "Padre Zamora",
+   "pop2024": 2524
+  }
+ ]
+}
