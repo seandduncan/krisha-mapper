@@ -20,7 +20,7 @@ const U = window.KM_SCENE.util, { hash, rng, bay, clamp, smooth, mix } = U;
 const RAD = Math.PI / 180, EYE = 3.5;   /* the eye of someone sitting on the esplanade, metres above the water */
 
 /* ---------- the story, in seconds ---------- */
-const TL = { nuzzle: 17, glance: 3.4, turn: 4.3, lean: 5.0, kiss: 6.2, part: 8.8, back: 9.7, settle: 10.3, rest: 11.8, sunset: 14, dusk: 30, hold: 41 };
+const TL = { moved: 19.3, nuzzle: 17, glance: 3.4, turn: 4.3, lean: 5.0, kiss: 6.2, part: 8.8, back: 9.7, settle: 10.3, rest: 11.8, sunset: 14, dusk: 30, hold: 41 };
 /* after the settle the evening runs 35% faster: the light, the sun and the lamp follow warp(T) (the light was
    drawn for the old pace; T stays the clock of everything that moves) */
 const warp = T => T < 12 ? T : 12 + (T - 12) / .65;
@@ -176,8 +176,10 @@ function background(L) {
   for (const a of [314, 322.6, 331.2, 339.8]) bld(L.X(a), L.X(a + 6.6) - 1, 8, B_BRK, B_BRKL, 2, a | 0);           /* the long low hospital */
   { const a = VIEW.marks.octagon[0], mx = R(L.X(a)), wg = R(11 * k), th = R(11 * k), tw = R(3 * k);                  /* the Octagon: wings, tower, dome, finial */
     box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - 1, B_STONE); box(mx - tw - wg, mx + tw + wg, wl - R(7 * k), wl - R(7 * k), B_ROOF); box(mx - tw - wg, mx - tw - wg, wl - R(7 * k) + 1, wl - 1, B_STONEL);
-    box(mx - tw, mx + tw, wl - th, wl - 1, B_STONE); box(mx - tw, mx - tw, wl - th, wl - 1, B_STONEL); box(mx - tw, mx + tw, wl - th, wl - th, B_STONEL);
-    box(mx - tw + 1, mx + tw - 1, wl - th - 2, wl - th - 1, B_STONE); box(mx - tw + 2, mx + tw - 2, wl - th - 3, wl - th - 3, B_STONEL); box(mx, mx, wl - th - 5, wl - th - 4, B_STONE);
+    /* (the tower stands right behind their heads at its true bearing: its top and dome are kept low in contrast, a grey
+       dome and a tower in the far grey, only the low wings in pale stone, so they do not ring the heads) */
+    box(mx - tw, mx + tw, wl - th, wl - 1, B_MAN); box(mx - tw, mx - tw, wl - th, wl - 1, B_STONE);
+    box(mx - tw + 1, mx + tw - 1, wl - th - 2, wl - th - 1, B_MAN); box(mx - tw + 2, mx + tw - 2, wl - th - 3, wl - th - 3, B_MAN); box(mx, mx, wl - th - 5, wl - th - 4, B_MAN);
     wins.push([(wl - th + 3) * W + mx, .05, 2, 1], [(wl - R(7 * k) + 2) * W + mx - tw - 4, .3, 0, 1], [(wl - R(7 * k) + 2) * W + mx + tw + 5, .5, 0, 1]) }
   { const x = R(L.X(VIEW.marks.lighthouse[0])), h = R(6 * k); box(x, x + 1, wl - h, wl - 1, B_STONEL); set(x, wl - h - 1, B_STONE); set(x + 1, wl - h - 1, B_STONE); L.light = x >= 0 && x < W - 1 ? (wl - h) * W + x : -1 }
   /* the canopy's lit edge (top left), frost specks for winter, and the lamps along the sea wall */
@@ -240,12 +242,15 @@ function foreground(L) {
     const x = cx + s * (bw - 2);
     for (let y = yb - 1; y <= yb + 37; y++) { put(x, y, IR[0]); put(x + 1, y, y < yb + 25 ? IR[1] : IR[0]) }
     put(x - 1, yb + 37, IR[0]); put(x + 2, yb + 37, IR[0]); put(x - 1, yb + 36, IR[0]); put(x + 2, yb + 36, IR[0]);
-    if (s) for (let a = 0; a <= 16; a++) { const t = -1.5708 + a / 16 * 1.75, ax = x + .5 + s * 2, px = Math.round(ax + s * Math.cos(t) * 6), py = Math.round(yb + 23 + Math.sin(t) * 7); put(px, py, IR[0]); if (snow && a < 9) put(px, py - 1, M.snow) }   /* the arm: a quarter hoop */
+    if (s) for (let a = 0; a <= 16; a++) { const t = -1.5708 + a / 16 * 1.75, ax = x + .5 + s * 2, px = Math.round(ax + s * Math.cos(t) * 3), py = Math.round(yb + 23 + Math.sin(t) * 7); put(px, py, IR[0]); if (snow && a < 9) put(px, py - 1, M.snow) }   /* the arm: a quarter hoop */
   }
   if (snow) {   /* snow lies on the top slat and the seat's edge, except where they sit */
     for (let x = cx - bw; x <= cx + bw; x++) { const sat = x > cx - 27 && x < cx + 29; if (!sat) { put(x, yb - 2, hash(x, 4) < .2 ? M.snow2 : M.snow); put(x, yb - 1, M.snow2); put(x, yb + 22, M.snow) } }
   }
   lamp(L, set, box);   /* the park lamp, in both versions */
+  /* where the bench's back stands in front of the people, and the right-hand edges of its right end (the lamp rims them) */
+  const sm = L.slatM = new Uint8Array(W * H); for (let q = 0; q < sl.length; q += 2) sm[sl[q]] = 1;
+  L.benchRim = []; for (let q = 0; q < sl.length; q += 2) { const i = sl[q], x = i % W; if (x > cx + bw - 6 && x < W - 1 && !sm[i + 1]) L.benchRim.push(i) }
 }
 /* the park lamp right of the bench: a post, an arm and a lantern (snow on it in winter); L.lampAt is where its light comes from */
 function lamp(L, set, box) {
@@ -353,8 +358,10 @@ function people(L, T, out, still) {
   const top = {};
   for (let k = 0; k < p.length; k += 3) { const x = cx + p[k], y = yb + p[k + 1]; if (x < 0 || x >= W || y < 0 || y >= H) continue; out[y * W + x] = p[k + 2];
     if (COATS.has(p[k + 2]) && !(x in top && top[x] <= y)) top[x] = y }
-  const late = snow && warp(T) > 45 ? clamp((warp(T) - 45) / 6, 0, 1) : 0;   /* late in the snowy evening snow settles on their shoulders */
-  if (late > 0) for (const x in top) { const y = top[x] - 1, X = +x; if (y >= 0 && !out[y * W + X] && hash(X, 31) < late) out[y * W + X] = MAT.snow }
+  /* in the snowy evening snow settles on their shoulders: from dusk on, 2 px deep where the shoulder is flat */
+  const late = snow && warp(T) > 36 ? clamp((warp(T) - 36) / 8, 0, 1) : 0;
+  if (late > 0) for (const x in top) { const y = top[x] - 1, X = +x; if (y < 1 || out[y * W + X] || hash(X, 31) >= late) continue; out[y * W + X] = MAT.snow;
+    if (top[X - 1] === top[X] && top[X + 1] === top[X] && late > .5 && hash(X, 32) < late && !out[(y - 1) * W + X]) out[(y - 1) * W + X] = MAT.snow }
   return P;
 }
 
@@ -391,7 +398,8 @@ function frame(W, H, T, opt) {
   { const r = 5, rim = mix(sunC, stops[4], .35); let all = 0; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const x = Math.round(sx) + xx, y = Math.round(sy) + yy, q = xx * xx + yy * yy; if (q > r * r + 2) continue; all++; if (x < 0 || x >= W || y < 0 || y > hy) continue; if (!L.bg[y * W + x]) seen++; put(y * W + x, q > (r - 1.4) ** 2 ? rim : sunC) } seen /= all }
   /* far flakes fall behind the far shore's lights but in front of the sky */
   const flake = (layer, cnt, sp, size, col) => { for (let j = 0; j < cnt; j++) { const span = H + 12, y = Math.round(((hash(j, 40 + layer) * span + tt * sp * (.8 + hash(j, 43) * .4)) % span) - 6), x = Math.round(((hash(j, 41 + layer * 3) * (W + 20) + tt * sp * .22 + Math.sin(tt * (.5 + hash(j, 42)) + j) * (1 + layer)) % (W + 20)) - 10);
-      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { const X = x + a, Y = y + b; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; if (layer === 0 && (Y >= yw || L.fg[Y * W + X])) continue; if (layer === 1 && L.ppl && L.ppl[Y * W + X]) continue;   /* small flakes fall behind the two of them: no specks on their backs */ let c = col;
+      for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) { const X = x + a, Y = y + b; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; if (layer === 0 && (Y >= yw || L.fg[Y * W + X])) continue; let c = col;
+        if (L.ppl && L.ppl[Y * W + X]) { if (layer === 1 || hash(j, 44) < .5) continue; c = pal[MAT.snow2] }   /* small flakes fall behind the two of them; of the big ones half do, and the rest show dimmer on their backs */
         if (L.lit && layer > 0) { const [lx, ly, lb] = L.lampAt, dy = Y - ly; if (dy > 0 && Y < lb && Math.abs(X - lx) < dy * .62 + 2) c = C_LAMP } put(Y * W + X, c) } } };
   const pal = MATS.map(m => m && at4(TINT[m[1]], Lt).map((t, q) => m[0][q] * t));
   L.lit = Tw >= 22 && !(Tw < 22.7 && !still && hash(Math.floor(T * 14), 3) < .45);   /* the lamp flickers on, in both versions */
@@ -426,8 +434,23 @@ function frame(W, H, T, opt) {
     if (la > 0) for (const x of L.lamps) { add((wl + 1) * W + x, C_WIN[1], la * .7); add((wl + 2) * W + x, C_WIN[1], la * .4); if (hash(x, 5) < .5) add((wl + 4) * W + x, C_WIN[1], la * .22) }
     if (snow) for (let j = 0, m = Math.round(W / 16); j < m; j++) { const y = hy + 7 + Math.round(hash(j, 71) * (yw - hy - 10)), w = 3 + Math.round(hash(j, 72) * 3 + (y - hy) / 12), x = Math.round(((hash(j, 73) * (W + 30) + tt * (.5 + hash(j, 74) * .6)) % (W + 30)) - 15); for (let a = 0; a < w; a++) if (x + a >= 0 && x + a < W) { put(y * W + x + a, ice); if (a > 0 && a < w - 1 && hash(j, 75) < .5) add((y + 1) * W + x + a, shade, .35) } }
   }
+  /* a small boat goes by now and then, right to left, behind the railing: a dark hull on a water row, a pale cabin, a
+     lit window after dusk, a little wake. It rocks 1 px on its own beat; where it is is a pure function of T */
+  { const per = 90, u = (tt + 52) % per, x0 = Math.round(W + 12 - u * (W + 40) / (per * .8)), wy = L.yr + 6, bob = !still && Math.sin(tt * 2.3) > .35 ? 1 : 0;
+    const F = FAR[L.mood], hull = at4(F[B_CAN], Lt), cab = at4(F[B_STONE], Lt), cab2 = at4(F[B_MAN], Lt), wk = stops[4];
+    const px = (x, y, c) => { if (x >= 0 && x < W && y > hy && y < yw) put(y * W + x, c) };
+    if (x0 > -14 && x0 < W + 2) {
+      for (let x = 1; x <= 8; x++) px(x0 + x, wy, hull); for (let x = 0; x <= 9; x++) for (let y = wy - 1 - bob; y < wy; y++) px(x0 + x, y, hull);
+      for (let x = 3; x <= 6; x++) px(x0 + x, wy - 2 - bob, x === 3 ? cab : cab2); for (let x = 4; x <= 5; x++) px(x0 + x, wy - 3 - bob, cab);
+      if (Lt > 1.3) px(x0 + 5, wy - 2 - bob, C_WIN[1]);
+      for (let x = 10; x <= 13; x++) if (x0 + x < W && x0 + x >= 0 && (x < 12 || bay(x0 + x, wy) > .5)) add(wy * W + x0 + x, wk, .5 - (x - 10) * .1) } }
   /* the foreground in today's light */
   const fg = L.fg; for (let i = 0; i < n; i++) if (fg[i]) put(i, pal[fg[i]]);
+  /* while the sun is up the bench throws a long shadow towards us, away from the sun, striped by its slats; it shortens
+     as the sun sinks into the haze and is gone when it sets */
+  if (alt > 0) { const yb = L.yb, len = Math.round(clamp(8 + (8.6 - alt) * 1.4, 8, 20) * Math.min(1, alt / 1.5)), sk = clamp((cx - sx) / 160, -.7, .7), sc = pal[snow ? M.snow3 : M.shade];
+    for (let j = 0; j < len; j++) { if (j % 4 === 3) continue; const y = yb + 40 + j, off = sk * j, hw = 44 - j * .4; if (y >= H) break;
+      for (let x = Math.round(cx - hw + off); x <= Math.round(cx + hw + off); x++) { const i = y * W + x; if (x >= 0 && x < W && POOL.has(fg[i]) && bay(x, y) > .15 + .6 * j / len) put(i, sc) } } }
   /* the lamp's light on the snow, and its glow */
   if (L.lit) { const [lx, ly, lb] = L.lampAt, amt = clamp(.25 + (Lt - 1) * .35, .25, .7);
     for (let y = lb - 9; y <= lb + 12 && y < H; y++) for (let x = Math.round(lx) - 40; x <= lx + 40; x++) { if (x < 0 || x >= W) continue; const q = ((x - lx) / 38) ** 2 + ((y - lb - 1) / 10) ** 2; if (q < 1 && POOL.has(fg[y * W + x]) && bay(x, y) > q * q - .1) add(y * W + x, C_LAMP, amt * (1 - q * .6)) }
@@ -437,6 +460,16 @@ function frame(W, H, T, opt) {
   const ppl = L.ppl || (L.ppl = new Uint8Array(n)), y0 = Math.max(0, L.yb - 52), y1 = Math.min(H, L.yb + 26); ppl.fill(0, y0 * W, y1 * W);
   const P = people(L, T, ppl, still); for (let i = y0 * W; i < y1 * W; i++) if (ppl[i]) put(i, pal[ppl[i]]);
   for (let q = 0, s = L.slats; q < s.length; q += 2) put(s[q], pal[s[q + 1]]);
+  /* rims: once the lamp is on it catches the right-hand edges of the two of them and of the bench's right end; in the
+     spring sunset the low sun ahead of them puts a warm line along their tops and the edges that face it */
+  { const sm = L.slatM, vis = i => ppl[i] && !sm[i];
+    if (L.lit) { const [lx] = L.lampAt, a = clamp(.5 + (Lt - 1) * .2, .5, .8);
+      for (let y = y0; y < y1; y++) for (let x = Math.max(0, cx - 40); x < Math.min(W - 1, lx - 2); x++) { const i = y * W + x; if (vis(i) && !ppl[i + 1]) add(i, C_LAMP, a * (1 - (lx - x) / 110)) }
+      for (const i of L.benchRim) add(i, C_LAMP, a * .8) }
+    const back = snow ? 0 : clamp((10 - alt) / 6, 0, 1) * clamp((alt + 1.5) / 2, 0, 1);
+    if (back > 0) { const rc = mix(sunC, [255, 222, 160], .5), a = .8 * back;
+      for (let y = Math.max(1, y0); y < L.yb; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!vis(i)) continue;
+        if (!ppl[i - W]) add(i, rc, a); else if (!ppl[x < sx ? i + 1 : i - 1]) add(i, rc, a * .6) } } }
   if (snow && Tw > 45) { const a = clamp((Tw - 45) / 6, 0, 1); for (let x = cx - 26; x <= cx + 28; x++) if (!ppl[(L.yb - 1) * W + x] && hash(x, 33) < a) put((L.yb - 1) * W + x, pal[M.snow]) }
   /* hearts from the kiss: a small burst that floats up and thins out (in winter two fewer, and a breath in the cold
      air as they part); one still heart in a calm picture */
@@ -494,7 +527,7 @@ function heart(d, W, H, x, y, big, c, c2, faint) {
    (down for snow, up for spring); the story goes on from the same moment, and the choice is kept (api.setState).
    With reduced motion everything fades instead, and the story is told in four still pictures that fade into one
    another: no petals, no falling snow, no flying hearts, no shimmer.
-   The loop draws 24 frames a second while the two of them move, 12 through the sunset and 8 once dusk has settled;
+   The loop draws 24 frames a second while the two of them move (to TL.moved, the end of the story), 12 after that and 8 once dusk has settled;
    between frames it sleeps on a timer. While the page is hidden nothing runs and the story's clock stands still. */
 const $ = q => document.querySelector(q), now = () => performance.now();
 const CALM = [[2, 3.4], [7.4, 3.8], [13, 4.4], [70, 1e9]], FADE = 1.2;   /* reduced motion: [scene time, seconds shown] */
@@ -521,7 +554,7 @@ function draw(t) {
     S.next = f < 1 ? 66 : i < CALM.length - 1 ? Math.max(30, (CALM[i][1] - e) * 1000) : -1; S.T = CALM[i][0];
   } else {
     const T = S.T = sceneT(t), a = frame(W, H, T, { mood }); ph = a.phase; d.set(a.data);
-    S.next = T < TL.sunset ? 41 : T < TL.hold ? 83 : 125;
+    S.next = T < Math.max(TL.sunset, TL.moved) ? 41 : T < TL.hold ? 83 : 125;
     if (!S.sung && T >= TL.kiss && T < TL.kiss + .5 && S.hold === null) { S.sung = true; S.api.sfx(659, .16, 784); setTimeout(() => S && S.api.sfx(988, .24, 1175), 190) }
   }
   if (S.old) {   /* the picture before a switch or a replay gives way to the new one: a wipe or a dissolve on the grid, a fade when calm */
