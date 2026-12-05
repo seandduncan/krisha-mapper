@@ -78,9 +78,9 @@ const MATS = [null], MAT = {};
   /* the figure on the right: hair and beard, skin, a jacket (and its winter puffer) */
   /* the figure on the right: a sandy-blonde buzz cut, a trimmed beard a little warmer, fair skin, light eyes */
   m('hairB', '#c4a874', 'p'); m('hairB2', '#9c7a56', 'p'); m('hairB3', '#e6d69a', 'p'); m('hairBo', '#6e5246', 'p');
-  m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('skinB3', '#fbd9c2', 'p'); m('skinBo', '#a0624c', 'p'); m('beard', '#b5844e', 'p'); m('beard2', '#8c6034', 'p'); m('eyeB', '#7aa6d0', 'p'); m('brow', '#9a7a4a', 'p'); m('mouth', '#b9685a', 'p');
+  m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('skinB3', '#fbd9c2', 'p'); m('skinBo', '#a0624c', 'p'); m('beard', '#b5844e', 'p'); m('beard2', '#8c6034', 'p'); m('beard3', '#6e4630', 'p'); m('eyeB', '#7aa6d0', 'p'); m('brow', '#9a7a4a', 'p'); m('mouth', '#b9685a', 'p');
   /* his plaid button-up: blue ground, cream lines, a fine rust stripe (base, shade, lit; cream and rust in light and shade) */
-  m('jack', '#7a92b4', 'p'); m('jack2', '#525e8c', 'p'); m('jack3', '#a8bacc', 'p'); m('plc', '#cfcab8', 'p'); m('plc2', '#8e96a8', 'p'); m('plr', '#9c6a5c', 'p'); m('plr2', '#74524c', 'p'); m('plx', '#ece4cc', 'p');
+  m('jack', '#7a92b4', 'p'); m('jack2', '#525e8c', 'p'); m('jack3', '#a8bacc', 'p'); m('plc', '#cfcab8', 'p'); m('plc2', '#8e96a8', 'p'); m('plr', '#9c6a5c', 'p'); m('plr2', '#6a4650', 'p'); m('plx', '#ece4cc', 'p');
   m('puff', '#3c4350', 'p'); m('puff2', '#2a2b40', 'p'); m('puff3', '#667078', 'p');
   m('heart', '#ff5d8f', 'b'); m('heart2', '#ffc9da', 'b');
   /* winter */
@@ -499,8 +499,8 @@ function frame(W, H, T, opt) {
    middle of the bench, y from the top of its back): bounding box, pixel count, the crown, the width of the row they
    sit on, the head's own pixels (hair, skin, face) in the top 14 rows of its sprite (above the neck), and the mask itself as row runs */
 const OWN = {}; for (const k of ['hairA', 'hairA2', 'hairA3', 'hairA4', 'skinA', 'skinA2', 'skinA3', 'skinAo', 'eyeA', 'lash', 'white', 'lips', 'lips2', 'coat', 'coat2', 'coat3', 'wcoat', 'wcoat2', 'wcoat3', 'fur', 'fur2', 'fur3', 'top', 'top2', 'top3', 'dot', 'dot2', 'hoop', 'hoop2']) OWN[MAT[k]] = 'her';
-for (const k of ['hairB', 'hairB2', 'hairB3', 'hairBo', 'skinB', 'skinB2', 'skinB3', 'skinBo', 'beard', 'beard2', 'eyeB', 'brow', 'mouth', 'jack', 'jack2', 'jack3', 'puff', 'puff2', 'puff3', 'plc', 'plc2', 'plr', 'plr2', 'plx', 'hoopB', 'whiteB']) OWN[MAT[k]] = 'him';
-const HEADM = new Set(['hairA', 'hairA2', 'hairA3', 'hairA4', 'skinA', 'skinA2', 'skinA3', 'skinAo', 'eyeA', 'lash', 'white', 'lips', 'lips2', 'hoop', 'hoop2', 'hairB', 'hairB2', 'hairB3', 'hairBo', 'skinB', 'skinB2', 'skinB3', 'skinBo', 'beard', 'beard2', 'eyeB', 'brow', 'mouth', 'hoopB', 'whiteB'].map(k => MAT[k]));
+for (const k of ['hairB', 'hairB2', 'hairB3', 'hairBo', 'skinB', 'skinB2', 'skinB3', 'skinBo', 'beard', 'beard2', 'beard3', 'eyeB', 'brow', 'mouth', 'jack', 'jack2', 'jack3', 'puff', 'puff2', 'puff3', 'plc', 'plc2', 'plr', 'plr2', 'plx', 'hoopB', 'whiteB']) OWN[MAT[k]] = 'him';
+const HEADM = new Set(['hairA', 'hairA2', 'hairA3', 'hairA4', 'skinA', 'skinA2', 'skinA3', 'skinAo', 'eyeA', 'lash', 'white', 'lips', 'lips2', 'hoop', 'hoop2', 'hairB', 'hairB2', 'hairB3', 'hairBo', 'skinB', 'skinB2', 'skinB3', 'skinBo', 'beard', 'beard2', 'beard3', 'eyeB', 'brow', 'mouth', 'hoopB', 'whiteB'].map(k => MAT[k]));
 function figures(L, P) {   /* (tests) each figure's box, pixel count, seat row and head size (head pixels in the 14 rows under the crown) */
   const { W, cx, yb } = L, ppl = L.ppl, o = {};
   for (const who of ['her', 'him']) o[who] = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0, head: 0, seat: [1e9, -1e9], runs: [] };

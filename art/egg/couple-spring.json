@@ -303,7 +303,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 60
    },
    {
     "filename": "couple-spring-part-10",
@@ -312,7 +312,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 60
    },
    {
     "filename": "couple-spring-part-11",
@@ -321,7 +321,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 40
+    "duration": 60
    },
    {
     "filename": "couple-spring-part-12",
@@ -330,7 +330,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 40
+    "duration": 60
    },
    {
     "filename": "couple-spring-part-13",
@@ -627,19 +627,19 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 1050
+    "duration": 80
    },
    {
-    "filename": "couple-spring-rest-0",
+    "filename": "couple-spring-settle-32",
     "frame": { "x": 0, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 820
+    "duration": 970
    },
    {
-    "filename": "couple-spring-rest-1",
+    "filename": "couple-spring-rest-0",
     "frame": { "x": 64, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -648,7 +648,7 @@
     "duration": 820
    },
    {
-    "filename": "couple-spring-rest-2",
+    "filename": "couple-spring-rest-1",
     "frame": { "x": 128, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -657,7 +657,7 @@
     "duration": 820
    },
    {
-    "filename": "couple-spring-rest-3",
+    "filename": "couple-spring-rest-2",
     "frame": { "x": 192, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -666,16 +666,16 @@
     "duration": 820
    },
    {
-    "filename": "couple-spring-nuzzle-0",
+    "filename": "couple-spring-rest-3",
     "frame": { "x": 256, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 250
+    "duration": 820
    },
    {
-    "filename": "couple-spring-nuzzle-1",
+    "filename": "couple-spring-nuzzle-0",
     "frame": { "x": 320, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -684,16 +684,16 @@
     "duration": 250
    },
    {
-    "filename": "couple-spring-nuzzle-2",
+    "filename": "couple-spring-nuzzle-1",
     "frame": { "x": 384, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 250
    },
    {
-    "filename": "couple-spring-nuzzle-3",
+    "filename": "couple-spring-nuzzle-2",
     "frame": { "x": 448, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -702,7 +702,7 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-nuzzle-4",
+    "filename": "couple-spring-nuzzle-3",
     "frame": { "x": 512, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -711,7 +711,7 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-nuzzle-5",
+    "filename": "couple-spring-nuzzle-4",
     "frame": { "x": 576, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -720,8 +720,17 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-nuzzle-6",
+    "filename": "couple-spring-nuzzle-5",
     "frame": { "x": 0, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-spring-nuzzle-6",
+    "frame": { "x": 64, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
@@ -730,15 +739,6 @@
    },
    {
     "filename": "couple-spring-nuzzle-7",
-    "frame": { "x": 64, "y": 536, "w": 64, "h": 67 },
-    "rotated": false,
-    "trimmed": false,
-    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
-    "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
-   },
-   {
-    "filename": "couple-spring-nuzzle-8",
     "frame": { "x": 128, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -747,8 +747,17 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-nuzzle-9",
+    "filename": "couple-spring-nuzzle-8",
     "frame": { "x": 192, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 80
+   },
+   {
+    "filename": "couple-spring-nuzzle-9",
+    "frame": { "x": 256, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
@@ -757,7 +766,7 @@
    },
    {
     "filename": "couple-spring-nuzzle-10",
-    "frame": { "x": 256, "y": 536, "w": 64, "h": 67 },
+    "frame": { "x": 320, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
@@ -766,7 +775,7 @@
    },
    {
     "filename": "couple-spring-nuzzle-11",
-    "frame": { "x": 320, "y": 536, "w": 64, "h": 67 },
+    "frame": { "x": 384, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
@@ -775,15 +784,6 @@
    },
    {
     "filename": "couple-spring-end-0",
-    "frame": { "x": 384, "y": 536, "w": 64, "h": 67 },
-    "rotated": false,
-    "trimmed": false,
-    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
-    "sourceSize": { "w": 64, "h": 67 },
-    "duration": 850
-   },
-   {
-    "filename": "couple-spring-end-1",
     "frame": { "x": 448, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -792,7 +792,7 @@
     "duration": 850
    },
    {
-    "filename": "couple-spring-end-2",
+    "filename": "couple-spring-end-1",
     "frame": { "x": 512, "y": 536, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -801,8 +801,17 @@
     "duration": 850
    },
    {
-    "filename": "couple-spring-end-3",
+    "filename": "couple-spring-end-2",
     "frame": { "x": 576, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 850
+   },
+   {
+    "filename": "couple-spring-end-3",
+    "frame": { "x": 0, "y": 603, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
@@ -815,7 +824,7 @@
   "version": "1.3.18.1-arm64",
   "image": "couple-spring.png",
   "format": "RGBA8888",
-  "size": { "w": 640, "h": 603 },
+  "size": { "w": 640, "h": 670 },
   "scale": "1",
   "frameTags": [
    { "name": "look", "from": 0, "to": 3, "direction": "forward", "color": "#000000ff" },
@@ -824,10 +833,10 @@
    { "name": "lean", "from": 9, "to": 20, "direction": "forward", "color": "#000000ff" },
    { "name": "kiss", "from": 21, "to": 23, "direction": "forward", "color": "#000000ff" },
    { "name": "part", "from": 24, "to": 37, "direction": "forward", "color": "#000000ff" },
-   { "name": "settle", "from": 38, "to": 69, "direction": "forward", "color": "#000000ff" },
-   { "name": "rest", "from": 70, "to": 73, "direction": "forward", "color": "#000000ff" },
-   { "name": "nuzzle", "from": 74, "to": 85, "direction": "forward", "color": "#000000ff" },
-   { "name": "end", "from": 86, "to": 89, "direction": "forward", "color": "#000000ff" }
+   { "name": "settle", "from": 38, "to": 70, "direction": "forward", "color": "#000000ff" },
+   { "name": "rest", "from": 71, "to": 74, "direction": "forward", "color": "#000000ff" },
+   { "name": "nuzzle", "from": 75, "to": 86, "direction": "forward", "color": "#000000ff" },
+   { "name": "end", "from": 87, "to": 90, "direction": "forward", "color": "#000000ff" }
   ]
  }
 }
