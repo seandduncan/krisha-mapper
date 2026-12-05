@@ -719,21 +719,40 @@ S.define('desk', {
    (anchored at lon/lat, each with the globe size from which its burst fits there) and spots of sky beside the globe
    (fixed to the screen, used only while the globe is clear of them). Burst k takes spot hash(k). */
 const FW = [[255, 86, 86], [255, 196, 80], [120, 184, 255], [255, 146, 226], [150, 220, 255], [255, 255, 255]];
+/* each firework colour's two burn-out steps, darker and hue-shifted: stars fade by stepping down this ramp, never by alpha */
+const FW_DIM = [[[184, 52, 74], [104, 36, 70]], [[204, 128, 56], [120, 68, 52]], [[72, 112, 200], [44, 60, 130]],
+  [[184, 88, 170], [104, 50, 110]], [[88, 150, 210], [48, 82, 140]], [[200, 210, 230], [120, 130, 170]]];
 const FW_T1 = [255, 232, 180], FW_T2 = [255, 180, 90], FW_T3 = [255, 140, 60], FW_SP = [255, 255, 230];
-/* a peony: a white flash at the break, then n stars flying out, each a bright head (c1) with a short trail in the
-   second colour (c2) back towards the centre, drooping as it slows; the heads twinkle as they burn out. Whole
-   pixels; the burst stays inside its radius R (plus 5 px of droop), the box its launch spot was tested for */
-function burst(x, y, c1, c2, n, R, f, T) {
-  const e = 1 - (1 - f) ** 3, rad = R * e, fall = f * f * 5, fade = Math.min(1, (1 - f) * 1.5), px = U.pxm;
-  if (f < .12) { const a = 1 - f / .12; px(x, y, FW_SP, a); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(x + dx, y + dy, FW_T1, .8 * a) }
-  const tail = Math.min(4, Math.max(1, Math.round(rad * .4)));
-  for (let j = 0; j < n; j++) {
-    const a = j / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a);
+/* one spoke table for every burst, mirrored into all octants: 0 deg (1:0), 22.5 deg as 2:1 steps, 45 deg as 1:1 steps.
+   Pixel i of a spoke [a, b] (a >= b) is (i, floor(i * b / a)), so every spoke is a clean staircase; the 8-spoke burst
+   uses the 0 and 45 deg spokes only */
+const FW_OCT = [[1, 0], [2, 1], [1, 1]], FW_SPOKES = { 8: [], 16: [] };
+for (const [a, b] of FW_OCT) for (const sx of [1, -1]) for (const sy of [1, -1]) for (const s of [[a * sx, b * sy], [b * sx, a * sy]]) {
+  s[0] += 0; s[1] += 0;   /* no -0 */
+  for (const n of a === 2 ? [16] : [8, 16]) if (!FW_SPOKES[n].some(q => q[0] === s[0] && q[1] === s[1])) FW_SPOKES[n].push(s);
+}
+function spokePx(s, i) { const ax = Math.abs(s[0]), ay = Math.abs(s[1]), m = Math.max(ax, ay), k = Math.floor(i * Math.min(ax, ay) / m);
+  return ax >= ay ? [Math.sign(s[0]) * i, Math.sign(s[1]) * k] : [Math.sign(s[0]) * k, Math.sign(s[1]) * i] }
+/* a peony centred on a whole pixel: a white flash at the break, then the stars fly out along the spokes, each a
+   bright head (colour ci) with a short trail in the second colour (cj) back towards the centre, drooping as it
+   slows, then burning out down the colours' dim steps; the heads twinkle at the end. The burst stays inside its
+   radius R (plus 5 px of droop), the box its launch spot was tested for */
+function burst(x, y, ci, cj, n, R, f, T) {
+  x = Math.round(x); y = Math.round(y);
+  const e = 1 - (1 - f) ** 3, rad = R * e, px = U.pxm, sp = FW_SPOKES[n >= 18 && R >= 10 ? 16 : 8];
+  if (f < .06) { px(x, y, FW_SP, 1); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(x + dx, y + dy, FW_T1, 1) }
+  else if (f < .12) px(x, y, FW_T1, 1);
+  const step = f < .6 ? 0 : f < .8 ? 1 : 2;   /* burn-out: full colour, then the two dim steps */
+  const head = step ? FW_DIM[ci][step - 1] : FW[ci], trail = step ? FW_DIM[cj][1] : FW[cj], trail2 = FW_DIM[cj][step ? 1 : 0];
+  const tail = step === 2 ? 1 : Math.min(4, Math.max(1, Math.round(rad * .4)));
+  for (const s of sp) {
+    const len = Math.hypot(s[0], s[1]) / Math.max(Math.abs(s[0]), Math.abs(s[1])), i0 = Math.round(rad / len);
     for (let q = 0; q < tail; q++) {
-      const r = rad - q; if (r < 1.5) break;
-      px(x + ca * r, y + sa * r + fall * (r / Math.max(1, rad)), q ? c2 : c1, q ? fade * (1 - q / (tail + 1)) * .8 : fade);
+      const i = i0 - q; if (i < 2) break;
+      const [dx, dy] = spokePx(s, i), drop = Math.round(f * f * 5 * i / Math.max(1, i0));
+      px(x + dx, y + dy + drop, q === 0 ? head : q === 1 ? trail : trail2, 1);
     }
-    if (f > .55 && ((T / 180 + j) | 0) & 1) px(x + ca * rad, y + sa * rad + fall + 1, FW_SP, fade * .7);
+    if (step === 2 && ((T / 180 + s[0] * 3 + s[1]) | 0) & 1) { const [dx, dy] = spokePx(s, i0); px(x + dx, y + dy + Math.round(f * f * 5) + 1, FW_SP, 1) }
   }
 }
 S.define('july', {
@@ -759,12 +778,13 @@ S.define('july', {
       const sp = (hash(k, 77) * all) | 0; let x, y, R;
       if (sp < sea.length) { const s = sea[sp]; gproj(v, s[0], s[1], c.W, c.H); if (GP[2] < .77 || v.R < .9 * s[3]) continue; x = GP[0]; y = GP[1]; R = s[2]; U.setSurf('sea') }
       else { const s = sky[sp - sea.length]; x = s[0]; y = s[1]; R = s[2]; if (Math.hypot(x - cx, y - cy) < v.R + R + 8) continue; U.setSurf('space') }   /* a sky burst only while the globe is clear of it */
-      const r2 = rng(k * 31 + 7), c1 = FW[(r2() * FW.length) | 0], c2 = FW[(r2() * FW.length) | 0], n = 14 + ((r2() * 8) | 0);
-      if (age < .16) { const f = age / .16, yy = y + (1 - f) * 30; U.pxm(x, yy, FW_T1, 1); U.pxm(x, yy + 1, FW_T2, .6); U.pxm(x, yy + 2, FW_T3, .3); continue }
+      const r2 = rng(k * 31 + 7), c1 = (r2() * FW.length) | 0, c2 = (r2() * FW.length) | 0, n = 14 + ((r2() * 8) | 0);
+      x = Math.round(x); y = Math.round(y);
+      if (age < .16) { const f = age / .16, yy = y + Math.round((1 - f) * 30); U.pxm(x, yy, FW_T1, 1); U.pxm(x, yy + 1, FW_T2, 1); U.pxm(x, yy + 2, FW_T3, 1); continue }   /* the rising shell: a solid three-step trail */
       burst(x, y, c1, c2, n, R, (age - .16) / .84, T);
     }
   },
-  cols: () => ({ spark: FW.concat([FW_T1, FW_T2, FW_T3, FW_SP]) })
+  cols: () => ({ spark: FW.concat(FW_DIM.flat(), [FW_T1, FW_T2, FW_T3, FW_SP]) })
 });
 
 /* ---------- United States: Park Poster (flat-tone coasts, a poster sun, pines in Canada) ----------
