@@ -301,20 +301,20 @@ const PAL = { k: 'hairA2', h: 'hairA', j: 'hairA3', J: 'hairA4', s: 'skinA', t: 
   K: 'hairBo', G: 'hairB', H: 'hairB2', I: 'hairB3', S: 'skinB', T: 'skinB2', U: 'skinB3', O: 'skinBo', B: 'beard', C: 'beard2', b: 'eyeB', m: 'mouth', n: 'brow' };
 const ed = (rows, ch) => rows.map((r, y) => r.split('').map((c, x) => { const k = ch.find(q => q[0] === x && q[1] === y); return k ? k[2] : c }).join(''));
 const A_BACK_R = [
-  '.....kkkkkkkk......', '...kkhhhhhhhhkk....', '..khhhjjjjhhhhhk...', '.khhjjhhhhhhhhhhk..', '.khjhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhhk', 'khhhhJhhhhhhhhhhhhk',
+  '......kkkkkkk......', '....kkhhhhhhhkk....', '..khhhhjjjhhhhhk...', '.khhhjjhhhhhhhhhk..', '.khhjhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhhk', 'khhhhJhhhhhhhhhhhhk',
   'khhhhJhhhhhhhhJhhhk', 'khhhJhhhhhhhhhJhhhk', 'khhhJhhhhhhhhhhJhhk', 'khhhJhhhhhhhhhhJhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk',
   'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhhhhk', '.khhhhhhhhhhhhhhhk.', '.khhhhhhhhhhhhhhhk.'];
 const A_PRO_R = [   /* facing right, towards him */
-  '.....kkkkkkk.......', '...kkhhhhhhhkk.....', '..khhhhjjjhhhhk....', '.khhhhjjhhhhhhhk...', '.khhhhhhhhhhhhhhk..', 'khhhhhhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhhhhk', 'khhhhhhhhhhuuuuuuo.',
-  'khhhhhhhhhtsssaaso.', 'khhhJhhhhhtsssweso.', 'khhhJhhhhhtssssesso', 'khhJhhhhhhtussssso.', 'khhJhhhhhhtssssssl.', 'khhhhhhhhhttssssLl.', 'khhhhhhhhhhttssso..', 'khhhhhhhhhhhttoo...',
-  'khhhhhhhhhhhts.....', 'khhhhhhhhhhhts.....', '.khhhhhhhhhhts.....', '.khhhhhhhhhhts.....'];
+  '......kkkkk........', '....kkhhhhhkk......', '...khhhhjjhhhk.....', '..khhhjjhhhhhhk....', '.khhjJhhhhhhhhhk...', '.khhhhhhhhhhhhhhk..', 'khhhhhhhhhhhhhhuuo.', 'khhhhhhhhhhhhJuuuo.',
+  'khhhhhhhhhhhJtaaso.', 'khhhhhhhhhhJssweso.', 'khhhhhhhhhutsssesso', 'khhhhhhhhJtussssso.', 'khhhhhhhhhhtsssssl.', 'khhhhhhhhhhttsssLl.', 'khhhhhhhhhhttssso..', 'khhhhhhhhhhhttoo...',
+  'khhhhhhhhhhJts.....', 'khhhhhhhhhhhts.....', '.khhhhhhhhhJts.....', '.khhhhhhhhhhts.....'];
 const B_BACK_R = [
-  '......KKKKKKK......', '....KKIIGGGGGKK....', '...KIIIGGGGGGGHK...', '..KIIGGGGGGGGGGHK..', '..KIGGGGGGGGGGGHHK.', '.KIGGGGGGGGGGGGGHK.', '.KGGGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGHHK.',
-  '.KGGGGGGGGGGGGHHHK.', 'TKGGGGGGGGGGGGHHHKT', 'TKGGGGGGGGGGGHHHHKT', '.TKGGGGGGGGGHHHHKT.', '.BTKHGGGGGHHHHKTB..', '..BTKKHHHHHHKKTB...', '...BTSSSSSSSSTB....', '....TSSSSSSSST.....',
+  '......KK.KKKK......', '....KKIIKGGGGKK....', '...KIIIIGGGGGGHK...', '..KIIIGGGGGGGGGHK..', '..KIIGGGGGGGGGGHHK.', '.KIIGGGGGGGGGGGGHK.', '.KIGGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGHHK.',
+  '.KGGGGGGGGGGGGHHHK.', 'TKGGGGGGGGGGGGHHHKT', 'TKGGGGGGGGGGGHHHHKT', '.TKGGGGGGGGGHHHHKT.', '.BTKHGHGGGHHHHKTB..', '..BTKKHKHHKHKKTB...', '...BTSSSSSSSSTB....', '....TSSSSSSSST.....',
   '.....TSSSSSST......', '.....TSSSSSST......', '.....TSSSSSST......', '.....TSSSSSST......'];
 const B_PRO_R = [   /* facing left, towards her */
-  '......KKKKKKK......', '....KKIIGGGGGKK....', '...KIIIGGGGGGGGK...', '..KIIGGGGGGGGGGHK..', '..KIGGGGGGGGGGGHHK.', '.KGGGGGGGGGGGGGGHHK', '.KGGGGGGGGGGGGGGHHK', '.OUUUUGGGGGGGGGGHHK',
-  '.OUnnnUSSGGGGGGHHK.', '.OSbwSSSSSTTTGHHHK.', 'OSSbSSSSSSTnTHHHHK.', '.OSSSSSSSSTnTHHHK..', '..BBSSSSSBBTTTHK...', '.mmBBBSSBBBBTTT....', '.BBBBBBBBBBBTS.....', '..BBBBBBBBBCSS.....',
+  '.......KK.KK.......', '....KKKIIKGGKK.....', '...KIIIIGGGGGGK....', '..KIIGGIGGGGGGGHK..', '.KIIGGGGGGGGGGGHHK.', '.KIGGGGGGGGGGGGGHHK', '.KGIGGIGGGGGGGGGHHK', '.OUGUUGIGGGGGGGHHHK',
+  '.OUnnnUSSGGGGGGHHK.', '.OSbwSSSSCTTTGHHHK.', 'OSSbSSSSSCTnTHHHHK.', '.OSSSSSSSCTnTHHHK..', '..BBSSSSSBBTTTHK...', '.mmBBBSSBBBBTTT....', '.BBBBBBBBBBBTS.....', '..BBBBBBBBBCSS.....',
   '...CCCCCCCCSS......', '.........TSS.......', '.........TSS.......', '.........TSS.......'];
 const A_BACK = SPR(A_BACK_R, PAL), B_BACK = SPR(B_BACK_R, PAL, 14), A_PRO = SPR(A_PRO_R, PAL, 16), B_PRO = SPR(B_PRO_R, PAL, 17);
 const A_TURN = SPR(ed(A_BACK_R, [[17, 8, 'a'], [18, 8, 'a'], [16, 9, 'u'], [17, 9, 's'], [16, 10, 't'], [17, 10, 's'], [18, 10, 'o'], [16, 11, 't'], [17, 11, 's'], [16, 12, 't'], [17, 12, 'o'], [16, 13, 't'], [17, 13, 'o']]), PAL);
@@ -357,7 +357,7 @@ function people(L, T, out) {
   const fall = (f0, f1) => { for (let y = hTop; y <= hEnd; y++) { const f = (y - hTop) / (hEnd - hTop), o = R((A_BACK.h - 1 - 13) * shA);
       const l = R(lerp(hx + o, aC(y) - 10, f)), r = R(lerp(hx + o + (pro ? 11 : 18), aC(y) + (pro ? 2 : 8), f)), u0 = l + R((r - l) * f0), u1 = l + R((r - l) * f1);
       for (let x = u0; x <= u1; x++) { const u = x - l; if (y >= hEnd - 1 && (u % 4 === 1 || (y === hEnd && u % 4 === 2))) continue;
-        set(x, y, x === l || x === r ? M.hairA2 : (u === 4 || u === r - l - 4) && y % 4 !== 0 ? M.hairA4 : M.hairA) } } };
+        set(x, y, x === l ? M.hairA2 : x === r ? (pro && (y & 3) ? M.hairA4 : M.hairA2) : (u === 4 || u === r - l - 4) && y % 4 !== 0 ? M.hairA4 : M.hairA) } } };
   const headA = () => sp(P.her === 2 ? (P.kiss ? A_KISS : A_PRO) : P.her === 1 ? A_TURN : A_BACK, hx, hy0, shA);
   const headB = () => sp(P.him === 2 ? (P.kiss ? B_KISS : B_PRO) : P.him === 1 ? B_TURN : B_BACK, mx, my, shB);
   /* his collar (or his hood in winter): a soft roll behind his neck */
@@ -365,16 +365,15 @@ function people(L, T, out) {
     if (snow) for (let x = c - 6; x <= c + 6; x++) { if (Math.abs(x - c) < 5) set(x, bTop - 3, CB[2]); set(x, bTop - 2, x < c - 3 ? CB[2] : x > c + 3 ? CB[1] : CB[0]); set(x, bTop - 1, x > c + 4 ? CB[1] : CB[0]) }
     else for (let x = c - 5; x <= c + 5; x++) { set(x, bTop - 1, x < c ? CB[2] : CB[0]); set(x, bTop - 2, x < c - 1 ? CB[2] : CB[0]) } };
   fall(0, 1); headB(); collar(); headA();
-  /* his arm round her: a full jacket sleeve from his shoulder, across the back of her shoulders, his hand cupping her
-     far shoulder. Her hair falls over the middle of it, then her head lies on top */
+  /* his arm round her: a jacket sleeve from his shoulder across her back, over her hair, draped over her far
+     shoulder, the hand resting on it with the fingers round its edge. Drawn last, so nothing breaks it */
   if (P.arm > 0) {
-    const x0 = bC(bTop + 3) - bHW(3) + 6, y0 = bTop + 2, xe = aC(aTop + 2) - aHW(2) + 5, ya = aTop + 4, N = x0 - xe, n = R(P.arm * N); let ex = x0, ey = y0;
-    for (let i = 0; i <= n; i++) { const f = i / N, x = x0 - i, y = R(f < .4 ? lerp(y0, ya, ez(f / .4)) : ya + (f > .88 ? (f - .88) * 12 : 0)), th = f < .3 ? 7 : 6; ex = x; ey = y;
+    const edge = y => aC(y) - aHW(y - aTop), x0 = bC(bTop + 3) - bHW(3) + 6, y0 = bTop + 2, ya = aTop - 2, xd = edge(aTop) + 2, xe = edge(aTop + 3) + 1, N = x0 - xe, n = R(P.arm * N); let ex = x0, ey = y0;
+    for (let i = 0; i <= n; i++) { const x = x0 - i, y = x > xd ? R(lerp(y0, ya, ez(clamp((x0 - x) / (x0 - xd), 0, 1)))) : R(ya + (xd - x) * 4 / (xd - xe)), th = i < 6 ? 7 : 6; ex = x; ey = y;
       for (let b = 0; b < th; b++) set(x, y + b, b === 0 ? CB[2] : b === th - 1 ? CB[1] : snow && i % 5 === 3 ? CB[1] : CB[0]) }
-    if (n === N) { for (let b = 0; b < 6; b++) set(ex, ey + b, CB[1]);   /* the cuff, then the hand over her shoulder */
-      const hand = ['.USS', 'USSS', 'SSST', 'SSST', 'SST.', '.T..'], HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
+    if (n === N) { for (let b = 1; b < 6; b++) set(ex, ey + b, CB[1]);   /* the cuff, then the hand over the edge of her shoulder, fingers down */
+      const hand = ['.USS', 'USSS', 'SSST', 'SST.', 'ST..'], HP = { S: M.skinB, T: M.skinB2, U: M.skinB3 };
       hand.forEach((r, yy) => { for (let xx = 0; xx < 4; xx++) if (r[xx] !== '.') set(ex - 4 + xx, ey + 1 + yy, HP[r[xx]]) }) }
-    fall(.36, .5);
   }
   if (late > 0) {   /* late in the snowy evening a line of snow has settled on their shoulders */
     for (let x = aC(aTop) - aHW(1) + 1; x <= aC(aTop) - 5; x++) if (hash(x, 31) < late) set(x, aTop - 2, M.snow);
