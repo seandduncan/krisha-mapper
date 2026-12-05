@@ -163,12 +163,16 @@ targets and reasons is at the top of `docs/theme_checks.md`; in short:
 
 Cultural note: nothing national or regional is shown; both new themes are about the Earth as a whole.
 
+Theme docs with sources and do-not lists: `docs/art/themes/world-*.md` (2026-12-05 art pass).
+
 ### United States (states and state capitals)
 
 1. **Road Atlas** (original). A vintage road atlas: water-lined coasts, a compass rose, a schooner (states) or an
    airmail biplane (capitals).
 2. **Fourth of July**. Independence Day night, the country's most widely shared public celebration: navy sea,
-   moonlit pale land, and fireworks rising and bursting over the oceans, the Gulf, the Great Lakes and the sky.
+   moonlit pale land, and fireworks rising and bursting over the oceans, the Gulf, the Great Lakes and the sky. Each
+   burst is a peony: a white flash at the break, then a ring of stars, each a bright head with a short trail of a
+   second colour back towards the centre, drooping as they slow and twinkling as they burn out.
    A burst is launched only where its whole sphere fits over open water clear of every coast, above the answer
    panel and clear of the zoom buttons (and the home screen's arrows), and it stays put on the globe while you drag. With reduced motion, three bursts stand still. The
    selected state blinks white and a teal mid-tone with an electric lime-yellow outline (like a firework) that
@@ -179,6 +183,8 @@ Cultural note: nothing national or regional is shown; both new themes are about 
    mustard, slate, plum and sage for named states, a striped poster sun set in the Pacific and spruce-green
    pines across the Canadian boreal forest. Birds cross the sky. (Saguaros were tried and removed: at play zoom
    any cactus south of the border sat next to Arizona and Phoenix and hinted at them.)
+
+Theme docs: `docs/art/themes/usa-*.md`.
 
 Cultural note: the poster theme borrows a graphic style (flat colour, simple shapes), not any poster's imagery
 or text; it never adds the stereotyped Native American imagery some period posters used.
@@ -193,11 +199,15 @@ or text; it never adds the stereotyped Native American imagery some period poste
    Oneida Lake and the Finger Lakes are left alone): shore ice, the parallel snow bands ("cloud streets")
    streaming west-northwest to east-southeast across the water, and heavier snowfall over the lakes than anywhere
    else; no ice on the ocean. The bands are fixed to the lakes; only the snow in them drifts. The land is snow
-   white, so the selected county blinks dark with an orange outline.
+   white, so the selected county blinks dark with an orange outline. The land around the state is a pale snowy grey
+   with a little lying snow, kept apart from both the white counties and the lake for colour-blind players too.
 3. **Great Lakes Summer**. A sunny day on Lakes Ontario and Erie: bright blue water with sparkles, boats with
    canvas sails and navy hulls on the two lakes (each only where the whole boat fits on open water), gulls, summer-green land. It does
    not draw on the Finger Lakes: at this scale they lie inside counties, and decorating them would point at
    those counties.
+
+Theme docs: `docs/art/themes/ny-*.md`. Open item (2026-12-05): to red-green colour-blind players Great Lakes Summer's
+pale green land is close to Autumn's tan land (palette check, mean ΔE 10.4 under deuteranopia); see the art pass report.
 
 ### New York City (neighborhoods, subway, historic districts)
 
@@ -422,11 +432,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #163a5c #0e2a48 #081a32 |
 | unnamed land | #6c7880 |
-| surrounding land | #4a4f58 |
+| surrounding land | #4a474b |
 | shown with “Show me” | #c9b98f |
 | selected (blink / outline) | #ffffff ↔ #776977 / #f4f5ff |
 | borders | land × 0.4 |
-| named (6) | #ffd640 #ff6eb8 #65cafe #d291fc #ff923b #f04653 |
+| named (6) | #ffd640 #ff6eb8 #65cafe #d190fc #ff923b #f04653 |
 | label outline (text #ffffff) | #06141a |
 | UI bg / panel / line / accent / button | #030b0c / #0a1d20 / #21504c / #5cffb0 / #ff7aa8 (button text #1a0705) |
 | space / atmosphere | #02090c #051418 / #a88cff #5a46b4 |
@@ -442,7 +452,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #9696aa |
 | selected (blink / outline) | #261c3b ↔ #940027 / #7c055f |
 | borders | land × 0.55 |
-| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #df75ab #268ea4 |
+| named (6) | #e25c4c #3d934e #e2aa28 #7668c4 #e16fac #2e8da2 |
 | label outline (text #ffffff) | #2a1d12 |
 | UI bg / panel / line / accent / button | #140d08 / #2a1c12 / #5c4128 / #e8c070 / #c0503a (button text #ffffff) |
 | space / atmosphere | #281b14 #36251b / #d6ac54 #966c2c |
@@ -486,7 +496,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ccd0de |
 | surrounding land | #48506c |
 | shown with “Show me” | #8c84a8 |
-| selected (blink / outline) | #fcfdfc ↔ #11677d / #e4ff00 |
+| selected (blink / outline) | #fcfdfc ↔ #11677d / #edf007 |
 | borders | land × 0.55 |
 | named (6) | #df303d #4395ff #e09924 #d05baa #1a9678 #7c2bbe |
 | label outline (text #ffffff) | #0c1024 |
@@ -502,7 +512,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | unnamed land | #ccd0de |
 | surrounding land | #48506c |
 | shown with “Show me” | #8c84a8 |
-| selected (blink / outline) | #fcfdfc ↔ #11677d / #e4ff00 |
+| selected (blink / outline) | #fcfdfc ↔ #11677d / #edf007 |
 | borders | land × 0.55 |
 | named (6) | #df303d #4395ff #e09924 #d05baa #1a9678 #7c2bbe |
 | label outline (text #ffffff) | #0c1024 |
@@ -563,9 +573,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 |---|---|
 | sea (light/mid/dark) | #6082a0 #547696 #486a8c |
 | unnamed land | #e4eaf0 |
-| surrounding land | #8c94a0 |
+| surrounding land | #a8b0be |
 | shown with “Show me” | #9696be |
-| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8624 |
+| selected (blink / outline) | #211e32 ↔ #b94e00 / #ff8c28 |
 | borders | land × 0.6 |
 | named (6) | #be1042 #1935be #0da17f #844e65 #8a7623 #4e3517 |
 | label outline (text #ffffff) | #101826 |
@@ -582,7 +592,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | shown with “Show me” | #a0a0be |
 | selected (blink / outline) | #fdfffc ↔ #ff2a8f / #e003ff |
 | borders | land × 0.55 |
-| named (6) | #ce2826 #ffb402 #723852 #f8bad2 #e97b2a #1e5a28 |
+| named (6) | #da0b18 #ffb402 #723852 #f8bad2 #e97b2a #1c5a2b |
 | label outline (text #ffffff) | #14301e |
 | UI bg / panel / line / accent / button | #0a1d13 / #153222 / #2f5e3e / #ffd23f / #3cc4ff (button text #1a0705) |
 | scene (web/js/art.js) | `nysummer` |
@@ -689,7 +699,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #f6be96 |
 | surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #b49a8a / #ccac9c |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
@@ -705,7 +715,7 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
 | unnamed land | #ffe4c8 |
 | surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #ceba8c / #b49a8a / #e8c6ac |
+| subway map: boro / park / cemetery / outside / airport | #ffe4c8 / #a6a076 / #baa676 / #b49a8a / #e8c6ac |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #ff288c |
 | borders | land × 0.8 |
@@ -719,9 +729,9 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #ba6864 #a0545e #804054 |
-| unnamed land | #d8c8e6 |
+| unnamed land | #d4c2e6 |
 | surrounding land | #b49a8a |
-| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #ceba8c / #b49a8a / #ccac9c |
+| subway map: boro / park / cemetery / outside / airport | #f6be96 / #a6a076 / #baa676 / #b49a8a / #ccac9c |
 | shown with “Show me” | #968caa |
 | selected (blink / outline) | #ffffff ↔ #474753 / #070827 |
 | borders | land × 0.55 |
@@ -767,11 +777,11 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #36486e #2e3e62 #263456 |
-| unnamed land | #d2c8e6 |
+| unnamed land | #d87a76 |
 | surrounding land | #606a7e |
 | subway map: boro / park / cemetery / outside / airport | #e6ecf5 / #a4bad8 / #b6c6e0 / #606a7e / #a6b2ca |
 | shown with “Show me” | #9696b4 |
-| selected (blink / outline) | #ece687 ↔ #0578bb / #ffab81 |
+| selected (blink / outline) | #ece687 ↔ #0578bb / #1e1e0f |
 | borders | land × 0.6 |
 | named (6) | #a3123a #1a6550 #360db7 #a18915 #7d40a4 #5ea09f |
 | label outline (text #ffffff) | #0a1022 |
@@ -963,12 +973,12 @@ Generated from `web/js/themes.js` by `tools/theme_doc.py` (so these are exactly 
 | part | colours |
 |---|---|
 | sea (light/mid/dark) | #14282c #102226 #0c1c20 (not on this map: Baguio has no water) |
-| unnamed land | #b08264 |
+| unnamed land | #d47a34 |
 | surrounding land | #102022 |
 | shown with “Show me” | #78808c |
 | selected (blink / outline) | #fefdfd ↔ #333a56 / #de029c |
 | borders | land × 0.55 |
-| named (6) | #fce86e #ffa6c1 #6fcefe #78e8a0 #ffa71a #286edc |
+| named (6) | #faee77 #ffaac4 #6fcefe #78e8a0 #ffc300 #286edc |
 | label outline (text #ffffff) | #08181a |
 | UI bg / panel / line / accent / button | #061210 / #0c211e / #25504a / #ffc46a / #ff9a5a (button text #1a0705) |
 | scene (web/js/art.js) | `baglights` |

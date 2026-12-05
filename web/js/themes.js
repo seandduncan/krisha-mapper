@@ -19,21 +19,21 @@ const GROUPS = {
   world: { name: 'The World', games: ['world'], themes: [
     { id: 'classic', name: 'Blue Marble', note: 'Earth from space, as in the 1972 Apollo photo' },
     { id: 'aurora', name: 'Aurora', note: 'The northern and southern lights ringing the poles of a night-side Earth',
-      all: { flat: true, land: [108, 120, 128], ctx: [74, 79, 88], rev: [201, 185, 143], oc: [[22, 58, 92], [14, 42, 72], [8, 26, 50]], sp: [[2, 9, 12], [5, 20, 24]], rim: [[168, 140, 255], [90, 70, 180]], sel: [255, 255, 255], sel2: [244, 245, 255], selb: [119, 105, 119],
-        sol: [[255, 214, 64], [255, 110, 184], [101, 202, 254], [210, 145, 252], [255, 146, 59], [240, 70, 83]], lab: '#06141a',   /* tuned so they stay apart under the aurora's glow too */
+      all: { flat: true, land: [108, 120, 128], ctx: [74, 71, 75], rev: [201, 185, 143], oc: [[22, 58, 92], [14, 42, 72], [8, 26, 50]], sp: [[2, 9, 12], [5, 20, 24]], rim: [[168, 140, 255], [90, 70, 180]], sel: [255, 255, 255], sel2: [244, 245, 255], selb: [119, 105, 119],
+        sol: [[255, 214, 64], [255, 110, 184], [101, 202, 254], [209, 144, 252], [255, 146, 59], [240, 70, 83]], lab: '#06141a',   /* tuned so they stay apart under the aurora's glow too */
         css: ['#030b0c', '#0a1d20', '#21504c', '#5cffb0', '#ff7aa8'], hw: false },
       art: { home: 'aurora', world: 'aurora' } },
     { id: 'desk', name: 'Desk Globe', note: 'A classroom globe in a wood-panelled study',
       all: { flat: true, oc: [[152, 198, 226], [140, 188, 218], [128, 178, 210]], land: [240, 230, 200], ctx: [184, 174, 148], rev: [150, 150, 170], sel: [38, 28, 59], sel2: [124, 5, 95], selb: [148, 0, 39], bord: .55,
         sp: [[40, 27, 20], [54, 37, 27]], rim: [[214, 172, 84], [150, 108, 44]],
-        sol: [[226, 92, 76], [61, 147, 78], [226, 170, 40], [118, 104, 196], [223, 117, 171], [38, 142, 164]], lab: '#2a1d12',
+        sol: [[226, 92, 76], [61, 147, 78], [226, 170, 40], [118, 104, 196], [225, 111, 172], [46, 141, 162]], lab: '#2a1d12',
         css: ['#140d08', '#2a1c12', '#5c4128', '#e8c070', '#c0503a'], hw: true },
       art: { home: 'desk', world: 'desk' } }
   ] },
   usa: { name: 'United States', games: ['usa', 'usc'], themes: [
     { id: 'classic', name: 'Road Atlas', note: 'A vintage road atlas: engraved coasts, compass rose' },
     { id: 'july', name: 'Fourth of July', note: 'Independence Day night: fireworks over the coasts',
-      all: { flat: true, oc: [[24, 32, 70], [17, 24, 54], [11, 16, 40]], land: [204, 208, 222], ctx: [72, 80, 108], rev: [140, 132, 168], sel: [252, 253, 252], sel2: [228, 255, 0], selb: [17, 103, 125], bord: .55,
+      all: { flat: true, oc: [[24, 32, 70], [17, 24, 54], [11, 16, 40]], land: [204, 208, 222], ctx: [72, 80, 108], rev: [140, 132, 168], sel: [252, 253, 252], sel2: [237, 240, 7], selb: [17, 103, 125], bord: .55,
         sp: [[4, 6, 16], [9, 13, 32]], rim: [[110, 130, 220], [50, 64, 150]],
         sol: [[223, 48, 61], [67, 149, 255], [224, 153, 36], [208, 91, 170], [26, 150, 120], [124, 43, 190]], lab: '#0c1024',
         css: ['#070a18', '#11183a', '#2e3c78', '#ffd54a', '#ff5a5a'], hw: false },
@@ -48,13 +48,13 @@ const GROUPS = {
   ny: { name: 'New York State', games: ['ny'], themes: [
     { id: 'classic', name: 'Autumn in New York', note: 'Fall leaves on the lakes, geese heading south, Niagara Falls' },
     { id: 'snow', name: 'Lake-Effect Snow', note: 'Snow bands streaming off Lakes Erie and Ontario, ice on their shores',
-      all: { selb: [185, 78, 0], oc: [[96, 130, 160], [84, 118, 150], [72, 106, 140]], land: [228, 234, 240], ctx: [140, 148, 160], rev: [150, 150, 190], sel: [33, 30, 50], sel2: [255, 134, 36], bord: .6,
+      all: { selb: [185, 78, 0], oc: [[96, 130, 160], [84, 118, 150], [72, 106, 140]], land: [228, 234, 240], ctx: [168, 176, 190], rev: [150, 150, 190], sel: [33, 30, 50], sel2: [255, 140, 40], bord: .6,
         sol: [[190, 16, 66], [25, 53, 190], [13, 161, 127], [132, 78, 101], [138, 118, 35], [78, 53, 23]], lab: '#101826',
         css: ['#0b1320', '#16243a', '#355180', '#a8d8ff', '#ff8a3d'], hw: false },
       art: { ny: 'nysnow' } },
     { id: 'summer', name: 'Great Lakes Summer', note: 'A sunny day on Lakes Ontario and Erie: sailboats, sparkling water',
       all: { selb: [255, 42, 143], oc: [[72, 152, 212], [58, 136, 198], [46, 120, 184]], land: [212, 228, 170], ctx: [148, 172, 118], rev: [160, 160, 190], sel: [253, 255, 252], sel2: [224, 3, 255], bord: .55,
-        sol: [[206, 40, 38], [255, 180, 2], [114, 56, 82], [248, 186, 210], [233, 123, 42], [30, 90, 40]], lab: '#14301e',
+        sol: [[218, 11, 24], [255, 180, 2], [114, 56, 82], [248, 186, 210], [233, 123, 42], [28, 90, 43]], lab: '#14301e',
         css: ['#0a1d13', '#153222', '#2f5e3e', '#ffd23f', '#3cc4ff'], hw: false },
       art: { ny: 'nysummer' } }
   ] },

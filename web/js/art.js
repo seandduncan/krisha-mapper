@@ -687,12 +687,20 @@ S.define('desk', {
    (fixed to the screen, used only while the globe is clear of them). Burst k takes spot hash(k). */
 const FW = [[255, 86, 86], [255, 196, 80], [120, 184, 255], [255, 146, 226], [150, 220, 255], [255, 255, 255]];
 const FW_T1 = [255, 232, 180], FW_T2 = [255, 180, 90], FW_T3 = [255, 140, 60], FW_SP = [255, 255, 230];
+/* a peony: a white flash at the break, then n stars flying out, each a bright head (c1) with a short trail in the
+   second colour (c2) back towards the centre, drooping as it slows; the heads twinkle as they burn out. Whole
+   pixels; the burst stays inside its radius R (plus 5 px of droop), the box its launch spot was tested for */
 function burst(x, y, c1, c2, n, R, f, T) {
   const e = 1 - (1 - f) ** 3, rad = R * e, fall = f * f * 5, fade = Math.min(1, (1 - f) * 1.5), px = U.pxm;
+  if (f < .12) { const a = 1 - f / .12; px(x, y, FW_SP, a); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(x + dx, y + dy, FW_T1, .8 * a) }
+  const tail = Math.min(4, Math.max(1, Math.round(rad * .4)));
   for (let j = 0; j < n; j++) {
-    const a = j / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a), X = x + ca * rad, Y = y + sa * rad + fall;
-    px(X, Y, j & 1 ? c1 : c2, fade); px(x + ca * rad * .75, y + sa * rad * .75 + fall * .8, c1, fade * .45);
-    if (f > .55 && ((T / 180 + j) | 0) & 1) px(X, Y + 1, FW_SP, fade * .7);
+    const a = j / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a);
+    for (let q = 0; q < tail; q++) {
+      const r = rad - q; if (r < 1.5) break;
+      px(x + ca * r, y + sa * r + fall * (r / Math.max(1, rad)), q ? c2 : c1, q ? fade * (1 - q / (tail + 1)) * .8 : fade);
+    }
+    if (f > .55 && ((T / 180 + j) | 0) & 1) px(x + ca * rad, y + sa * rad + fall + 1, FW_SP, fade * .7);
   }
 }
 S.define('july', {
@@ -768,6 +776,7 @@ S.define('park', {
 const ICE = [234, 244, 252], ICE2 = [196, 220, 240], BAND = [250, 252, 255];
 const BAND_A = 22.5 * RAD, BAND_C = Math.cos(BAND_A), BAND_S = Math.sin(BAND_A);
 const LAKES = ['Lake Erie', 'Lake Ontario'];
+const LYING = .2;   /* snow lying on the surrounding land: light enough that it never reaches the snow-white counties */
 /* water of Lakes Erie and Ontario in the screen window: the two named lake polygons (maps/ny.js `water`) in map
    units, filled at the map pixel centres of the canonical raster, so the mask moves with the map */
 function greatLakes(c, cache) {
@@ -798,10 +807,10 @@ S.define('nysnow', {
       const x = i % W + mox, y = ((i / W) | 0) + moy, u = -BAND_S * x + BAND_C * y, w = x * BAND_C + y * BAND_S, f = u / 7 - Math.floor(u / 7);   /* parallel bands fixed to the lakes, the snow in them drifting downwind */
       if (f < .38) { const a = (.38 - f) / .38 * (.5 + .5 * fsin(w * .12 - tt / 1400 + Math.floor(u / 7) * 1.7)); if (a > .08) blend(o, BAND, a * .32) }
     }
-    const feats = c.feats; speckle(4, 505, (i, x, y, h, a) => { const id = ids[i]; if (id >= 0 && feats[id] && !feats[id].req && h < .95) blend(i * 4, SNOW, .4 * a) });   /* a little snow lying on the surrounding land */
+    const feats = c.feats; speckle(4, 505, (i, x, y, h, a) => { const id = ids[i]; if (id >= 0 && feats[id] && !feats[id].req && h < .95) blend(i * 4, SNOW, LYING * a) });   /* a little snow lying on the surrounding land */
   },
   sky(c, T) { U.snowfall(T, 1 / 220, .75, 17, SNOW, 'open'); U.snowfall(T, 1 / 45, .9, 29, SNOW, 'water', greatLakes(c, U.st().sh)) },   /* heavy snow over the lakes */
-  cols: th => ({ coast: [mix(th.oc[1], ICE, .4)], water: [mix(th.oc[1], ICE2, .7), mix(th.oc[1], BAND, .32)], ctx: [mix(th.ctx, SNOW, .4)], spark: [SNOW] })   /* spark: the falling flakes */
+  cols: th => ({ coast: [mix(th.oc[1], ICE, .4)], water: [mix(th.oc[1], ICE2, .7), mix(th.oc[1], BAND, .32)], ctx: [mix(th.ctx, SNOW, LYING)], spark: [SNOW] })   /* spark: the falling flakes */
 });
 
 /* ---------- New York State: Great Lakes Summer (sailboats on Lakes Ontario and Erie, sparkling water) ---------- */
