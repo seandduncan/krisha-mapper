@@ -5,7 +5,8 @@
 
 Sections: 1 where the spot is and whose a tap is; 2 the hearts and the idle loop; 3 desktop: cursor, open, story,
 timer, close, keyboard; 4 touch; 5 reduced motion; 6 a finished map; 7 both orientations and a turn of the device;
-8 the two versions and the switch; 9 robustness (small windows, hidden page, many openings)."""
+8 the two versions and the switch; 9 robustness (small windows, hidden page, many openings); 10 his arm's rig
+(one piece with his body, constant bones and widths, the back's width) through the motion."""
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web')
@@ -285,6 +286,26 @@ async def s8(b):
     ctx, pg = await page(b, DESK, 'nyc', extra={'spot': {'bench': 'x' * 40, 'nope': 'snow'}}); ok('a damaged save cannot put anything else there', await pg.evaluate("JSON.parse(localStorage.getItem('km:save')).spot||{}") in ({}, {'bench': 'x' * 40, 'nope': 'snow'}) and await pg.evaluate("(()=>{const s=__kmP();return true})()"))
     await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(500); ok('and an unknown value opens the spring sunset', (await pg.evaluate("__kmEgg.state().mood")) == 'spring'); await ctx.close()
 
+RIG = """([W,H,mood])=>{const out=[],CBm=new Set(['jack','jack2','jack3','puff','puff2','puff3','skinB','skinB2','skinB3'].map(k=>KM_EGG.MAT[k]));
+  for(let T=10.3;T<=12.05;T+=1/24){const f=KM_EGG.frame(W,H,T,{mood}),L=KM_EGG.layout(W,H,mood),P=f.pose,rg=P.rig,a=rg.arms[0],ppl=L.ppl,cx=L.cx,yb=L.yb;
+    const seen=new Set(),q=[[Math.round(a.Sh[0])+cx,Math.round(a.Sh[1])+yb]],ok=(x,y)=>CBm.has(ppl[y*W+x]);let n=0;
+    while(q.length&&n<40000){const [x,y]=q.pop(),k=y*W+x;if(seen.has(k)||!ok(x,y))continue;seen.add(k);n++;q.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])}
+    let lost=0;for(let i=0;i<a.pts.length;i+=2){const x=a.pts[i]+cx,y=a.pts[i+1]+yb;if(x>=0&&x<W&&y>=0&&y<H&&ppl[y*W+x]&&!seen.has(y*W+x))lost++}
+    const set=new Set();for(let i=0;i<a.pts.length;i+=2)set.add(a.pts[i]+','+a.pts[i+1]);
+    const width=(A,B,dmax)=>{const l=Math.hypot(B[0]-A[0],B[1]-A[1]);let c=0;for(let i=0;i<a.pts.length;i+=2){const px=a.pts[i]+.5-A[0],py=a.pts[i+1]+.5-A[1],u=(px*(B[0]-A[0])+py*(B[1]-A[1]))/(l*l),d=Math.abs(px*(B[1]-A[1])-py*(B[0]-A[0]))/l;if(u>=.3&&u<=.7&&d<=dmax)c++}return c/(.4*l)};   /* mean width over the middle of the bone, from its pixel count */
+    out.push({T:+T.toFixed(3),lost,L1:Math.hypot(a.E[0]-a.Sh[0],a.E[1]-a.Sh[1]),L2:Math.hypot(a.Wr[0]-a.E[0],a.Wr[1]-a.E[1]),w1:width(a.Sh,a.E,6),w2:width(a.E,a.Wr,4.5),torso:rg.torso,cap:rg.cap})}
+  return out}"""
+async def s10(b):
+    ctx, pg = await page(b, PHONE, 'nyc', play=False)
+    for mood in ('spring', 'snow'):
+        r = await pg.evaluate(RIG, [195, 422, mood]); n = len(r)
+        ok(f'{mood}: his arm is one piece with his body in every frame of the motion ({n} frames at 24 a second, hand included)', all(x['lost'] == 0 for x in r), [x for x in r if x['lost']][:2])
+        L1 = [x['L1'] for x in r]; L2 = [x['L2'] for x in r]; w1 = [x['w1'] for x in r]; w2 = [x['w2'] for x in r]; tw = [x['torso'] for x in r]
+        ok(f'{mood}: bone lengths constant (upper arm {min(L1):.1f} to {max(L1):.1f}, forearm {min(L2):.1f} to {max(L2):.1f} px)', max(L1) - min(L1) <= 1 and max(L2) - min(L2) <= 1, (L1[:3], L2[:3]))
+        ok(f'{mood}: widths constant within ±1 px (upper arm {min(w1):.1f} to {max(w1):.1f}, forearm {min(w2):.1f} to {max(w2):.1f}); the upper arm thicker than the forearm', max(w1) - min(w1) <= 2 and max(w2) - min(w2) <= 2 and min(w1) > max(w2), (w1, w2))
+        ok(f'{mood}: the back keeps its width ({min(tw)} to {max(tw)} px) and the shoulder cap is there in every frame', max(tw) - min(tw) <= 1 and all(x['cap'] for x in r), (tw, [x['cap'] for x in r][:3]))
+    await ctx.close()
+
 async def s9(b):
     ctx, pg = await page(b, DESK, 'nyc'); await zoom_in(pg); await open_it(pg, False); await pg.wait_for_timeout(1200)
     res = []
@@ -312,7 +333,7 @@ async def s9(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for i, f in enumerate((s1, s2, s3, s4, s5, s6, s7, s8, s9), 1):
+        for i, f in enumerate((s1, s2, s3, s4, s5, s6, s7, s8, s9, s10), 1):
             if ONLY and str(i) not in ONLY: continue
             try: await f(b)
             except Exception as e: ok(f'section {i} ran to its end', False, repr(e))
