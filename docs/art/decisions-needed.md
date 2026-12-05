@@ -59,3 +59,18 @@ Items the 2026-12-05 art pass could not settle on its own. Each: what, why, opti
 ## 11. Goldens skip on this Mac
 **What:** `tools/vt` golden baselines were made on Linux, so every golden check is `skip` on macOS; GitHub Actions is blocked by the billing lock, so they can't run in CI either.
 **Recommendation:** clear the billing lock and run `tools/vt/run.py --full` in CI (or on the Linux VM) after this merge; re-baseline the goldens there.
+
+## 12. Classic themes' colour-blind failures live in app.js
+**What:** Blue Marble, Road Atlas and Autumn use the engine palette (`app.js` `TH.world/usa/ny`); remaining failures: world outline vs sea and a named colour under CVD (16.2, 19.6); usa/usc named0~named4 5.1, outline 11.8-19.7, context land 6.9 from land; ny outline 15.8. Same for NYC classic (item 9).
+**Recommendation:** nudge `sel2` and one named colour per classic palette with `tools/tune_palette.py`, in one small app.js change (the "original look" otherwise unchanged).
+
+## 13. Great Lakes Summer is weak for red-green colour-blind players
+**What:** its pale green land is close to Autumn's tan under deuteranopia (10.4) and to Snow's white in value; a deeper green broke the named-vs-land rules.
+**Options:** (a) rework around a cooler, deeper landscape with re-tuned named colours; (b) replace it with a more specific NY theme; (c) keep.
+**Recommendation:** (a).
+
+## 14. Aurora and Blue Marble share a dark blue sea at palette level
+They read clearly apart in play (night land and glowing rings vs realistic land). Recommendation: keep.
+
+## 15. Part of the art tooling is now committed
+To merge the app icon's export path, the three Lua export scripts (`tools/aseprite/{export_theme,globe_frames,icon_layers}.lua`) are committed, byte-identical to the uncommitted copies; `art/themes.json` (it was `{}`) is replaced by the committed manifest. Backups of the originals were kept outside the repo during the run. The rest of item 1 stays uncommitted.
