@@ -4,27 +4,27 @@ One row per tool: used? what for (assets, files), result. Updated as the run goe
 
 | Tool | Used | What for | Result |
 |---|---|---|---|
-| `aseprite` MCP | yes (preflight) | Preflight: 8x8 throwaway sprite drawn with `create_canvas` + `draw_rows`, `lint_sprite`, `export_sprite` (kept out of the repo). Asset work: not yet. | Connected. Lint 0 detached, 0 lone, 0 orphan pixels; export OK |
-| `tools/aseprite/export_theme.lua` | yes (preflight) | Throwaway sprite with a 3-colour `.hex`, scale 4 | Wrote 1x and @4x PNGs |
-| `tools/aseprite/globe_frames.lua` | yes (preflight) | Throwaway sprite, scale 2 | Wrote sheet PNG + JSON (1 frame) |
-| `tools/aseprite/icon_layers.lua` | yes (preflight) | Throwaway sprite | Wrote one 1024x1024 layer (x128) |
-| `tools/aseprite/export_all.sh` | yes (preflight) | Whole repo | Runs; nothing to export (`art/themes.json` empty, no `.aseprite` sources yet) |
+| `aseprite` MCP | yes | Preflight; NYC landmarks drawn at native size (`art/nyc/landmarks/*.aseprite`, `draw_rows`, `lint_sprite`, `get_color_stats`); app icon (`art/app/icon/*.aseprite`, `read_rows`/`draw_rows`/`lint_sprite`); globe review capture (`art/globe/globe.aseprite`, `compare_frames`); scratchpad drafts for 5 moving sprites and the parol (`render_onion_skin`, `compare_frames`, `lint_sprite`; not committed, per the scope rule); egg figures (in progress) | Landmarks: 0 detached pieces, 11 colours; icon 15 colours; parol draft 1 piece, 0 orphans |
+| `tools/aseprite/export_theme.lua` | yes | NYC landmarks (1x and @4x, `nyc_landmarks.hex`); icon 1x and @4x; parol draft | Exports OK; `check_skyline.py` matches code to exports pixel for pixel |
+| `tools/aseprite/globe_frames.lua` | yes | Globe review strip (`docs/art/reviews/2026-12-05/themes/globe-spin-strip.png`) | 16 frames; animation reviewer: not a closed loop, recapture in fix round 1 |
+| `tools/aseprite/icon_layers.lua` | yes | App icon 1024 px Icon Composer layers (`art/app/icon/layers/`), via `tools/aseprite/export_icon.sh` (+ new `icon_sizes.lua` for opaque, padded web/iOS sizes) | Re-export leaves git clean |
+| `tools/aseprite/export_all.sh` | yes (preflight) | Whole repo | Runs; to re-run at the end now that `art/themes.json` has entries |
 | `pixel-style` skill + style guide | yes | Read at orientation; rules copied into every stream brief | n/a |
-| `pixel-art-studio` skill (`quality_check.py`) | yes (preflight) | Egg before still `spring_195x422_t007.3.png` | Score 100, "ship". Crashes on images under ~64 px (logged) |
-| `pixel-art-sprites` skill | not yet | Required for the egg and moving-sprites streams (in their toolkit brief) | |
-| `pixel-art` skill | not yet | Required for the egg, moving-sprites and NYC streams | |
+| `pixel-art-studio` skill (`quality_check.py`) | yes | Egg before still; NYC landmarks @4x (5); icon @4x and icon-32@4x; parol draft @4x | 100 ship; landmarks 100 ship; icon 90 ship; parol 50 (false-positive pillow shading on the lantern glow). Crashes under ~64 px (logged) |
+| `pixel-art-sprites` skill | yes | Moving-sprites stream (5 redraws); egg stream | loaded and followed |
+| `pixel-art` skill | yes | Moving sprites, NYC, World/US/NY themes, egg | loaded and followed |
 | `map-raster` skill + `tools/mapgen` | yes | Baseline tests; geography stream loaded the skill and used mapgen as an independent rasteriser in `tools/checks/geo_mask.py --mapgen` on every flat level (shipped and official GeoJSON for NY, NYC, Baguio) | 31 passed; region sets equal on every level, per-place pixels correlate 0.998-1.000, nothing to fix |
-| `theme-designer` skill (`/new-theme`) | not yet | Required for the Philippines, NYC and other-themes streams | |
-| `tools/themes/check_distinct.py` | yes | Baseline per region (7 regions) and preflight | Baseline: no palettes in `palettes/` (nothing to compare); preflight test palette OK |
-| `tools/themes/preview.py` | yes (preflight) | Test palette | Wrote a swatch sheet |
-| `tools/qa/check_art.py` (+ hook) | yes | Baseline and preflight; the PostToolUse/Stop hook runs `run_art_checks.sh` | Exit 0, but `art/themes.json` is empty so it checks nothing yet (logged) |
+| `theme-designer` skill (`/new-theme`) | yes | Revise flow for NYC (4), World/US/NY (5 revised, 9 docs), Philippines/Manila/Baguio (10 docs) | 23 theme docs with sources and do-not lists |
+| `tools/themes/check_distinct.py` | yes | All 7 regions on the exported palettes (`palettes/`, `tools/themes/export_palettes.py`) | Exit 0 everywhere; warnings: world 5, united-states 6, new-york 9, nyc 7, philippines 2, metro-manila 3, baguio 21 (mostly its unused ocean role) |
+| `tools/themes/preview.py` | yes | Sibling sheets for all 7 regions and every revised theme | `docs/art/reviews/2026-12-05/{nyc,themes,philippines/previews}/` |
+| `tools/qa/check_art.py` (+ hook) | yes | Landmarks and icon exports via `art/themes.json`; the hook ran on every tool call | `--strict`: OK, 18 PNGs |
 | `tools/qa/fix_grid.sh` | yes (preflight) | The 4x throwaway export | Recovered the 8x8 grid, confidence high. No upscaled or AI references used in this run so far |
-| `art-director` agent | not yet | Each stream's finished batch; the egg, icon and globe | |
-| `pixel-art-style-reviewer` | not yet | Hero assets: egg, Sean and Krisha, icon, globe | |
-| `pixel-art-animation-reviewer` | not yet | Hero assets | |
-| `pixel-art-composition-reviewer` | not yet | Hero assets | |
-| `pixel-art-interaction-reviewer` | not yet | Hero assets | |
-| `cultural-reviewer` agent | not yet | All Philippines and Baguio art and themes | |
+| `art-director` agent | yes | Moving sprites (round 1 HOLD 2/5, round 2 PASS 5/5); NYC batch (HOLD, fixes sent); icon, globe, World/US/NY themes (HOLD, fix round 1 running); Philippines batch (running) | see `hero/icon-globe-round1.md` |
+| `pixel-art-style-reviewer` | yes | Icon, globe | icon PASS 81; globe REJECT 48 (fix round 1 running) |
+| `pixel-art-animation-reviewer` | yes | Globe (icon N/A) | globe NEEDS_WORK 73 |
+| `pixel-art-composition-reviewer` | yes | Icon, globe | icon PASS 80; globe NEEDS_WORK 74 |
+| `pixel-art-interaction-reviewer` | yes | Icon, globe | icon PASS 89; globe PASS 84 |
+| `cultural-reviewer` agent | running | All Philippines, Metro Manila and Baguio themes, art and sprites | |
 
 ## Other tools used
 | Tool | What for | Result |
@@ -33,3 +33,7 @@ One row per tool: used? what for (assets, files), result. Updated as the run goe
 | `tools/check_themes.py`, `pipeline/verify.py` | Baseline | themes failing 0; every level PASS |
 | `tools/egg_strip.py` (new) | Egg before frames | `easter-egg/before/` |
 | `tools/checks/geo_{names,mask,facts}.py` + `test_checks.py` (new, geography stream) | Every level against sourced lists; CI `.github/workflows/checks.yml` | All PASS after fixing 5 double-counted PH provinces, 29 M49 region rows, 3 capitals; 8/8 self-tests |
+| `tools/aseprite/png_to_sp.py` (new, moving-sprites stream) | Generated sprite modules from Aseprite exports, `--check` in CI (`.github/workflows/sprites.yml`) | selftest ok; `--check` exit 0 (landmarks being moved onto it) |
+| `tools/vt` `sprites.path` (new) | Whole-pixel, smooth, correctly facing movers at 120 Hz steps | PASS on every game and theme; caught the sail-facing bug |
+| `tools/check_skyline.py` (new) | NYC landmarks in code vs their Aseprite exports | PASS |
+| `tools/themes/export_palettes.py` (new) | Every theme palette to `palettes/` + roles, `--check` | 23 themes, 0 stale, 0 orphan |
