@@ -23,7 +23,11 @@ Every piece of art is code, so the code stays its source of truth for this run (
 2. **Geography and data checks**: `pipeline/`, `data/`, `reports/`, new `tools/checks/`, `geography.md`.
 3. **Philippines, Baguio and Metro Manila art and themes**: their sections of `art.js` and `themes.js`, palettes, theme docs, cultural review.
 4. **UI, drag and zoom, devices, iOS**: `app.js` (not the map spot), `app.css` (not `#bench`), `index.html`, `ios/`, `tools/vt` drag test.
-5. **World, US, NY and NYC scenes**: moving sprites, buildings, weather and map features, their sections of `art.js`/`scene.js`/`themes.js` (starts when stream 2 ends).
+5. **NYC games** (nyc, nysub, nyhd): NYC sections of `art.js`, the `nyc` themes, `subway.js` art, buildings, weather and map features.
+6. **Moving sprites** in every game (boats, ferry, planes, satellites, birds): their sprite constants and movement code in `art.js`, mover helpers in `scene.js`.
+7. **World, US and NY themes**: their sections of `art.js` and `themes.js`, plus the app icon and the globe.
+
+Streams 5 to 7 were added at Sean's request on 2026-12-05, so seven streams run at once instead of 3 or 4.
 
 ## Done checklists
 **1 Easter egg:** arrival, pause and look, kiss, closing beat read clearly; Sean (sandy-blonde buzz cut, warmer trimmed beard, fair skin, light eyes, hoop earring, button-up plaid, taller) and Krisha (long straight black hair with a centre part, winged liner, hoops, black top with cream polka dots) match the description in both versions; clothing right for April and February; no popping, sliding or twinning (scripted check); Rainey Park setting sourced; replay and dismiss work, map and tap areas intact; `egg_test.py` green; four pixel-art reviewers and art-director PASS (up to 4 rounds); before and after in `easter-egg/`.
