@@ -1,3 +1,13 @@
 {
- "_doc": "Sprites drawn in Aseprite whose exports become generated JS (tools/aseprite/png_to_sp.py --emit; docs/art/png_to_sp.md). NAME: {png, out, keys?, aseprite?}. Several names may share one out module."
+ "_doc": "Sprites drawn in Aseprite whose exports become generated JS (tools/aseprite/png_to_sp.py --emit; docs/art/png_to_sp.md). NAME: {png, out, keys?, aseprite?}. Several names may share one out module.",
+ "EGG_SPRING": {
+  "png": "art/egg/couple-spring.png",
+  "out": "web/js/gen/egg_figures.js",
+  "aseprite": "art/egg/couple-spring.aseprite"
+ },
+ "EGG_SNOW": {
+  "png": "art/egg/couple-snow.png",
+  "out": "web/js/gen/egg_figures.js",
+  "aseprite": "art/egg/couple-snow.aseprite"
+ }
 }
