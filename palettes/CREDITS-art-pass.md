@@ -1,0 +1,33 @@
+# Palette credits
+
+One row per file in this folder. Keep in sync when adding, renaming or modifying a palette.
+
+Every palette here is exported from the game's own theme registry by `tools/themes/export_palettes.py` (the art is
+drawn in code, so the registry is the source of truth); `--check` fails when a file is stale. No Lospec palette is
+used. The `.roles.json` sidecars are covered by their `.hex` row.
+
+| File | Source | Lospec slug | Author | URL | Notes |
+|---|---|---|---|---|---|
+| baguio-bloom.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Panagbenga (bag/bloom, game bag) |
+| baguio-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: City of Pines (bag/classic, game bag) |
+| baguio-fog.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Fog Season (bag/fog, game bag) |
+| baguio-lights.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Hillside Lights (bag/lights, game bag) |
+| metro-manila-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Manila Bay Sunset (mnl/classic, game mnl) |
+| metro-manila-dawn.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Laguna Dawn (mnl/dawn, game mnl) |
+| metro-manila-night.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Bay Lights (mnl/night, game mnl) |
+| new-york-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Autumn in New York (ny/classic, game ny) |
+| new-york-snow.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Lake-Effect Snow (ny/snow, game ny) |
+| new-york-summer.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Great Lakes Summer (ny/summer, game ny) |
+| nyc-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Classic (nyc/classic, game nyc) |
+| nyc-day.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Harbor Day (nyc/day, game nyc) |
+| nyc-henge.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Manhattanhenge (nyc/henge, game nyc) |
+| nyc-snow.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: First Snow (nyc/snow, game nyc) |
+| philippines-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Classic (phi/classic, game phi) |
+| philippines-habagat.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Habagat (phi/habagat, game phi) |
+| philippines-parol.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Parol Season (phi/parol, game phi) |
+| united-states-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Road Atlas (usa/classic, game usa) |
+| united-states-july.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Fourth of July (usa/july, game usa) |
+| united-states-park.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Park Poster (usa/park, game usa) |
+| world-aurora.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Aurora (world/aurora, game world) |
+| world-classic.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Blue Marble (world/classic, game world) |
+| world-desk.hex | custom | - | Krisha Mapper (theme palette in `web/js/themes.js` / `app.js` TH) | - | exported by `tools/themes/export_palettes.py`: Desk Globe (world/desk, game world) |
