@@ -104,7 +104,7 @@ function frame(W, H, T, st, out) {
   /* the sky, in flat bands down to the paving */
   { const y0 = Math.min(st.top, gy - 40), span = gy - y0, n = SKY.length;
     for (let y = 0; y <= gy; y++) { const f = clamp((y - y0) / span, 0, .999), b = Math.floor(Math.pow(f, .8) * n); box(0, W - 1, y, y, SKY[b]) }   /* flat bands, close in value, narrower near the horizon */
-    clouds(put, W, Lo, sc, T, still) }
+    clouds(put, W, Lo, sc, T, still, st.boardTop) }
   /* Long Island City, across the river, in haze */
   { const off = Math.round(sc * PF), base = gy - 8;
     for (let x = 0; x < W; x++) { const wx = x + off, cell = Math.floor(wx / 6), hh = 9 + Math.floor(hash(cell, 7) * 12) + (hash(cell, 9) > .85 ? 8 : 0);
@@ -186,7 +186,7 @@ function boardLayout(list, W, top, vb, btn) {
       const F0 = boardFlow(list, W, z), bh0 = F0.lines * z.lp + LABEL + 2, y00 = Math.max(top, vb - bh0);
       const avoid = btn ? l => { const ly = y00 + LABEL + 1 + l * z.lp; return ly + z.lp > vb - btn ? btn + 1 : 0 } : null;
       const F = boardFlow(list, W, z, avoid), bh = F.lines * z.lp + LABEL + 2;
-      if (bh <= room || k === LADDER.length - 1) { const y0 = Math.max(top, vb - bh); return { z, level: k, items: F.items, lines: F.lines, y0, top0: y0 + LABEL + 1, bh } }
+      if (bh <= room || k === LADDER.length - 1) { let y0 = Math.max(top, vb - bh); if (y0 - top < 16) y0 = top;   /* a thin strip of street above it would read as stray marks: the board takes it */ return { z, level: k, items: F.items, lines: F.lines, y0, top0: y0 + LABEL + 1, bh } }
       break;
     } }
 }
@@ -197,23 +197,25 @@ function board(W, H, B, st, out) {
   const box = (x0, x1, y0, y1, c) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) put(x, y, c) };
   const { z, y0, top0 } = B; box(0, W - 1, y0, st.vb - 1, C.deep); box(0, W - 1, y0, y0, C.slotHi);
   for (const e of B.items) { const ly = top0 + e.line * z.lp;
-    if (e.letter) { const g = FONT[e.letter]; box(e.x - 1, e.x + 3, ly, ly + 6, C.wall[2]); if (g) for (let j = 0; j < 15; j++) if (g[j] === '1') put(e.x + j % 3, ly + 1 + (j / 3 | 0), C.brass); continue }
+    if (e.letter) { const g = FONT[e.letter], ph = Math.min(7, z.lp - 1), gy0 = ly + (ph > 5 ? 1 : 0); box(e.x - 1, e.x + 3, ly, ly + ph - 1, C.slot); if (g) for (let j = 0; j < 15; j++) if (g[j] === '1') put(e.x + j % 3, gy0 + (j / 3 | 0), C.brass);
+      if (st.onScreen && e.i > st.onScreen[0] && e.i <= st.onScreen[1]) box(e.x - 1, e.x + z.lw - 2, ly + z.lp - 1, ly + z.lp - 1, C.bracket);   /* the bracket runs on under a plaque */
+      continue }   /* a plaque one row shorter than the line (a gap between lines), dark so the brass letter reads and the block sinks back */
     const it = st.list[e.i], up = st.up(it.id), foc = st.focus === e.i, x = e.x, pb = ly + z.lp - 2;
     if (!up) { box(x, x, ly + 1, pb, foc ? C.poleHi : C.slotHi) }
     else { box(x, x, ly + 1, pb, foc ? C.poleHi : C.pole); put(x, ly, foc ? C.spark[0] : C.finial);
       const fp = miniPix(it.code, z.fw, z.fh); if (fp) for (let fy = 0; fy < z.fh; fy++) for (let fx = 0; fx < z.fw; fx++) { const o = (fy * z.fw + fx) * 4; if (fp[o + 3]) put(x + 1 + fx, ly + 1 + fy, [fp[o], fp[o + 1], fp[o + 2]]) } }
-    if (foc) box(x, x + z.fw + 1, ly + z.lp - 1, ly + z.lp - 1, C.bracket);
-    else if (st.onScreen && e.i >= st.onScreen[0] && e.i <= st.onScreen[1]) box(x, x + z.pitch - 1, ly + z.lp - 1, ly + z.lp - 1, C.slotHi);
+    if (foc) box(x, x + z.fw + 1, ly + z.lp - 1, ly + z.lp - 1, C.poleHi);   /* focus: gold, like its pole */
+    else if (st.onScreen && e.i >= st.onScreen[0] && e.i <= st.onScreen[1]) box(x, x + (e.i === st.onScreen[1] ? z.fw + 1 : z.pitch - 1), ly + z.lp - 1, ly + z.lp - 1, C.bracket);   /* what the street shows: the strip's bracket colour */
   }
   return d;
 }
 /* a few flat clouds, drifting very slowly (still under reduced motion); far away, so they hardly move with the scroll */
-function clouds(put, W, Lo, sc, T, still) {
+function clouds(put, W, Lo, sc, T, still, boardTop) {
   const span = W + 80, drift = still ? 0 : T * 1.2, room = Lo.gy - 30 - Lo.top;
   if (room < 12) return;
   for (let k = 0; k < 5; k++) {
     const w = 14 + Math.floor(hash(k, 21) * 16), h = 3 + Math.floor(hash(k, 22) * 3), x0 = Math.round(((hash(k, 23) * span + drift * (.6 + hash(k, 24) * .6) - sc * .03) % span + span) % span) - 40;
-    const y0 = Lo.top + 4 + Math.floor(hash(k, 25) * Math.max(1, room * .7));
+    const y0 = Lo.top + 4 + Math.floor(hash(k, 25) * Math.max(1, room * .7)); if (boardTop != null && y0 + h >= boardTop - 1) continue;   /* the board up: no cloud cut off on its top edge */
     for (let y = 0; y < h; y++) { const inset = y === 0 ? Math.round(w * .28) : y === 1 ? Math.round(w * .1) : 0, r = y === h - 1 ? Math.round(w * .06) : 0;
       for (let x = inset; x < w - r - Math.round(inset * .6); x++) put(x0 + x, y0 + y, y === h - 1 ? C.cloud[1] : C.cloud[0]) }
   }
@@ -264,7 +266,7 @@ const maxScroll = () => S.L ? S.L.max : 0;
 function draw(t) {
   size(); const T = sceneT(t), list = S.api.list();
   S.btn = Math.ceil(54 / S.px);
-  const st = { scroll: S.scroll, top: S.top, vb: S.vb, list, up: S.api.up, raising: S.raising, hover: S.view === 'street' ? S.hover : -1, sel: S.api.sel ? S.api.sel() : null, lit: S.lit, cut: S.btn, reduced: S.calm, loaded: kick };
+  const st = { scroll: S.scroll, top: S.top, vb: S.vb, list, up: S.api.up, raising: S.raising, hover: S.view === 'street' ? S.hover : -1, sel: S.api.sel ? S.api.sel() : null, lit: S.lit, cut: S.btn, boardTop: (S.view === 'board' || S.zk) && S.B ? S.B.y0 : null, reduced: S.calm, loaded: kick };
   const a = frame(S.W, S.H, T, st, S.img.data); S.L = a.L;
   const d = S.img.data, n = S.W * S.H;
   let zbusy = false;
@@ -344,7 +346,7 @@ function label() {
   const el = $('#plzlbl'); if (!el) return; const on = !!S && S.view === 'board' && !S.zk && !!S.B;
   el.classList.toggle('hide', !on); if (!on) return;
   const l = S.api.list(), n = l.filter(o => S.api.up(o.id)).length, f = S.focus >= 0 ? l[S.focus] : null;
-  el.style.top = S.B.y0 * S.px + 'px'; el.style.height = LABEL * S.px + 'px'; el.style.width = S.W * S.px + 'px';
+  el.style.top = S.B.y0 * S.px + 'px'; el.style.height = LABEL * S.px + 'px'; el.style.width = S.W * S.px + 'px'; el.style.fontSize = Math.round(Math.min(22, Math.max(13, LABEL * S.px * .42))) + 'px';
   el.firstChild.textContent = f ? f.name : `${TAPW()} a country`; el.lastChild.textContent = `${n} / ${l.length}`;
 }
 const ICON_ALL = 'M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z', ICON_IN = 'M7 3h2v4h4v2H9v4H7V9H3V7h4z';

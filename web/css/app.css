@@ -670,10 +670,11 @@ canvas.px.plz{position:absolute;left:0;top:0;width:auto;height:auto}
 /* the flags to choose from (whole device pixels per pixel, app.js tiles); a right or wrong pick is a palette swap of the frame */
 .fchoices{display:flex;gap:8px;justify-content:center;align-items:flex-start;margin:4px 0 2px;min-width:0}
 .fchoices.hide{display:none}
-.ftile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px;border:2px solid var(--line);background:color-mix(in srgb,var(--deep) 80%,#000);border-radius:3px;color:inherit;font:inherit;font-size:11px;min-width:0}
+.ftile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px;border:2px solid var(--line);background:color-mix(in srgb,var(--deep) 80%,#000);border-radius:0;color:inherit;font:inherit;font-size:11px;min-width:0}
 .ftile canvas{display:block;image-rendering:pixelated;background:#fff}
 .ftile.yes{border-color:#7dffa8}.ftile.no{border-color:var(--hot)}
 .ftile:disabled{cursor:default}
+.fcap:empty{display:none}
 .fcap{display:block;min-height:1.25em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fnote{margin:4px 0 0;font-size:13px;line-height:1.35}
 .fnote.hide{display:none}
