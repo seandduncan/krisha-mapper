@@ -28,7 +28,7 @@ async def page(b, dev, game, reduced=False, play=True, extra=None):
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text else None)
     await pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith('file:') else r.abort())
     sv = {'tip': True, 'hello': True, 'cur': game, 'timer': True}; sv.update(extra or {})
-    await ctx.add_init_script("if(!sessionStorage.getItem('s')){localStorage.setItem('km:save',JSON.stringify(%s));sessionStorage.setItem('s','1')}" % json.dumps(sv))
+    await ctx.add_init_script("if(!sessionStorage.getItem('s')&&!localStorage.getItem('km:save')){localStorage.setItem('km:save',JSON.stringify(%s));sessionStorage.setItem('s','1')}" % json.dumps(sv))
     await pg.goto('file://' + ROOT + '/index.html?dbg'); await pg.wait_for_function("window.__kmP&&__kmP()&&__kmP().L.ready", timeout=20000); await pg.wait_for_timeout(700)
     if play: await pg.click('#cplay'); await pg.wait_for_timeout(1200)
     return ctx, pg
