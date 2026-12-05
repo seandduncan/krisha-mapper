@@ -745,14 +745,15 @@ function burst(x, y, ci, cj, n, R, f, T) {
   const step = f < .6 ? 0 : f < .8 ? 1 : 2;   /* burn-out: full colour, then the two dim steps */
   const head = step ? FW_DIM[ci][step - 1] : FW[ci], trail = step ? FW_DIM[cj][1] : FW[cj], trail2 = FW_DIM[cj][step ? 1 : 0];
   const tail = step === 2 ? 1 : Math.min(4, Math.max(1, Math.round(rad * .4)));
+  const drop = Math.round(f * f * 5);   /* one droop for the whole burst, so every spoke stays a clean staircase */
   for (const s of sp) {
     const len = Math.hypot(s[0], s[1]) / Math.max(Math.abs(s[0]), Math.abs(s[1])), i0 = Math.round(rad / len);
     for (let q = 0; q < tail; q++) {
       const i = i0 - q; if (i < 2) break;
-      const [dx, dy] = spokePx(s, i), drop = Math.round(f * f * 5 * i / Math.max(1, i0));
+      const [dx, dy] = spokePx(s, i);
       px(x + dx, y + dy + drop, q === 0 ? head : q === 1 ? trail : trail2, 1);
     }
-    if (step === 2 && ((T / 180 + s[0] * 3 + s[1]) | 0) & 1) { const [dx, dy] = spokePx(s, i0); px(x + dx, y + dy + Math.round(f * f * 5) + 1, FW_SP, 1) }
+    if (step === 2 && ((T / 180 + s[0] * 3 + s[1]) | 0) & 1) { const [dx, dy] = spokePx(s, i0); px(x + dx, y + dy + drop + 1, FW_SP, 1) }
   }
 }
 S.define('july', {
