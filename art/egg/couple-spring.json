@@ -87,7 +87,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 250
+    "duration": 170
    },
    {
     "filename": "couple-spring-lean-1",
@@ -96,7 +96,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 120
    },
    {
     "filename": "couple-spring-lean-2",
@@ -105,7 +105,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 100
    },
    {
     "filename": "couple-spring-lean-3",
@@ -168,7 +168,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 100
    },
    {
     "filename": "couple-spring-lean-10",
@@ -177,7 +177,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 120
    },
    {
     "filename": "couple-spring-lean-11",
@@ -186,7 +186,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 170
+    "duration": 130
    },
    {
     "filename": "couple-spring-kiss-0",
@@ -195,11 +195,29 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 2580
+    "duration": 400
+   },
+   {
+    "filename": "couple-spring-kiss-1",
+    "frame": { "x": 128, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 1400
+   },
+   {
+    "filename": "couple-spring-kiss-2",
+    "frame": { "x": 192, "y": 134, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 780
    },
    {
     "filename": "couple-spring-part-0",
-    "frame": { "x": 128, "y": 134, "w": 64, "h": 67 },
+    "frame": { "x": 256, "y": 134, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
@@ -208,42 +226,24 @@
    },
    {
     "filename": "couple-spring-part-1",
-    "frame": { "x": 192, "y": 134, "w": 64, "h": 67 },
-    "rotated": false,
-    "trimmed": false,
-    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
-    "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
-   },
-   {
-    "filename": "couple-spring-part-2",
-    "frame": { "x": 256, "y": 134, "w": 64, "h": 67 },
-    "rotated": false,
-    "trimmed": false,
-    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
-    "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
-   },
-   {
-    "filename": "couple-spring-part-3",
     "frame": { "x": 320, "y": 134, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 120
    },
    {
-    "filename": "couple-spring-part-4",
+    "filename": "couple-spring-part-2",
     "frame": { "x": 384, "y": 134, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 100
    },
    {
-    "filename": "couple-spring-part-5",
+    "filename": "couple-spring-part-3",
     "frame": { "x": 448, "y": 134, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -252,7 +252,7 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-part-6",
+    "filename": "couple-spring-part-4",
     "frame": { "x": 512, "y": 134, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -261,7 +261,7 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-part-7",
+    "filename": "couple-spring-part-5",
     "frame": { "x": 576, "y": 134, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -270,25 +270,25 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-part-8",
+    "filename": "couple-spring-part-6",
     "frame": { "x": 0, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 100
    },
    {
-    "filename": "couple-spring-part-9",
+    "filename": "couple-spring-part-7",
     "frame": { "x": 64, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 40
+    "duration": 120
    },
    {
-    "filename": "couple-spring-part-10",
+    "filename": "couple-spring-part-8",
     "frame": { "x": 128, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -297,7 +297,7 @@
     "duration": 120
    },
    {
-    "filename": "couple-spring-part-11",
+    "filename": "couple-spring-part-9",
     "frame": { "x": 192, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -306,7 +306,7 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-part-12",
+    "filename": "couple-spring-part-10",
     "frame": { "x": 256, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -315,7 +315,7 @@
     "duration": 80
    },
    {
-    "filename": "couple-spring-part-13",
+    "filename": "couple-spring-part-11",
     "frame": { "x": 320, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -324,7 +324,7 @@
     "duration": 40
    },
    {
-    "filename": "couple-spring-part-14",
+    "filename": "couple-spring-part-12",
     "frame": { "x": 384, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -333,7 +333,7 @@
     "duration": 40
    },
    {
-    "filename": "couple-spring-part-15",
+    "filename": "couple-spring-part-13",
     "frame": { "x": 448, "y": 201, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
@@ -627,43 +627,43 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 80
+    "duration": 1050
    },
    {
-    "filename": "couple-spring-settle-32",
+    "filename": "couple-spring-rest-0",
     "frame": { "x": 0, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 970
+    "duration": 820
    },
    {
-    "filename": "couple-spring-rest-0",
+    "filename": "couple-spring-rest-1",
     "frame": { "x": 64, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 1000
+    "duration": 820
    },
    {
-    "filename": "couple-spring-rest-1",
+    "filename": "couple-spring-rest-2",
     "frame": { "x": 128, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 1000
+    "duration": 820
    },
    {
-    "filename": "couple-spring-rest-2",
+    "filename": "couple-spring-rest-3",
     "frame": { "x": 192, "y": 469, "w": 64, "h": 67 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 1280
+    "duration": 820
    },
    {
     "filename": "couple-spring-nuzzle-0",
@@ -780,7 +780,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 900
+    "duration": 850
    },
    {
     "filename": "couple-spring-end-1",
@@ -789,7 +789,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 900
+    "duration": 850
    },
    {
     "filename": "couple-spring-end-2",
@@ -798,7 +798,16 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
     "sourceSize": { "w": 64, "h": 67 },
-    "duration": 900
+    "duration": 850
+   },
+   {
+    "filename": "couple-spring-end-3",
+    "frame": { "x": 576, "y": 536, "w": 64, "h": 67 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 67 },
+    "sourceSize": { "w": 64, "h": 67 },
+    "duration": 850
    }
  ],
  "meta": {
@@ -813,12 +822,12 @@
    { "name": "glance", "from": 4, "to": 5, "direction": "forward", "color": "#000000ff" },
    { "name": "turn", "from": 6, "to": 8, "direction": "forward", "color": "#000000ff" },
    { "name": "lean", "from": 9, "to": 20, "direction": "forward", "color": "#000000ff" },
-   { "name": "kiss", "from": 21, "to": 21, "direction": "forward", "color": "#000000ff" },
-   { "name": "part", "from": 22, "to": 37, "direction": "forward", "color": "#000000ff" },
-   { "name": "settle", "from": 38, "to": 70, "direction": "forward", "color": "#000000ff" },
-   { "name": "rest", "from": 71, "to": 73, "direction": "forward", "color": "#000000ff" },
+   { "name": "kiss", "from": 21, "to": 23, "direction": "forward", "color": "#000000ff" },
+   { "name": "part", "from": 24, "to": 37, "direction": "forward", "color": "#000000ff" },
+   { "name": "settle", "from": 38, "to": 69, "direction": "forward", "color": "#000000ff" },
+   { "name": "rest", "from": 70, "to": 73, "direction": "forward", "color": "#000000ff" },
    { "name": "nuzzle", "from": 74, "to": 85, "direction": "forward", "color": "#000000ff" },
-   { "name": "end", "from": 86, "to": 88, "direction": "forward", "color": "#000000ff" }
+   { "name": "end", "from": 86, "to": 89, "direction": "forward", "color": "#000000ff" }
   ]
  }
 }

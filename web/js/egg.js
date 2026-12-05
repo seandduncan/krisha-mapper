@@ -73,15 +73,15 @@ const MATS = [null], MAT = {};
   m('skinA', '#dca985', 'p'); m('skinA2', '#bb8562', 'p'); m('skinA3', '#eec7a3', 'p'); m('skinAo', '#7e4c38', 'p'); m('eyeA', '#5a3220', 'p'); m('lash', '#1a1016', 'p'); m('white', '#f6f1ea', 'p'); m('lips', '#c66474', 'p'); m('lips2', '#9a4a58', 'p');
   m('coat', '#7b5541', 'p'); m('coat2', '#5a3c2f', 'p'); m('coat3', '#a47657', 'p');
   /* her spring top: black with big cream polka dots (as in the reference); a hoop earring each side */
-  m('top', '#2c2934', 'p'); m('top2', '#1b1920', 'p'); m('top3', '#4a4452', 'p'); m('dot', '#efe3cb', 'p'); m('dot2', '#bfae96', 'p'); m('hoop', '#e9e4da', 'p'); m('hoop2', '#a9a39a', 'p'); m('hoopB', '#ebe6dc', 'p'); m('whiteB', '#f4efe8', 'p');
-  m('wcoat', '#5b3a30', 'p'); m('wcoat2', '#432a24', 'p'); m('wcoat3', '#7a5142', 'p'); m('fur', '#8e6c50', 'p'); m('fur2', '#5a4032', 'p'); m('fur3', '#b89470', 'p');
+  m('top', '#2c2934', 'p'); m('top2', '#1f1830', 'p'); m('top3', '#4a4452', 'p'); m('dot', '#efe3cb', 'p'); m('dot2', '#bfae96', 'p'); m('hoop', '#e9e4da', 'p'); m('hoop2', '#a9a39a', 'p'); m('hoopB', '#ebe6dc', 'p'); m('whiteB', '#f4efe8', 'p');
+  m('wcoat', '#5b3a30', 'p'); m('wcoat2', '#3e2830', 'p'); m('wcoat3', '#7a5142', 'p'); m('fur', '#8e6c50', 'p'); m('fur2', '#5a4032', 'p'); m('fur3', '#b89470', 'p');
   /* the figure on the right: hair and beard, skin, a jacket (and its winter puffer) */
   /* the figure on the right: a sandy-blonde buzz cut, a trimmed beard a little warmer, fair skin, light eyes */
-  m('hairB', '#c4a874', 'p'); m('hairB2', '#a08656', 'p'); m('hairB3', '#dcc79a', 'p'); m('hairBo', '#7a6442', 'p');
+  m('hairB', '#c4a874', 'p'); m('hairB2', '#9c7a56', 'p'); m('hairB3', '#e6d69a', 'p'); m('hairBo', '#6e5246', 'p');
   m('skinB', '#f1c0a0', 'p'); m('skinB2', '#d59c7e', 'p'); m('skinB3', '#fbd9c2', 'p'); m('skinBo', '#a0624c', 'p'); m('beard', '#b5844e', 'p'); m('beard2', '#8c6034', 'p'); m('eyeB', '#7aa6d0', 'p'); m('brow', '#9a7a4a', 'p'); m('mouth', '#b9685a', 'p');
   /* his plaid button-up: blue ground, cream lines, a fine rust stripe (base, shade, lit; cream and rust in light and shade) */
-  m('jack', '#7a92b4', 'p'); m('jack2', '#5a6e90', 'p'); m('jack3', '#9fb2cc', 'p'); m('plc', '#cfcab8', 'p'); m('plc2', '#9a9a98', 'p'); m('plr', '#9c6a5c', 'p'); m('plr2', '#74524c', 'p'); m('plx', '#ece4cc', 'p');
-  m('puff', '#3c4350', 'p'); m('puff2', '#2c323d', 'p'); m('puff3', '#5a6577', 'p');
+  m('jack', '#7a92b4', 'p'); m('jack2', '#525e8c', 'p'); m('jack3', '#a8bacc', 'p'); m('plc', '#cfcab8', 'p'); m('plc2', '#8e96a8', 'p'); m('plr', '#9c6a5c', 'p'); m('plr2', '#74524c', 'p'); m('plx', '#ece4cc', 'p');
+  m('puff', '#3c4350', 'p'); m('puff2', '#2a2b40', 'p'); m('puff3', '#667078', 'p');
   m('heart', '#ff5d8f', 'b'); m('heart2', '#ffc9da', 'b');
   /* winter */
   m('snow', '#f4f7fb', 's'); m('snow2', '#d5deec', 's'); m('snow3', '#a9b8d4', 's'); m('snow4', '#7f8fb6', 's');
