@@ -106,20 +106,12 @@
    "reason": "palette: unnamed land vs named colour 1 is 3.4 apart under CVD simulation; selection outline 9.1"
   },
   {
-   "id": "map.colours.phi.*",
-   "reason": "theme palettes: habagat land~water 18.2 (< 20), parol selection 21.0 (< 25) and 17.2 under CVD (tools/check_themes.py passes)"
-  },
-  {
    "id": "map.colours.php.*",
    "reason": "palette: unnamed land vs named colour 0 (sun yellow) 5.5 under CVD; named 0 vs 5 3.5"
   },
   {
    "id": "map.colours.mnl.*",
    "reason": "palette: selection outline (violet) vs named blue under CVD simulation"
-  },
-  {
-   "id": "map.colours.bag.*",
-   "reason": "palette: pale land vs pale mist-blue water 18.5 Lab (< 20)"
   },
   {
    "id": "map.labels.nysub.*",

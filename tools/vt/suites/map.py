@@ -241,6 +241,9 @@ async def minimap(C, job, g):
     C.rep.add(cid('map', 'minimap', job), 'map', 'fail' if probs else 'pass', '; '.join(probs), metrics={'frame_px': frame}, **tags(job))
 
 
+LANDLOCKED = {'bag'}   # as tools/check_themes.py (docs/themes.md, readability rules: Baguio has no water)
+
+
 async def colours(C, job, g):
     """palette distances (CIE Lab) under normal vision and simulated protanopia, deuteranopia, tritanopia"""
     p = await g.ev("KM_TEST.palette()"); probs = []; m = {}
@@ -248,6 +251,8 @@ async def colours(C, job, g):
         return C.rep.add(cid('map', 'colours', job), 'map', 'skip', 'the subway layer draws its stations itself (MTA black and white)', **tags(job))
     land = [p['land']] if not (job['game'] == 'world' and not p.get('flat')) else []
     sol, oc, sel = p['sol'], p['oc'], [p['sel2']]
+    if job['game'] in LANDLOCKED:   # no water anywhere on the map: the sea colours never show, so the sea rules do not apply
+        oc = []
     def d(a, b): return color.delta_e(a, b)
     def dw(a, b): return color.worst_delta_e(a, b)
     def need(name, val, lim):
