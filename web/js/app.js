@@ -554,6 +554,7 @@ function paint(s, st, L, t, globe) {
     d[o] = r0; d[o + 1] = g0; d[o + 2] = b0; d[o + 3] = 255;
   }
   const key = artNow(), art = window.KM_ART && KM_ART[key];   /* a theme brings its own scene */
+  if (window.KM_SCENE) KM_SCENE.frames = [];   /* no scene, no frame props for the labels to keep off */
   if (art && art.deco) { try { art.deco(sceneCtx(s, L, t, globe, key, mox, moy, st)) } catch (e) { if (!window.__artErr) { window.__artErr = 1; console.error('art', e && e.stack) } } s.ctx.putImageData(img, 0, 0); return }
   s.ctx.putImageData(img, 0, 0);
 }
@@ -1119,8 +1120,12 @@ function drawLabels() {
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   const flash = P.flash && P.flash.until > performance.now() ? P.flash.id : null;
   offArrows(s, L, globe, sx, sy);
-  if (LY(L) && LY(L).labels) { LY(L).labels(c, s, L, P, r, flash, reg, textCtx(c)); return }
+  /* the scene's frame props at this view (the NYC skyline): a label never lies on them. paint() ran the scene just
+     before, so these are the props of this very view (KM_SCENE.frames, buffer px; empty away from the home view) */
+  const props = (window.KM_SCENE && KM_SCENE.frames || []).map(b => [b[0] * sx - 1, b[1] * sy - 1, b[2] * sx + 1, b[3] * sy + 1]);
+  if (LY(L) && LY(L).labels) { LY(L).labels(c, s, L, P, r, flash, reg, textCtx(c), props); return }
   const tc = textCtx(c); let lo = 0, la = 0;
+  boxes.push(...props);
   { /* no label under the header, the zoom buttons, the minimap, the arrows or the answer panel */
     const lr = cv.getBoundingClientRect();
     for (const sel of ['header.bar', '.zoom', '#mini', '#prev', '#next', '#prevcap', '#nextcap', '#dock', '#card']) {
@@ -1165,8 +1170,6 @@ function drawLabels() {
     put(nm, x, y, room, !f.req, f.id === flash);
   }
 }
-/* does a box (map-buffer pixels) touch a label drawn at the current view? Lets a scene keep its decorations off the names */
-const lblHit = (x0, y0, x1, y1) => { const lc = LC; if (!lc || !P || lc.sig !== lblSig(P.view, lc.globe)) return false; const a = x0 * lc.sx, b = y0 * lc.sy, c = x1 * lc.sx, d = y1 * lc.sy; return lc.items.some(q => !(c < q.x0 || a > q.x1 || d < q.y0 || b > q.y1)) };
 const lblSig = (v, globe) => globe ? v.lam + ',' + v.phi + ',' + v.R + ',' + (v.oy || 0) : v.cx + ',' + v.cy + ',' + v.s * v.z;
 let lblSnap = null;   /* copy of the last full redraw, taken lazily when a zoom or a globe turn needs it */
 /* move the labels of the last full redraw to the current view (no text drawing, no layout) */

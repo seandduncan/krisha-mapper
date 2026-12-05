@@ -45,12 +45,12 @@ TIERS = {
     # one to three games, about 1 to 3 minutes: what a change touches (run.py --changed)
     'changed': dict(viewports=['phone', 'desktop'], states=['browse', 'play'],
                     suites=['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'themes'],
-                    motion=['pan', 'release', 'fit', 'align', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
+                    motion=['pan', 'release', 'fit', 'align', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours', 'props'],
                     budget_s=240),
     # every game, phone and desktop, about 10 minutes: before merging a branch
     'quick': dict(viewports=['phone', 'desktop'], states=['browse', 'play'],
                   suites=['errors', 'golden', 'motion', 'sprites', 'layout', 'map', 'data', 'themes'],
-                  motion=['pan', 'release', 'fit', 'align', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours'],
+                  motion=['pan', 'release', 'fit', 'align', 'guard'], layout_states=['browse', 'play'], themes='changed', map=['seams', 'markers', 'colours', 'props'],
                   budget_s=900),
     # everything: before a deploy (a push to main deploys) and before an iOS build for the owner
     'full': dict(viewports=CORE_VIEWPORTS, layout_viewports=list(VIEWPORTS), states=['browse', 'play', 'zoom3', 'selected', 'named'],
@@ -60,7 +60,7 @@ TIERS = {
                  motion=MOTION_CASES,
                  motion_viewports=['phone', 'desktop'], map_viewports=['phone', 'desktop'], sprites_viewports=['phone', 'desktop'],
                  layout_states=['browse', 'play', 'selected', 'named', 'zoomed', 'dialogs', 'safe'], header_sizes=True, perf_themes=True, themes='all',
-                 map=['seams', 'borders', 'markers', 'pick', 'sweep', 'labels', 'stable', 'minimap', 'colours', 'states'],
+                 map=['seams', 'borders', 'markers', 'pick', 'sweep', 'labels', 'props', 'stable', 'minimap', 'colours', 'states'],
                  budget_s=3600),
 }
 
