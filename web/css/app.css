@@ -622,11 +622,13 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
    they fill their 44-px buttons; an unchecked box has the accent border too, only the fill tells on from off */
 .close svg,.zoom .ic svg{width:calc(var(--ico,16px) * 2);height:calc(var(--ico,16px) * 2)}
 
-/* the flag game: the flag sits above the question in the answer panel, drawn in a small pixel canvas shown at whole device pixels per
-   pixel (app.js flagScale); the keyboard stays up, so its hide key goes */
+/* the flag game: the flag asked sits beside the question in the answer panel. It is the real flag file (SVG), smooth and at its
+   own shape inside a fixed box: the owner's exception to the pixel-art rules (docs/flags.md, "The flag in the panel").
+   Pixel flags come only after a right answer */
 .flagbox{display:flex;align-items:center;justify-content:center;margin:0 0 8px}
 .flagbox.hide{display:none}
-#flagc{display:block;image-rendering:pixelated;border:2px solid var(--line);box-shadow:0 3px 0 rgba(0,0,0,.4);background:#fff}
+#flagc,.fimg img{display:block;image-rendering:auto;outline:1px solid rgba(255,255,255,.28);box-shadow:0 3px 0 rgba(0,0,0,.4)}
+#flagc.wait,.fimg img.wait{visibility:hidden}
 
 @media not all and (orientation:landscape) and (max-height:500px){   /* the flag beside the question and the answer box, the links under both: the panel is only a little taller than in the other games */
   #main.flagging #sheet{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
@@ -637,7 +639,8 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
   #main.flagging .fchoices{grid-column:1 / -1;grid-row:4}
   #main.flagging .fnote{grid-column:1 / -1;grid-row:5}
   #main.flagging #sheet>.links{grid-column:1 / -1;grid-row:6}
-  #main.flagging.fpick #ask,#main.flagging.flook #ask,#main.flagging.fpick #sheet>.row:not(.links){grid-column:1 / -1}
+  #main.flagging.flook #ask{grid-column:1 / -1}
+  #main.flagging .funmsg{grid-column:1 / -1;grid-row:2}
 }
 @media (orientation:landscape) and (max-height:500px){
   /* World Flags on a phone on its side: the bar on top; flag, question, answer box and links in one row; the flags to choose from under them */
@@ -649,7 +652,8 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
   #main.flagging .dock #sheet>.links{grid-column:4;grid-row:2}
   #main.flagging .dock #sheet .fchoices,#main.flagging .dock #sheet .fnote{grid-column:1 / -1;grid-row:3}
   #main.flagging .dock #sheet .fnote{grid-row:4}
-  #main.flagging.fpick .dock #sheet #ask,#main.flagging.flook .dock #sheet #ask{grid-column:1 / 3}
+  #main.flagging.flook .dock #sheet #ask,#main.flagging.ffind .dock #sheet #ask{grid-column:2 / 4}
+  #main.flagging .dock #sheet .funmsg{grid-column:1 / -1;grid-row:2}
   #main.playing.flagging:has(#dock.kb-on) #ask:not(.confirm){display:none}
 }
 
@@ -657,7 +661,7 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 canvas.px.plz{position:absolute;left:0;top:0;width:auto;height:auto}
 #main.plaza .zoom,#main.plaza #mini,#main.plaza #spot{display:none}
 
-/* World Flags: the kind of question (Name the flag, Find the flag, Lookalikes) and the view (UN plaza or globe), in a
+/* World Flags: the kind of question (Name the flag, Find the flag, Lookalikes) and the UN button (the flags collected), in a
    bar at the top of the panel; the chosen one is a palette swap (the accent colour) */
 .fbar{display:flex;gap:6px;align-items:center;margin:0 0 2px;min-width:0}
 .fbar.hide{display:none}
@@ -665,13 +669,23 @@ canvas.px.plz{position:absolute;left:0;top:0;width:auto;height:auto}
 .fmodes button,.fview{font:inherit;font-size:13px;line-height:1.1;padding:7px 8px;min-height:40px;border:2px solid var(--line);background:transparent;color:inherit;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fmodes button{flex:1 1 auto}
 .fmodes button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#071022}
-.fview{flex:0 0 auto;margin-left:auto}
+.fview{flex:0 0 auto;margin-left:auto;min-width:52px}
+.fview[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#071022}
+/* Find the flag is a tap on the globe: no answer box. At the UN (the UN button): only the bar and a line on the flags up */
+#main.ffind #sheet>.row:not(.links){display:none}
+#main.unview #sheet>:not(.fbar):not(.funmsg){display:none}
+#main.unview .fmodes{display:none}
+#main.flagging.unview #sheet,#main.flagging.unview .dock #sheet{display:flex;flex-direction:row-reverse;align-items:center;gap:12px;min-height:0}
+#main.unview .fbar{flex:0 0 auto;margin:0}
+.funmsg{margin:6px 0 2px;font-size:14px;line-height:1.35}
+#main.unview .funmsg{flex:1 1 auto;margin:0}
+.funmsg.hide{display:none}
 @media (max-width:360px){.fmodes button,.fview{font-size:12px;padding:6px 5px}}
-/* the flags to choose from (whole device pixels per pixel, app.js tiles); a right or wrong pick is a palette swap of the frame */
+/* Lookalikes' flags to choose from (the real flag files, app.js tiles); a right or wrong pick is a palette swap of the frame */
 .fchoices{display:flex;gap:8px;justify-content:center;align-items:flex-start;margin:4px 0 2px;min-width:0}
 .fchoices.hide{display:none}
 .ftile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px;border:2px solid var(--line);background:color-mix(in srgb,var(--deep) 80%,#000);border-radius:0;color:inherit;font:inherit;font-size:11px;min-width:0}
-.ftile canvas{display:block;image-rendering:pixelated;background:#fff}
+.fimg{display:flex;align-items:center;justify-content:center}
 .ftile.yes{border-color:#7dffa8}.ftile.no{border-color:var(--hot)}
 .ftile:disabled{cursor:default}
 .fcap:empty{display:none}

@@ -46,7 +46,11 @@ async def run(C, job):
             except Exception as e: C.rep.add(cid('flows', 'plaza', job), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(job))
             try: await flag_modes(C, job)
             except Exception as e: C.rep.add(cid('flows', 'flag_modes', job), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(job))
+            try: await flag_finale(C, job)
+            except Exception as e: C.rep.add(cid('flows', 'flag_finale', job), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(job))
             for v in ('phone', 'desktop'):
+                try: await plaza_spoilers(C, dict(job, vp=v))
+                except Exception as e: C.rep.add(cid('flows', 'plaza_spoilers', dict(job, vp=v)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, vp=v)))
                 try: await plaza_board(C, dict(job, vp=v))
                 except Exception as e: C.rep.add(cid('flows', 'plaza_board', dict(job, vp=v)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, vp=v)))
 
@@ -422,24 +426,29 @@ async def learn(C, job):
 
 
 async def plaza(C, job):
-    """World Flags: Play flies to the UN and the plaza covers the map (opaque, every pixel alpha 0 or 255, the map asleep
-    under it); a right answer pans to that country's pole and raises its flag; a tap on it opens its card; Back
-    dissolves the plaza and returns to the card"""
+    """World Flags: play is on the globe (no plaza over it); a right answer puts a small flag on the country on the globe;
+    the UN button flies to the UN and the plaza covers the map (opaque, every pixel alpha 0 or 255, the map asleep under
+    it) with that country's flag up on screen; a tap on it opens its card; Globe goes back with the same question; Back
+    returns to the card"""
     game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
     try:
-        st = await g.ev("KM_PLAZA.state()")
-        if not st or not st['full']: p.append(f'the plaza does not cover the map after Play ({st})')
-        alpha = await g.ev("(() => { const c = document.querySelector('#plz'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let part = 0, clear = 0; for (let i = 3; i < d.length; i += 4) { if (d[i] && d[i] < 255) part++; if (!d[i]) clear++ } return [part, clear] })()")
-        if alpha[0]: p.append(f'{alpha[0]} plaza pixels have partial alpha')
-        if alpha[1]: p.append(f'{alpha[1]} plaza pixels are see-through once it has opened')
+        if await vis(g, '#plz'): p.append('the plaza is up when play starts (play is on the globe)')
         name = (await g.dbg())['sel']
         if not name: p.append('no flag is asked')
         else:
-            await g.type(name); await g.pg.wait_for_timeout(2600)
-            st2 = await g.ev("KM_PLAZA.state()"); vis_ = await g.ev("KM_PLAZA.visible()")
-            if not st2['raising']: p.append(f'naming {name} raised no flag')
-            hit = next((v for v in vis_ if v['name'] == name), None)
-            if not hit: p.append(f'the flag of {name} is not on screen after it was raised ({[v["name"] for v in vis_]})')
+            await g.type(name); await g.pg.wait_for_timeout(1200)
+            gf = await g.ev("(document.querySelector('#pc')._s.gflags || []).map(o => o.id)")
+            nid = await g.ev("n => KM_TEST.req().find(x => x.name === n).id", name) if g.kt else None
+            if nid and nid not in gf: p.append(f'no flag on the globe for {name} after naming it ({gf})')
+            asked = (await g.dbg())['sel']
+            await open_un(g)
+            st = await g.ev("KM_PLAZA.state()")
+            if not st or not st['full']: p.append(f'the UN button did not cover the map with the plaza ({st})')
+            alpha = await g.ev("(() => { const c = document.querySelector('#plz'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let part = 0, clear = 0; for (let i = 3; i < d.length; i += 4) { if (d[i] && d[i] < 255) part++; if (!d[i]) clear++ } return [part, clear] })()")
+            if alpha[0]: p.append(f'{alpha[0]} plaza pixels have partial alpha')
+            if alpha[1]: p.append(f'{alpha[1]} plaza pixels are see-through once it has opened')
+            vis_ = await g.ev("KM_PLAZA.visible()"); hit = next((v for v in vis_ if v['name'] == name), None)
+            if not hit: p.append(f'the flag of {name} is not on screen at the UN ({[v["name"] for v in vis_]})')
             else:
                 order = await g.ev("KM_PLAZA.order()"); i = order.index(name)
                 if i and order[i - 1] > name and not order[i - 1].startswith('The'): p.append(f'the row is not alphabetical around {name}')
@@ -447,6 +456,10 @@ async def plaza(C, job):
                 if not await vis(g, '#wiki'): p.append(f'tapping the flag of {name} did not open its card')
                 elif (await text(g, '#wtitle')) != name: p.append(f'tapping the flag of {name} opened {await text(g, "#wtitle")!r}')
                 await g.pg.click('#wclose'); await g.pg.wait_for_timeout(300)
+            await g.pg.click('#fun'); await g.pg.wait_for_timeout(3500)
+            if await vis(g, '#plz'): p.append('Globe did not take the plaza away')
+            if (await g.dbg())['sel'] != asked: p.append('the question changed while at the UN')
+            if not await vis(g, '#flagbox'): p.append('the flag asked is not shown again after the UN')
         await g.pg.click('#back'); await g.pg.wait_for_timeout(3200)
         if await vis(g, '#plz'): p.append('the plaza is still up after Back')
         if not await g.ev("document.querySelector('#main').classList.contains('browse')"): p.append('Back did not return to the game card')
@@ -456,62 +469,131 @@ async def plaza(C, job):
 
 
 async def flag_modes(C, job):
-    """World Flags' questions and views: a tap on a bare pole asks its flag; Find the flag: a typed name chooses the
-    country, its flag is among four with every lookalike of it (maps/flag_lookalikes.js), a wrong pick is named, the
-    right one raises the flag; Lookalikes: a set of similar flags, the answer shows how to tell them apart; the Globe
-    view replaces the plaza with the map and a tap on the asked country answers it; UN brings the plaza back"""
-    game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
+    """World Flags' questions: Name the flag shows the real flag file (not pixels) and is typed; Find the flag shows a flag
+    and a tap on its country on the globe answers it, into the same count as Name the flag (one total); a wrong tap names
+    the country tapped; Lookalikes: a set of similar flags, the answer shows how to tell them apart, and the count does not
+    move. A save from before (flagQ 'pick', flagView, progress) carries over: the same countries named, Find the flag"""
+    game = job['game']; p = []
+    g = await C.S.game(game, job['vp'], lazy=False, save={'flagQ': 'pick', 'flagView': 'un', 'prog': {'flg': {'s': ['KE', 'FR'], 'r': ['TD'], 't': 5000, 'done': False}}})
     try:
-        # a bare pole asks its own flag
-        st = await g.ev("KM_PLAZA.state()"); order = await g.ev("KM_PLAZA.order()")
-        pt = await g.ev("(() => { const r = document.querySelector('#plz').getBoundingClientRect(), s = KM_PLAZA.state(); return [r.left + (7 + 3 * 11 - s.scroll + 1) * s.px, r.top + (s.gy - 10) * s.px] })()")
-        await g.tap(*pt); await g.pg.wait_for_timeout(300)
-        if (await g.dbg())['sel'] != order[3]: p.append(f'a tap on the pole of {order[3]} did not ask its flag ({(await g.dbg())["sel"]})')
-        # Find the flag
-        await g.pg.click('#fbar [data-q=pick]'); await g.pg.wait_for_timeout(300)
-        await g.ev("(() => { document.querySelector('#guess').value = 'Chad'; document.querySelector('#sheet').requestSubmit() })()"); await g.pg.wait_for_timeout(600)
-        ids = await g.ev("[...document.querySelectorAll('#fchoices .ftile')].map(t => t.dataset.id)")
-        if len(ids) != 4 or 'TD' not in ids: p.append(f'Find the flag for Chad offered {ids}')
-        for want in ('RO', 'AD', 'MD'):
-            if want not in ids: p.append(f'the lookalike {want} is not among the choices for Chad')
-        wrong = next((i for i in ids if i != 'TD'), None)
-        if wrong:
-            await g.pg.click(f'#fchoices .ftile[data-id={wrong}]'); await g.pg.wait_for_timeout(300)
-            if not (await g.ev(f"document.querySelector('#fchoices .ftile[data-id={wrong}] .fcap').textContent")): p.append('a wrong pick does not show whose flag it is')
-        await g.pg.click('#fchoices .ftile[data-id=TD]'); await g.pg.wait_for_timeout(2200)
-        if 'TD' not in (await g.ev("KM_PLAZA.state()"))['raising'] and not any(v['id'] == 'TD' for v in await g.ev("KM_PLAZA.visible()")): p.append("the right pick did not raise Chad's flag")
+        st0 = await g.state()
+        if g.kt and st0['solved'] + st0['rev'] != 3: p.append(f'an old save with 3 countries named opens with {st0["solved"] + st0["rev"]}')
+        if not await g.ev("document.querySelector('#fbar [data-q=find]').getAttribute('aria-pressed') === 'true'"): p.append("an old save's Find the flag ('pick') does not open in Find the flag")
+        if await vis(g, '#plz'): p.append('the plaza is up during play')
+        # Find the flag: the flag shown, no answer box; tap the biggest unnamed country on screen (a tiny one is a pixel or two at this zoom)
+        if not await vis(g, '#flagbox'): p.append('Find the flag shows no flag')
+        if await vis(g, '#guess'): p.append('Find the flag shows the answer box (it is a tap on the globe)')
+        if g.kt:
+            big = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}, st = KM_TEST.state(); for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; let best = null, done = new Set(['KE', 'FR', 'TD']);
+                for (const r of KM_TEST.req()) if (n[r.i] && !done.has(r.id) && (!best || n[r.i] > n[best.i])) best = r; return best && best.name }""")
+            await g.ev("n => __kmSel(KM_TEST.req().find(x => x.name === n).i)", big); await g.pg.wait_for_timeout(300)
+            src = await g.ev("document.querySelector('#flagc').getAttribute('src') || ''")
+            if not src.endswith('.svg'): p.append(f'the flag asked is not the flag file itself ({src!r})')
+            ctr = """n => { const s = document.querySelector('#pc')._s, r = KM_TEST.req().find(x => x.name === n); if (!r) return null; let c = 0, sx = 0, sy = 0; for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === r.i) { sx += k % s.W; sy += k / s.W | 0; c++ } if (!c) return null; return KM_TEST.toPage(sx / c + .5, sy / c + .5) }"""
+            other = await g.ev("""b => { const s = document.querySelector('#pc')._s, n = {}; for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; let best = null; for (const r of KM_TEST.req()) if (n[r.i] && r.name !== b && !['KE','FR','TD'].includes(r.id) && (!best || n[r.i] > n[best.i])) best = r; return best && best.name }""", big)
+            pt = await g.ev(ctr, other) if other else None
+            if pt:
+                await g.tap(*pt); await g.pg.wait_for_timeout(400)
+                if other not in await text(g, '#ask'): p.append(f'a wrong tap (on {other}) does not name the country tapped ({await text(g, "#ask")!r})')
+                if (await g.state())['solved'] != 2: p.append('a wrong tap counted')
+            await g.pg.wait_for_timeout(2600)
+            pt = await g.ev(ctr, big)
+            if pt:
+                await g.tap(*pt); await g.pg.wait_for_timeout(600)
+                if (await g.state())['solved'] != 3: p.append(f'a tap on {big} on the globe did not answer its flag')
+        # Name the flag: typed, into the same count
+        await g.pg.click('#fbar [data-q=flag]'); await g.pg.wait_for_timeout(300)
+        if not await vis(g, '#guess'): p.append('Name the flag shows no answer box')
+        nm = (await g.dbg())['sel']
+        if nm:
+            await g.type(nm); await g.pg.wait_for_timeout(500)
+            if g.kt and (await g.state())['solved'] != 4: p.append('a typed answer did not add to the same count as Find the flag')
+        lp = await text(g, '#lprog')
+        if g.kt and not lp.startswith('5 / '): p.append(f'the header count is {lp!r}, not 5 (2 + 1 shown before, 1 found, 1 named)')
         # Lookalikes
         await g.pg.click('#fbar [data-q=look]'); await g.pg.wait_for_timeout(400)
         n = await g.ev("document.querySelectorAll('#fchoices .ftile').length"); ask = await text(g, '#ask')
         if n < 2 or not ask.startswith('Which one is'): p.append(f'Lookalikes shows {n} flags and asks {ask!r}')
         await g.pg.click('#fchoices .ftile:nth-child(1)'); await g.pg.wait_for_timeout(400)
         if not await vis(g, '#fnote') or len(await text(g, '#fnote')) < 20: p.append('Lookalikes does not say how to tell the flags apart after an answer')
-        # the Globe view, a tap on the asked country, and back
-        await g.pg.click('#fbar [data-q=flag]'); await g.pg.wait_for_timeout(300)
-        await g.pg.click('#fview'); await g.pg.wait_for_timeout(3500)
-        if await vis(g, '#plz'): p.append('the Globe view did not replace the plaza')
-        if g.kt:
-            # ask the biggest unnamed country on screen (a tiny one is a pixel or two at this zoom), then tap its middle
-            big = await g.ev("""() => { const s = document.querySelector('#pc')._s, n = {}, st = KM_TEST.state(); for (const v of s.ids) if (v >= 0) n[v] = (n[v] || 0) + 1; let best = null;
-                for (const r of KM_TEST.req()) if (n[r.i] && (!best || n[r.i] > n[best.i])) best = r; return best && best.name }""")
-            await g.ev("n => __kmSel(KM_TEST.req().find(x => x.name === n).i)", big); await g.pg.wait_for_timeout(200); asked = big
-            pt = await g.ev("""n => { const s = document.querySelector('#pc')._s, r = KM_TEST.req().find(x => x.name === n); if (!r) return null; let c = 0, sx = 0, sy = 0; for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === r.i) { sx += k % s.W; sy += k / s.W | 0; c++ } if (!c) return null; return KM_TEST.toPage(sx / c + .5, sy / c + .5) }""", asked)
-            if pt:
-                before = (await g.state())['solved']; await g.tap(*pt); await g.pg.wait_for_timeout(600)
-                if (await g.state())['solved'] != before + 1: p.append(f'a tap on {asked} on the globe did not answer its flag')
-        await g.pg.click('#fview'); await g.pg.wait_for_timeout(3500)
-        if not await vis(g, '#plz'): p.append('UN did not bring the plaza back')
+        if g.kt and (await g.state())['solved'] != 4: p.append('Lookalikes changed the count')
+        sv = await saved(g)
+        if sv.get('flagQ') != 'look' or 'flagView' in sv: p.append(f'the save keeps flagQ {sv.get("flagQ")!r} and flagView {sv.get("flagView")!r}')
         p += await g.errs()
     finally: await g.close()
     await ok(C, job, 'flag_modes', p)
 
 
+async def flag_finale(C, job):
+    """World Flags' finale: the last country named, the globe flies to the UN, the plaza opens with every flag up, then the
+    win dialog shows over it"""
+    game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
+    try:
+        if not g.kt: return await ok(C, job, 'flag_finale', [], skipped='needs the ?test hook')
+        await g.ev("KM_TEST.finish()")
+        try: await g.pg.wait_for_function("!!window.KM_PLAZA && KM_PLAZA.covers()", timeout=15000)
+        except Exception: p.append('the plaza did not open when every country was named')
+        try: await g.pg.wait_for_function("!document.querySelector('#win').classList.contains('hide')", timeout=8000)
+        except Exception: p.append('the win dialog did not show after the finale')
+        if g.kt and await g.ev("KM_PLAZA.visible().length") == 0: p.append('no flag is up on screen at the finale')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'flag_finale', p)
+
+
+async def open_un(g):
+    """World Flags: open the UN plaza from play (the collection view, button #fun); older builds play in it already"""
+    if await vis(g, '#fun'):
+        await g.pg.click('#fun'); await g.pg.wait_for_function("!!window.KM_PLAZA && KM_PLAZA.covers()", timeout=20000); await g.pg.wait_for_timeout(300)
+
+
+async def plaza_spoilers(C, job):
+    """(owner's report, 2026-12-05) the UN board must not give unnamed answers away: pointing at or pressing an unnamed
+    country's cell names nothing (the label line says no country's name that is not named yet, above all not the one
+    asked); a tap on a bare pole in the street does not ask that pole's flag (its place in the A-Z row would tell the
+    answer's initial). A named country's cell does name it"""
+    game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
+    try:
+        asked = (await g.dbg())['sel']; named = await g.ev("KM_TEST.solve(['Kenya'])") if g.kt else []
+        await open_un(g)
+        st = await g.ev("KM_PLAZA.state()"); order = await g.ev("KM_PLAZA.order()")
+        # the street: a tap on a bare pole
+        bare = next((i for i, nm in enumerate(order) if nm != asked and nm not in named and 1 < i), 3)
+        await g.ev("i => KM_PLAZA.panTo(i)", bare); await g.pg.wait_for_timeout(200); st = await g.ev("KM_PLAZA.state()")
+        pt = await g.ev("i => { const r = document.querySelector('#plz').getBoundingClientRect(), s = KM_PLAZA.state(); return [r.left + (7 + i * 11 - Math.round(s.scroll)) * s.px, r.top + (s.gy - 10) * s.px] }", bare)
+        await g.tap(*pt); await g.pg.wait_for_timeout(300)
+        if (await g.dbg())['sel'] != asked: p.append(f'a tap on the bare pole of {order[bare]} changed the question to {(await g.dbg())["sel"]!r}: the pole\'s place gives its initial away')
+        # the board: point at (or press) unnamed cells, the asked one first
+        await g.pg.click('#plzall'); await g.pg.wait_for_timeout(500)
+        st = await g.ev("KM_PLAZA.state()"); cells = st['cells'] or []
+        unnamed = set(order) - set(named)
+        probe = [c for c in cells if c['name'] == asked] + [c for c in cells if c['name'] in unnamed and c['name'] != asked][::37][:5]
+        for c in probe:
+            if g.is_touch: await g.touch('touchStart', [(c['x'], c['y'])])
+            else: await g.pg.mouse.move(c['x'], c['y'])
+            await g.pg.wait_for_timeout(120); lbl = await g.ev("[...document.querySelectorAll('#plzlbl > *')].map(e => e.textContent).join(' | ')"); aria = await g.ev("document.querySelector('#plz').getAttribute('aria-label') || ''")
+            if g.is_touch: await g.touch('touchCancel', [])
+            leak = [nm for nm in unnamed if re.search(r'\b' + re.escape(nm) + r'\b', lbl + ' ' + aria)]
+            if leak: p.append(f'pointing at an unnamed cell on the board shows {leak[0]!r}' + (' (the country asked)' if leak[0] == asked else '')); break
+        ke = next((c for c in cells if c['name'] == 'Kenya'), None)
+        if named and ke:
+            if g.is_touch: await g.touch('touchStart', [(ke['x'], ke['y'])])
+            else: await g.pg.mouse.move(ke['x'], ke['y'])
+            await g.pg.wait_for_timeout(120)
+            if 'Kenya' not in await text(g, '#plzlbl'): p.append('pointing at a named country (Kenya) on the board does not name it')
+            if g.is_touch: await g.touch('touchCancel', [])
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'plaza_spoilers', p)
+
+
 async def plaza_board(C, job):
     """the UN plaza's roll-call board: the button opens it; all 198 countries fit above the panel (it never scrolls);
     every pixel is alpha 0 or 255; a tap on Kenya's cell takes the street to Kenya's pole, lit; Escape closes the board
-    before it pauses the game; Ctrl+wheel opens it on a computer"""
+    before it leaves the UN or pauses the game; Ctrl+wheel opens it on a computer""" 
     game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
     try:
+        await open_un(g)
         await g.pg.click('#plzall'); await g.pg.wait_for_timeout(500)
         st = await g.ev("KM_PLAZA.state()")
         if st['view'] != 'board': p.append('the button did not open the board')
