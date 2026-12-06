@@ -122,6 +122,7 @@ async def fastpan(C, job, g, geo, px, cx, cy): await pan(C, job, g, geo, px, cx,
 async def release(C, job, g, geo, px, cx, cy):
     id_ = cid('motion', 'release', job)
     await g.cap_start(); await g.drag(cx, cy, [(-8 * px, -6 * px)] + [(-3 * px, -2 * px)] * 14, settle=None)
+    await g.frames(2)   # finger still down: the last moves painted (under load the capture could end a step behind, read as a jump on release)
     a = [f for f in await g.cap_stop(('after', 'ids', 'fin')) if f.fin is not None]
     await g.cap_start()
     if g.is_touch: await g.touch('touchEnd', [])

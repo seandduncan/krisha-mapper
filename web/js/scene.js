@@ -424,8 +424,11 @@ function runFlat(def, c, T0) {
   for (const it of G.placed) {
     if (it.kind === 'frame') continue;
     CUR = it.id; if (it.kind === 'flier') { flier(it, T0); continue }
-    let a = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0), it.id) * (it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha);   /* alpha(T): a fade in time only (a turtle surfacing) */
-    if (typeof it.alpha === 'function' && a > 0 && it.alpha(T0 + 120) !== it.alpha(T0)) c.animate();   /* a time fade in progress (the turtle surfacing) gets every frame, not the idle repaint rate */
+    const za = zoomA(it.kmin || kH, it.kmax || (it.kind === 'mover' ? 8 * (it.kmin || kH) : 0), it.id), fa = it.alpha === undefined ? 1 : typeof it.alpha === 'function' ? it.alpha(T0) : it.alpha;   /* alpha(T): a fade in time only (a turtle surfacing) */
+    let a = za * fa;
+    /* a time fade in progress or due within 1.5 s (in or out) gets every frame: idle repaints come about a second apart,
+       so a nearer look-ahead could step over the whole 1 s fade and pop the turtle in or out */
+    if (typeof it.alpha === 'function' && za > 0 && (it.alpha(T0 + 750) !== fa || it.alpha(T0 + 1500) !== fa)) c.animate();
     if (G.again) a *= fadeTo(it.id, 1, 0);
     if (a <= 0) continue;
     let mx = it.m ? it.m[0] : 0, my = it.m ? it.m[1] : 0, flip = !!it.flip;
