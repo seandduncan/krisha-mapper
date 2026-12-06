@@ -547,7 +547,8 @@ def build_nyc():
     g = Grid(bb, 0.0001, np.int16)
     labels, groups = {}, {}
     nxt = 1
-    ctx_fips = ["34017", "34003", "34013", "34039", "34023", "34031", "34025", "34027", "36059", "36119", "36087", "09190", "09120"]
+    # Connecticut: only Western Connecticut reaches the window (Greater Bridgeport, 09120, lies wholly east and north of it)
+    ctx_fips = ["34017", "34003", "34013", "34039", "34023", "34031", "34025", "34027", "36059", "36119", "36087", "09190"]
     for fips in ctx_fips:
         f = cty[fips]
         nm = "Connecticut" if fips.startswith("09") else f["properties"]["NAMELSAD"] + (", NJ" if fips.startswith("34") else "")

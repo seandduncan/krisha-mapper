@@ -37,6 +37,8 @@ KNOWN_NARROW_WATER = {
     ("usa", ("Massachusetts", "Rhode Island")): "Palmer / Runnins River estuary at the head of Narragansett Bay",
     ("usc", ("Massachusetts", "Rhode Island")): "Palmer / Runnins River estuary at the head of Narragansett Bay",
     ("ny", ("Orange", "Pennsylvania")): "Delaware River at Port Jervis (the state line runs mid-river; TIGER water is cut out)",
+    ("nyc", ("Essex County, NJ", "Morris County, NJ")): "Passaic River between East Hanover and Roseland (the county line runs mid-river; TIGER water is cut out)",
+    ("nyc", ("Morris County, NJ", "Passaic County, NJ")): "Pompton River between Lincoln Park and Wayne (the county line runs mid-river; TIGER water is cut out)",
 }
 # fine raster resolution for the overlap test, degrees
 RES = {"world": 0.05, "usa": 0.02, "usc": 0.02, "ny": 0.002, "nyc": 0.0001, "php": 0.004, "phi": 0.004, "mnl": 0.0002, "bag": 0.0001}

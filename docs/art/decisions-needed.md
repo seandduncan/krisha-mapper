@@ -134,28 +134,30 @@ Fixed on `fix/vt-known-failures`; the full tier now has no failures:
   for a change of zoom. In the app the schooner fades in over 160 ms.
 - `motion.history.nysub.classic.phone`: passes on its own and in the last two full runs.
 
-## 28. The `verify-and-build` workflow fails on main (since 2026-12-03, before this pass)
-`pipeline/build.py` stops with "NYC: Connecticut vanished in the partition". Commit aa26f0c added Morris County,
-Rockland County and two Connecticut planning regions as NYC context. One of them, Greater Bridgeport (09120), lies
-wholly outside the NYC window (east of -73.56, north of 41.076), so it can never be drawn. Because the build stops,
-the shipped map data was never rebuilt. When the build stops, `colorize.py` doesn't run either, so a rebuilt
-usa/world/ny would lose its neighbour colours (`ci`).
+## 28. The `verify-and-build` workflow failed on main since 2026-12-03 (resolved)
+Fixed on `fix/data-build`; every step of the workflow now passes locally:
+- `pipeline/build.py`: the NYC context list had Greater Bridgeport (CT 09120), which lies wholly outside the NYC window,
+  so the build stopped. It's removed, and Western Connecticut (09190) stays.
+- `pipeline/verify.py`: the two gaps by the new Morris County context are real rivers. The county lines run mid-river,
+  and TIGER water is cut out: the Passaic (East Hanover and Roseland) and the Pompton (Lincoln Park and Wayne). They are
+  listed in `KNOWN_NARROW_WATER`, as the Delaware at Port Jervis already was.
+- `pipeline/wiki_bundle.py`: it couldn't read the subway's map file (`KM_DATA.nysub=`). Seven correct articles whose
+  coordinate point lies off the outline are accepted by exact title (`COORD_OK`): Marshall Islands, Raleigh, Basilan,
+  Batanes, Benguet, Davao del Sur. 1012 summaries are bundled for offline cards (`web/maps/wiki.js` was empty).
 
-With 09120 removed, the build finishes, but the rebuild changes 7 shipped maps:
-- nyc and nyhd gain Morris, Rockland and Connecticut as context;
-- ny, phi, php and mnl get new centroids, and some outlines change (from build-script changes not yet shipped);
-- bag is unchanged.
+What reaches the game:
+- NYC and the historic-districts map now show Morris County, Rockland County and Western Connecticut as surrounding land
+  (as aa26f0c intended).
+- Rebuilt centroids and outlines in ny, phi, php and mnl, from the build changes since the last data commit.
+- The offline Wikipedia bundle.
 
-CI's bot commits whatever the build produces, so fixing the build would ship these geography changes live without review.
-A local run of the whole workflow with the one-line fix shows two more problems further on:
-- `pipeline/verify.py` fails on two NYC sliver gaps between the new Morris County context and Essex and Passaic
-  counties, near (-74.2806, 40.8975) and (-74.3015, 40.9996).
-- `pipeline/wiki_bundle.py` crashes with `ValueError: substring not found` in `level()`, while reading a map file
-  after nyc.
-**Recommendation:** remove "09120" from `ctx_fips` in `build_nyc`. Run `python3 pipeline/build.py` locally, review
-the new NYC context and the changed centroids with `tools/vt` (map.sweep, map.pick, flows.learn for those games), then
-commit the data together with the fix. Separately: GitHub Actions is locked on the account over billing, so no workflow
-runs until that is fixed.
+Checked:
+- the full vt tier on the rebuilt data: 0 real failures. 10 jobs timed out on a busy machine, and all 10 passed when
+  rerun alone;
+- checks, sprites, png_to_sp, egg_motion.
+
+Not checked: the iOS build. This Mac's Xcode 15.4 has no iOS simulator platform installed.
+**Still worth a look:** the new NYC surroundings and the Wikipedia cards on a phone.
 
 ## Human review before release (from cultural-reviewer)
 - Vinta: someone from Mindanao or Sulu.
