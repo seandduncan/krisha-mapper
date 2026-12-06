@@ -1,0 +1,371 @@
+# Wikipedia link verification
+
+Verified and bundled: 1012 places.
+
+All places with a title verified.
+
+## No fact card (no curated title)
+
+- nysub: 167 St has no curated Wikipedia title
+- nysub: 170 St has no curated Wikipedia title
+- nysub: Fordham Rd has no curated Wikipedia title
+- nysub: Gun Hill Rd has no curated Wikipedia title
+- nysub: Kingsbridge Rd has no curated Wikipedia title
+- nysub: Pelham Pkwy has no curated Wikipedia title
+- nysub: Prospect Av has no curated Wikipedia title
+- nysub: 18 Av has no curated Wikipedia title
+- nysub: 18 Av has no curated Wikipedia title
+- nysub: 20 Av has no curated Wikipedia title
+- nysub: 50 St has no curated Wikipedia title
+- nysub: 62 St/New Utrecht Av has no curated Wikipedia title
+- nysub: 7 Av has no curated Wikipedia title
+- nysub: 7 Av has no curated Wikipedia title
+- nysub: 79 St has no curated Wikipedia title
+- nysub: 86 St has no curated Wikipedia title
+- nysub: 86 St has no curated Wikipedia title
+- nysub: Avenue U has no curated Wikipedia title
+- nysub: Avenue U has no curated Wikipedia title
+- nysub: Bay Pkwy has no curated Wikipedia title
+- nysub: Bay Pkwy has no curated Wikipedia title
+- nysub: Bergen St has no curated Wikipedia title
+- nysub: Borough Hall/Court St has no curated Wikipedia title
+- nysub: Broadway has no curated Wikipedia title
+- nysub: Church Av has no curated Wikipedia title
+- nysub: Church Av has no curated Wikipedia title
+- nysub: Clinton-Washington Avs has no curated Wikipedia title
+- nysub: DeKalb Av has no curated Wikipedia title
+- nysub: Flushing Av has no curated Wikipedia title
+- nysub: Fort Hamilton Pkwy has no curated Wikipedia title
+- nysub: Fort Hamilton Pkwy has no curated Wikipedia title
+- nysub: Franklin Av-Medgar Evers College/Botanic Garden has no curated Wikipedia title
+- nysub: Fulton St has no curated Wikipedia title
+- nysub: Grand St has no curated Wikipedia title
+- nysub: Halsey St has no curated Wikipedia title
+- nysub: Jay St-MetroTech has no curated Wikipedia title
+- nysub: Junius St has no curated Wikipedia title
+- nysub: Kings Hwy has no curated Wikipedia title
+- nysub: Kings Hwy has no curated Wikipedia title
+- nysub: Metropolitan Av/Lorimer St has no curated Wikipedia title
+- nysub: New Lots Av has no curated Wikipedia title
+- nysub: Nostrand Av has no curated Wikipedia title
+- nysub: Pennsylvania Av has no curated Wikipedia title
+- nysub: Rockaway Av has no curated Wikipedia title
+- nysub: Saratoga Av has no curated Wikipedia title
+- nysub: Sutter Av-Rutland Rd has no curated Wikipedia title
+- nysub: Van Siclen Av has no curated Wikipedia title
+- nysub: Van Siclen Av has no curated Wikipedia title
+- nysub: W 8 St-NY Aquarium has no curated Wikipedia title
+- nysub: 103 St has no curated Wikipedia title
+- nysub: 103 St has no curated Wikipedia title
+- nysub: 116 St has no curated Wikipedia title
+- nysub: 116 St has no curated Wikipedia title
+- nysub: 125 St has no curated Wikipedia title
+- nysub: 125 St has no curated Wikipedia title
+- nysub: 125 St has no curated Wikipedia title
+- nysub: 135 St has no curated Wikipedia title
+- nysub: 14 St/6 Av has no curated Wikipedia title
+- nysub: 14 St/8 Av has no curated Wikipedia title
+- nysub: 145 St has no curated Wikipedia title
+- nysub: 145 St has no curated Wikipedia title
+- nysub: 155 St has no curated Wikipedia title
+- nysub: 181 St has no curated Wikipedia title
+- nysub: 23 St has no curated Wikipedia title
+- nysub: 23 St has no curated Wikipedia title
+- nysub: 23 St has no curated Wikipedia title
+- nysub: 28 St has no curated Wikipedia title
+- nysub: 28 St has no curated Wikipedia title
+- nysub: 34 St-Penn Station has no curated Wikipedia title
+- nysub: 42 St-Bryant Pk/5 Av has no curated Wikipedia title
+- nysub: 5 Av/59 St has no curated Wikipedia title
+- nysub: 50 St has no curated Wikipedia title
+- nysub: 7 Av has no curated Wikipedia title
+- nysub: 72 St has no curated Wikipedia title
+- nysub: 72 St has no curated Wikipedia title
+- nysub: 77 St has no curated Wikipedia title
+- nysub: 8 St-NYU has no curated Wikipedia title
+- nysub: 86 St has no curated Wikipedia title
+- nysub: 86 St has no curated Wikipedia title
+- nysub: 86 St has no curated Wikipedia title
+- nysub: 96 St has no curated Wikipedia title
+- nysub: 96 St has no curated Wikipedia title
+- nysub: 96 St has no curated Wikipedia title
+- nysub: Broadway-Lafayette St/Bleecker St has no curated Wikipedia title
+- nysub: Brooklyn Bridge-City Hall/Chambers St has no curated Wikipedia title
+- nysub: Canal St has no curated Wikipedia title
+- nysub: Canal St has no curated Wikipedia title
+- nysub: Cathedral Pkwy (110 St) has no curated Wikipedia title
+- nysub: Chambers St/WTC/Park Place/Cortlandt St has no curated Wikipedia title
+- nysub: Dyckman St has no curated Wikipedia title
+- nysub: Lexington Av/51-53 Sts has no curated Wikipedia title
+- nysub: Lexington Av/59 St has no curated Wikipedia title
+- nysub: Rector St has no curated Wikipedia title
+- nysub: Spring St has no curated Wikipedia title
+- nysub: Times Sq-42 St/Port Authority Bus Terminal has no curated Wikipedia title
+- nysub: Wall St has no curated Wikipedia title
+- nysub: Whitehall St-South Ferry has no curated Wikipedia title
+- nysub: 104 St has no curated Wikipedia title
+- nysub: 111 St has no curated Wikipedia title
+- nysub: 111 St has no curated Wikipedia title
+- nysub: 36 St has no curated Wikipedia title
+- nysub: 39 Av-Dutch Kills has no curated Wikipedia title
+- nysub: 63 Dr-Rego Park has no curated Wikipedia title
+- nysub: 75 St-Elderts Ln has no curated Wikipedia title
+- nysub: Court Sq-23 St has no curated Wikipedia title
+- nysub: Jackson Hts-Roosevelt Av/74 St-Broadway has no curated Wikipedia title
+- nysub: Woodhaven Blvd has no curated Wikipedia title
+- nyhd: Greenwich Village has no curated Wikipedia title
+- nyhd: New York City Farm Colony-Seaview Hospital has no curated Wikipedia title
+- nyhd: Upper West Side/Central Park West has no curated Wikipedia title
+- nyhd: Addisleigh Park has no curated Wikipedia title
+- nyhd: African Burial Ground & The Commons has no curated Wikipedia title
+- nyhd: Albemarle-Kenmore Terraces has no curated Wikipedia title
+- nyhd: Alice and Agate Courts has no curated Wikipedia title
+- nyhd: Audubon Park has no curated Wikipedia title
+- nyhd: Audubon Terrace has no curated Wikipedia title
+- nyhd: Bay Ridge Parkway-Doctors' Row has no curated Wikipedia title
+- nyhd: Bedford has no curated Wikipedia title
+- nyhd: Bedford Stuyvesant/Expanded Stuyvesant Heights has no curated Wikipedia title
+- nyhd: Bertine Block has no curated Wikipedia title
+- nyhd: Beverley Square West has no curated Wikipedia title
+- nyhd: Boerum Hill has no curated Wikipedia title
+- nyhd: Borough Hall Skyscraper has no curated Wikipedia title
+- nyhd: Brooklyn Academy of Music has no curated Wikipedia title
+- nyhd: Brooklyn Heights has no curated Wikipedia title
+- nyhd: Cambria Heights-222nd Street has no curated Wikipedia title
+- nyhd: Cambria Heights-227th Street has no curated Wikipedia title
+- nyhd: Carnegie Hill has no curated Wikipedia title
+- nyhd: Carroll Gardens has no curated Wikipedia title
+- nyhd: Central Harlem – West 130th-132nd Streets has no curated Wikipedia title
+- nyhd: Central Ridgewood has no curated Wikipedia title
+- nyhd: Central Sunset Park has no curated Wikipedia title
+- nyhd: Charlton-King-Vandam has no curated Wikipedia title
+- nyhd: Chelsea has no curated Wikipedia title
+- nyhd: Chester Court has no curated Wikipedia title
+- nyhd: Clay Avenue has no curated Wikipedia title
+- nyhd: Clinton Hill has no curated Wikipedia title
+- nyhd: Cobble Hill has no curated Wikipedia title
+- nyhd: Crown Heights North has no curated Wikipedia title
+- nyhd: DUMBO has no curated Wikipedia title
+- nyhd: Ditmas Park has no curated Wikipedia title
+- nyhd: Ditmas Park West has no curated Wikipedia title
+- nyhd: Dorrance Brooks Square has no curated Wikipedia title
+- nyhd: Douglaston has no curated Wikipedia title
+- nyhd: Douglaston Hill has no curated Wikipedia title
+- nyhd: East 10th Street has no curated Wikipedia title
+- nyhd: East 17th Street / Irving Place has no curated Wikipedia title
+- nyhd: East 25th Street has no curated Wikipedia title
+- nyhd: East Village / Lower East Side has no curated Wikipedia title
+- nyhd: Eberhard Faber Pencil Company has no curated Wikipedia title
+- nyhd: Ellis Island has no curated Wikipedia title
+- nyhd: Fieldston has no curated Wikipedia title
+- nyhd: Fillmore Place has no curated Wikipedia title
+- nyhd: Fiske Terrace-Midwood Park has no curated Wikipedia title
+- nyhd: Fort Greene has no curated Wikipedia title
+- nyhd: Fort Totten has no curated Wikipedia title
+- nyhd: Fraunces Tavern Block has no curated Wikipedia title
+- nyhd: Fulton Ferry has no curated Wikipedia title
+- nyhd: Gansevoort Market has no curated Wikipedia title
+- nyhd: Governors Island has no curated Wikipedia title
+- nyhd: Gramercy Park has no curated Wikipedia title
+- nyhd: Grand Concourse has no curated Wikipedia title
+- nyhd: Greenpoint has no curated Wikipedia title
+- nyhd: Hamilton Heights has no curated Wikipedia title
+- nyhd: Hamilton Heights/Sugar Hill has no curated Wikipedia title
+- nyhd: Hamilton Heights/Sugar Hill Northeast has no curated Wikipedia title
+- nyhd: Hamilton Heights/Sugar Hill Northwest has no curated Wikipedia title
+- nyhd: Hardenbergh/Rhinelander has no curated Wikipedia title
+- nyhd: Henderson Place has no curated Wikipedia title
+- nyhd: Hunters Point has no curated Wikipedia title
+- nyhd: Jackson Heights has no curated Wikipedia title
+- nyhd: Jumel Terrace has no curated Wikipedia title
+- nyhd: Ladies' Mile has no curated Wikipedia title
+- nyhd: Lamartine Place has no curated Wikipedia title
+- nyhd: Linden Street has no curated Wikipedia title
+- nyhd: Longwood has no curated Wikipedia title
+- nyhd: MacDougal-Sullivan Gardens has no curated Wikipedia title
+- nyhd: Madison Square North has no curated Wikipedia title
+- nyhd: Manhattan Avenue has no curated Wikipedia title
+- nyhd: Manida Street has no curated Wikipedia title
+- nyhd: Melrose Parkside has no curated Wikipedia title
+- nyhd: Metropolitan Museum has no curated Wikipedia title
+- nyhd: Morningside Heights has no curated Wikipedia title
+- nyhd: Morris Avenue has no curated Wikipedia title
+- nyhd: Morris High School has no curated Wikipedia title
+- nyhd: Mott Haven has no curated Wikipedia title
+- nyhd: Mott Haven East has no curated Wikipedia title
+- nyhd: Mount Morris Park has no curated Wikipedia title
+- nyhd: Murray Hill has no curated Wikipedia title
+- nyhd: NoHo has no curated Wikipedia title
+- nyhd: Noho East has no curated Wikipedia title
+- nyhd: Ocean on the Park has no curated Wikipedia title
+- nyhd: Park Avenue has no curated Wikipedia title
+- nyhd: Park Place has no curated Wikipedia title
+- nyhd: Park Slope has no curated Wikipedia title
+- nyhd: Park Terrace West-West 217th Street has no curated Wikipedia title
+- nyhd: Perry Avenue has no curated Wikipedia title
+- nyhd: Prospect Heights has no curated Wikipedia title
+- nyhd: Prospect Lefferts Gardens has no curated Wikipedia title
+- nyhd: Prospect Park South has no curated Wikipedia title
+- nyhd: Ridgewood North has no curated Wikipedia title
+- nyhd: Ridgewood South has no curated Wikipedia title
+- nyhd: Riverdale has no curated Wikipedia title
+- nyhd: Riverside Drive-West 80th-81st Street has no curated Wikipedia title
+- nyhd: Riverside-West 105th Street has no curated Wikipedia title
+- nyhd: Riverside-West End has no curated Wikipedia title
+- nyhd: Sniffen Court has no curated Wikipedia title
+- nyhd: SoHo-Cast Iron has no curated Wikipedia title
+- nyhd: South Street Seaport has no curated Wikipedia title
+- nyhd: South Village has no curated Wikipedia title
+- nyhd: St. George / New Brighton has no curated Wikipedia title
+- nyhd: St. Mark's has no curated Wikipedia title
+- nyhd: St. Nicholas has no curated Wikipedia title
+- nyhd: St. Paul's Avenue-Stapleton Heights has no curated Wikipedia title
+- nyhd: Stockholm Street has no curated Wikipedia title
+- nyhd: Stone Street has no curated Wikipedia title
+- nyhd: Stuyvesant Heights has no curated Wikipedia title
+- nyhd: Stuyvesant Square has no curated Wikipedia title
+- nyhd: Sullivan-Thompson has no curated Wikipedia title
+- nyhd: Sunnyside Gardens has no curated Wikipedia title
+- nyhd: Sunset Park 50th Street has no curated Wikipedia title
+- nyhd: Sunset Park North has no curated Wikipedia title
+- nyhd: Sunset Park South has no curated Wikipedia title
+- nyhd: Treadwell Farm has no curated Wikipedia title
+- nyhd: Tribeca East has no curated Wikipedia title
+- nyhd: Tribeca North has no curated Wikipedia title
+- nyhd: Tribeca South has no curated Wikipedia title
+- nyhd: Tribeca West has no curated Wikipedia title
+- nyhd: Tudor City has no curated Wikipedia title
+- nyhd: Turtle Bay Gardens has no curated Wikipedia title
+- nyhd: Upper East Side has no curated Wikipedia title
+- nyhd: Vinegar Hill has no curated Wikipedia title
+- nyhd: Wallabout has no curated Wikipedia title
+- nyhd: Weehawken Street has no curated Wikipedia title
+- nyhd: West 71st Street has no curated Wikipedia title
+- nyhd: West Chelsea has no curated Wikipedia title
+- nyhd: West End-Collegiate has no curated Wikipedia title
+- nyhd: Willoughby-Hart has no curated Wikipedia title
+- bag: Ambiong has no curated Wikipedia title
+- bag: Apugan-Loakan has no curated Wikipedia title
+- bag: Asin Road has no curated Wikipedia title
+- bag: Atok Trail has no curated Wikipedia title
+- bag: BGH Compound has no curated Wikipedia title
+- bag: Bakakeng Central has no curated Wikipedia title
+- bag: Bakakeng North has no curated Wikipedia title
+- bag: Balsigan has no curated Wikipedia title
+- bag: Bayan Park West has no curated Wikipedia title
+- bag: Brookspoint has no curated Wikipedia title
+- bag: Cabinet Hill-Teacher's Camp has no curated Wikipedia title
+- bag: Camp 7 has no curated Wikipedia title
+- bag: Camp Allen has no curated Wikipedia title
+- bag: Campo Filipino has no curated Wikipedia title
+- bag: Country Club Village has no curated Wikipedia title
+- bag: Cresencia Village has no curated Wikipedia title
+- bag: Lower Dagsian has no curated Wikipedia title
+- bag: Dizon Subdivision has no curated Wikipedia title
+- bag: Dominican Hill-Mirador has no curated Wikipedia title
+- bag: Dontogan has no curated Wikipedia title
+- bag: Fairview Village has no curated Wikipedia title
+- bag: Ferdinand has no curated Wikipedia title
+- bag: Gabriela Silang has no curated Wikipedia title
+- bag: Upper General Luna has no curated Wikipedia title
+- bag: Gibraltar has no curated Wikipedia title
+- bag: Greenwater Village has no curated Wikipedia title
+- bag: Guisad Central has no curated Wikipedia title
+- bag: Guisad Sorong has no curated Wikipedia title
+- bag: Happy Hollow has no curated Wikipedia title
+- bag: Hillside has no curated Wikipedia title
+- bag: Holy Ghost Extension has no curated Wikipedia title
+- bag: Holy Ghost Proper has no curated Wikipedia title
+- bag: Honeymoon has no curated Wikipedia title
+- bag: Imelda R. Marcos has no curated Wikipedia title
+- bag: Irisan has no curated Wikipedia title
+- bag: Kias has no curated Wikipedia title
+- bag: Liwanag-Loakan has no curated Wikipedia title
+- bag: Loakan Proper has no curated Wikipedia title
+- bag: Lualhati has no curated Wikipedia title
+- bag: Lucnab has no curated Wikipedia title
+- bag: Manuel A. Roxas has no curated Wikipedia title
+- bag: Middle Quezon Hill Subdivision has no curated Wikipedia title
+- bag: Military Cut-off has no curated Wikipedia title
+- bag: East Modern Site has no curated Wikipedia title
+- bag: New Lucban has no curated Wikipedia title
+- bag: Outlook Drive has no curated Wikipedia title
+- bag: Pacdal has no curated Wikipedia title
+- bag: Padre Burgos has no curated Wikipedia title
+- bag: Padre Zamora has no curated Wikipedia title
+- bag: Pinget has no curated Wikipedia title
+- bag: Pinsao Pilot Project has no curated Wikipedia title
+- bag: Pinsao Proper has no curated Wikipedia title
+- bag: Poliwes has no curated Wikipedia title
+- bag: Pucsusan has no curated Wikipedia title
+- bag: Quezon Hill Proper has no curated Wikipedia title
+- bag: Upper Quezon Hill has no curated Wikipedia title
+- bag: East Quirino Hill has no curated Wikipedia title
+- bag: Middle Quirino Hill has no curated Wikipedia title
+- bag: Upper Quirino-Magsaysay has no curated Wikipedia title
+- bag: SLU-SVP Housing Village has no curated Wikipedia title
+- bag: Saint Joseph Village has no curated Wikipedia title
+- bag: Salud Mitra has no curated Wikipedia title
+- bag: San Luis Village has no curated Wikipedia title
+- bag: San Roque Village has no curated Wikipedia title
+- bag: San Vicente has no curated Wikipedia title
+- bag: North Sanitary Camp has no curated Wikipedia title
+- bag: Santa Escolastica has no curated Wikipedia title
+- bag: Santo Rosario has no curated Wikipedia title
+- bag: Santo Tomas Proper has no curated Wikipedia title
+- bag: Santo Tomas School Area has no curated Wikipedia title
+- bag: Scout Barrio has no curated Wikipedia title
+- bag: South Drive has no curated Wikipedia title
+- bag: Trancoville has no curated Wikipedia title
+- bag: Victoria Village has no curated Wikipedia title
+- bag: Engineers' Hill has no curated Wikipedia title
+- bag: Happy Homes has no curated Wikipedia title
+- bag: Rizal Monument Area has no curated Wikipedia title
+- bag: A. Bonifacio-Caguioa-Rimando has no curated Wikipedia title
+- bag: Abanao-Zandueta-Kayong-Chugum-Otek has no curated Wikipedia title
+- bag: Alfonso Tabora has no curated Wikipedia title
+- bag: Andres Bonifacio has no curated Wikipedia title
+- bag: Aurora Hill Proper has no curated Wikipedia title
+- bag: North Central Aurora Hill has no curated Wikipedia title
+- bag: South Central Aurora Hill has no curated Wikipedia title
+- bag: Bagong Lipunan has no curated Wikipedia title
+- bag: Bal-Marcoville has no curated Wikipedia title
+- bag: Bayan Park East has no curated Wikipedia title
+- bag: Bayan Park Village has no curated Wikipedia title
+- bag: Brookside has no curated Wikipedia title
+- bag: Camdas Subdivision has no curated Wikipedia title
+- bag: Camp 8 has no curated Wikipedia title
+- bag: City Camp Central has no curated Wikipedia title
+- bag: City Camp Proper has no curated Wikipedia title
+- bag: DPS Area has no curated Wikipedia title
+- bag: Upper Dagsian has no curated Wikipedia title
+- bag: General Emilio F. Aguinaldo has no curated Wikipedia title
+- bag: Lower General Luna has no curated Wikipedia title
+- bag: Harrison-Claudio Carantes has no curated Wikipedia title
+- bag: Imelda Village has no curated Wikipedia title
+- bag: Kabayanihan has no curated Wikipedia title
+- bag: Kagitingan has no curated Wikipedia title
+- bag: Kayang Extension has no curated Wikipedia title
+- bag: Kayang-Hilltop has no curated Wikipedia title
+- bag: Lopez Jaena has no curated Wikipedia title
+- bag: Lourdes Subdivision Extension has no curated Wikipedia title
+- bag: Lower Lourdes Subdivision has no curated Wikipedia title
+- bag: Lourdes Subdivision Proper has no curated Wikipedia title
+- bag: MRR-Queen of Peace has no curated Wikipedia title
+- bag: Magsaysay Private Road has no curated Wikipedia title
+- bag: Lower Magsaysay has no curated Wikipedia title
+- bag: Upper Magsaysay has no curated Wikipedia title
+- bag: Malcolm Square-Perfecto has no curated Wikipedia title
+- bag: Upper Market Subdivision has no curated Wikipedia title
+- bag: West Modern Site has no curated Wikipedia title
+- bag: Palma-Urbano has no curated Wikipedia title
+- bag: Phil-Am has no curated Wikipedia title
+- bag: Lower Quirino Hill has no curated Wikipedia title
+- bag: West Quirino Hill has no curated Wikipedia title
+- bag: Lower Rock Quarry has no curated Wikipedia title
+- bag: Middle Rock Quarry has no curated Wikipedia title
+- bag: Upper Rock Quarry has no curated Wikipedia title
+- bag: San Antonio Village has no curated Wikipedia title
+- bag: South Sanitary Camp has no curated Wikipedia title
+- bag: Slaughter House Area has no curated Wikipedia title
+- bag: Teodora Alonzo has no curated Wikipedia title

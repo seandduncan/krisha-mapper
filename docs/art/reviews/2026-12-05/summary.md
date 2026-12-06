@@ -94,8 +94,9 @@ All are plain CLI tools with exit codes:
 - Full vt tier on main (55e1a86): 3149 pass, 0 fail, 0 changed, 0 new (885 goldens skipped on this Mac). The four
   failures main already had are fixed (decisions-needed item 27).
 - CI: GitHub Actions can't start jobs while the account is locked over billing, so the workflows were run locally.
-  `checks` and `sprites` pass. `verify-and-build` fails at `pipeline/build.py`, as it has on main since aa26f0c
-  (2026-12-03). Fixing it ships unreviewed geography changes in 7 maps, so it's left for Sean as decisions-needed item 28.
+  `checks`, `sprites` and `verify-and-build` (build, verify, Wikipedia bundle, verify again) all pass after the data fixes
+  in decisions-needed item 28. The iOS build step couldn't run here: this Mac's Xcode 15.4 has no iOS simulator platform
+  installed.
 
 ## 5. Toolkit usage
 See `toolkit-usage.md`.
@@ -105,7 +106,7 @@ See `toolkit-usage.md`.
 - 16: the flag sun, option B.
 - 19: drawing the UI font in Aseprite.
 - 21: landscape on iPhone.
-- 28: the data build that fails on main (CI's `verify-and-build`).
+- 28: the data build, fixed: check the new NYC surroundings and the offline Wikipedia cards.
 - Human reviewers before release.
 
 ## 7. Ideas

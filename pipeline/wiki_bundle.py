@@ -10,7 +10,7 @@ reports/wikipedia.md listing anything that failed and needs a human decision.
 
 Run:  python3 pipeline/wiki_bundle.py      (needs internet, ~5-10 minutes)
 """
-import json, math, os, sys, time, urllib.parse, urllib.request
+import json, math, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS = os.path.join(ROOT, "web", "maps")
@@ -18,6 +18,17 @@ UA = {"User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-map
       "Api-User-Agent": "KrishaMapper/1.0 (https://github.com/seandduncan/krisha-mapper)"}
 LEVELS = ["world", "usa", "usc", "ny", "nyc", "nysub", "nyhd", "phi", "php", "mnl", "bag"]
 # How far (degrees) an article's coordinates may sit outside the drawn shape (coastal capitals, simplified coastlines)
+# checked by hand: the right article, whose single coordinate point lies off the region's outline (an island group's
+# point in the sea between its islands, a capital's point at its city hall). Only these exact titles are accepted.
+COORD_OK = {
+    ("world", "Marshall Islands"): "Marshall Islands",
+    ("usc", "Raleigh"): "Raleigh, North Carolina",
+    ("phi", "Basilan"): "Basilan",
+    ("php", "Basilan"): "Basilan",
+    ("php", "Batanes"): "Batanes",
+    ("php", "Benguet"): "Benguet",
+    ("php", "Davao del Sur"): "Davao del Sur",
+}
 TOL = {"world": 1.0, "usa": 0.5, "usc": 0.1, "nysub": 0.01, "ny": 0.05, "nyc": 0.03, "nyhd": 0.01, "phi": 0.08, "php": 0.08, "mnl": 0.02, "bag": 0.003}
 
 
@@ -40,7 +51,8 @@ def level(k):
     if not os.path.exists(p):
         return None
     s = open(p, encoding="utf-8").read()
-    return json.loads(s[s.index("]=") + 2:].rstrip().rstrip(";"))
+    m = re.search(r'KM_DATA(?:\[%s\]|\.%s)\s*=' % (re.escape(json.dumps(k)), re.escape(k)), s)   # KM_DATA["k"]= or KM_DATA.k= (the subway)
+    return json.loads(s[m.end():].strip().rstrip(";"))
 
 
 def in_ring(x, y, r):
@@ -100,7 +112,7 @@ def main():
             c = s.get("coordinates")
             if c:
                 dd = dist(f["p"], c["lon"], c["lat"])
-                if dd > TOL[k]:
+                if dd > TOL[k] and COORD_OK.get((k, f["name"])) != s["title"]:
                     problems.append(f"{k}: {f['name']} -> '{s['title']}' coordinates are {dd:.3f}° outside the region"); continue
             out[k][f["id"]] = {"q": t, "t": s["title"], "x": s["extract"],
                                "u": s.get("content_urls", {}).get("mobile", {}).get("page", ""), "v": 1}

@@ -165,14 +165,14 @@
   ]
  },
  "ny_notes": [
-  "raster partition 0.001 deg; 4562 seam pixels between Census and Natural Earth filled; 199 speck pixels merged"
+  "raster partition 0.001 deg; 10211 seam pixels between Census and Natural Earth filled; 220 speck pixels merged"
  ],
  "ny": {
   "required": 62,
-  "context": 7,
+  "context": 30,
   "small": 5,
-  "water": 10,
-  "bytes": 229321,
+  "water": 65,
+  "bytes": 381105,
   "view": {
    "bbox": [
     -79.7632,
@@ -206,14 +206,14 @@
   ]
  },
  "nyc_notes": [
-  "raster partition 0.0001 deg; 2023 seam pixels between NTAs and Census counties filled; 217 speck pixels merged"
+  "raster partition 0.0001 deg; 2023 seam pixels between NTAs and Census counties filled; 937 speck pixels merged"
  ],
  "nyc": {
   "required": 197,
-  "context": 74,
+  "context": 81,
   "small": 67,
   "water": 0,
-  "bytes": 318281,
+  "bytes": 388780,
   "view": {
    "bbox": [
     -74.25569,
@@ -251,10 +251,10 @@
  ],
  "php": {
   "required": 83,
-  "context": 2,
+  "context": 9,
   "small": 7,
   "water": 0,
-  "bytes": 383424,
+  "bytes": 411623,
   "view": {
    "bbox": [
     116.928,
@@ -292,10 +292,10 @@
  ],
  "phi": {
   "required": 33,
-  "context": 1,
+  "context": 8,
   "small": 18,
   "water": 0,
-  "bytes": 257564,
+  "bytes": 285763,
   "view": {
    "bbox": [
     116.9289,
@@ -334,10 +334,10 @@
  ],
  "mnl": {
   "required": 17,
-  "context": 9,
+  "context": 30,
   "small": 0,
   "water": 0,
-  "bytes": 114531,
+  "bytes": 137265,
   "view": {
    "bbox": [
     120.90639,
@@ -380,7 +380,7 @@
   "context": 19,
   "small": 51,
   "water": 0,
-  "bytes": 218013,
+  "bytes": 218018,
   "view": {
    "bbox": [
     120.543784,
@@ -415,10 +415,10 @@
  },
  "nyhd": {
   "required": 131,
-  "context": 275,
+  "context": 278,
   "small": 128,
   "water": 0,
-  "bytes": 438625,
+  "bytes": 502150,
   "view": {
    "bbox": [
     -74.144,
