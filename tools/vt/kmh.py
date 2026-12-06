@@ -18,7 +18,7 @@ PULL_CHUNK = 64      # frame planes per deflated transfer (kmh.Game.cap_stop)
 FALLBACK_GAMES = ['world', 'flg', 'usa', 'usc', 'ny', 'nyc', 'nysub', 'nyhd', 'phi', 'php', 'mnl', 'bag']
 GLOBES = {'world', 'flg', 'usa', 'usc'}
 SAME_MAP = {'flg': 'world'}   # games that are another game's map (LV src): their data is that game's file
-SCENES = {'flg': 'plaza'}     # games played in a scene over the map (World Flags: the UN plaza, js/plaza.js). Their map is another game's (SAME_MAP), tested there: the map suites skip them
+SCENES = {'flg': 'plaza'}     # games with a scene over the map (World Flags: the UN plaza, js/plaza.js: Learn, the UN button, the finale; play is on the globe). Their map is another game's (SAME_MAP), tested there: the map suites skip them
 from scenarios import VIEWPORTS
 
 _DATA = {}
@@ -135,8 +135,8 @@ class Game:
                     await self.step(50); await self.frames(1)
             await pg.wait_for_function(idle, timeout=30000)
         await pg.click('#clearn' if mode == 'learn' else '#cplay')
-        if self.game in SCENES:   # the globe flies to the scene first, then the scene dissolves in: on a frozen clock, run it
-            done = "document.querySelector('#main').classList.contains('playing') && !!window.KM_PLAZA && KM_PLAZA.covers()"
+        if self.game in SCENES:   # Learn: the globe flies to the scene first, then the scene dissolves in (play stays on the globe); on a frozen clock, run it
+            done = "document.querySelector('#main').classList.contains('playing') && !document.querySelector('#card').classList.contains('busy')" + (" && !!window.KM_PLAZA && KM_PLAZA.covers()" if mode == 'learn' else '')
             if self.clock0 and not self.app_clock:
                 for _ in range(160):
                     if await pg.evaluate(done): break

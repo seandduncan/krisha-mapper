@@ -1,7 +1,8 @@
 /* Krisha Mapper - the UN plaza: the World Flags game's scene (docs/flags.md).
 
-   Starting World Flags flies the globe down to New York and dissolves it into the plaza of the United Nations on
-   First Avenue, seen from across the street, looking east. Every country has a pole in one long row, in alphabetical
+   World Flags is played on the globe; the UN button (and Learn, and the finale) flies the globe down to New York and
+   dissolves it into the plaza of the United Nations on First Avenue, seen from across the street, looking east: where
+   the flags collected fly. Every country has a pole in one long row, in alphabetical
    order as at the real UN (Afghanistan at the north end on the left, Zimbabwe at the south end on the right). A pole
    stays bare until its country is named; then that flag is raised on it.
 
@@ -347,7 +348,8 @@ function label() {
   el.classList.toggle('hide', !on); if (!on) return;
   const l = S.api.list(), n = l.filter(o => S.api.up(o.id)).length, f = S.focus >= 0 ? l[S.focus] : null;
   el.style.top = S.B.y0 * S.px + 'px'; el.style.height = LABEL * S.px + 'px'; el.style.width = S.W * S.px + 'px'; el.style.fontSize = Math.round(Math.min(22, Math.max(13, LABEL * S.px * .42))) + 'px';
-  el.firstChild.textContent = f ? f.name : `${TAPW()} a country`; el.lastChild.textContent = `${n} / ${l.length}`;
+  /* no spoilers: an unnamed cell names nothing (docs/flags.md, "The board"); only a flag that is up says whose it is */
+  el.firstChild.textContent = f ? (S.api.up(f.id) ? f.name : 'Not named yet') : n ? `${TAPW()} a flag` : 'No flags up yet'; el.lastChild.textContent = `${n} / ${l.length}`;
 }
 const ICON_ALL = 'M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z', ICON_IN = 'M7 3h2v4h4v2H9v4H7V9H3V7h4z';
 function btnUI() { const b = $('#plzall'); if (!b) return; const on = !!S && S.view === 'board'; b.querySelector('path').setAttribute('d', on ? ICON_IN : ICON_ALL); b.setAttribute('aria-label', on ? 'Back to the street' : 'Show all flags'); b.setAttribute('aria-pressed', String(on)) }
@@ -397,14 +399,14 @@ function bind() {
       if (q < .8 && S.view === 'street') { S.pinch = null; overview(true) } else if (q > 1.25 && S.view === 'board' && !S.zk) { S.pinch = null; const h = boardAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if (h && !h.out) pickCell(h.i); else overview(false) } return }
     if (S.view === 'board') { if (S.zk) return; if (S.bdrag || matchMedia('(hover:hover)').matches) { const h = boardAt(e.clientX, e.clientY), i = h && !h.out ? h.i : -1; if (i !== S.focus) { S.focus = i; cv.classList.toggle('can-pick', i >= 0); kick() } } return }
     const g = S.drag;
-    if (!g) { const h = matchMedia('(hover:hover)').matches ? hit(e.clientX, e.clientY) : null, i = h && h.i !== undefined ? h.i : -1; if (i !== S.hover) { S.hover = i; cv.classList.toggle('can-pick', i >= 0); kick() } return }
+    if (!g) { const h = matchMedia('(hover:hover)').matches ? hit(e.clientX, e.clientY) : null, i = h && h.i !== undefined && S.api.up(S.api.list()[h.i].id) ? h.i : -1;   /* only a raised flag can be picked (a card) */ if (i !== S.hover) { S.hover = i; cv.classList.toggle('can-pick', i >= 0); kick() } return }
     if (Math.abs(e.clientX - g.x) > 4) g.moved = true;
     if (g.strip) { const h = hit(e.clientX, e.clientY); if (h && h.strip !== undefined) stripTo(h.strip); else if (h === null) { const r = cv.getBoundingClientRect(); stripTo(clamp(((e.clientX - r.left) / S.px - 2) / (S.W - 4), 0, 1)) } return }
     S.scroll = clamp(g.s - (e.clientX - g.x) / S.px, 0, maxScroll()); const t = now(), dt = t - g.lt; if (dt > 0) { S.vel = -((e.clientX - g.lx) / S.px) / dt * .9 + S.vel * .1; g.lx = e.clientX; g.lt = t } kick() });
   const up = e => { if (!S) return; S.pts.delete(e.pointerId); if (S.pinch) { if (S.pts.size < 2) S.pinch = null; return }
     if (S.view === 'board') { if (S.bdrag) { S.bdrag = false; if (e.type === 'pointerup' && S.focus >= 0) pickCell(S.focus) } return }
     if (!S.drag) return; const g = S.drag; S.drag = null; if (now() - g.lt > 90) S.vel = 0;
-    if (!g.moved && !g.strip) { S.vel = 0; const h = hit(e.clientX, e.clientY); if (h && h.i !== undefined) S.api.tap(S.api.list()[h.i].id) } kick() };   /* any pole: the game decides (a card, a flag to name, a country chosen) */
+    if (!g.moved && !g.strip) { S.vel = 0; const h = hit(e.clientX, e.clientY); if (h && h.i !== undefined) { const o = S.api.list()[h.i]; if (S.api.up(o.id)) S.api.tap(o.id) } } kick() };   /* a raised flag: its card. A bare pole does nothing: it never asks its flag (its place in the A-Z row would give the initial away) */
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { if (S && S.hover >= 0 && !S.drag) { S.hover = -1; cv.classList.remove('can-pick'); kick() } });
   cv.addEventListener('wheel', e => { if (!S) return; e.preventDefault();

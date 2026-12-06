@@ -1,6 +1,6 @@
 # World Flags
 
-A game next to The World in the carousel. It is played at the United Nations in New York: a flag appears in the answer panel, you type the country, and that country's flag goes up on its pole in front of the UN.
+A game next to The World in the carousel. It is played on the world's globe: a flag appears in the answer panel and you name its country, by typing it or by tapping it on the globe. Each country named gets a small pixel flag on the globe, and its flag goes up on its pole at the United Nations in New York, where the flags you have collected fly.
 
 | | |
 |---|---|
@@ -8,33 +8,40 @@ A game next to The World in the carousel. It is played at the United Nations in 
 | Places | the world game's countries, except Northern Ireland (198). It has no official flag, so it is never asked (`NO_OWN_FLAG`). England, Scotland and Wales have theirs |
 | Data | none of its own: `LV.flg.src = 'world'`, so the facts (and each place's flag file) and the answer words are the world's (`SRC(L)`) |
 | Card | the world's globe, home view, themes (`isWorld(L)`). `geo: 'world'` makes it a sibling of the world game (`docs/siblings.md`): switching between them on the carousel keeps the view and dissolves, no flight |
-| Scene | `web/js/plaza.js` (`KM_PLAZA`): the UN plaza, drawn in code |
-| Progress and best time | its own (`save.prog.flg`, `save.best.flg`), like every game. Its "How to play" is its own too (`save.tipFlag`) |
+| Scene | `web/js/plaza.js` (`KM_PLAZA`): the UN plaza, drawn in code. The collection, Learn and the finale; never where you play |
+| Progress and best time | its own (`save.prog.flg`, `save.best.flg`), like every game: **one** list of countries named, whichever way they were named. Its "How to play" is its own too (`save.tipFlag`) |
 
-## Two views, three kinds of question
+## Two ways to name a country, one count
 
-A bar at the top of the panel chooses the kind of question and the view (`save.flagQ`, `save.flagView`, both kept):
+A bar at the top of the panel chooses the kind of question (`save.flagQ`, kept): Name the flag, Find the flag, Lookalikes, and the **UN** button.
 
-| | UN plaza (by name: one A-Z row) | Globe (by place) |
-|---|---|---|
-| **Name the flag** (flag to country) | a flag is shown, you type the country. A tap on a bare pole asks that pole's flag; Skip offers another | the same, or tap the country on the globe (a wrong tap names the country tapped) |
-| **Find the flag** (country to flag) | tap any pole or type a country's name, then pick its flag from four | tap a country on the globe or type its name, then pick its flag from four |
-| **Lookalikes** | "Which one is Chad?" among two to four flags that are easy to confuse; afterwards a line says how to tell them apart | the same |
+| | |
+|---|---|
+| **Name the flag** | a flag is shown; type its country |
+| **Find the flag** | a flag is shown; tap its country on the globe. A wrong tap names the country tapped. No answer box, no keyboard |
+| **Lookalikes** | practice: "Which one is Chad?" among two to four flags that are easy to confuse; afterwards a line says how to tell them apart. It never changes the progress (it keeps a streak) |
 
-- The four flags in Find the flag always include every lookalike of the country (`web/maps/flag_lookalikes.js`, `KM_LOOKALIKES`), then flags from its continent, then any. Twins (flags identical in these files: Indonesia and Monaco, `KM_FLAG_TWINS`) are never offered against each other, and either counts as right.
-- Find the flag: right the first time names the country; right after a wrong pick counts as shown (like "Show me"). A wrong pick shows whose flag it was.
-- Lookalikes is practice: it never changes the progress. It keeps a streak.
-- The view switch: the plaza dissolves into the globe over New York, which flies out to the world; UN flies back and the plaza dissolves in. Play opens in the view last used.
-- Keys on a computer: 1-4 pick a flag tile.
-
-## How it plays
-
-- **Play** (or Learn) in the UN view flies the card's globe down to the UN (`toUN`, `UN_AT`), then the globe dissolves into the plaza from the middle of the open screen (`plazaIn`). **Back** dissolves the plaza into the globe over New York, which flies home with the card up (`plazaOut`). The card is `busy` during both flights.
-- A random country still to name is asked; its flag is shown in the panel. A right answer (or "Stuck? Show me (+30 s)") pans the row to that country's pole and raises its flag (`KM_PLAZA.raise`); the next flag is asked at once.
-- The keyboard's hide key (or dragging the panel down) hides the keyboard and keeps the flag; a tap on the answer box or the flag brings it back. Screens under 700 px tall start with it down, so the plaza keeps 40% of the screen. Escape pauses instead of clearing the flag.
+- Name the flag and Find the flag ask from the same pool (a random country not yet named) and add to the same count (`P.solved`, and `P.rev` for "Show me"): the header's `n / 198 named`. A country named one way is never asked the other way. Switching between the two keeps the flag asked.
+- Skip offers another flag. The counter's continents panel picks the next flag from one continent. "Stuck? Show me (+30 s)" works in both.
+- Lookalikes stays as optional practice. Reason: its sets are the hardest part of learning flags, and as practice it can repeat a set or ask a country already named, which a counted mode could not. The owner may want it to count; it would then need its own rule for what "named" means for a two-flag set.
+- The flags to choose from in Lookalikes always keep twins apart (flags identical in these files: Indonesia and Monaco, `KM_FLAG_TWINS`); either counts as right. Keys on a computer: 1-4 pick a flag tile.
+- The keyboard's hide key (or dragging the panel down) hides the keyboard and keeps the flag; a tap on the answer box or the flag brings it back. Screens under 700 px tall start with it down. Escape pauses instead of clearing the flag.
 - Typing, spelling help, the wrong-answer hints and the "four countries of the UK" hint are the world game's.
-- The progress counter's continents panel picks the next flag from that continent. "Find one I missed" does not exist here.
-- Learn is the plaza with every flag up. A tap on a raised flag opens its country's card, in play and in Learn.
+
+Saves from before 2026-12-05 carry over (`sanitize`): `prog.flg` is unchanged (it was already one list); `flagQ: 'pick'` (the old Find the flag: choose a country, then its flag from four) becomes `'find'`; `flagView` (the old UN or globe choice of view) is dropped.
+
+## Flags after a right answer
+
+- **On the globe:** a small pixel flag (9 x 6) on a dark pole at the country's centre, with a gold finial and a dark edge round the cloth so a white flag reads on light land (`globeFlags`). Readable, never a crowd: a flag whose box would touch one already drawn is left out (the one just named first, then the largest countries), and none is drawn near the rim. They wave for six seconds after a flag goes up, then rest, so the globe does not repaint forever (`WAVE_MS`, `WAVE_FOR`). Under reduced motion they never wave. The globe also turns to the country (`flagShow`).
+- **Where the pixels come from:** one adapter, `flagArt(code, w, h, t)` in `app.js` (also `window.KM_FLAGPX`): the Aseprite flag art (`web/js/gen/flags.js`, `KM_FLAGART.frame(code, w, h, t)`, waving) when it is there, else the plaza's reduction of the flag file (`KM_PLAZA.reduce`) with the plaza's block wave. A page opened from `file://` (the tests) may not read an SVG's pixels: a plain cloth stands in there.
+
+## The UN: the flags collected
+
+- **The UN button** (in the bar, during play): the globe flies down to the UN, the globe dissolves into the plaza (`toUN`, `plazaIn`), and every country named has its flag up. The panel shrinks to the bar and a line ("12 of 198 flags fly at the UN"); the timer waits; **Globe** (the same button) or Escape dissolves the plaza and flies out to the whole world (`leaveUN`), and the same flag is asked again.
+- **The finale:** the last country named, the globe flies to the UN and the plaza opens with every flag up; then the win dialog shows over it.
+- **Learn** is the plaza with every flag up. A tap on a raised flag opens its country's card, in Learn and at the UN. Play from Learn flies out to the globe.
+- **No spoilers.** At the UN a bare pole does nothing: a tap neither asks its flag nor shows anything (before 2026-12-05 it asked that pole's flag, so the pole's place in the A-Z row gave the answer's initial away), and only a raised flag shows a hover. On the board the label line names only countries named; an unnamed cell says "Not named yet". Checked by `flows.plaza_spoilers`.
+- **Back** at the UN dissolves the plaza into the globe over New York, which flies home with the card up (`plazaOut`). The card is `busy` during flights.
 - While the plaza is up the map sleeps under it (`update()` returns at once while `KM_PLAZA.covers()`), and the zoom buttons, minimap and map spot are hidden (`#main.plaza`).
 
 ## The plaza (`web/js/plaza.js`)
@@ -55,20 +62,28 @@ The UN buildings are drawn in code as part of the street scene, like the bench s
 
 ## The board (the roll-call board)
 
-The street is 198 poles long (about 17 phone screens). A button in the road corner (`#plzall`; or pinch in on a phone, Ctrl/Cmd + wheel or a trackpad pinch on a computer) opens the board: all 198 countries on one screen, the overview strip grown big. Small poles with small flags, A to Z in wrapped lines on dark navy, a brass plaque where each initial begins; a bare pole is a slate line, a named country has a light pole, a gold finial and its flag (reduced from the flag file like the street's, `miniPix`). A label line over its top (DOM, UI font) names the country under the finger or pointer and counts the flags up. A slate underline marks the part the street shows.
+The street is 198 poles long (about 17 phone screens). A button in the road corner (`#plzall`; or pinch in on a phone, Ctrl/Cmd + wheel or a trackpad pinch on a computer) opens the board: all 198 countries on one screen, the overview strip grown big. Small poles with small flags, A to Z in wrapped lines on dark navy, a brass plaque where each initial begins; a bare pole is a slate line, a named country has a light pole, a gold finial and its flag (reduced from the flag file like the street's, `miniPix`). A label line over its top (DOM, UI font) names the country under the finger or pointer, if it is named (an unnamed cell says only "Not named yet": no spoilers), and counts the flags up. A slate underline marks the part the street shows.
 
 - It never scrolls: its cell size is the largest of a ladder of whole-pixel sizes that fits the room (`LADDER`: flags 5x3, 4x3, 4x3 tighter, 3x2). Lines that pass the button stop short of it.
-- A tap (or press, slide and lift) on a country: the street jumps to its pole under the board, the board dissolves away from that cell (300 ms, the plaza's distance-plus-Bayer order) and the pole is lit (a palette swap and sparks). A tap on a letter goes to that letter's first country. A tap above the board, the button, pinch out, Ctrl/Cmd + wheel up or Escape closes it (Escape closes the board before it pauses the game).
-- Board = where, street = which: the board never chooses or answers; that is always the full-size pole (or a typed name).
+- A tap (or press, slide and lift) on a country: the street jumps to its pole under the board, the board dissolves away from that cell (300 ms, the plaza's distance-plus-Bayer order) and the pole is lit (a palette swap and sparks). A tap on a letter goes to that letter's first country. A tap above the board, the button, pinch out, Ctrl/Cmd + wheel up or Escape closes it (Escape closes the board before it leaves the UN).
+- Board = where, street = which: the board never chooses or answers. Neither does the street: the questions are asked on the globe.
 - Opening and closing wipe in six whole-pixel steps (180 ms). Reduced motion: cuts, and the picked pole stays lit until the next touch. While the board is up it is still (it redraws only when touched).
 - Designed by a design agent after research (semantic zoom, alphabet scrubbers, carousel and pinch studies); the spec is in the commit message of the change that added it.
 
 ## The flag in the panel
 
-`drawFlag` draws the flag file into a canvas at most 48 pixels wide and 32 high (3:2 fills it, a wider flag is less high, a narrower one less wide) inside a box of that size, shown at a whole number of device pixels per pixel (`flagScale`: about 3, 2 on a computer or a landscape phone), nearest-neighbour. Detail smaller than a pixel (a coat of arms) becomes a spot of colour: the colours and layout are what is asked.
+**The flag asked is the real flag file, not pixel art.** The owner decided this on 2026-12-05 as a deliberate exception to the pixel-art rules (`docs/art/style-guide.md`): a question about a flag must show the flag exactly, for the clearest view of its colours, layout and emblem. `drawFlag` shows the SVG in an `<img>` (`#flagc`) at its own proportions, as large as fits a fixed 3:2 box (48 x 32 units of `flagScale`: about 144 x 96 CSS pixels on a phone, 120 x 80 on a computer or a landscape phone), smooth (`image-rendering: auto`), with a faint outline so a white flag keeps its edge. The box never changes size between flags. Lookalikes' tiles show the real flags the same way. Pixel flags appear only after a correct guess (on the globe and at the UN).
 
 The web version keeps every flag it shows (`sw.js`), and the game fetches all of them one at a time in the background while it is played (`warmFlags`), so it works offline after one game.
 
 ## Tests
 
-`tools/vt` reads the game from the app (`KM_TEST.games()`). `kmh.SCENES` marks it as played in a scene: the map, motion, sprites, perf and theme checks skip it (its map is the world's, tested there), its goldens are browse and play, and `Game.enter` runs the flight and the dissolve (stepping the frozen clock). Its data checks read the world's file (`SAME_MAP`). `flows.flag_modes` covers the questions and views (a pole asks its flag; Find the flag offers Chad's lookalikes; Lookalikes explains; a tap on the globe answers; the view switch), `flows.plaza_board` the board (fits, opaque, a tap on Kenya lands on Kenya lit, Escape, Ctrl + wheel). `flows.plaza` plays it: the plaza covers the map, opaque with no partial alpha; a right answer raises that flag on screen; the row is alphabetical; a tap on the flag opens its card; Back returns to the card. `flows.learn` taps a flag in the plaza. Hooks (`?dbg`): `KM_PLAZA.state()`, `visible()`, `order()`, `hold(T)`, `panTo(i)`.
+`tools/vt` reads the game from the app (`KM_TEST.games()`). `kmh.SCENES` marks it as having a scene: the map, motion, sprites, perf and theme checks skip it (its map is the world's, tested there), its goldens are browse and play (play is the globe with the flag panel), and `Game.enter` waits for the plaza only in Learn. Its data checks read the world's file (`SAME_MAP`). Flows:
+- `flows.flag_modes`: an old save (`flagQ: 'pick'`, `flagView`, three countries) opens in Find the flag with its three; Find the flag shows the flag file and no answer box, a wrong tap names the country tapped and does not count, a right tap counts; Name the flag adds to the same count, and the header shows it; Lookalikes explains and does not count.
+- `flows.plaza`: no plaza during play; a right answer puts a flag on the globe; the UN button covers the map with the plaza (opaque, no partial alpha) with that flag on screen; a tap on it opens its card; Globe goes back to the same question; Back returns to the card.
+- `flows.plaza_spoilers` (the owner's report): pointing at or pressing an unnamed cell on the board names nothing, a tap on a bare pole does not change the question; a named cell is named.
+- `flows.plaza_board`: the board fits, opaque, a tap on Kenya lands on Kenya lit, Escape closes the board first, Ctrl + wheel opens it.
+- `flows.flag_finale`: every country named, the plaza opens with flags up, then the win dialog.
+- `flows.learn` taps a flag in the plaza.
+
+Hooks (`?dbg`): `KM_PLAZA.state()`, `visible()`, `order()`, `hold(T)`, `panTo(i)`; the globe's flags drawn are in `#pc._s.gflags`.

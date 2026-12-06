@@ -46,8 +46,9 @@
   </div>
   <div id="dock" class="dock only-play">
   <form id="sheet" class="sheet" autocomplete="off">
-    <div id="fbar" class="fbar hide"><div class="fmodes" role="group" aria-label="Question"><button type="button" data-q="flag" aria-pressed="true">Name the flag</button><button type="button" data-q="pick" aria-pressed="false">Find the flag</button><button type="button" data-q="look" aria-pressed="false">Lookalikes</button></div><button type="button" id="fview" class="fview" aria-label="Show the world map">Globe</button></div>
-    <div id="flagbox" class="flagbox hide"><canvas id="flagc" class="px" role="img" aria-label="A flag to name"></canvas></div>
+    <div id="fbar" class="fbar hide"><div class="fmodes" role="group" aria-label="Question"><button type="button" data-q="flag" aria-pressed="true">Name the flag</button><button type="button" data-q="find" aria-pressed="false">Find the flag</button><button type="button" data-q="look" aria-pressed="false">Lookalikes</button></div><button type="button" id="fun" class="fview" aria-pressed="false" aria-label="See your flags at the UN">UN</button></div>
+    <p id="funmsg" class="funmsg hide" aria-live="polite"></p>
+    <div id="flagbox" class="flagbox hide"><img id="flagc" class="wait" alt="A flag to name"></div>
     <div id="fchoices" class="fchoices hide" role="group" aria-label="Flags to choose from"></div>
     <p id="fnote" class="fnote hide" aria-live="polite"></p>
     <label id="ask" for="guess"></label>
@@ -179,7 +180,7 @@
 <div id="tip" class="over dim hide" role="dialog" aria-modal="true" aria-label="How to play"><div class="card">
   <h2>How to play</h2>
   <ol class="how"><li><b>Tap</b> a place on the map.</li><li><b>Type</b> its name and press Guess.</li><li>Name them all to win! Pinch to zoom; little squares are tiny places.</li></ol>
-  <ol class="how flaghow hide"><li><b>Look</b> at the flag.</li><li><b>Type</b> its country and press Guess.</li><li>Every country you name raises its flag at the United Nations in New York. Drag the street to walk along the row.</li></ol>
+  <ol class="how flaghow hide"><li><b>Look</b> at the flag.</li><li><b>Name the flag:</b> type its country. <b>Find the flag:</b> tap its country on the globe. Both count.</li><li>Every country you name gets its flag, on the globe and at the United Nations in New York: the <b>UN</b> button shows them all.</li></ol>
   <button id="tipok" class="btn">Got it</button>
 </div></div>
 

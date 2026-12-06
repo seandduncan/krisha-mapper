@@ -67,8 +67,11 @@ function sanitize(sv) {
   }
   if (isObj(sv.best)) for (const k of Object.keys(sv.best)) if (isGame(k) && isObj(sv.best[k]) && Number.isFinite(sv.best[k].t) && sv.best[k].t >= 0) out.best[k] = { t: sv.best[k].t, peeks: Math.max(0, +sv.best[k].peeks || 0) };
   out.cur = typeof sv.cur === 'string' && isGame(sv.cur) ? sv.cur : null;
-  if (sv.flagView === 'world') out.flagView = 'world';   /* World Flags: the view (the UN plaza or the globe) and the kind of question last chosen */
-  if (['pick', 'look'].includes(sv.flagQ)) out.flagQ = sv.flagQ;
+  /* World Flags: the kind of question last chosen. 'pick' (until 2026-12-05: choose a country, then its flag from four) is
+     now Find the flag (a flag is shown, tap its country on the globe). The old view choice (flagView: the UN or the globe)
+     is dropped: play is always on the globe, and the UN shows the flags collected. Progress (prog.flg) is one list of
+     countries named, whichever way, so it carries over as it is */
+  if (sv.flagQ === 'find' || sv.flagQ === 'pick') out.flagQ = 'find'; else if (sv.flagQ === 'look') out.flagQ = 'look';
   if (Array.isArray(sv.unlocked)) out.unlocked = sv.unlocked.filter(isGame);
   for (const k of ['sound', 'haptic', 'spell', 'timer', 'auto', 'tip', 'tipFlag', 'hello', 'dev', 'wlock']) if (k in sv) out[k] = !!sv[k];
   /* { region: theme id } (js/themes.js). themes.js loads before this file (index.html); if it ever doesn't, the raw choice is kept
@@ -1345,7 +1348,7 @@ function makeState(k, v, playing) {
   const L = LV[k], pr = progOf(k);
   return { key: k, L, preview: !playing, sel: -1, solved: new Set(playing ? pr.s : []), rev: new Set(playing ? pr.r : []),   /* the home screen shows the map blank: no hints from earlier games */
     base: pr.t || 0, t0: performance.now(), done: !!pr.done, tap: null, parts: [], dirty: true, lblDirty: true, miniDirty: true, view: v,
-    get vsel() { return this.L.flag ? (this.fq === 'pick' && this.pickF ? this.pickF.i : -1) : this.sel } };   /* the selected place as drawn: the flag game asks about a place without ever showing which */
+    get vsel() { return this.L.flag ? -1 : this.sel } };   /* the selected place as drawn: the flag game asks about a place without ever showing which */
 }
 /* in play the answer panel covers the bottom of the stage: fit and centre maps in the part above it */
 /* height of the answer panel as it is now (with the keyboard when it is up), in game pixels */
@@ -1609,7 +1612,7 @@ const step = d => { const list = games(); if (!P) return; if (busy) { pendStep +
 
 function play() {
   if (!P || busy) return; const k = P.key, L = P.L;
-  if (L.flag && flagView() === 'un' && !plazaReady()) { toUN().then(ok => { if (ok) play() }); return }   /* World Flags: the globe flies down to the UN first */
+  if (L.flag && plazaOn()) { if (!busy) leaveUN(play); return }   /* World Flags is played on the globe: from Learn at the UN, back out first */
   let pr = progOf(k);
   if (pr.done || pr.s.length + pr.r.length >= L.req.length) { pr = save.prog[k] = { s: [], r: [], t: 0 }; P.solved = new Set(); P.rev = new Set(); P.done = false }
   else { P.solved = new Set(pr.s); P.rev = new Set(pr.r); P.done = false }
@@ -1620,7 +1623,7 @@ function play() {
   $('#lname').textContent = shared ? ({ world: 'The World', usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' }[k] || CARD[k][2]) : tt;
   fitTitle();
   setMode('play'); setSel(-1); hud(); save.cur = k; persist(); blip(660, .08, 0, 'move');
-  if (L.flag) { P.kbOff = SHORT_SCREEN(); P.fq = save.flagQ || 'flag'; P.pickF = null; P.look = null; warmFlags(L); if (flagView() === 'un') plazaIn(); flagStart() }   /* the flag game: a flag to name from the start (the panel is up and the keyboard with it), in the UN plaza */
+  if (L.flag) { P.kbOff = SHORT_SCREEN(); P.fq = save.flagQ || 'flag'; P.unView = false; P.look = null; P.upAt = new Map(); warmFlags(L); flagStart() }   /* the flag game: a flag from the start (the panel is up, and the keyboard with it in Name the flag), on the globe */
   if (L.kind !== 'globe' || L.key === 'usa' || L.key === 'usc') { const h = homeView(L); if (L.kind !== 'globe') P.home = Object.assign({}, h); if (!pr.v) Object.assign(P.view, h) }   /* refit with room for the answer panel (US globes on a phone: all 50 states); [framework] P.home: the view this game opens at */
   if (L.flag ? !save.tipFlag : !save.tip) { $('#tip').dataset.kind = L.flag ? 'flag' : ''; $('.how:not(.flaghow)').classList.toggle('hide', !!L.flag); $('.flaghow').classList.toggle('hide', !L.flag); overlay('tip', true) }   /* World Flags has its own: it is played with a flag, not a map */
   if (L.kind !== 'globe' || P.view.zoom < 3) P.dirty = true;
@@ -1687,7 +1690,7 @@ function snapshot(now) {
   persist(now);
 }
 function leave() { snapshot(true) }
-function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').innerHTML = `${n} / ${N}<span class="pn"> named</span>&nbsp;▾`; if (!$('#gpanel').classList.contains('hide')) renderGroups() }
+function hud() { if (!P) return; const n = P.solved.size + P.rev.size, N = P.L.req.length; $('#lprog').innerHTML = `${n} / ${N}<span class="pn"> named</span>&nbsp;▾`; if (P.L.flag) syncFlagUI(); if (!$('#gpanel').classList.contains('hide')) renderGroups() }
 let askNote = '', askT = 0;
 function say(msg, kind, ms) { if (P) P.confirm = null; askNote = msg; const a = $('#ask'); a.textContent = msg; a.className = kind || ''; clearTimeout(askT); askT = setTimeout(() => { askNote = ''; if (P) setAsk() }, ms || 2400) }
 /* spelling help: the typed answer struck through, the name it matched beside it. Only while this shows does a second Guess accept it */
@@ -1703,10 +1706,12 @@ function endConfirm() { clearTimeout(askT); askNote = ''; if (P) { P.confirm = n
 const TAP = matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Click' : 'Tap', tap_ = TAP.toLowerCase();   /* the right verb for a mouse or a finger */
 function setAsk() { if (!P || askNote) return; const a = $('#ask'), on = P.sel >= 0, an = /^[aeiou]/i.test(P.L.unit) ? 'an' : 'a'; a.className = on ? 'on' : ''; a.textContent = flagMode() ? flagAsk() : on ? (LY(P.L) && LY(P.L).ask ? LY(P.L).ask(P.L.feats[P.sel]) : `Which ${P.L.unit} is this?`) : `${TAP} ${an} ${P.L.unit} on the map`; }
 /* ---------- the flag game (docs/flags.md) ----------
-   The same globe and countries as the world game. A flag is shown in the answer panel and you type the country; the map never
-   shows which place is asked (P.vsel), a tap on an unnamed country does nothing, and a right answer fills the country in and
-   turns the globe to it. The next flag comes at once, at random from the countries still to name. */
-const FLAG_W = 48, FLAG_H = 32, FLAG_MIN = 20;   /* the flag is drawn at most this many pixels wide and high (by its shape, 3:2 fills it; wider ones are less high), then shown at whole device pixels per pixel (3 css pixels on a phone, 2 on a computer or a landscape phone) */
+   The same globe and countries as the world game, played on the globe. A flag is shown in the answer panel: in Name the
+   flag you type its country, in Find the flag you tap its country on the globe. Either way the country counts once, in one
+   list (P.solved, P.rev: save.prog.flg). The map never shows which place is asked (P.vsel). A right answer turns the globe
+   to the country and a small pixel flag goes up on it. The next flag comes at once, at random from the countries still to
+   name. The UN plaza (js/plaza.js) is where the flags collected fly: the UN button, Learn, and the finale. */
+const FLAG_W = 48, FLAG_H = 32;   /* the panel's flag box, in units of flagScale(): 3:2 */
 const flagImgs = new Map(); let flagTok = 0;
 const flagUrl = c => 'flags/' + c + (/\.\w+$/.test(c) ? '' : '.svg');
 function flagImg(c) {
@@ -1714,17 +1719,23 @@ function flagImg(c) {
   p = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { flagImgs.delete(c); no(new Error('flag')) }; im.src = flagUrl(c) }); flagImgs.set(c, p); return p;
 }
 const flagMode = () => !!(P && P.L.flag && !P.learn && !P.done && !P.preview);
-function flagScale() {   /* css pixels per flag pixel: a whole number of device pixels, about 3 on a phone (2 on a landscape phone) */
-  const dpr = devicePixelRatio || 1, small = matchMedia('(orientation:landscape) and (max-height:500px)').matches || matchMedia('(hover:hover) and (pointer:fine)').matches || Math.min(innerWidth, innerHeight) >= 700 || innerHeight < 600;   /* (a tablet's UI zoom would make it huge; a small phone has no room) */   /* a landscape phone or a computer: no keyboard to share the height with, but less of it to spare */
-  return Math.max(1, Math.round((small ? 2 : 3) * (UI || 1) * dpr)) / dpr;
+function flagScale() {   /* css pixels per box unit: about 3 on a phone, 2.5 on a computer or a landscape phone */
+  const small = matchMedia('(orientation:landscape) and (max-height:500px)').matches || matchMedia('(hover:hover) and (pointer:fine)').matches || Math.min(innerWidth, innerHeight) >= 700 || innerHeight < 600;   /* (a tablet's UI zoom would make it huge; a small phone has no room) */
+  return (small ? 2.5 : 3) * (UI || 1);
+}
+/* The flag asked is the real flag file, not pixel art: the owner's decision (2026-12-05, docs/flags.md "The flag in the
+   panel"), a deliberate exception to the style guide. The SVG is shown as it is, at its own shape, as large as fits the box,
+   drawn smooth by the browser at any zoom. Pixel flags appear only once a country is named (on the globe and at the UN). */
+function fitFlag(el, im, bw, bh) {
+  const ar = (im.naturalWidth || 3) / (im.naturalHeight || 2), w = Math.min(bw, bh * ar), h = w / ar;
+  el.style.width = Math.round(w) + 'px'; el.style.height = Math.round(h) + 'px';
 }
 async function drawFlag(f) {
-  const cv = $('#flagc'), tok = ++flagTok, c = P && P.L.fcode && P.L.fcode[f.id]; if (!c) return;
-  let im; try { im = await flagImg(c) } catch (e) { if (tok === flagTok) cv.width = cv.width; return }   /* a flag that cannot load: an empty box, never the last flag */
+  const el = $('#flagc'), tok = ++flagTok, c = P && P.L.fcode && P.L.fcode[f.id]; if (!c) return;
+  el.classList.add('wait');   /* never the last flag while the next one loads */
+  let im; try { im = await flagImg(c) } catch (e) { return }   /* a flag that cannot load: an empty box */
   if (tok !== flagTok || !P) return;
-  const ar = (im.naturalWidth || 3) / (im.naturalHeight || 2), w = ar >= FLAG_W / FLAG_H ? FLAG_W : Math.max(FLAG_MIN, Math.round(FLAG_H * ar)), h = ar >= FLAG_W / FLAG_H ? Math.max(FLAG_MIN, Math.round(FLAG_W / ar)) : FLAG_H;
-  cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
-  g.drawImage(im, 0, 0, w, h); const k = flagScale(); cv.style.width = w * k + 'px'; cv.style.height = h * k + 'px'; LAY = null; wake();
+  const k = flagScale(); fitFlag(el, im, FLAG_W * k, FLAG_H * k); el.src = im.src; el.classList.remove('wait'); LAY = null; wake();
 }
 /* the web version keeps a flag once seen (sw.js): the flag game asks for all of them, one at a time while it is played, so it works offline after one game */
 let flagWarm = 0;
@@ -1733,9 +1744,9 @@ function warmFlags(L) {
   const next = () => { if (i >= codes.length) return; flagImg(codes[i++]).catch(() => {}).then(() => setTimeout(next, 60)) }; setTimeout(next, 1500);
 }
 function syncFlag() {
-  syncFlagUI(); const on = flagMode() && P.fq === 'flag' && P.sel >= 0, box = $('#flagbox'), cv = $('#flagc'); box.classList.toggle('hide', !on); $('#main').classList.toggle('flagging', flagMode());
+  syncFlagUI(); const on = flagMode() && P.fq !== 'look' && !P.unView && P.sel >= 0, box = $('#flagbox'); box.classList.toggle('hide', !on); $('#main').classList.toggle('flagging', flagMode());
   if (!on) { flagTok++; return }
-  const k = flagScale(); box.style.width = FLAG_W * k + 4 + 'px'; box.style.height = FLAG_H * k + 4 + 'px'; if (!cv.style.width) { cv.style.width = FLAG_W * k + 'px'; cv.style.height = FLAG_H * k + 'px' }   /* a fixed box, whatever the flag's shape: the panel never changes size between flags or while one loads */
+  const k = flagScale(); box.style.width = Math.round(FLAG_W * k) + 4 + 'px'; box.style.height = Math.round(FLAG_H * k) + 4 + 'px';   /* a fixed box, whatever the flag's shape: the panel never changes size between flags or while one loads */
   drawFlag(P.L.feats[P.sel]);
 }
 /* the next flag: a random place still to name (not the one just asked), from the group when one is given */
@@ -1746,9 +1757,55 @@ function flagNext(prev, group) {
   const pool = rest.length > 1 ? rest.filter(o => !prev || o.id !== prev.id) : rest;
   setSel(pool[Math.floor(Math.random() * pool.length)].i, true);
 }
-/* ---------- the UN plaza (js/plaza.js): where World Flags is played ----------
-   Play (or Learn) flies the globe down to the UN headquarters in New York, then the globe dissolves into the plaza,
-   where a flag goes up for every country named. Back dissolves it into the globe again, which flies home. */
+/* ---------- pixel flags once a country is named ----------
+   One door for every pixel flag drawn after a right answer: the Aseprite flag art (web/js/gen/flags.js, KM_FLAGART, waving)
+   when it is there, else the plaza's reduction of the flag file (KM_PLAZA.reduce) with the plaza's simple wave (the fly end,
+   the last third, drops a pixel as a block). Returns a canvas of w x h + 1 rows (the wave's drop), or null while loading. */
+const FPX = new Map();
+function flagArt(code, w, h, t) {
+  if (!code) return null;
+  if (window.KM_FLAGART && KM_FLAGART.has(code)) { const r = KM_FLAGART.frame(code, w, h, t || 0); if (!r) return null; if (r.getContext) return r; const k = 'a' + code + w + 'x' + h, cv = FPX.get(k) || document.createElement('canvas'); FPX.set(k, cv); cv.width = r.width; cv.height = r.height; cv.getContext('2d').putImageData(r, 0, 0); return cv }
+  const key = code + ':' + w + 'x' + h; let e = FPX.get(key);
+  if (!e) { e = { d: null }; FPX.set(key, e); flagImg(code).then(im => { e.f = []; try { e.d = KM_PLAZA.reduce(im, w, h) } catch (x) { e.d = plainCloth(w, h) } if (P) { P.redraw = true; wake() } }).catch(() => FPX.delete(key)) }   /* (a page opened from file://, as the tests do, may not read the flag's pixels: a plain cloth stands in) */
+  if (!e.d) return null; const ph = REDUCED || t == null ? 0 : (Math.sin(t * 3.1) > .35 ? 1 : 0);
+  if (!e.f[ph]) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h + 1; const g = cv.getContext('2d'), im = g.createImageData(w, h + 1), fly = Math.ceil(w * 2 / 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (!e.d[o + 3]) continue; const dy = ph && x >= fly ? 1 : 0, q = ((y + dy) * w + x) * 4, f = dy ? .85 : 1; im.data[q] = e.d[o] * f; im.data[q + 1] = e.d[o + 1] * f; im.data[q + 2] = e.d[o + 2] * f; im.data[q + 3] = 255 }
+    g.putImageData(im, 0, 0); e.f[ph] = cv }
+  return e.f[ph];
+}
+function plainCloth(w, h) { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { const x = i % w, c = x === w - 1 ? [196, 198, 214] : [233, 228, 230]; d.set(c, i * 4); d[i * 4 + 3] = 255 } return d }
+window.KM_FLAGPX = flagArt;   /* for the plaza, once its flags go through the same door */
+/* the globe: a small flag on a pole at every country named, the pole's foot on the country's centre. Readable, never a crowd:
+   a flag whose box would touch one already drawn is left out (the one just named first, then the biggest countries), and
+   none is drawn near the globe's rim. They wave for a few seconds after a flag goes up, then rest (no endless repaint). */
+const GF_W = 9, GF_H = 6, WAVE_MS = 220, WAVE_FOR = 6000;
+function globeFlags(s, L, v, st, t) {
+  const c = s.ctx, up = st.upAt || new Map(), named = L.req.filter(f => f.c && (st.solved.has(f.id) || st.rev.has(f.id)));
+  if (!named.length) return; c.imageSmoothingEnabled = false;
+  const rank = f => up.has(f.id) ? -up.get(f.id) : -landDeg(f) * 1e-6;   /* the latest first, then by land */
+  named.sort((a, b) => rank(a) - rank(b));
+  const boxes = [], waving = st.waveTo > t, ph = waving ? (t / WAVE_MS | 0) : null; s.gflags = [];
+  for (const f of named) {
+    const [x0, y0, z] = gproj(v, f.c[0], f.c[1], s.W, s.H); if (z < .35) continue;
+    const X = Math.round(x0), Y = Math.round(y0), top = Y - GF_H - 4, bx = [X - 1, top - 1, X + GF_W + 2, Y];
+    if (bx[0] < 0 || bx[2] >= s.W || bx[1] < (s.top || 0)) continue;
+    if (boxes.some(b => bx[0] <= b[2] && bx[2] >= b[0] && bx[1] <= b[3] && bx[3] >= b[1])) continue;
+    const fl = flagArt(L.fcode && L.fcode[f.id], GF_W, GF_H, ph == null ? null : ph * WAVE_MS / 1000 + f.i * .37); if (!fl) continue;
+    boxes.push(bx); s.gflags.push({ id: f.id, x: X, y: top });
+    c.fillStyle = 'rgb(28,22,30)'; c.fillRect(X - 1, Y, 3, 1); c.fillRect(X, top - 1, 1, Y - top + 1);   /* the foot and the pole, dark */
+    c.fillStyle = 'rgb(232,194,90)'; c.fillRect(X, top - 1, 1, 1);   /* a gold finial */
+    c.fillStyle = 'rgb(28,22,30)'; c.fillRect(X + 1, top - 1, GF_W + 2, GF_H + 2);   /* a dark edge round the flag, so a white flag reads on light land */
+    c.drawImage(fl, X + 2, top);
+  }
+}
+function flagUp(f) {   /* a country just named: its flag goes up (the plaza when it is open, else the globe) and the globe turns to it */
+  if (P.upAt) P.upAt.set(f.id, performance.now()); P.waveTo = performance.now() + WAVE_FOR;
+  if (plazaOn()) KM_PLAZA.raise(f.id); else flagShow(f);
+}
+/* ---------- the UN plaza (js/plaza.js): where the flags collected fly ----------
+   During play the UN button flies the globe down to the UN headquarters in New York, then the globe dissolves into the
+   plaza: every country named has its flag up. Back to the globe dissolves it again and flies out (the timer waits meanwhile).
+   Learn is the plaza with every flag up, and the finale: the last country named, the globe flies there. */
 const UN_AT = [-73.968, 40.749, 12];
 const plazaOn = () => !!(window.KM_PLAZA && KM_PLAZA.isOpen());
 const plazaReady = () => !window.KM_PLAZA || plazaOn() || !!(P && P.atUN);
@@ -1756,12 +1813,12 @@ const plazaApi = () => ({
   list: () => P && P.L.flag ? P.L.req.map(f => ({ id: f.id, name: f.name, code: P.L.fcode && P.L.fcode[f.id] })) : [],
   up: id => !!P && (P.solved.has(id) || P.rev.has(id)),
   tap: id => { const f = P && P.L.req.find(o => o.id === id); if (f) flagTap(f) },
-  sel: () => P && P.fq === 'pick' && P.pickF ? P.pickF.id : null,
+  sel: () => null,
   px: () => pxScale(3), top: () => lay().hdr, reduced: REDUCED,
   asleep: () => !!document.querySelector('.over.dim:not(.hide):not(#win):not(#hello):not(#tip)'),
   show: on => { $('#main').classList.toggle('plaza', on); if (!on) { P && (P.dirty = P.lblDirty = P.redraw = true); wake() } }
 });
-async function toUN() {   /* on the card's globe: fly to New York; resolves true once there */
+async function toUN() {   /* on the globe: fly to New York; resolves true once there */
   if (!P || busy || !P.L.flag) return false; busy = true; P.transit = true; $('#card').classList.add('busy');
   try { stopTweens(P.view); await flyGlobe(UN_AT) } catch (e) {}
   busy = false; $('#card').classList.remove('busy'); if (!P || !P.L.flag) return false; P.transit = false; P.atUN = true; return true;
@@ -1769,141 +1826,114 @@ async function toUN() {   /* on the card's globe: fly to New York; resolves true
 function plazaIn() {
   if (!window.KM_PLAZA || plazaOn() || !P) { P && (P.atUN = false); if (plazaOn()) KM_PLAZA.refresh(); return }
   P.atUN = false; const st = $('#stage').getBoundingClientRect(), l = lay(), y = st.top + (l.hdr + Math.max(l.hdr + 40, st.height - l.sheetH - l.kbdH)) / 2;
-  const last = [...P.solved].pop();
+  const last = P.upAt && P.upAt.size ? [...P.upAt.keys()].pop() : [...P.solved].pop();
   KM_PLAZA.open(plazaApi(), { from: [st.left + st.width / 2, y], at: last });
 }
 async function plazaOut(then) {   /* Back: the plaza dissolves into the globe over New York, which flies home with the card up */
-  busy = true; holdTimer(true); try { await KM_PLAZA.close() } catch (e) {} busy = false;
+  busy = true; holdTimer(true); try { await KM_PLAZA.close() } catch (e) {} busy = false; if (P) P.unView = false;
   const v = P && { lam: P.view.lam, phi: P.view.phi, zoom: P.view.zoom }; toBrowse();
   if (P && P.L.flag && v && !REDUCED) { busy = true; P.transit = true; $('#card').classList.add('busy'); Object.assign(P.view, v); try { const h = homeView(P.L); await flyGlobe([h.lam, h.phi, h.zoom]) } catch (e) {} if (P) { resetHome(); P.transit = false } busy = false; $('#card').classList.remove('busy'); renderCard() }
   if (typeof then === 'function') then();
 }
-/* a short screen (a small phone, a phone on its side): the keyboard and the flag panel would leave the plaza too little
+async function leaveUN(then) {   /* the plaza dissolves into the globe over New York, which flies out to the whole world */
+  busy = true; try { await KM_PLAZA.close(); const h = homeView(P.L); if (!REDUCED) await flyGlobe([h.lam, h.phi, h.zoom]); else Object.assign(P.view, h) } catch (e) {}
+  busy = false; if (P) { P.atUN = false; P.dirty = P.lblDirty = P.redraw = true } LAY = null; wake(); if (typeof then === 'function') then();
+}
+/* the UN button: see the flags collected so far, then back to the globe (the question asked waits, and so does the timer) */
+async function unView(on) {
+  if (!flagMode() || busy || !!P.unView === !!on) return;
+  P.unView = !!on; blip(440, .06, 0, 'move'); holdTimer(true); showKbd(false); syncFlag(); setAsk();
+  if (on) { if (await toUN() && P && P.unView) plazaIn() }
+  else await leaveUN();
+  if (!P) return; holdTimer(false); syncFlagUI(); if (!P.unView && P.fq !== 'look' && P.sel >= 0) setSel(P.sel, true); else setAsk();
+  if (window.KM_PLAZA) KM_PLAZA.relayout();
+}
+/* a short screen (a small phone, a phone on its side): the keyboard and the flag panel would leave the globe too little
    room, so World Flags starts with the keyboard down there; a tap on the answer box or the flag brings it up */
 const SHORT_SCREEN = () => innerHeight < 700;
-function flagKbd() { if (!flagMode() || $('#dock').classList.contains('kb-on') || !matchMedia('(pointer:coarse)').matches) return; P.kbOff = false; showKbd(true) }
+function flagKbd() { if (!flagMode() || P.fq !== 'flag' || P.unView || $('#dock').classList.contains('kb-on') || !matchMedia('(pointer:coarse)').matches) return; P.kbOff = false; showKbd(true) }
 $('#guess').addEventListener('click', flagKbd); $('#flagbox').addEventListener('click', flagKbd);
-function plazaRaise(f) { if (plazaOn()) KM_PLAZA.raise(f.id); else flagShow(f) }
 /* a right answer or "Show me": turn the globe so the country comes to the middle (the zoom stays), so you see where it is */
 function flagShow(f) {
   if (!P || !f.c || P.L.kind !== 'globe' || REDUCED) return; const v = P.view;
   tween(v, { lam: nearAngle(v.lam, f.c[0]), phi: Math.max(-70, Math.min(70, f.c[1])) }, 600).then(() => { if (P) P.lblDirty = P.dirty = true });
 }
-/* a right answer to the place asked (typed, or, in the flag game's world view, tapped) */
-/* ---------- World Flags: two views and three kinds of question (docs/flags.md) ----------
-   Views: the UN plaza (countries by name: one alphabetical row of poles) or the world (countries by place: the globe).
-   Questions, chosen in the panel's bar:
-   - Name the flag: a flag is shown; type its country, or in the world view tap it on the globe. The game offers a
-     random flag, but a tap on a bare pole (UN) asks that pole's flag, Skip offers another, and the counter's continents
-     panel picks from one continent.
-   - Find the flag: choose a country (tap a pole or a country, or type its name) and pick its flag from four. Its
-     lookalikes (maps/flag_lookalikes.js) are always among them, so the name never gives the flag away.
-   - Lookalikes: "Which one is Chad?" among two to four flags that are easy to confuse; afterwards a line says how to
-     tell them apart. Practice: it never changes the progress. */
-const flagView = () => save.flagView === 'world' ? 'world' : 'un';
+/* ---------- World Flags: three kinds of question (docs/flags.md) ----------
+   Chosen in the panel's bar (save.flagQ):
+   - Name the flag: a flag is shown; type its country.
+   - Find the flag: a flag is shown; tap its country on the globe (a wrong tap names the country tapped).
+   Both name the country, once, toward the one count. Skip offers another flag; the counter's continents panel picks from one
+   continent.
+   - Lookalikes: "Which one is Chad?" among two to four flags that are easy to confuse; afterwards a line says how to tell
+     them apart. Practice: it never changes the progress. */
 const LOOK = () => (window.KM_LOOKALIKES || []).map(g => ({ ids: g.ids.filter(id => P.L.req.some(o => o.id === id)), note: g.note })).filter(g => g.ids.length > 1);
 const twins = (a, b) => a !== b && (window.KM_FLAG_TWINS || []).some(t => t.includes(a) && t.includes(b));
 const reqById = id => P.L.req.find(o => o.id === id);
 function flagAsk() {
-  const world = flagView() === 'world';
-  if (P.fq === 'pick') return P.pickF ? `Which is the flag of ${P.pickF.name}?` : world ? `${TAP} a country on the globe, or type its name` : `${TAP} a pole, or type a country`;
+  if (P.unView) return '';
   if (P.fq === 'look') return P.look ? `Which one is ${reqById(P.look.target).name}?` : '';
-  return P.sel >= 0 ? (world ? `Which country has this flag? Type it or ${tap_} it on the globe` : 'Which country has this flag?') : '';
+  if (P.sel < 0) return '';
+  return P.fq === 'find' ? `Where is this flag from? ${TAP} its country on the globe` : 'Which country has this flag?';
 }
 function syncFlagUI() {
   const on = flagMode(), m = $('#main'); $('#fbar').classList.toggle('hide', !on);
-  if (!on) { $('#fchoices').classList.add('hide'); $('#fnote').classList.add('hide'); $('#fskip').classList.add('hide'); $('#fnext').classList.add('hide'); m.classList.remove('fchoose', 'fpick', 'flook'); return }
+  if (!on) { $('#fchoices').classList.add('hide'); $('#fnote').classList.add('hide'); $('#fskip').classList.add('hide'); $('#fnext').classList.add('hide'); $('#funmsg').classList.add('hide'); m.classList.remove('fchoose', 'ffind', 'flook', 'unview'); return }
   for (const b of $('#fbar').querySelectorAll('[data-q]')) b.setAttribute('aria-pressed', String(b.dataset.q === P.fq));
-  const w = flagView() === 'world'; $('#fview').textContent = w ? 'UN' : 'Globe'; $('#fview').setAttribute('aria-label', w ? 'Show the UN plaza' : 'Show the world map');
-  const choosing = (P.fq === 'pick' && !!P.pickF) || P.fq === 'look';
-  m.classList.toggle('fchoose', choosing); m.classList.toggle('fpick', P.fq === 'pick'); m.classList.toggle('flook', P.fq === 'look');
-  $('#fchoices').classList.toggle('hide', !choosing); $('#fskip').classList.toggle('hide', P.fq !== 'flag'); $('#fnext').classList.toggle('hide', !(P.fq === 'look' && P.look && P.look.done));
-  $('#fnote').classList.toggle('hide', !(P.fq === 'look' && P.look && P.look.done)); if (P.fq === 'look' && P.look) $('#fnote').textContent = P.look.note;
-  $('#guess').placeholder = P.fq === 'pick' ? 'Type a country' : matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Type its name, then press Enter' : 'Type its name';
-  $('#gb').textContent = P.fq === 'pick' ? 'Choose' : 'Guess';
+  const un = !!P.unView, n = P.solved.size + P.rev.size, N = P.L.req.length, fu = $('#fun');
+  fu.textContent = un ? 'Globe' : 'UN'; fu.setAttribute('aria-pressed', String(un)); fu.setAttribute('aria-label', un ? 'Back to the globe' : `See your ${n} flag${n === 1 ? '' : 's'} at the UN`);
+  $('#funmsg').classList.toggle('hide', !un); if (un) $('#funmsg').textContent = n ? `${n} of ${N} flags fly at the UN.` : 'No flags at the UN yet: name a country and its flag goes up.';
+  const choosing = P.fq === 'look' && !un;
+  m.classList.toggle('unview', un); m.classList.toggle('fchoose', choosing); m.classList.toggle('ffind', P.fq === 'find' && !un); m.classList.toggle('flook', P.fq === 'look' && !un);
+  $('#fchoices').classList.toggle('hide', !choosing); $('#fskip').classList.toggle('hide', P.fq === 'look' || un); $('#fnext').classList.toggle('hide', !(choosing && P.look && P.look.done));
+  $('#fnote').classList.toggle('hide', !(choosing && P.look && P.look.done)); if (P.fq === 'look' && P.look) $('#fnote').textContent = P.look.note;
+  $('#guess').placeholder = matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Type its name, then press Enter' : 'Type its name';
+  $('#gb').textContent = 'Guess';
 }
-/* the question in the current mode: a flag to name, a prompt to choose a country, or a lookalike set */
+/* the question in the current mode: a flag to name or find, or a lookalike set */
 function flagStart() {
-  if (!flagMode()) return; P.pickF = null; P.look = null;
-  if (P.fq === 'flag') { if (P.sel < 0) flagNext(); else setSel(P.sel, true) }
-  else if (P.fq === 'pick') { setSel(-1); P.sel = -1; showKbd(!P.kbOff); $('#gb').disabled = false; setAsk(); syncFlag() }
-  else lookNext();
+  if (!flagMode()) return; P.look = null;
+  if (P.fq === 'look') { lookNext(); return }
+  if (P.sel < 0) flagNext(); else setSel(P.sel, true);
 }
 function setFQ(q) {
-  if (!flagMode() || P.fq === q) return; P.fq = q; save.flagQ = q === 'flag' ? undefined : q; persist(); blip(520, .04, 0, 'tap');
-  P.sel = -1; flagStart(); P.redraw = P.lblDirty = true; wake();
+  if (!flagMode() || P.fq === q || P.unView) return; const was = P.fq; P.fq = q; save.flagQ = q === 'flag' ? undefined : q; persist(); blip(520, .04, 0, 'tap');
+  if (was === 'look') P.sel = -1;   /* from Lookalikes: a new flag; between Name and Find the flag asked stays */
+  say('', ''); flagStart(); P.redraw = P.lblDirty = true; LAY = null; wake();
 }
 for (const b of document.querySelectorAll('#fbar [data-q]')) b.addEventListener('click', () => setFQ(b.dataset.q));
-/* the two views: the plaza dissolves into the globe over New York, which flies out to the whole world; and back */
-async function setFView(v) {
-  if (!flagMode() || busy || flagView() === v) return; save.flagView = v === 'world' ? 'world' : undefined; persist(); syncFlagUI(); blip(440, .06, 0, 'move');
-  busy = true; holdTimer(true);
-  try {
-    if (v === 'world') { await KM_PLAZA.close(); if (!REDUCED) { const h = homeView(P.L); await flyGlobe([P.pickF && P.pickF.c ? P.pickF.c[0] : h.lam, h.phi, h.zoom]) } else Object.assign(P.view, homeView(P.L)) }
-    else { stopTweens(P.view); await flyGlobe(UN_AT); P.atUN = true; plazaIn(); if (P.pickF) KM_PLAZA.goTo(P.pickF.id) }
-  } catch (e) {}
-  busy = false; holdTimer(false); P.dirty = P.lblDirty = P.redraw = true; LAY = null; wake(); syncFlagUI(); setAsk();
-}
-$('#fview').addEventListener('click', () => setFView(flagView() === 'world' ? 'un' : 'world'));
-$('#fskip').addEventListener('click', () => { if (flagMode() && P.fq === 'flag') { const f = P.sel >= 0 ? P.L.feats[P.sel] : null; flagNext(f); blip(520, .04, 0, 'tap') } });
+$('#fun').addEventListener('click', () => { if (P) unView(!P.unView) });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && P && P.unView && flagMode() && !busy && !(window.KM_PLAZA && KM_PLAZA.view() === 'board') && !document.querySelector('.over:not(.hide)')) { e.preventDefault(); e.stopImmediatePropagation(); unView(false) } }, true);   /* Escape at the UN: back to the globe (the board, when open, closes first: js/plaza.js) */
+$('#fskip').addEventListener('click', () => { if (flagMode() && P.fq !== 'look' && !P.unView) { const f = P.sel >= 0 ? P.L.feats[P.sel] : null; flagNext(f); blip(520, .04, 0, 'tap') } });
 $('#fnext').addEventListener('click', () => { if (flagMode() && P.fq === 'look') lookNext() });
-/* a tap on a pole (UN) or on the globe (world) */
+/* a tap on a pole (the UN) or on the globe. A named country opens its card. At the UN a bare pole does nothing: it
+   neither asks nor shows anything (its place in the A-Z row would give a country's initial away) */
 function flagTap(f) {
-  if (!P || !flagMode() || busy) { if (f && P && (P.solved.has(f.id) || P.rev.has(f.id))) openWiki(f); return }
+  const named = !!(f && P && (P.solved.has(f.id) || P.rev.has(f.id)));
+  if (!P || !flagMode() || busy) { if (named) openWiki(f); return }
   if (!f || !f.req) return;
-  const named = P.solved.has(f.id) || P.rev.has(f.id);
-  if (P.fq === 'pick') { choose(f); return }
   if (named) { blip(440, .05); buzz('tap'); P.flash = { id: f.id, until: performance.now() + 2000 }; P.lblDirty = true; openWiki(f); return }
-  if (P.fq !== 'flag') return;
-  if (flagView() === 'un') { askNote = ''; clearTimeout(askT); setSel(f.i, true); blip(440, .05); buzz('tap'); return }   /* a bare pole: ask its flag */
-  if (P.sel < 0) return;
-  if (f.i === P.sel) { rightAnswer(f); return }   /* the world view: the place of the flag asked */
+  if (P.unView || P.sel < 0 || P.fq === 'look') return;
+  if (P.fq === 'flag') { say('Type its name. To tap it on the globe, choose Find the flag', '', 3200); return }
+  if (f.i === P.sel) { rightAnswer(f); return }   /* Find the flag: the country of the flag shown */
   blip(180, .18, 120, 'wrong'); buzz('error'); P.flash = { id: f.id, until: performance.now() + 1400 }; P.redraw = true; wake(); say(`That’s ${f.name}.`, 'bad');
 }
-/* Find the flag: a typed name chooses the country */
-function pickByName(txt) {
-  if (!txt.trim()) return; let typo = null;
-  for (const o of P.L.req) { const r = check(txt, o); if (r === true) { choose(o); return } if (r === 'typo' && !typo) typo = o }
-  if (typo) { choose(typo); return }
-  blip(180, .18, 120, 'wrong'); say('No country by that name here', 'bad');
-}
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
-function choose(f) {
-  P.pickF = f; P.pickTried = new Set(); $('#guess').value = ''; showKbd(false); blip(440, .05); buzz('tap');
-  const look = new Set(); for (const g of LOOK()) if (g.ids.includes(f.id)) for (const id of g.ids) if (id !== f.id && !twins(id, f.id)) look.add(id);
-  const others = shuffle([...look]).slice(0, 3), grp = groupsOf(f, P.L)[0];
-  const near = shuffle(P.L.req.filter(o => o.id !== f.id && !look.has(o.id) && !twins(o.id, f.id) && P.L.fcode[o.id] && groupsOf(o, P.L)[0] === grp));
-  const any = shuffle(P.L.req.filter(o => o.id !== f.id && !twins(o.id, f.id) && P.L.fcode[o.id]));
-  for (const o of [...near, ...any]) { if (others.length >= 3) break; if (!others.includes(o.id)) others.push(o.id) }
-  tiles(shuffle([f.id, ...others]), f.id);
-  if (plazaOn()) KM_PLAZA.goTo(f.id); else if (flagView() === 'world' && f.c) flagShow(f);
-  setAsk(); syncFlag(); P.redraw = true; wake();
-}
-/* the flags to choose from: whole device pixels per pixel, as wide as four fit in the panel */
+/* Lookalikes' flags: the real flag files (like the flag asked), as wide as four fit in the panel */
 function tiles(ids, right) {
-  const box = $('#fchoices'), dpr = devicePixelRatio || 1, w = Math.max(160, $('#sheet').clientWidth - 24), n = 4;   /* sized for four, whatever the count: the same size in every question */
-  const k = Math.max(1, Math.min(Math.round(flagScale() * dpr), Math.floor((w - (n - 1) * 8) / n / (FLAG_W + 10) * dpr))) / dpr;
+  const box = $('#fchoices'), w = Math.max(160, $('#sheet').clientWidth - 24), n = 4;   /* sized for four, whatever the count: the same size in every question */
+  const bw = Math.max(48, Math.min(FLAG_W * flagScale(), (w - (n - 1) * 8) / n - 10)), bh = bw * FLAG_H / FLAG_W;
   box.innerHTML = ''; box.dataset.right = right;
   for (const id of ids) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ftile'; b.dataset.id = id; b.setAttribute('aria-label', 'A flag');
-    const cv = document.createElement('canvas'); cv.className = 'px'; cv.width = FLAG_W; cv.height = FLAG_H; cv.style.width = FLAG_W * k + 'px'; cv.style.height = FLAG_H * k + 'px';
-    const cap = document.createElement('span'); cap.className = 'fcap'; b.append(cv, cap); box.append(b);
-    flagImg(P.L.fcode[id]).then(im => { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#fff'; g.fillRect(0, 0, FLAG_W, FLAG_H); g.drawImage(im, 0, 0, FLAG_W, FLAG_H) }).catch(() => {});
+    const fr = document.createElement('span'); fr.className = 'fimg'; fr.style.width = Math.round(bw) + 'px'; fr.style.height = Math.round(bh) + 'px';
+    const im = document.createElement('img'); im.alt = ''; im.className = 'wait'; fr.append(im);
+    const cap = document.createElement('span'); cap.className = 'fcap'; b.append(fr, cap); box.append(b);
+    flagImg(P.L.fcode[id]).then(x => { fitFlag(im, x, bw, bh); im.src = x.src; im.classList.remove('wait') }).catch(() => {});
   }
   LAY = null;
 }
 $('#fchoices').addEventListener('click', e => {
   const b = e.target.closest('.ftile'); if (!b || !flagMode() || b.disabled) return; const id = b.dataset.id, right = $('#fchoices').dataset.right, ok = id === right || twins(id, right);
-  if (P.fq === 'pick' && P.pickF) {
-    const f = P.pickF;
-    if (ok) { b.classList.add('yes'); b.querySelector('.fcap').textContent = f.name; for (const t of $('#fchoices').children) t.disabled = true;
-      const fresh = !P.solved.has(f.id) && !P.rev.has(f.id); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success');
-      if (fresh && !P.pickTried.size) { P.solved.add(f.id); after(); plazaRaise(f) } else if (fresh) { P.rev.add(f.id); after(); plazaRaise(f) }   /* right first time: named; after a wrong pick: shown, as "Show me" */
-      say(P.pickTried.size ? `That’s the one: ${f.name}.` : `Yes! That’s ${f.name}’s flag.`, 'good');
-      setTimeout(() => { if (P && P.fq === 'pick' && P.pickF === f) { P.pickF = null; if (!P.done) { showKbd(!P.kbOff); setAsk(); syncFlag(); P.redraw = true; wake() } } }, 1300) }
-    else { b.classList.add('no'); b.disabled = true; P.pickTried.add(id); b.querySelector('.fcap').textContent = reqById(id).name; blip(180, .18, 120, 'wrong'); buzz('error'); say(`No, that’s ${reqById(id).name}’s flag.`, 'bad') }
-    return;
-  }
   if (P.fq === 'look' && P.look && !P.look.done) {
     P.look.done = true; P.lookStreak = ok ? (P.lookStreak || 0) + 1 : 0;
     for (const t of $('#fchoices').children) { const tid = t.dataset.id; t.querySelector('.fcap').textContent = reqById(tid).name; if (tid === right) t.classList.add('yes'); else if (tid === id) t.classList.add('no'); t.disabled = true }
@@ -1919,11 +1949,11 @@ function lookNext() {
   const target = ids[Math.floor(Math.random() * ids.length)];
   P.look = { target, note: g.note, done: false }; P.sel = -1; showKbd(false); tiles(ids, target); say('', ''); setAsk(); syncFlag();
 }
-function rightAnswer(f) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { plazaRaise(f); flagNext(f); say(`Yes! ${f.name}!`, 'good') } else if (save.auto !== false) { say(`Yes! ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
+function rightAnswer(f) { P.solved.add(f.id); burst(th.sol[f.ci ?? f.i % 6]); blip(660, .08, 0, 'right'); setTimeout(() => blip(990, .1, 0, 'right'), 70); buzz('success'); P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { flagUp(f); flagNext(f); say(`Yes! ${f.name}!`, 'good') } else if (save.auto !== false) { say(`Yes! ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`Yes! ${f.name}!`, 'good') } } else setSel(-1) }
 function setSel(i, keep) {
   if (!keep) { askNote = ''; clearTimeout(askT); P.confirm = null }
   P.sel = i; P.redraw = true; wake(); const on = i >= 0;
-  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); kbCaps(); showKbd(on && !(P.L.flag && P.kbOff));   /* World Flags: the keyboard stays down once put down (short screens start with it down) */
+  $('#gb').disabled = $('#peek').disabled = !on; $('#guess').value = ''; $('#guess').classList.remove('stale'); $('#guess').classList.remove('typing'); kbCaps(); showKbd(on && !(P.L.flag && (P.kbOff || P.fq === 'find' || P.unView)));   /* World Flags: the keyboard stays down once put down (short screens start with it down); Find the flag is a tap, not typed */
   setAsk(); syncFlag(); $('#findbtn').classList.toggle('hide', !!(on || (P.L.flag && !P.done))); $('#peek').classList.toggle('hide', !on); $('#peek').textContent = save.timer ? 'Stuck? Show me (+30 s)' : 'Stuck? Show me';
   if (P) P.lblDirty = true;
 }
@@ -2127,7 +2157,9 @@ function win() {
   $('#wkids').innerHTML = kids.map(k => `<button class="btn" data-k="${k}">Next: ${LIST_NAME[k] || LV[k].name} · ${CARD[k] ? CARD[k][0] : ''} ›</button>`).join('');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => blip(f, .14, 0, 'win'), i * 120)); buzz('success');
   for (let i = 0; i < 8; i++) setTimeout(() => { if (!P) return; const s = $('#pc')._s; P.tap = [Math.random() * s.W, Math.random() * s.H * .5]; burst(th.sol[i % 6]) }, i * 160);
-  const wk = P.key; clearTimeout(winT); winT = setTimeout(() => { if (P && P.key === wk && mode === 'play' && P.done) overlay('win', true) }, 900);
+  const wk = P.key, shown = () => P && P.key === wk && mode === 'play' && P.done; clearTimeout(winT);
+  if (P.L.flag && !plazaOn()) { winT = setTimeout(() => { if (shown()) toUN().then(ok => { if (ok && shown()) { plazaIn(); winT = setTimeout(() => { if (shown()) overlay('win', true) }, 1400) } else if (shown()) overlay('win', true) }) }, 900); return }   /* World Flags' finale: every flag flies at the UN */
+  winT = setTimeout(() => { if (shown()) overlay('win', true) }, 900);
 }
 /* lon/lat under a game pixel on the globe (null off the globe) */
 function globeLL(gx, gy, s, v) {
@@ -2256,7 +2288,7 @@ function fitWords(h) {
 /* ---------- Learn: the whole map named, every place one tap from its card ---------- */
 function learn(finished) {
   if (!P || busy) return; const k = P.key, L = P.L;
-  if (L.flag && flagView() === 'un' && !plazaReady()) { toUN().then(ok => { if (ok) learn(finished) }); return }
+  if (L.flag && !plazaReady()) { toUN().then(ok => { if (ok) learn(finished) }); return }   /* World Flags: Learn is the UN with every flag up */
   if (mode === 'play' && !P.learn) snapshot(true);
   P.learn = true; P.preview = false; P.done = true; P.sel = -1; P.solved = new Set(L.req.map(f => f.id)); P.rev = new Set(); paused = false; syncFlag();
   $('#lname').textContent = CARD[k] ? (({ flg: 'World Flags', usa: 'US States', usc: 'State Capitals', nyc: 'NYC Neighborhoods', nysub: 'NYC Subway', nyhd: 'NYC Historic Districts', phi: 'Philippine Islands', php: 'Philippine Provinces' })[k] || CARD[k][0]) : L.name; fitTitle();
@@ -2267,7 +2299,7 @@ function learn(finished) {
     $('#dhint').textContent = `${TAP} any ${L.unit} to see its name and facts.`; $('#dnext').textContent = 'Play this map'; $('#dnext').dataset.k = '';
     $('#dnext').dataset.play = '1';
   }
-  if (L.flag && flagView() === 'un') plazaIn(); else { const h = homeView(L); P.home = Object.assign({}, h); Object.assign(P.view, h) } P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
+  if (L.flag) { P.unView = false; plazaIn() } else { const h = homeView(L); P.home = Object.assign({}, h); Object.assign(P.view, h) } P.dirty = P.lblDirty = P.miniDirty = P.redraw = true; LAY = null; wake(); hud();
 }
 $('#clearn').addEventListener('click', () => { if (busy || !P) return; learn(false) });
 const BORO = { MN: 'Manhattan', BK: 'Brooklyn', QN: 'Queens', BX: 'Bronx', SI: 'Staten Island' };
@@ -2570,7 +2602,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 for (const e of document.querySelectorAll('.zoom, #mini')) e.addEventListener('transitionend', () => { if (P) { P.lblDirty = true; wake() } });
 $('#sheet').addEventListener('submit', e => {
   if (!$('#guess').value.trim()) { e.preventDefault(); return }
-  e.preventDefault(); if (flagMode() && P.fq !== 'flag') { if (P.fq === 'pick' && !P.pickF) pickByName($('#guess').value); return }   /* Find the flag: a typed name chooses the country */
+  e.preventDefault(); if (flagMode() && (P.fq !== 'flag' || P.unView)) { $('#guess').value = ''; return }   /* World Flags: only Name the flag is typed (Find the flag is a tap on the globe) */
   if (!P || P.preview || P.sel < 0) return; const f = P.L.feats[P.sel], g = $('#guess');
   const ok = check(g.value, f);
   if (ok === 'typo' && !(P.confirm && P.confirm.id === f.id && P.confirm.v === g.value)) {   /* spelling help: show the name it matched, a second Guess confirms */
@@ -2580,7 +2612,7 @@ $('#sheet').addEventListener('submit', e => {
   if (ok) rightAnswer(f);
   else { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); blip(180, .18, 120, 'wrong'); buzz('error'); say(hint(g.value, f), 'bad'); g.classList.add('stale'); kbCaps() }
 });
-$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { plazaRaise(f); flagNext(f); say(`That one was ${f.name}.`, 'good') } else if (save.auto !== false) { say(`That one was ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
+$('#peek').addEventListener('click', () => { if (!P || P.sel < 0 || performance.now() - (P.peekT || 0) < 700) return; P.peekT = performance.now(); const f = P.L.feats[P.sel]; P.rev.add(f.id); P.base += 30000; P.flash = { id: f.id, until: performance.now() + 2600 }; after(); if (!P.done) { if (P.L.flag) { flagUp(f); flagNext(f); say(`That one was ${f.name}.`, 'good') } else if (save.auto !== false) { say(`That one was ${f.name}. Now the flashing one:`, 'good'); nextNear(f) } else { setSel(-1); say(`That one was ${f.name}.`, 'good') } } else setSel(-1) });
 $('#back').addEventListener('click', toBrowse);
 $('#pause').addEventListener('click', () => pause(true));
 $('#lprog').addEventListener('click', () => togglePanel()); $('#findbtn').addEventListener('click', () => findLeft());
@@ -2603,7 +2635,7 @@ function doneMode(on) {
 $('#wlook').addEventListener('click', () => { overlay('win', false); learn(true) });
 $('#dhome').addEventListener('click', () => { doneMode(false); toBrowse() });
 $('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k, pl = $('#dnext').dataset.play; $('#dnext').dataset.play = ''; doneMode(false);
-  if (pl && P && P.L.flag && plazaReady()) { P.learn = false; $('#main').classList.remove('finished', 'learning'); play(); return }   /* Learn, then Play, in the UN plaza: no flight out and back */
+  if (pl && P && P.L.flag && plazaOn()) { P.learn = false; $('#main').classList.remove('finished', 'learning'); play(); return }   /* Learn (at the UN), then Play: play() flies out to the globe */
   toBrowse(() => { if (pl) $('#cplay').click(); else if (k) goTo(k, true) }) });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(() => goTo(b.dataset.k, true)) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(isWorld(P.L) ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
@@ -2661,7 +2693,7 @@ $('#wdl').addEventListener('click', () => { if (navigator.onLine === false) { to
 let devTaps = 0, devShown = false, devT = 0;
 $('#ver').addEventListener('click', () => { clearTimeout(devT); devT = setTimeout(() => devTaps = 0, 1500); if (++devTaps >= 7) { devShown = true; save.dev = true; persist(); $('#devbox').classList.remove('hide'); toast('Developer options shown'); devTaps = 0 } });
 /* backups: export the saved data as a JSON file, import it again later (replaces this device's progress) */
-const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'tipFlag', 'hello', 'theme', 'wlock', 'spot', 'flagView', 'flagQ'];
+const SAVE_KEYS = ['unlocked', 'best', 'prog', 'cur', 'sound', 'sfx', 'haptic', 'spell', 'timer', 'auto', 'tip', 'tipFlag', 'hello', 'theme', 'wlock', 'spot', 'flagQ'];
 $('#sexport').addEventListener('click', async () => {
   if (P && !P.preview) snapshot(true); persist(true);
   const data = { app: 'krisha-mapper', version: 1, exported: new Date().toISOString(), save: Object.fromEntries(SAVE_KEYS.filter(k => k in save).map(k => [k, save[k]])) };
@@ -2897,12 +2929,15 @@ function update(t) {
   { const pad = window.KM_SCENE ? KM_SCENE.padFor(artNow(), HEAL_MAX) : HEAL_MAX + 2; s0Pad = pad; if (s.PAD !== pad) { padIds(s, pad); P.dirty = true } }   /* [framework] the scene's reach sets the pad */
   const ly = LY(L), marks = ly && ly.draw ? true : !P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5);
   const blink = (P.vsel >= 0 ? t / 260 | 0 : 0) + (marks ? (t / 400 | 0) * 1e6 : 0);
-  if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || t - lastPaint >= ambient() - 17) {
+  const wv = P.waveTo > t ? t / WAVE_MS | 0 : -1;   /* World Flags: a wave step of the globe's flags */
+  if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || wv !== P.wv || t - lastPaint >= ambient() - 17) {
+    P.wv = wv;
     P.blink = blink; P.redraw = false;
     if (globe) globeIds(s, L, v, t);   /* returns at once when the view has not changed */
     else if (P.dirty || !s.fr || s.fr.L !== L) { flatIds(s, L, v); P.dirty = false }   /* [framework] a slid raster equals a full draw: no redraw when the map settles */
     lastPaint = t; paint(s, P, L, t, globe);
     if (ly && ly.draw) ly.draw(s, L, P, t); else if (marks) drawMarks(s, L, v, P, t);
+    if (L.flag && globe && !P.preview) globeFlags(s, L, v, P, t);   /* World Flags: a small flag on every country named */
     drawSpot(s, t);   /* [framework] a map spot's hearts ride on the frames painted anyway */
     const c = s.ctx;
     for (let i = P.parts.length - 1; i >= 0; i--) { const p = P.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; if (--p.l < 0) { P.parts.splice(i, 1); continue } c.fillStyle = `rgb(${p.c})`; c.fillRect(p.x | 0, p.y | 0, p.z || 1, p.z || 1) }
@@ -2916,6 +2951,7 @@ function update(t) {
   let ms = ambient() - (t - lastPaint);
   if (P.vsel >= 0) ms = Math.min(ms, 260 - t % 260);
   if (marks) ms = Math.min(ms, 400 - t % 400);
+  if (P.waveTo > t) ms = Math.min(ms, WAVE_MS - t % WAVE_MS);   /* the globe's flags wave for a while after one goes up */
   return Math.max(1, ms);
 }
 
