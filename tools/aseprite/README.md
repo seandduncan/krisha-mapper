@@ -144,3 +144,11 @@ It runs automatically:
 - In CI, through `.github/workflows/art-qa.yml`.
 
 Exit code 2 means QA failures; the details are on stderr.
+
+## Pixel flags: export_flags.sh, flag_cloth.py, flags_gen.py
+
+The World Flags pixel flags (`art/flags/`, docs/flags.md "Pixel flags"). `export_flags.sh [file.aseprite ...]` exports
+the waves, the pole and the hand fixes beside themselves with `globe_frames.lua`, then runs `flags_gen.py --emit`
+(`web/js/gen/flags.js`; `--check` in CI). `flag_cloth.py` reduces `web/flags/*.svg` to the cloth atlases
+(`art/flags/cloth/`) and writes `palettes/flags-cloth.hex`; it needs Playwright. `flags_preview.py OUT.gif` draws a
+review GIF with the game's own module (needs node).

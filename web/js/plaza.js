@@ -65,12 +65,16 @@ const FONT = { A: '010101111101101', B: '110101110101110', C: '011100100100011',
   I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111101101101', N: '101111111111101', O: '010101101101010', P: '110101110100100',
   Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111' };
 
-/* ---------- the flags: each country's flag file, reduced to 9 x 6 pixels ----------
-   drawn 4x larger, then every 4 x 4 block takes its most common colour (the average of the pixels of that colour), so
-   stripes and fields stay flat and true; a block that is mostly see-through (Nepal) stays see-through */
-const FLAGS = new Map();
+/* ---------- the flags: the pixel flags of web/js/gen/flags.js (KM_FLAGART, docs/flags.md "Pixel flags") ----------
+   A country's waving 9 x 6 flag (cloth, wave and light from Aseprite art) comes from KM_FLAGART.pix; the board's small
+   still ones too. A flag the art does not have falls back to its flag file, reduced to 9 x 6 pixels: drawn 4x larger,
+   then every 4 x 4 block takes its most common colour, so stripes and fields stay flat; a block that is mostly
+   see-through stays see-through */
+const FLAGS = new Map(), ART = () => window.KM_FLAGART;
+const artHas = code => !!code && !!ART() && ART().has(code);
 function flagPix(code, done) {
-  if (!code) return null; let e = FLAGS.get(code); if (e) return e.d ? e : null;
+  if (!code) return null; if (artHas(code)) return { art: true, dom: ART().main(code) };
+  let e = FLAGS.get(code); if (e) return e.d ? e : null;
   e = { d: null }; FLAGS.set(code, e);
   const im = new Image(); im.onload = () => { try { e.im = im; e.d = reduce(im); e.dom = dominant(e.d) } catch (x) { e.d = null } done && done() }; im.onerror = () => { FLAGS.delete(code) };
   im.src = 'flags/' + code + (/\.\w+$/.test(code) ? '' : '.svg'); return null;
@@ -91,7 +95,7 @@ function reduce(im, FW_ = FW, FH_ = FH) {
   return out;
 }
 /* a flag at the board's size (5x3, 4x3 or 3x2), reduced the same way, cached per size */
-function miniPix(code, fw, fh) { const e = FLAGS.get(code); if (!e || !e.im) return null; const k = fw + 'x' + fh; e.mini = e.mini || {}; if (!e.mini[k]) { try { e.mini[k] = reduce(e.im, fw, fh) } catch (x) { return null } } return e.mini[k] }
+function miniPix(code, fw, fh) { if (artHas(code)) { const p = ART().pix(code, fw, fh, 0); if (p) return p.data } const e = FLAGS.get(code); if (!e || !e.im) return null; const k = fw + 'x' + fh; e.mini = e.mini || {}; if (!e.mini[k]) { try { e.mini[k] = reduce(e.im, fw, fh) } catch (x) { return null } } return e.mini[k] }
 function dominant(d) { const t = new Map(); let best = null; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2], c = (t.get(k) || 0) + 1; t.set(k, c); if (!best || c > best[1]) best = [k, c] } return best ? [best[0] >> 16, best[0] >> 8 & 255, best[0] & 255] : [200, 200, 200] }
 
 /* ---------- the picture ---------- */
@@ -141,8 +145,13 @@ function frame(W, H, T, st, out) {
     const fp = flagPix(it.code, st.loaded); if (!fp) continue;
     let y0 = ftop, waving = !still; const r = st.raising && st.raising.get(it.id);
     if (r !== undefined && !still) { const p = clamp((T - r) / .9, 0, 1); if (p < 1) { y0 = Math.round(gy - FH - 2 + (ftop - (gy - FH - 2)) * smooth(p, 0, 1)); waving = false } }
-    for (let fx = 0; fx < FW; fx++) {
-      /* the wave: one phase per flag; the fly end (the last three columns) drops a pixel as a block and darkens a
+    if (fp.art) {
+      /* the pixel flag: its folds travel from the hoist to the fly, one phase per flag; still while it is raised and
+         under reduced motion (the rest frame) */
+      const p = ART().pix(it.code, FW, FH, waving ? T + i * .37 : 0);
+      if (p) for (let py = 0; py < p.h; py++) for (let px = 0; px < p.w; px++) { const o = (py * p.w + px) * 4; if (p.data[o + 3]) put(x + 1 - p.x + px, y0 - p.y + py, [p.data[o], p.data[o + 1], p.data[o + 2]]) }
+    } else for (let fx = 0; fx < FW; fx++) {
+      /* a flag file (no pixel flag): the fly end (the last three columns) drops a pixel as a block and darkens a
          little, the hoist never moves, so stripes stay whole */
       const dy = waving && fx >= 6 && Math.sin(T * 3.1 + i * 1.7) > .35 ? 1 : 0;
       for (let fy = 0; fy < FH; fy++) { const o = (fy * FW + fx) * 4; if (!fp.d[o + 3]) continue; let c = [fp.d[o], fp.d[o + 1], fp.d[o + 2]];

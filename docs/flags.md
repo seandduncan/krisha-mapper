@@ -76,6 +76,71 @@ The street is 198 poles long (about 17 phone screens). A button in the road corn
 
 The web version keeps every flag it shows (`sw.js`), and the game fetches all of them one at a time in the background while it is played (`warmFlags`), so it works offline after one game.
 
+## Pixel flags
+
+Every flag outside the question panel (plaza, board, globe marker, a reward) is a waving pixel flag in the style of
+classic pixel flag icons: a cloth in two or three soft vertical folds, each fold a lit band and a shaded band across every
+stripe and emblem, a dark outline, the fly edge stepped to the wave, on a pole with a gold finial. The folds travel from
+the hoist to the fly in a loop. (The question panel shows the real flag file at full fidelity: docs/art/style-guide.md.)
+
+**How a flag is made** (hybrid; 199 hand-drawn flags at six sizes is not realistic):
+
+| Part | Source of truth | Made by |
+|---|---|---|
+| The wave of each waving size: per frame a y offset per column (the cloth's silhouette) and a light index per pixel (lit, mid, shade, deep) | `art/flags/wave-<w>x<h>.aseprite` (keys in `.png.keys.json`) | drawn in Aseprite |
+| The pole and finial: frame 1 big (gold knob, 2 px grey shaft, outline), frame 2 small (1 px shaft, gold pixel); the last row is the shaft, repeated | `art/flags/pole.aseprite` | drawn in Aseprite |
+| Each country's cloth at each size | `web/flags/<code>.svg` -> `art/flags/cloth/cloth-<w>x<h>.png` (atlas, `index.json`) | `tools/aseprite/flag_cloth.py`: Chromium draws the SVG large, each pixel snaps to the flag's own palette, each cloth pixel takes the colour that covers most of it; an emblem colour that would vanish keeps its best pixel. Never edited |
+| A flag that reads badly at a size | `art/flags/fix/<code>-<w>x<h>.aseprite` | redrawn in Aseprite in the flag's own colours (`palettes/flags-cloth.hex`, checked by `check_art.py`); wins over the atlas |
+| The light ramps | each cloth colour | `flags_gen.py`: mid is the true colour; lit lighter and a little warmer, shade and deep darker and a little cooler |
+
+`tools/aseprite/export_flags.sh` exports the `.aseprite` files (with `globe_frames.lua`) and runs
+`tools/aseprite/flags_gen.py --emit`, which writes `web/js/gen/flags.js` (data plus `tools/aseprite/flags_runtime.js`).
+`flags_gen.py --check` (CI, `sprites.yml`) fails when the module, an export or (with Aseprite installed) a `.aseprite`
+disagree. `flag_cloth.py --check` re-renders the atlases (needs Playwright). `tools/aseprite/flags_preview.py OUT.gif`
+draws a review GIF with the game's own module.
+
+**Sizes** (cloth, in game pixels; all flags are stretched to the size, as the UN flies them all at one size):
+
+| Size | Use | Motion | Box (`box(w, h)`) |
+|---|---|---|---|
+| 24 x 16 | a reward / close-up | 8 frames, 110 ms (0.88 s); two folds, crest and trough 1 px each way | 25 x 20, cloth at (0, 2) |
+| 9 x 6 | the plaza street | 6 frames, 130 ms (0.78 s); a 1 px dip that enters at the hoist | 10 x 9, cloth at (0, 1) |
+| 6 x 4 | a globe marker | 6 frames, 140 ms (0.84 s); as 9 x 6 | 7 x 7, cloth at (0, 1) |
+| 5 x 3, 4 x 3, 3 x 2 | the board | still: flat true colours, no outline | the cloth size, at (0, 0) |
+
+**Hand-corrected** (`KM_FLAGART.fixed`): United States 9x6 and 6x4 (canton and whole stripes), Canada 24x16 and 9x6
+(a maple leaf) and 6x4 (a centred red mark), Turkey 9x6 and 6x4 (crescent and star were lost), Nepal 9x6 and 6x4 (the two pennants, moon
+and sun; the outline is its border), South Korea 9x6 (taegeuk and the four trigrams), Lebanon 9x6 (thin red stripes,
+1:4:1, and the cedar), Cyprus 9x6 (the island and the olive branches), Japan 9x6 (a round disc), North
+Macedonia 9x6 and 6x4 (the sun and its rays; reduced, it was a checkerboard), Saudi Arabia 9x6 (two white lines for
+the inscription and the sword, no pseudo-letters), Tunisia 9x6 (the white disc with the red crescent). The lookalikes
+(`web/maps/flag_lookalikes.js`) needed no fix: the cloths keep each file's exact colours, so Chad's darker blue and
+deeper yellow stay apart from Romania's, Ireland and Côte d'Ivoire keep their hoist colours, and Indonesia and Monaco differ only
+in their files' reds, as the files do.
+
+**API** (`window.KM_FLAGART`, from `web/js/gen/flags.js`; stable, other code adapts to it):
+
+- `sizes` — `[[3,2],[4,3],[5,3],[6,4],[9,6],[24,16]]`. Other sizes return null.
+- `has(code)` — a pixel flag exists for this flag code (a country's `flag` field, e.g. `'fr'`, `'gb-sct'`; an extension is ignored).
+- `box(w, h)` — `{ w, h, x, y }`: the size of every frame of that cloth size (outline and wave room included) and where
+  the cloth's hoist top-left sits at rest. The pole stands in column `x - 1`.
+- `pix(code, w, h, t)` — `{ data, w, h, x, y }`: the flag at time `t` (seconds) as RGBA (`Uint8ClampedArray`, every
+  alpha 0 or 255), cached; don't write into it. Add a per-flag phase to `t` so flags don't wave in step. `t = 0` is the
+  rest frame (the middle of the cloth is lit or plain, never shaded): use it under reduced motion and while a flag is
+  being raised. A pure function of `t`.
+- `frame(code, w, h, t)` — the same as a canvas (cached; don't draw into it). Draw it at whole pixels, scaled by an
+  integer, `imageSmoothingEnabled = false`.
+- `period(w, h)` — the loop in seconds; `waves(w, h)` — whether that size moves.
+- `main(code)` — `[r, g, b]`, the cloth's most common colour (the plaza's overview strip).
+- `pole(len, big)` / `polePix(len, big)` — a pole `len` rows long with its finial on top (big: for 24x16; small: 1 px).
+  `polePix(...).x` is its column that stands at the flag box's `x - 1`.
+- `colors` — the pole's and outline's colours by key (`outline`, `gold`, `goldHi`, `goldShade`, `pole`, `poleShade`), for
+  palette swaps (a lit pole).
+- `fixed` — the hand-corrected cells, `'<code>-<w>x<h>'`.
+
+`plaza.js` draws the street's 9x6 flags (`pix`, phase `0.37 s` per pole), the board's still ones and the overview strip's
+colour (`main`) from it; a flag the art lacks falls back to its reduced flag file.
+
 ## Tests
 
 `tools/vt` reads the game from the app (`KM_TEST.games()`). `kmh.SCENES` marks it as having a scene: the map, motion, sprites, perf and theme checks skip it (its map is the world's, tested there), its goldens are browse and play (play is the globe with the flag panel), and `Game.enter` waits for the plaza only in Learn. Its data checks read the world's file (`SAME_MAP`). Flows:

@@ -16,7 +16,16 @@ The art bible for the iPhone app and the web version. Claude follows the same ru
   - **Aseprite** (`.aseprite` under `art/` is the source of truth): Sean and Krisha, in the Easter egg and anywhere else
     they appear, hand-animated frame by frame (walk, idle, glance, turn, lean, kiss, settle, with secondary motion in hair
     and clothes); the iconic landmarks (Statue of Liberty, Brooklyn Bridge, One WTC, Empire State, Chrysler...); the UI
-    panels, buttons and font; the app icon.
+    panels, buttons and font; the app icon; and, by owner decision (2026-12-05), the World Flags pixel flags: the wave of
+    each cloth size, the pole and finial, and the hand-corrected flags (`art/flags/`; docs/flags.md, "Pixel flags").
+    The 199 country flags are a hybrid: each cloth is reduced from its flag file (`web/flags/*.svg`) by
+    `tools/aseprite/flag_cloth.py` (a build product, like an export: never edited), a flag that reads badly at a size is
+    redrawn in Aseprite (`art/flags/fix/<code>-<w>x<h>.aseprite`, only in that flag's own colours), and the game composes
+    cloth x wave x light ramp at runtime (palette swaps, no blending). `tools/aseprite/flags_gen.py` makes
+    `web/js/gen/flags.js`; its `--check` runs in CI beside `png_to_sp.py --check`.
+  - **Exception: the flag in the World Flags question panel** is the real flag file (SVG) at full fidelity, not pixel
+    art: that flag is what is asked, so every detail must be true. Everywhere else (plaza, board, globe, rewards) a flag
+    is pixel art.
   - **Procedural, in code:** maps (from `pipeline/`), the globe, weather, light, skies and water, the Easter egg's
     environment (sky, river, skyline, light, moods), and every other scene and sprite as it is now. Nothing else is converted.
   - Aseprite sprites reach the game only through `tools/aseprite/png_to_sp.py`, which turns exported PNGs and frame strips
