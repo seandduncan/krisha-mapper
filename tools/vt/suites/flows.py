@@ -34,7 +34,7 @@ async def run(C, job):
     if job['game'] == '_ui':
         flows = [first_run, play_loop, spelling, pause, finish, backup, settings, keyboard, groups]
         if job['vp'] == 'desktop': flows += [carousel, games_list, hover, themes]
-        else: flows += [wobble_tap]
+        else: flows += [wobble_tap, touch_keys]
         for fl in flows:
             try: await fl(C, dict(job, game=UI_GAME))
             except Exception as e:
@@ -275,11 +275,121 @@ async def keyboard(C, job):
                     for (let k = 0; k < s.ids.length; k++) if (s.ids[k] === r.i) { n++; const [, y] = KM_TEST.toPage(k % s.W, k / s.W | 0); if (y < (u.kbd ? Math.min(u.kbd[1], u.sheet[1]) : u.sheet[1])) vis++ }
                     const m = KM_TEST.marks().find(m => m.id === r.id); return n ? vis > 0 : !!m }""")
                 if not cover: p.append('the keyboard covers the selected place')
-            await g.ev("(()=>{const b=document.querySelector('.khide');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))})()"); await g.pg.wait_for_timeout(400)
+            await g.ev("(()=>{const b=document.querySelector('.khide');for(const t of ['pointerdown','pointerup'])b.dispatchEvent(new PointerEvent(t,{bubbles:true}))})()"); await g.pg.wait_for_timeout(400)
             if (await g.state())['kbd']: p.append('the hide key did not put the keyboard away')
         p += await g.errs()
     finally: await g.close()
     await ok(C, job, 'keyboard', p)
+
+
+# ---------- the on-screen keyboard under real multi-touch (docs/keyboard.md, "Diagnosis") ----------
+KJS = """k => { const b = [...document.querySelectorAll('#kbd .key')].find(b => b.dataset.k === k && b.offsetParent);
+  if (!b) return null; const c = (b.querySelector('.cap') || b).getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2, c.top, c.width] }"""
+
+
+async def touch_keys(C, job):
+    """the pixel keyboard the way a thumb uses it (CDP touch points with their own ids, so two fingers can overlap):
+    every key of fast typing registers once; rolling two-thumb typing keeps the held key lit; taps in the gaps beside
+    A and L type them; a finger that slides to the next key types that one; held delete repeats until it lifts; the
+    key preview sits above the finger and inside the screen; a slide on the keys never hides them; shift and the 123
+    layer work as on an iPhone; and typing never re-lays out the map (no observed size change, LAY kept, no scene
+    re-placement, the view unchanged)."""
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []; m = {}
+    try:
+        if not g.is_touch: return await ok(C, job, 'touch_keys', [], skipped='no on-screen keyboard on this viewport')
+        async def T(typ, pts): await g.cdp.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in pts]})
+        async def tap(k, hold=25):
+            c = await g.ev(KJS, k)
+            if not c: p.append(f'no visible key {k!r}'); return False
+            await T('touchStart', [(0, c[:2])]); await g.pg.wait_for_timeout(hold); await T('touchEnd', [(0, c[:2])]); await g.pg.wait_for_timeout(15); return True
+        val = lambda: g.ev("document.querySelector('#guess').value")
+        clear = lambda v='': g.ev("v => { const g = document.querySelector('#guess'); g.value = v; g.classList.remove('stale') }", v)
+        await g.pick_one(800)
+        if not (await g.state())['kbd']: return await ok(C, job, 'touch_keys', ['the keyboard did not come up'])
+        # 1. fast single-finger typing, and no relayout while typing
+        await clear()
+        await g.ev("""(() => { const w = window.__kbw = { sizes: 0, lay: KM_TEST && __KM_IN().lay(), place: window.KM_SCENE ? KM_SCENE.stats.place : -1, view: JSON.stringify(__kmDbg().v) };
+          w.ro = new ResizeObserver(en => { if (w.armed) w.sizes += en.length }); for (const q of ['#stage', 'header.bar', '#sheet', '#donebar', '#kbd', '.zoom', '#lbl', '#mini']) { const e = document.querySelector(q); if (e) w.ro.observe(e) }
+          setTimeout(() => { w.armed = true }, 50) })()""")
+        await g.pg.wait_for_timeout(120)
+        word = 'MAKATI CITY'
+        for ch in word: await tap(' ' if ch == ' ' else ch, 20)
+        await g.pg.wait_for_timeout(300)
+        v = await val()
+        if v.upper() != word: p.append(f'fast typing lost or doubled keys: typed {v!r} for {word!r}')
+        w = await g.ev("""(() => { const w = window.__kbw; w.ro.disconnect(); return { sizes: w.sizes, lay: __KM_IN().lay() === w.lay, place: (window.KM_SCENE ? KM_SCENE.stats.place : -1) - w.place, view: JSON.stringify(__kmDbg().v) === w.view } })()""")
+        m['relayout'] = w
+        if w['sizes'] or not w['lay'] or w['place'] or not w['view']: p.append(f'typing re-laid out the map ({w})')
+        # 2. rolling two-thumb typing: every finger lands before the previous one lifts
+        await clear(); word = 'PASIG'; act = {}; lit = []
+        for i, ch in enumerate(word):
+            c = await g.ev(KJS, ch); act[i] = tuple(c[:2]); await T('touchStart', list(act.items()))
+            if i: await T('touchEnd', [(i - 1, act.pop(i - 1))])
+            lit.append(await g.ev("k => { const b = [...document.querySelectorAll('#kbd .key.down')].map(b => b.dataset.k); return b.length === 1 && b[0] === k && !document.querySelector('#kpop').classList.contains('hide') }", ch))
+            await g.pg.wait_for_timeout(20)
+        await T('touchEnd', [(len(word) - 1, act.pop(len(word) - 1))]); await g.pg.wait_for_timeout(100)
+        v = await val()
+        if v.upper() != word: p.append(f'rolling two-thumb typing typed {v!r} for {word!r}')
+        if not all(lit): p.append(f'a key still held lost its pressed look or preview when the other finger lifted ({lit.count(False)} of {len(word)})')
+        # 3. taps in the gaps beside A and L (the iPhone types them)
+        r = await g.ev("(() => { const k = document.querySelector('#kbd').getBoundingClientRect(), a = document.querySelector('.key[data-k=A] .cap').getBoundingClientRect(), l = document.querySelector('.key[data-k=L] .cap').getBoundingClientRect(); return [k.left + 3, a.top + a.height / 2, k.right - 3, l.top + l.height / 2] })()")
+        for k, pt in (('A', r[:2]), ('L', r[2:])):
+            await clear(); await T('touchStart', [(0, pt)]); await T('touchEnd', [(0, pt)]); await g.pg.wait_for_timeout(60)
+            v = await val()
+            if v.upper() != k: p.append(f'a tap in the gap beside {k} typed {v!r}')
+        # 4. slide to correct: lands on Q, slides to W, lifts: W
+        await clear(); q, w_ = await g.ev(KJS, 'Q'), await g.ev(KJS, 'W')
+        await T('touchStart', [(0, q[:2])]); await T('touchMove', [(0, ((q[0] + w_[0]) / 2, q[1]))]); await T('touchMove', [(0, w_[:2])]); await T('touchEnd', [(0, w_[:2])]); await g.pg.wait_for_timeout(60)
+        v = await val()
+        if v.upper() != 'W': p.append(f'a finger that slid from Q to W typed {v!r}')
+        # 5. the key preview: above the finger, centred on the key, inside the screen (Q is at the edge)
+        for k in ('G', 'Q'):
+            c = await g.ev(KJS, k); await T('touchStart', [(0, c[:2])]); await g.pg.wait_for_timeout(40)
+            kp = await g.ev("(() => { const e = document.querySelector('#kpop'); if (e.classList.contains('hide')) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, e.textContent] })()")
+            await T('touchEnd', [(0, c[:2])]); await g.pg.wait_for_timeout(40)
+            if not kp: p.append(f'no key preview while {k} is held'); continue
+            if kp[4].upper() != k: p.append(f'the preview of {k} shows {kp[4]!r}')
+            if kp[3] > c[2] + c[3] * .4 or kp[1] < 0: p.append(f'the preview of {k} is not above the key ({[round(x) for x in kp[:4]]}, key top {round(c[2])})')
+            if kp[0] < 0 or kp[2] > await g.ev("innerWidth"): p.append(f'the preview of {k} runs off the screen ({round(kp[0])} to {round(kp[2])})')
+            if k == 'G' and abs((kp[0] + kp[2]) / 2 - c[0]) > 2: p.append('the preview of G is not centred on its key')
+        # 6. shift: auto capital at the start, a tap on shift for one capital, a double tap for caps lock
+        await clear(); await tap('⌫')   # the box was emptied behind the app's back: a key press repaints shift
+        if not await g.ev(KJS, '⇧'): p.append('no shift key')
+        else:
+            if not await g.ev("document.querySelector('#kbd').classList.contains('caps')"): p.append('shift is not on at the start of the answer')
+            await tap('A'); await tap('B'); await tap('⇧'); await tap('C'); await tap('D'); await tap('⇧', 10); await tap('⇧', 10); await tap('E'); await tap('F'); await tap('⇧'); await tap('G')
+            v = await val()
+            if v != 'AbCdEFg': p.append(f'shift typed {v!r} for "AbCdEFg" (tap: one capital; double tap: caps lock; tap again: off)')
+        # 7. the 123 layer: digits and punctuation, back to letters after a space, as on an iPhone
+        await clear('Ab')
+        if not await g.ev(KJS, '123'): p.append('no 123 key')
+        else:
+            await tap('123'); ok_ = await tap('-') and await tap('1') and await tap(' ')
+            if ok_ and not await g.ev(KJS, 'Q'): p.append('the letters did not come back after a space on the 123 layer')
+            v = await val()
+            if v != 'Ab-1 ': p.append(f'the 123 layer typed {v!r} for "Ab-1 "')
+        # 8. held delete repeats, and stops when it lifts
+        await clear('Abcdefghijklmnopqrst'); d = await g.ev(KJS, '⌫')
+        await T('touchStart', [(0, d[:2])]); await g.pg.wait_for_timeout(1000); n1 = len(await val())
+        await T('touchEnd', [(0, d[:2])]); await g.pg.wait_for_timeout(400); n2 = len(await val())
+        m['delete'] = [n1, n2]
+        if n1 > 15: p.append(f'held delete did not repeat (20 letters, {n1} left after 1 s)')
+        if n2 != n1: p.append(f'delete went on after the finger lifted ({n1} -> {n2})')
+        # 9. a slide that starts on the keys (here beside A) never hides them; a drag down on the answer panel does
+        await clear(); x, y = r[:2]
+        await T('touchStart', [(0, (x, y))])
+        for i in range(6): await T('touchMove', [(0, (x, y + 12 * (i + 1)))]); await g.frames(1)
+        await T('touchEnd', [(0, (x, y + 72))]); await g.pg.wait_for_timeout(400)
+        if not (await g.state())['kbd']: p.append('a slide that started on the keys hid the keyboard')
+        else:
+            a = await g.ev("(() => { const r = document.querySelector('#ask').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2] })()")
+            await T('touchStart', [(0, a)])
+            for i in range(6): await T('touchMove', [(0, (a[0], a[1] + 12 * (i + 1)))]); await g.frames(1)
+            await T('touchEnd', [(0, (a[0], a[1] + 72))]); await g.pg.wait_for_timeout(400)
+            if (await g.state())['kbd']: p.append('a drag down on the answer panel no longer hides the keyboard')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'touch_keys', p, **m)
 
 
 async def groups(C, job):

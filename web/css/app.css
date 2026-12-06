@@ -211,10 +211,18 @@ html.kb #toast{bottom:150px}
 /* a to l: nine keys, centred, so the row is set in by half a key */
 .k3 .kshift,.k3 .kdel{flex-basis:15cqw}         /* the shift and delete places: wider keys, a wider gap to z and m */
 .k3 .kshift .cap{margin-right:2.2cqw}.k3 .kdel .cap{margin-left:2.2cqw}
-.kbot .khide{flex-basis:12.5cqw}.kbot .kpun{flex-basis:10cqw}.kbot .space{flex:1 1 0}.kbot .go{flex-basis:25cqw}
+.k2 .key:first-child{flex-basis:15cqw;padding-left:calc(5cqw + var(--kg) / 2)}   /* a and l reach the edges: a tap beside them types them */
+.k2 .key:last-child{flex-basis:15cqw;padding-right:calc(5cqw + var(--kg) / 2)}
+.k3s .key{flex-basis:14cqw}.k3s .fn{flex-basis:15cqw}   /* 123 layer: ABC, five wide marks, delete (iOS: #+=, . , ? ! ') */
+.kbd.sym .kl-abc,.kbd:not(.sym) .kl-sym{display:none}   /* both layers have the same height: switching never resizes the keyboard */
+.kbot .klay,.kbot .khide{flex-basis:12.5cqw}.kbot .space{flex:1 1 0}.kbot .go{flex-basis:25cqw}   /* iOS: 123 and emoji 1.25 keys, space 5, return 2.5 */
+.key.klay .cap,.key.kabc .cap{font-size:20px}
+.key.kshift .px-o,.key.kshift .px-l{display:none}
+.kbd.caps .kshift .px-o,.kbd.lock .kshift .px-l{display:inline}   /* shift on: a filled arrow on a letter-coloured key; caps lock: a bar under it */
+.kbd.caps .kshift .cap{background:color-mix(in srgb,var(--line) 62%,#fff 14%);color:var(--ink)}
 .key.space .cap{font-size:20px;color:color-mix(in srgb,var(--ink) 80%,transparent)}
 .key.go .cap{background:var(--hot);color:#1a0705;font-size:22px;box-shadow:0 1px 0 color-mix(in srgb,var(--hot) 45%,#000)}
-.key.kdel svg,.key.khide svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+.key.kdel svg,.key.khide svg,.key.kshift svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
 .kbd.caps .klet .cap{text-transform:uppercase}
 /* the digit row: slim, where iOS shows its suggestion bar */
 .knum{--kh:30px;--kv:8px}
@@ -225,7 +233,6 @@ html.kb #toast{bottom:150px}
 /* the key preview bubble over a pressed letter (touch screens) */
 .kpop{position:absolute;z-index:2;width:calc(var(--kw,32px) * 1.45);height:58px;transform:translate(-50%,calc(-100% + 8px));display:grid;place-items:center;border-radius:8px;background:linear-gradient(color-mix(in srgb,var(--line) 62%,#fff 24%),color-mix(in srgb,var(--line) 62%,#fff 24%)),var(--deep);color:var(--ink);font:38px/1 "Jersey 10",sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:none}
 .kbd.caps .kpop{text-transform:uppercase}
-.kbd.off .key .cap{opacity:.45}
 #guess[readonly]{caret-color:transparent}
 #guess.typing{outline:2px solid var(--acc);outline-offset:1px}
 .zoom{bottom:calc(var(--dockh,150px) + 10px);transition:bottom .22s steps(6)}
@@ -597,7 +604,7 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 /* every 16-cell pixel icon (header, zoom, close, arrows, keys) at a whole number of device pixels per cell (--ico, app.js
    uiScale): 22 or 20 CSS px made cells 1.375 px wide. The close cross and the zoom signs are icons too, not font glyphs
    (the pixel fonts have no ✕ or −, tools/vt/glyphs.py) */
-.ic svg,.arrow svg,.key.kdel svg,.key.khide svg{width:var(--ico,16px);height:var(--ico,16px);fill:currentColor;shape-rendering:crispEdges;pointer-events:none}
+.ic svg,.arrow svg,.key.kdel svg,.key.khide svg,.key.kshift svg{width:var(--ico,16px);height:var(--ico,16px);fill:currentColor;shape-rendering:crispEdges;pointer-events:none}
 /* tablets on their side (1024 px tall and more, UI zoom 1.5): a flatter keyboard, so the map keeps 40 % of the height with it up */
 @media (orientation:landscape) and (min-height:701px) and (pointer:coarse){.kbd{--kh:30px;--kv:7px}.knum{--kh:24px;--kv:5px}}
 /* the title plate on the home screen is a 44-px touch target, the height of the buttons beside it */

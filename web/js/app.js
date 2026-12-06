@@ -2383,42 +2383,119 @@ async function downloadWiki(quiet, only) {
 function wikiStat(d, n) { const e = $('#wstat'); if (e) e.textContent = n ? `${Math.min(d, n)} of ${n} places saved` : 'Saved as you play' }
 
 /* ---------- in-game keyboard (pixel style, replaces the phone keyboard so the map never jumps) ---------- */
-/* The layout and proportions of the iPhone keyboard (docs/keyboard.md): q-p in ten equal cells; a-l nine cells, set in
-   by half a key; then a wide key where iOS has shift, z-m and a wide delete; then hide, apostrophe, a wide space bar,
-   full stop and a wide Guess where iOS has return. The app capitalises every word by itself, so a shift key would do
-   nothing: its place holds the hyphen (Wilkes-Barre, Bedford-Stuyvesant, Lapu-Lapu). Letters show in lower case, and in
-   upper case when the next letter will be a capital, as iOS does. Each button fills its whole cell (gaps included), so
-   a tap between two keys still lands on one, and the visible key is the .cap inside it. Digits, only on maps whose names
-   have them (the subway), are a slim row above the letters, where iOS shows its suggestions. */
+/* The iPhone keyboard's shape and feel (docs/keyboard.md). Letters: q-p in ten equal cells; a-l in nine, set in by half
+   a key; shift, z-m and delete; then 123, hide (where iOS has its emoji key), a five-key space bar and a wide Guess where
+   iOS has return. 123 swaps the letters for digits and punctuation (the iOS numbers layout, #+= replaced by ABC) and
+   comes back after a space or an apostrophe, as on iOS. Answers ignore punctuation (norm), so only letters and space
+   are ever needed. The rows are written in index.html (data-keys) and built here.
+   Touch, as on iOS: a key lights and shows its preview the moment a finger lands; it types when the finger lifts, so
+   a finger that lands on the wrong key can slide to the right one; a second finger landing types the keys the others
+   still hold, so fast two-thumb typing keeps its order. Every finger is tracked by its own pointer id: one finger
+   lifting never clears another's key. Delete and shift act on touch-down; delete repeats while held, then by words.
+   Each button fills its cell, gaps included (the visible key is the .cap inside it), the first and last keys of the
+   a-l row reach the edges, and a touch on the keyboard's own edges goes to the nearest key: no tap lands nowhere.
+   Typing changes the answer box and a few classes, never a size: the map is never laid out again per key. */
 const DEL_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h10v1H5zM5 12h10v1H5zM14 4h1v8h-1zM4 4h1v1H4zM3 5h1v1H3zM2 6h1v1H2zM1 7h1v2H1zM2 9h1v1H2zM3 10h1v1H3zM4 11h1v1H4zM7 5h1v1H7zM8 6h1v1H8zM9 7h2v2H9zM8 9h1v1H8zM7 10h1v1H7zM11 5h1v1h-1zM10 6h1v1h-1zM10 9h1v1h-1zM11 10h1v1h-1z"/></svg>';
-for (const r of document.querySelectorAll('.krow:not(.kbot)')) r.innerHTML = [...r.textContent.trim()].map(ch => {
-  const del = ch === '⌫', hy = ch === '-', cls = del ? ' fn kdel' : hy ? ' fn kshift' : /\d/.test(ch) ? ' kdig' : ' klet';
-  return `<button type="button" class="key${cls}" data-k="${ch}" aria-label="${del ? 'Delete' : hy ? 'Hyphen' : ch}"><span class="cap">${del ? DEL_SVG : hy ? '-' : ch.toLowerCase()}</span></button>`;
+/* pixel icons from rows of text: '#' always, other letters as classes (the shift arrow fills when on, a bar under it on caps lock) */
+const pxSvg = rows => { const by = {}; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') by[c] = (by[c] || '') + `M${x} ${y}h1v1h-1z` })); return '<svg viewBox="0 0 16 16" aria-hidden="true">' + Object.keys(by).map(c => `<path${c === '#' ? '' : ` class="px-${c}"`} d="${by[c]}"/>`).join('') + '</svg>' };
+const SHIFT_SVG = pxSvg(['', '', '.......##', '......#oo#', '.....#oooo#', '....#oooooo#', '...#oooooooo#', '..#oooooooooo#', '..####oooo####', '.....#oooo#', '.....#oooo#', '.....#oooo#', '.....######', '', '.....llllll']);
+const KNAME = { '⇧': 'Shift', '⌫': 'Delete', ABC: 'Letters', '-': 'Hyphen', "'": 'Apostrophe', '.': 'Full stop', ',': 'Comma', '/': 'Slash', '&': 'Ampersand', '"': 'Quote' };
+const kEsc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+for (const r of document.querySelectorAll('#kbd [data-keys]')) r.innerHTML = r.dataset.keys.split(' ').map(ch => {
+  const cls = ch === '⌫' ? ' fn kdel' : ch === '⇧' ? ' fn kshift' : ch === 'ABC' ? ' fn kabc' : /^[A-Z]$/.test(ch) ? ' klet' : /^\d$/.test(ch) ? ' kdig' : ' kpun';
+  return `<button type="button" class="key${cls}" data-k="${kEsc(ch)}" aria-label="${kEsc(KNAME[ch] || ch)}"><span class="cap">${ch === '⌫' ? DEL_SVG : ch === '⇧' ? SHIFT_SVG : kEsc(/^[A-Z]$/.test(ch) ? ch.toLowerCase() : ch)}</span></button>`;
 }).join('');
-/* auto-capitals: the letter keys show capitals when the next letter typed will be one (start of the answer or of a word) */
-function kbCaps() { const v = $('#guess').value, st = $('#guess').classList.contains('stale'); $('#kbd').classList.toggle('caps', st || !v || /[\s\-.]$/.test(v)) }
+const kbd = $('#kbd');
+/* shift: null follows the answer (a capital at its start and after a space, hyphen or full stop, as iOS does); the shift key
+   sets it for the next letter; a double tap locks capitals until shift is tapped again */
+let kShift = null, kLock = false, kShiftT = 0;
+const autoCap = () => { const v = $('#guess').value; return $('#guess').classList.contains('stale') || !v || /[\s\-.]$/.test(v) };
+const capNext = () => kLock || (kShift === null ? autoCap() : kShift);
+function kPaint() { kbd.classList.toggle('caps', capNext()); kbd.classList.toggle('lock', kLock) }
+/* the name is kept: the flag game calls it after it clears the answer */
+function kbCaps() { kShift = null; kPaint() }
+function kLayer(sym) { kbd.classList.toggle('sym', sym); const b = kbd.querySelector('.klay'); b.querySelector('.cap').textContent = sym ? 'ABC' : '123'; b.setAttribute('aria-label', sym ? 'Letters' : 'Numbers and punctuation') }
 /* something to type into: a place asked, or World Flags' Find the flag waiting for a country's name */
 const canType = () => !!P && (P.sel >= 0 || (flagMode() && P.fq === 'pick' && !P.pickF));
-function typeKey(k) {
+/* one key: from the pixel keyboard (onScreen: its shift, its layers; it has clicked already) or a computer's keyboard */
+function typeKey(k, onScreen) {
   if (!P || P.preview || paused) return; const g = $('#guess');
   if (k === 'hide') { if (flagMode()) { P.kbOff = true; showKbd(false) } else setSel(-1); return }
-  if (k === '⏎') { $('#sheet').requestSubmit ? $('#sheet').requestSubmit() : $('#sheet').dispatchEvent(new Event('submit', { cancelable: true })); return }
+  if (k === '⏎') { kLayer(false); $('#sheet').requestSubmit ? $('#sheet').requestSubmit() : $('#sheet').dispatchEvent(new Event('submit', { cancelable: true })); return }
+  if (k === '123' || k === 'ABC') { kLayer(k === '123'); return }
+  if (k === '⇧') { const t = performance.now(); if (kLock) { kLock = false; kShift = false } else if (t - kShiftT < 350) kLock = true; else kShift = !capNext(); kShiftT = kLock ? 0 : t; kPaint(); return }
+  kShiftT = 0;
   if (!canType()) return;
   if (P.confirm) endConfirm();   /* changing the answer cancels the spelling suggestion */
-  if (g.classList.contains('stale')) { g.classList.remove('stale'); if (k !== '⌫') g.value = '' }
+  if (g.classList.contains('stale')) { g.classList.remove('stale'); if (k !== '⌫' && k !== '⌫w') g.value = '' }
   if (k === '⌫') g.value = g.value.slice(0, -1);
-  else if (g.value.length < 40) { const v = g.value, start = !v || /[\s\-.]$/.test(v); g.value = v + (start ? k.toUpperCase() : k.toLowerCase()) }
-  g.classList.toggle('typing', !!g.value); kbCaps(); blip(k === '⌫' ? 300 : 820, .02, 0, 'keys'); buzz('tap');
+  else if (k === '⌫w') g.value = g.value.replace(/[^\s\-]*[\s\-]*$/, '');   /* held delete, after a while: a word at a time */
+  else if (g.value.length < 40) { const up = onScreen ? capNext() : autoCap(); g.value += /^[a-z]$/i.test(k) ? (up ? k.toUpperCase() : k.toLowerCase()) : k }
+  if (k !== '⌫' && k !== '⌫w' && !kLock) kShift = null;
+  if (onScreen && (k === ' ' || k === "'") && kbd.classList.contains('sym')) kLayer(false);
+  g.classList.toggle('typing', !!g.value); kPaint();
+  if (!onScreen) { blip(k === '⌫' ? 300 : 820, .02, 0, 'keys'); buzz('tap') }
 }
-let kRep = 0;
-$('#kbd').addEventListener('pointerdown', e => { const b = e.target.closest('.key'); if (!b) return; e.preventDefault(); b.classList.add('down'); kPop(b); typeKey(b.dataset.k); if (b.dataset.k === '⌫') kRep = setTimeout(function rep() { typeKey('⌫'); kRep = setTimeout(rep, 70) }, 420) });
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#kbd').addEventListener(ev, () => { clearTimeout(kRep); for (const b of document.querySelectorAll('.key.down')) b.classList.remove('down'); $('#kpop').classList.add('hide') });
-/* the iOS key preview: the letter, larger, in a key-coloured bubble above the finger (letters and digits only) */
-function kPop(b) {
-  const p = $('#kpop'); if (!b.matches('.klet, .kdig') || !matchMedia('(pointer:coarse)').matches) { p.classList.add('hide'); return }
-  const c = b.querySelector('.cap').getBoundingClientRect(), k = $('#kbd').getBoundingClientRect(), z = UI || 1;
-  p.textContent = b.querySelector('.cap').textContent; p.style.left = ((c.left + c.width / 2 - k.left) / z) + 'px'; p.style.top = ((c.top - k.top) / z) + 'px'; p.style.setProperty('--kw', (c.width / z) + 'px'); p.classList.remove('hide');
+/* fingers on the keyboard, by pointer id: { k0: the key it landed on, b: the key under it now, rep: delete's repeat timer, done } */
+const KT = new Map(), kChar = b => b.matches('.klet, .kdig, .kpun, .space');
+/* the key under a point; a point on the keyboard's edge or a little off its rows (the strip above the home indicator)
+   goes to the nearest key, as on iOS. Only hit tests: no layout is read on a key press but the key's own box */
+function kAt(x, y) {
+  const e = document.elementFromPoint(x, y), b = e && e.closest ? e.closest('.key') : null;
+  if (b && kbd.contains(b)) return b;
+  const rows = [...kbd.children].filter(r => r.classList.contains('krow') && r.offsetParent); if (!rows.length) return null;
+  const a = rows[0].getBoundingClientRect(), z = rows[rows.length - 1].getBoundingClientRect();
+  if (y < a.top - 30 || y > z.bottom + 16 || x < a.left - 30 || x > a.right + 30) return null;   /* well off the keys */
+  const e2 = document.elementFromPoint(Math.min(Math.max(x, a.left + 1), a.right - 1), Math.min(Math.max(y, a.top + 1), z.bottom - 1));
+  return e2 && e2.closest && kbd.contains(e2) ? e2.closest('.key') : null;
 }
+let kPopBy = null;
+/* light the key under a finger (a palette swap) and, for letters, digits and punctuation, show the iOS key preview above
+   it: geometry is read before anything is written, so a press costs one style change and no forced layout */
+function kShow(t, b) {
+  if (t.b === b) return;
+  if (t.b) t.b.classList.remove('down'); t.b = b;
+  const p = $('#kpop');
+  if (b && t.pop && b.matches('.klet, .kdig, .kpun')) {
+    const c = b.querySelector('.cap').getBoundingClientRect(), k = kbd.getBoundingClientRect(), z = UI || 1, w = c.width / z * 1.45, cx = (c.left + c.width / 2 - k.left) / z;
+    b.classList.add('down'); kPopBy = t;
+    p.textContent = b.querySelector('.cap').textContent; p.style.setProperty('--kw', (c.width / z) + 'px');
+    p.style.left = Math.min(Math.max(cx, w / 2 + 1), k.width / z - w / 2 - 1) + 'px'; p.style.top = ((c.top - k.top) / z) + 'px'; p.classList.remove('hide');   /* edge keys: the preview stays on the screen */
+  } else {
+    if (b) b.classList.add('down');
+    if (kPopBy === t || !kPopBy) { p.classList.add('hide'); kPopBy = null }
+  }
+}
+/* a finger is done: its key types (unless it acted on touch-down, or the finger left the keys) and goes dark */
+function kSettle(t, type) {
+  clearTimeout(t.rep);
+  if (!t.done && type && t.b) typeKey(t.b.dataset.k, true);
+  t.done = true; kShow(t, null);
+}
+kbd.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  const b = e.isTrusted ? kAt(e.clientX, e.clientY) : e.target.closest('.key'); if (!b) return;
+  e.preventDefault();
+  for (const t of KT.values()) kSettle(t, true);   /* another finger: the keys the others hold type now, in order */
+  const t = { k0: b, b: null, id: e.pointerId, pop: e.pointerType !== 'mouse', done: false }; KT.set(e.pointerId, t);
+  const k = b.dataset.k; if (k !== '⏎' && k !== 'hide') { blip(k === '⌫' ? 300 : k.length > 1 || k === '⇧' ? 600 : 820, .02, 0, 'keys'); buzz('tap') }
+  kShow(t, b);
+  if (k === '⇧') { typeKey('⇧', true); t.done = true }
+  else if (k === '⌫') {   /* delete: now, then again after 450 ms every 85 ms, and after 14 letters a word at a time */
+    typeKey('⌫', true); t.done = true; let n = 0;
+    t.rep = setTimeout(function rep() { n++; typeKey(n > 14 ? '⌫w' : '⌫', true); t.rep = setTimeout(rep, n > 14 ? 260 : 85) }, 450);
+  }
+});
+kbd.addEventListener('pointermove', e => {
+  const t = KT.get(e.pointerId); if (!t || t.done || !e.isTrusted) return;
+  let b = kAt(e.clientX, e.clientY);
+  if (kChar(t.k0)) { if (b && !kChar(b)) b = null }   /* a letter slides to any letter, digit, mark or space */
+  else if (b !== t.k0) b = null;                      /* 123, hide and Guess act only if the finger lifts on them */
+  kShow(t, b);
+});
+addEventListener('pointerup', e => { const t = KT.get(e.pointerId); if (!t) return; KT.delete(e.pointerId); kSettle(t, true) }, true);
+addEventListener('pointercancel', e => { const t = KT.get(e.pointerId); if (!t) return; KT.delete(e.pointerId); kSettle(t, false) }, true);
+kbd.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('keydown', e => {
   if (mode !== 'play' || !P || P.learn || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button:not(.key), a, summary')) return;
@@ -2435,6 +2512,7 @@ function numRow(L) { const need = !!(L && L.req && L.req.some(f => /\d/.test(f.n
 function showKbd(on) {
   if (window.KM_PLAZA) KM_PLAZA.relayout();   /* the plaza's open part follows the panel */
   if (on && P) numRow(P.L);
+  for (const t of KT.values()) kSettle(t, false); KT.clear(); kLayer(false); kbCaps();   /* a fresh keyboard: letters, no finger on it */
   const d = $('#dock'), kb = $('#kbd'); d.style.setProperty('--kbh', kb.offsetHeight + 'px'); d.classList.toggle('kb-on', on);
   document.documentElement.style.setProperty('--dockh', (on ? d.offsetHeight : d.offsetHeight - kb.offsetHeight) + 'px'); LAY = null;
   /* labels avoid the zoom buttons, which slide with the dock: relabel once they settle */
@@ -2958,9 +3036,9 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {   /* a computer:
   $('#guess').placeholder = 'Type its name, then press Enter';
 } else if (!matchMedia('(pointer: coarse)').matches) { const h = document.querySelector('.how li:last-child'); if (h) h.innerHTML = 'Name them all to win! Scroll to zoom; little squares are tiny places.' }
 
-{ /* drag the answer panel down to hide the keyboard */
+{ /* drag the answer panel (not the keys) down to hide the keyboard */
   let y0 = null; const d = $('#dock');
-  d.addEventListener('pointerdown', e => { if (!e.target.closest('.key')) y0 = e.clientY }, { passive: true });
+  d.addEventListener('pointerdown', e => { if (!e.target.closest('#kbd')) y0 = e.clientY }, { passive: true });   /* the answer panel only: a slide that starts on the keys is typing */
   d.addEventListener('pointermove', e => { if (y0 !== null && e.clientY - y0 > 40 && P && P.sel >= 0) { y0 = null; if (flagMode()) { P.kbOff = true; showKbd(false) } else setSel(-1) } }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) d.addEventListener(ev, () => { y0 = null }, { passive: true });
 }
