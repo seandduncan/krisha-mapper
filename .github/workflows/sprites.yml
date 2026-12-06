@@ -18,5 +18,7 @@ jobs:
         run: python3 tools/aseprite/png_to_sp.py --selftest
       - name: Generated sprite modules match their exports
         run: python3 tools/aseprite/png_to_sp.py --check
+      - name: Pixel flags (web/js/gen/flags.js) match their art (docs/flags.md, "Pixel flags")
+        run: python3 tools/aseprite/flags_gen.py --selftest && python3 tools/aseprite/flags_gen.py --check
       - name: The bench couple's frames and timeline (docs/easter_egg.md)
         run: python3 tools/checks/egg_motion.py --frames-only

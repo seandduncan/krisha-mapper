@@ -5,5 +5,9 @@
   "art/egg/figures-her*.png": "palettes/egg-her.hex",
   "art/egg/figures-him*.png": "palettes/egg-him.hex",
   "art/egg/couple-*.png": "palettes/egg-couple.hex",
-  "web/ui/*.png": "palettes/ui-frame.hex"
+  "web/ui/*.png": "palettes/ui-frame.hex",
+  "art/flags/wave-*.png": "palettes/flags-wave.hex",
+  "art/flags/pole.png": "palettes/flags-pole.hex",
+  "art/flags/cloth/*.png": "palettes/flags-cloth.hex",
+  "art/flags/fix/*.png": "palettes/flags-cloth.hex"
 }
