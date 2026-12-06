@@ -16,19 +16,19 @@
 'use strict';
 (() => {
 const GROUPS = {
-  world: { name: 'The World', games: ['world'], themes: [
+  world: { name: 'The World', games: ['world', 'flg'], themes: [
     { id: 'classic', name: 'Blue Marble', note: 'Earth from space, as in the 1972 Apollo photo' },
     { id: 'aurora', name: 'Aurora', note: 'The northern and southern lights ringing the poles of a night-side Earth',
       all: { flat: true, land: [108, 120, 128], ctx: [74, 71, 75], rev: [201, 185, 143], oc: [[22, 58, 92], [14, 42, 72], [8, 26, 50]], sp: [[2, 9, 12], [5, 20, 24]], rim: [[168, 140, 255], [90, 70, 180]], sel: [255, 255, 255], sel2: [244, 245, 255], selb: [119, 105, 119],
         sol: [[255, 214, 64], [255, 110, 184], [101, 202, 254], [209, 144, 252], [255, 146, 59], [240, 70, 83]], lab: '#06141a',   /* tuned so they stay apart under the aurora's glow too */
         css: ['#030b0c', '#0a1d20', '#21504c', '#5cffb0', '#ff7aa8'], hw: false },
-      art: { home: 'aurora', world: 'aurora' } },
+      art: { home: 'aurora', world: 'aurora', flg: 'aurora' } },
     { id: 'desk', name: 'Desk Globe', note: 'A classroom globe in a wood-panelled study',
       all: { flat: true, oc: [[152, 198, 226], [140, 188, 218], [128, 178, 210]], land: [240, 230, 200], ctx: [184, 174, 148], rev: [150, 150, 170], sel: [38, 28, 59], sel2: [124, 5, 95], selb: [148, 0, 39], bord: .55,
         sp: [[40, 27, 20], [54, 37, 27]], rim: [[214, 172, 84], [150, 108, 44]],
         sol: [[226, 92, 76], [61, 147, 78], [226, 170, 40], [118, 104, 196], [225, 111, 172], [46, 141, 162]], lab: '#2a1d12',
         css: ['#140d08', '#2a1c12', '#5c4128', '#e8c070', '#c0503a'], hw: true },
-      art: { home: 'desk', world: 'desk' } }
+      art: { home: 'desk', world: 'desk', flg: 'desk' } }
   ] },
   usa: { name: 'United States', games: ['usa', 'usc'], themes: [
     { id: 'classic', name: 'Road Atlas', note: 'A vintage road atlas: engraved coasts, compass rose' },

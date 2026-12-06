@@ -7,17 +7,17 @@
 - **Motif:** Islands: Coral Triangle shallows graded by distance from the coast (dithered on the map grid), muted coral
   flecks on the reef band, sun glints, a bangka (outrigger boat) sailing a lane of open sea, a pawikan (sea turtle)
   surfacing now and then, a vinta riding in the Sulu Sea, fish schools, a coconut palm leaning in from the left edge
-  of the home view, and a pale high sun (a round disc with two hard-edged glow rings) in open sea. Provinces: the sea
-  graded from a hazy orange round the sun through gold and red to deep blue, a low hazy orange sun (a round disc with two
-  hard-edged glow rings, nothing blinking), glitter on the water below it, a few birds.
+  of the home view, and the flag-style sun (the gold eight-ray sun with its three stars, still) in open sea.
+  Provinces: the sea graded from a hazy orange round the sun through gold and red to deep blue, the flag-style sun
+  with its three stars blinking one at a time, glitter on the water below it, a few birds.
 - **Boats:** the bangka has a white sail with a red foot over a white and green hull (a common bangka paint; the old
   blue band made white, red and blue read as the flag). The vinta has a lug sail in vertical strips, a generic stripe
   repeat of red, yellow, white, green and blue (sail patterns belong to families and clans, so none is copied), the
   forked prow and stern of the boat, and its outrigger float on two crossbeams.
-- **Decision (2026-12-05, the reviewer's option A):** the flag's eight-ray sun and three stars are no longer scenery
-  here: they were drawn as the sun in open sea (islands) and as a full-screen emblem whose stars blinked out one at a
-  time (provinces). Both are now a natural sun. Option B (one deliberate patriotic scene with all three stars, never
-  blinking) is logged for Sean in `docs/art/decisions-needed.md`, item 16.
+- **Decision (2026-12-05, the owner):** the owner chose the flag-style sun. The eight-ray sun is back on both maps, as
+  before fix round 1: with its three stars, still, on the islands; with the stars blinking one at a time on the
+  provinces. This replaces fix round 1's natural disc (the cultural-reviewer's option A, "no national emblem as
+  scenery"); see `docs/art/decisions-needed.md`, item 16.
 - **Why it is special to this place:** the archipelago's 7,641 islands (NAMRIA's low-tide
   count) sit in the Coral Triangle, the centre of marine
   biodiversity; outrigger boats (bangka) are the everyday boat across the islands, and the vinta with its striped sail
@@ -70,8 +70,8 @@ from the gold under CVD) and the selection outline 24,18,36 -> 23,3,25 (a near-b
 under CVD). `map.colours.php.*` is no longer a known issue. Sean's decision for the 2026-12-05 run: player-facing colour-blind readability fixes to the original looks are allowed, keeping each region's hues and look.
 
 ## Do-not list
-- No flag as wallpaper or costume, and no national emblem as scenery: the flag's eight-ray sun and its three stars
-  are not drawn as the sun, the sky or decoration (RA 8491; decision item 16). The sun is a natural disc.
+- No flag as wallpaper or costume. The flag-style sun (the eight-ray sun and its three stars) is the owner's choice
+  for the sun here (decision item 16, 2026-12-05); it stays a sun in open sea, never a flag, a pattern or text.
 - No white, red and blue together on a boat, where they would read as the flag.
 - The vinta's striped sail is a Sama-Bajau / Tausug / Yakan design: keep it as a boat on the Sulu Sea, never as a
   pattern, border or textile fill.
@@ -89,6 +89,9 @@ under CVD). `map.colours.php.*` is no longer a known issue. Sean's decision for 
   (255,170,84), rings (246,138,58) and (226,104,50), and the field round the sun darkened to (236,120,52) then
   (240,150,56) (the pale-hot disc was the other option; the orange disc keeps the hazy low sun).
   Bangka wake opaque (white, then sea foam); vinta gunwale a lighter step.
+- 2026-12-05 owner's decision: the flag-style eight-ray sun restored on phi (three stars, still) and php (stars
+  blinking one at a time), with the glitter path offsets that went with it (sr * 2.4). The parol, boats and
+  sunset-sea gradient of the later rounds stay. tools/vt `sig.py` follows the sun's gold (252,209,22).
 - Recommended before release: a reviewer from the Philippines (ideally one from Mindanao or the Sulu archipelago for
   the vinta) reviews this theme.
 - art-director / cultural-reviewer: to be run by the lead.

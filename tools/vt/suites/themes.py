@@ -21,7 +21,7 @@ async def run(C, job):
     full = (C.args.themes or C.cfg.get('themes')) == 'all'
     await golden.run(C, dict(job, states=['browse', 'play', 'named'] if full else ['play']))
     await motion.run(C, dict(job, cases=THEME_MOTION if full else ['pan', 'release', 'guard']))
-    await mapsuite.run(C, dict(job, checks=['colours', 'states', 'labels']))
+    await mapsuite.run(C, dict(job, checks=['colours', 'states', 'labels', 'props']))
     await sprites_path(C, job)
 
 

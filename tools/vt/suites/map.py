@@ -1,5 +1,6 @@
 """map: correctness and readability of the map itself (docs/visual_testing.md 6.2).
-seams, borders, markers, pick, labels (legible), stable (labels while dragging), minimap, colours, states."""
+seams, borders, markers, pick, labels (legible), props (labels off the frame props, frame props opaque), stable (labels while dragging),
+minimap, colours, states."""
 import json
 import numpy as np
 import color
@@ -202,6 +203,43 @@ async def labels(C, job, g):
     C.rep.add(cid('map', 'labels', job), 'map', 'fail' if probs else 'pass', '; '.join(sorted(set(probs)))[:400], metrics={'labels': len(L), 'problems': len(probs)}, images=ims, **tags(job))
 
 
+FRAME_JS = """(() => { const S = window.KM_SCENE, its = (S && S.items || []).filter(i => i.kind === 'frame'), r = document.getElementById('pc').getBoundingClientRect(), s = document.getElementById('pc')._s;
+  const kx = r.width / s.W, ky = r.height / s.H;
+  return { boxes: its.map(i => [r.left + i.x * kx, r.top + i.y * ky, r.left + (i.x + i.w) * kx, r.top + (i.y + i.h) * ky, i.id]), fpx: S && S.fpx ? Array.from(S.fpx) : [], W: s.W, H: s.H } })()"""
+
+
+async def props(C, job, g):
+    """frame props (the NYC skyline): no map label on them, at the home view in browse and in play with 40 % named,
+    and every pixel a prop draws opaque at the home view is still its colour once the frame is done: nothing of the
+    scene (a sky tint, a veil, weather) is drawn over it, so no part of it turns into a see-through ghost"""
+    probs, nlab, nfr, npx, tinted, thin = [], 0, 0, 0, 0, 0
+    await g.ev("KM_TEST.scene({record: true, instant: true})")
+    for st in ('browse', 'named'):
+        if st == 'browse': await g.ev("x => KM_TEST.browse(x)", job['game'])
+        else: await g.ev("KM_TEST.play()"); await g.ev("KM_TEST.solve(.4)")
+        await g.step(300); await g.repaint(); await g.frames(3); await g.ev("KM_TEST.settle(400)"); await g.repaint(); await g.frames(2)
+        L = await g.ev("KM_TEST.labels()"); F = await g.ev(FRAME_JS); nlab += len(L); nfr += len(F['boxes'])
+        for b in L:
+            for fb in F['boxes']:
+                if inter((b['x0'], b['y0'], b['x1'], b['y1']), fb[:4], 0): probs.append(f'{st}: a label at ({b["x0"]:.0f}, {b["y0"]:.0f}) lies on the frame prop {fb[4]}'); break
+        if F['fpx']:
+            px = await g.ev("KM_TEST.pixels()"); import base64
+            rgba = np.frombuffer(base64.b64decode(px['rgba']), dtype=np.uint8).reshape(px['H'], px['W'], 4)
+            q = np.array(F['fpx'], dtype=np.float64).reshape(-1, 6); last = {}
+            for x, y, r, gg, b, a in q:
+                if 0 <= x < px['W'] and 0 <= y < px['H']: last[(int(x), int(y))] = (r, gg, b, a)
+            n = len(last); npx += n; bad = 0; th = 0
+            for (x, y), (r, gg, b, a) in last.items():
+                if a < .999: th += 1; continue
+                if np.abs(rgba[y, x, :3].astype(int) - np.round([r, gg, b])).max() > 1: bad += 1
+            tinted += bad; thin += th
+            if bad: probs.append(f'{st}: {bad} of {n} opaque frame-prop pixels were drawn over afterwards (tinted, veiled or snowed on)')
+            if th > .1 * n: probs.append(f'{st}: {th} of {n} frame-prop pixels are translucent')
+    await g.ev("KM_TEST.scene({record: false, instant: false})")
+    C.rep.add(cid('map', 'props', job), 'map', 'fail' if probs else 'pass', '; '.join(sorted(set(probs)))[:400],
+              metrics={'labels': nlab, 'frames': nfr, 'pixels': npx, 'drawn_over': tinted, 'translucent': thin}, **tags(job))
+
+
 async def stable(C, job, g):
     """named state, slow drag: a label whose anchor stays in the inner 60 % of the stage is present at every re-layout"""
     if job['game'] in C.globes: return C.rep.add(cid('map', 'stable', job), 'map', 'skip', 'globe', **tags(job))
@@ -311,8 +349,8 @@ async def states(C, job, g):
     C.rep.add(cid('map', 'states', job), 'map', 'fail' if bad else 'pass', f'{len(bad)} places in the wrong colour: ' + '; '.join(bad[:6]) if bad else '', metrics={'places': len(req), 'named': len(solved)}, **tags(job))
 
 
-CHECKS = {'seams': seams, 'borders': borders, 'markers': markers, 'pick': pick, 'labels': labels, 'stable': stable, 'minimap': minimap, 'colours': colours, 'states': states}
-NEEDS_HOOK = {markers, pick, labels, colours, states}
+CHECKS = {'seams': seams, 'borders': borders, 'markers': markers, 'pick': pick, 'labels': labels, 'props': props, 'stable': stable, 'minimap': minimap, 'colours': colours, 'states': states}
+NEEDS_HOOK = {markers, pick, labels, props, colours, states}
 
 
 SWEEP_ZOOMS = {'world': [1.15, 2, 3, 5, 9, 14], 'usa': [2.7, 5, 10, 20, 30], 'usc': [2.7, 5, 10, 20, 30]}

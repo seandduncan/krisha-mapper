@@ -46,7 +46,7 @@ class Report:
         self.out = out; self.checks = []; self.t0 = time.time(); self.quiet = quiet
         os.makedirs(out + '/img', exist_ok=True)
         self.exp = expectations or Expectations(None); self.intent = intent or Intent(None)
-        self.timing = {}
+        self.timing = {}; self.job_times = []
 
     def add(self, cid, suite, status, msg='', metrics=None, images=None, **tags):
         """record one check. A 'fail' listed in expectations.json becomes 'known'."""
@@ -98,6 +98,7 @@ class Report:
         meta = dict(meta, seconds=round(time.time() - self.t0, 1), suite_seconds={k: round(v, 1) for k, v in self.timing.items()})
         summ = {'meta': meta, 'totals': tot, 'checks': sorted(self.checks, key=lambda c: (ORDER.index(c['status']), c['id']))}
         json.dump(summ, open(os.path.join(self.out, 'summary.json'), 'w'), indent=1, default=str)
+        json.dump(self.job_times, open(os.path.join(self.out, 'jobs.json'), 'w'), indent=0)    # seconds per job (scheduling, profiling)
         open(os.path.join(self.out, 'index.html'), 'w').write(self.html(summ))
         return tot
 

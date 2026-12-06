@@ -30,7 +30,7 @@
 (() => {
 'use strict';
 const A = window.KM_ART = window.KM_ART || {};
-const S = window.KM_SCENE = { defs: {}, instant: false, record: false, items: [], guard: 0, stats: { guard: 0, tiles: 0, place: 0 } };
+const S = window.KM_SCENE = { defs: {}, instant: false, record: false, items: [], frames: [], guard: 0, stats: { guard: 0, tiles: 0, place: 0 } };
 const RAD = Math.PI / 180;
 const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32);
 const bay = (x, y) => BY[(y & 3) * 4 + (x & 3)];
@@ -386,6 +386,7 @@ function runVeil(def, T0) {
   CUR = 'veil'; veilPrep(def.veil); surf = SURF.any; def.veil.draw(C, T0, veilPx, U); S.stats.veil = VL.n;
 }
 function run(key, c) {
+  S.frames = []; S.fpx = [];   /* frame props shown at this view (buffer px boxes): the engine keeps labels off them */
   const def = S.defs[key]; if (!def) return;
   C = c; G = state(key); S.guard = 0; if (S.record) S.items = [];
   HEAL = window.KM_ENGINE ? KM_ENGINE.HEAL() : 6;
@@ -418,7 +419,7 @@ function runFlat(def, c, T0) {
   /* 1. fields */
   surf = SURF.water;
   if (def.fields) def.fields(c, def.reach ? dist() : null, T0, G.sh, U);
-  /* 2. scatter (ground), 3. props and movers, 4. fliers, 5. frame props, 6. sky */
+  /* 2. scatter (ground), 3. props and movers, 4. fliers, 5. veil, 6. sky, 7. frame props (in front of everything) */
   if (def.scatter) for (const sc of def.scatter) scatter(sc, T0);
   for (const it of G.placed) {
     if (it.kind === 'frame') continue;
@@ -439,16 +440,22 @@ function runFlat(def, c, T0) {
     note(it.id, it.kind, X - e, Y - e, sp.w + 2 * e, sp.h + 2 * e, a, e, flip);
     if (it.extra) it.extra(X, Y, a, T0, flip, pxm, blit, U);
   }
+  runVeil(def, T0);
+  surf = SURF.any; if (def.sky) def.sky(c, T0, U);
+  /* 7. frame props, last: they stand in front of the map, so no tint, veil, glow or weather of the scene is drawn over
+     them (a sky tint on water turned the skyline's towers over water into ghosts while those over land stayed solid).
+     At the home view their boxes are kept in S.frames (buffer px), so the engine keeps the map labels off them */
   for (const it of G.placed) {
     if (it.kind !== 'frame') continue;
-    CUR = it.id; const a = fadeTo(it.id, atHome ? 1 : 0, G.again ? 0 : undefined) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
+    CUR = it.id; const sp0 = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite;
+    if (atHome) S.frames.push([it.x, it.y, it.x + sp0.w, it.y + sp0.h]);   /* where it stands, faded in or not yet */
+    const a = fadeTo(it.id, atHome ? 1 : 0, G.again ? 0 : undefined) * (it.alpha === undefined ? 1 : it.alpha); if (a <= 0) continue;
     /* validated whole at the home view: guarded there; while it fades out after the view left, masked */
-    surf = SURF[it.surface || 'water']; const sp = typeof it.sprite === 'function' ? it.sprite(T0) : it.sprite, P = atHome ? px : pxm;
+    surf = SURF[it.surface || 'water']; const sp = sp0, P0 = atHome ? px : pxm;
+    const P = S.record && atHome ? (x, y, col, aa) => { S.fpx.push(Math.round(x), Math.round(y), col[0], col[1], col[2], aa === undefined ? 1 : aa); P0(x, y, col, aa) } : P0;   /* tools/vt map.props: what each frame pixel was meant to be */
     if (sp.p.length) blitWith(P, sp, it.x, it.y, a, false, it.lut); note(it.id, 'frame', it.x, it.y, sp.w, sp.h, a);
     if (it.extra) it.extra(it.x, it.y, a, T0, false, P, blit, U);
   }
-  runVeil(def, T0);
-  surf = SURF.any; if (def.sky) def.sky(c, T0, U);
 }
 /* a flier: drawn over everything. pos(T) -> [x, y, flip] in map units, or in screen pixels with screen: true */
 function flier(it, T0) {

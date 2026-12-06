@@ -1,0 +1,195 @@
+{
+  "_comment": [
+    "Copy to tools/mapgen/levels.json and edit. Keys starting with '_' are ignored.",
+    "Paths are relative to the repo root. Sources are the files pipeline/fetch_raw.py downloads into data/raw/.",
+    "Property names marked _verify were not checked against the downloaded files: run",
+    "  python3 tools/mapgen/build_maps.py inspect data/raw/<file>",
+    "and fix name_property / id_property / filter values before the first build.",
+    "Theme palettes do not exist yet: build with --allow-missing-palettes until they do.",
+    "Role indices below assume each .hex is ordered: 0 deep water, 1 water, 2 coast/border dark,",
+    "3 context dark, 4 context, 5-8 land ramp, 9 selected, 10 found, ... (see .claude/skills/map-raster/references/configs.md)."
+  ],
+  "defaults": {
+    "canvas": [320, 180],
+    "padding": 4,
+    "min_pixels": 4,
+    "small_regions": "grow",
+    "write_mask_bin": true,
+    "out": {
+      "art": "art/{region}/{theme}/map/{level}.png",
+      "decor": "art/{region}/{theme}/map/{level}.decor.png",
+      "mask": "data/maps/{level}.mask.png",
+      "mask_bin": "data/maps/{level}.mask.bin",
+      "regions": "data/maps/{level}.regions.json"
+    }
+  },
+  "themes": {
+    "world": {
+      "example": {
+        "palette": "palettes/{region}-{theme}.hex",
+        "roles": {"ocean": 1, "land": [5, 6, 7, 8], "border": 2, "coast": 2, "context": 4,
+                  "context_border": 3, "inset_frame": 2, "selected": 9, "found": 10}
+      }
+    },
+    "usa": {
+      "example": {
+        "palette": "palettes/{region}-{theme}.hex",
+        "roles": {"ocean": 1, "land": [5, 6, 7, 8], "border": 2, "context": 4, "context_border": 3,
+                  "selected": 9, "found": 10}
+      }
+    },
+    "new-york": {
+      "example": {
+        "palette": "palettes/{region}-{theme}.hex",
+        "roles": {"ocean": 1, "land": [5, 6, 7], "border": 2, "context": 4, "context_border": 3,
+                  "selected": 9, "found": 10}
+      }
+    },
+    "nyc": {
+      "example": {
+        "palette": "palettes/{region}-{theme}.hex",
+        "roles": {"ocean": 1, "land": [5, 6, 7, 8], "border": 2, "context": 4, "context_border": 3,
+                  "selected": 9, "found": 10}
+      }
+    },
+    "philippines": {
+      "example": {
+        "palette": "palettes/{region}-{theme}.hex",
+        "roles": {"ocean": 1, "land": [5, 6, 7], "border": 2, "context": 4, "context_border": 3,
+                  "selected": 9, "found": 10}
+      }
+    }
+  },
+  "levels": [
+    {
+      "name": "world",
+      "region": "world",
+      "source": "data/raw/amcharts/worldLow.json",
+      "name_property": "name",
+      "id_property": "id",
+      "filter": {"exclude": {"id": ["AQ"]}},
+      "projection": {"type": "natural_earth", "lon0": 0},
+      "fit_bbox": [-180, -57, 180, 84],
+      "canvas": [320, 180],
+      "padding": 2,
+      "min_pixels": 4,
+      "_small": "Microstates (Vatican, Monaco, Singapore, Caribbean islands...) rasterise to 0 px and are grown to min_pixels; consider insets for the Caribbean and Europe."
+    },
+    {
+      "name": "usa-states",
+      "region": "usa",
+      "source": "data/raw/amcharts/usaLow.json",
+      "name_property": "name",
+      "id_property": "id",
+      "projection": {"type": "albers", "lon0": -96, "lat0": 37.5, "lat1": 29.5, "lat2": 45.5},
+      "fit_bbox": [-125, 24, -66.5, 49.5],
+      "min_pixels": 6,
+      "insets": [
+        {"name": "alaska", "keys": ["US-AK"], "box": [2, 124, 76, 54], "frame": true, "padding": 1,
+         "projection": {"type": "albers", "lon0": -154, "lat0": 50, "lat1": 55, "lat2": 65},
+         "fit_bbox": [-170, 51, -129, 71.5]},
+        {"name": "hawaii", "keys": ["US-HI"], "box": [80, 146, 44, 32], "frame": true, "padding": 1,
+         "projection": {"type": "local"}, "fit_bbox": [-160.5, 18.8, -154.7, 22.4]}
+      ],
+      "context": [
+        {"name": "neighbours", "source": "data/raw/naturalearth/ne_50m_admin_0_countries.geojson",
+         "name_property": "NAME", "id_property": "ADM0_A3",
+         "filter": {"where": {"ADM0_A3": ["CAN", "MEX", "CUB", "BHS"]}}}
+      ],
+      "_verify": "amCharts usaLow ids look like US-AK / US-HI; Natural Earth property case (NAME vs name)."
+    },
+    {
+      "name": "ny-counties",
+      "region": "new-york",
+      "source": "data/raw/amcharts/nyLow.json",
+      "name_property": "name",
+      "id_property": "id",
+      "projection": {"type": "local"},
+      "min_pixels": 6,
+      "insets": [
+        {"name": "nyc", "where": {"name": ["New York", "Kings", "Queens", "Bronx", "Richmond"]},
+         "box": [2, 112, 82, 66], "duplicate": true, "projection": {"type": "local"}}
+      ],
+      "context": [
+        {"name": "states", "source": "data/raw/naturalearth/ne_50m_admin_1_states_provinces.geojson",
+         "name_property": "name",
+         "filter": {"where": {"name": ["Pennsylvania", "New Jersey", "Connecticut", "Massachusetts",
+                                       "Vermont", "Ontario", "Quebec"]}}}
+      ],
+      "_verify": "nyLow county names/ids; the five NYC counties are tiny at 320x180, hence the duplicate inset."
+    },
+    {
+      "name": "nyc-ntas",
+      "region": "nyc",
+      "source": "data/raw/nyc/nta2020.geojson",
+      "name_property": "ntaname",
+      "id_property": "nta2020",
+      "keep_properties": ["boroname", "nta2020", "ntaabbrev", "ntatype"],
+      "filter": {"where": {"ntatype": "0"}},
+      "projection": {"type": "local"},
+      "canvas": [240, 320],
+      "padding": 3,
+      "min_pixels": 8,
+      "context": [
+        {"name": "parks-airports-cemeteries", "source": "data/raw/nyc/nta2020.geojson",
+         "name_property": "ntaname", "id_property": "nta2020",
+         "filter": {"exclude": {"ntatype": "0"}}},
+        {"name": "new-york-state", "source": "data/raw/amcharts/nyLow.json", "name_property": "name",
+         "filter": {"where": {"name": ["Nassau", "Westchester"]}}},
+        {"name": "new-jersey", "source": "data/raw/amcharts/njLow.json", "name_property": "name",
+         "optional": true}
+      ],
+      "_verify": "ntatype values (0 = residential NTA; parks/cemeteries/airports are non-zero) and nyLow county names."
+    },
+    {
+      "name": "philippines-provinces",
+      "region": "philippines",
+      "source": "data/raw/amcharts/philippinesLow.json",
+      "name_property": "name",
+      "id_property": "id",
+      "projection": {"type": "local"},
+      "canvas": [180, 320],
+      "padding": 3,
+      "min_pixels": 6,
+      "_small": "Metro Manila is tiny at this size; add a duplicate inset or use the metro-manila level."
+    },
+    {
+      "name": "philippines-islands",
+      "enabled": false,
+      "region": "philippines",
+      "source": "data/raw/amcharts/philippinesLow.json",
+      "name_property": "name",
+      "id_property": "id",
+      "merge_map": {
+        "PH-BEN": "Luzon", "PH-ABR": "Luzon",
+        "PH-CEB": "Visayas", "PH-BOH": "Visayas",
+        "PH-DAV": "Mindanao", "PH-BUK": "Mindanao"
+      },
+      "projection": {"type": "local"},
+      "canvas": [180, 320],
+      "_todo": "Complete merge_map (province id -> Luzon/Visayas/Mindanao) for every province, then remove enabled:false. Unmapped provinces are dropped with a warning."
+    },
+    {
+      "name": "metro-manila",
+      "enabled": false,
+      "region": "philippines",
+      "source": "data/raw/faeldon/ncr/*.json",
+      "name_property": "ADM3_EN",
+      "projection": {"type": "local"},
+      "canvas": [180, 320],
+      "min_pixels": 8,
+      "_verify": "faeldon/philippines-json-maps property names (run inspect)."
+    },
+    {
+      "name": "baguio-barangays",
+      "enabled": false,
+      "region": "baguio",
+      "source": "data/raw/faeldon/baguio/*.json",
+      "name_property": "ADM4_EN",
+      "projection": {"type": "local"},
+      "canvas": [240, 320],
+      "min_pixels": 8,
+      "_todo": "pipeline/fetch_raw.py does not download Baguio barangays yet; add the source there first."
+    }
+  ]
+}

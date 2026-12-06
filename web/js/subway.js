@@ -6,7 +6,7 @@
      draw(s, L, P, t)                  every painted frame, after paint(); may write s.img.data and must
                                        call s.ctx.putImageData itself. When present the engine skips drawMarks.
      pick(gx, gy, s, L, P) -> i | -1 | -2   feature index under a tap; -1 nothing; -2 handled (e.g. zoomed in)
-     labels(c, s, L, P, r, flash)      draws all labels on the #lbl canvas (c is already scaled to CSS px)
+     labels(c, s, L, P, r, flash, reg, tc, props)  draws all labels on the #lbl canvas (c is already scaled to CSS px); props: boxes (CSS px) of the scene's frame props, kept clear
      norm(text) -> key                 answer normaliser used for both the data names and the guess
      ask(f) -> text                    prompt shown when f is selected
 */
@@ -194,7 +194,7 @@ LAYERS.nysub = {
     return -2;
   },
 
-  labels(c, s, L, P, r, flash, reg, tc) {
+  labels(c, s, L, P, r, flash, reg, tc, props) {
     /* reg(x0, y0, x1, y1): tells the engine where each label is, so it can move them while the map moves.
        tc: optional font/measure cache from the engine */
     const font = f => tc ? tc.setFont(f) : (c.font = f), width = t => tc ? tc.width(t) : c.measureText(t).width;
@@ -213,6 +213,8 @@ LAYERS.nysub = {
     // don't write under the minimap or the zoom buttons
     const cr = c.canvas.getBoundingClientRect();
     for (const id of ['mini', 'zin', 'zout', 'zfit', 'prev', 'next', 'prevcap', 'nextcap']) { const e = document.getElementById(id); if (!e || e.classList.contains('hide') || !e.offsetParent) continue; const q = e.getBoundingClientRect(); boxes.push([q.left - cr.left - 2, q.top - cr.top - 2, q.right - cr.left + 2, q.bottom - cr.top + 2]) }
+    // and never on the scene's frame props (the skyline along the bottom of the home view)
+    if (props) boxes.push(...props);
     // keep the blank (still to name) stations uncovered: they are the tap targets
     if (m < 60) for (const sp of L$.stops) { if (!sp.f.req || P.solved.has(sp.f.id) || P.rev.has(sp.f.id)) continue; const X = (ox + sp.x * k) * sx, Y = (oy + sp.y * k) * sy; boxes.push([X - 3, Y - 3, X + 3, Y + 3]) }
     const station = (f, faded) => {

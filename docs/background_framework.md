@@ -277,9 +277,11 @@ scene:      1. layout signature changed?  place(P) on the home mask
             4. scatter                (tiles of the visible window; at most 2 new tiles per frame)
             5. props, movers          (alpha = zoomA(kmin))
             6. fliers
-            7. frame props            (alpha fades towards atHome ? 1 : 0)
+            7. veil
             8. sky
-engine:     markers, particles, labels
+            9. frame props            (alpha fades towards atHome ? 1 : 0); last, so nothing of the scene is drawn
+                                      over them; their boxes at the home view go to KM_SCENE.frames
+engine:     markers, particles, labels (labels keep off KM_SCENE.frames)
 ```
 
 | Cache | Key | Dropped when |
@@ -591,6 +593,12 @@ by definition. `run.py` runs the motion suite for every theme (`--themes`) and t
   - Frame props found at the home view keep clear of the place labels (`KM_CTXLABEL`, exported by `app.js`, gives a
     surrounding place's label text) and of the home screen's arrows and their captions, read from the page once per
     layout (`uiKeep()` in `art.js`).
+  - 2026-12-05 (fix-1205): frame props are drawn last, after the veil and the sky (Manhattanhenge's glow tinted the
+    skyline's towers that stood on water, so half the row turned into see-through ghosts), and the map labels keep off
+    them: the scene leaves each frame prop's box at the home view in `KM_SCENE.frames` and `drawLabels` (and the subway
+    layer's `labels`) treats those boxes like the interface. The skyline no longer reads the drawn labels (`lblHit`,
+    removed): that made it depend on whether the labels of a new layout had been drawn yet, and on a fresh page a
+    tower and a context label ("Monmouth", "Middlesex") took the same place. `tools/vt` `map.props` checks both.
 - The NYC maps share their themes completely (the user asked for the same look on all three): one scene per theme
   is defined three times from a factory (`nyc*`, `sub*`, `hd*`), and the classic look is the neighbourhoods map's
   night harbour on all three (`nightHarbour()`). A theme's `kc` colours the surrounding features of every NYC map by
@@ -626,7 +634,7 @@ KM_SCENE.define('aurora', {
 | | |
 |---|---|
 | Anchor | map (a function of the map pixel on flat maps, of the point on the globe on globes) and time, like a field |
-| Order in a frame | after fields, scatter, props, movers and frame props; before `sky`. The engine draws markers, labels and the subway layer afterwards, so they stay crisp |
+| Order in a frame | after fields, scatter, props and movers; before `sky` and the frame props (which stand in front of it). The engine draws markers, labels and the subway layer afterwards, so they stay crisp |
 | Under pan / zoom / rotate | recomputed per frame from the view, so rigid under a pan and exactly projected on a globe |
 | Reduced motion | `T` is fixed by the framework; the scene must not use any other clock |
 

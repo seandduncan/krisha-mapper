@@ -79,6 +79,7 @@ To merge the app icon's export path, the three Lua export scripts (`tools/asepri
 **What:** `cultural-reviewer` put both themes on HOLD. The php scene shows the flag and coat-of-arms heraldry as a full-screen background (eight-ray sun, three stars), and the stars blink out one at a time, which alters the symbol. The phi scene floats the emblem on the sea, and in mnl the flag sun is the setting sun. This is probably legal under RA 8491 Sec. 34 for a free, non-commercial game, but it goes against Sec. 2 ("reverence ... at all times") and the project's "no flag as wallpaper" rule.
 **Done in this run (the reviewer's option A):** replaced it with a natural low, hazy sun disc over the sunset sea in phi, php and mnl. The sunset gradient stays. The do-not lists are updated.
 **Other option (B):** keep the emblem as a deliberate patriotic nod in one scene only, with a reason: php or mnl, since Manila and Laguna are two of the eight rays. Draw all three stars always, never blinking, write the meaning into the doc, and get sign-off from a Filipino reviewer.
+**Decided (2026-12-05, the owner): the owner chose the flag-style sun.** This reverses option A and the cultural-reviewer's HOLD above. The eight-ray sun is restored on every theme that had it, as before fix round 1: phi with its three stars (still), php with the stars blinking one at a time, mnl the sun alone. The later rounds' parol, boats and sunset-sea gradient stay. The "no national emblem as scenery" lines in the theme docs are replaced by this decision.
 **Recommendation:** keep A unless Sean and Krisha want B.
 
 ## 17. Easter egg: open choices
@@ -163,4 +164,4 @@ Not checked: the iOS build. This Mac's Xcode 15.4 has no iOS simulator platform 
 - Parol: someone from Pampanga.
 - Metro Manila themes: someone from Manila.
 - Baguio themes: a resident, ideally someone with knowledge of the Ibaloi community.
-- Whether option B (item 16) would be welcome: a Filipino reviewer.
+- Item 16 is decided (the owner chose the flag-style sun); a Filipino reviewer may still look at the restored sun and stars.
