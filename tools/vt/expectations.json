@@ -90,6 +90,10 @@
    "reason": "as perf.idle.world"
   },
   {
+   "id": "perf.idle.usc.*",
+   "reason": "as perf.idle.world: borderline (passed once on 2026-12-06, 10.3 paints a second on the next full run)"
+  },
+  {
    "id": "perf.idle.flg.*",
    "reason": "as perf.idle.world: World Flags is played on the globe since 2026-12-06 (it was in the plaza, where the map sleeps). 10-12 paints a second while idle: the 400 ms marker blink falls between the 110 ms ambient paints (app.js update)"
   },
