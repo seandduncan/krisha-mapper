@@ -15,6 +15,7 @@ SCRIPTS = {'home': ('home_test.py', lambda g: [g]), 'frame': ('frame_test.py', l
            'thin': ('thin_test.py', lambda g: [g, 'both']), 'sibling': ('sibling_test.py', lambda g: ['both'])}
 FLAT_ONLY = {'thin'}
 PER_GAME = {'home', 'frame', 'thin'}
+NO_FRAME = {'flg': 'World Flags never frames the country asked (app.js vsel): that would give the answer away'}   # games where frame_test.py does not apply (it is not in its own GAMES)
 
 
 async def run(C, job):
@@ -22,6 +23,7 @@ async def run(C, job):
     repo = os.path.dirname(C.root.rstrip('/')); path = os.path.join(repo, 'pipeline', script)
     j = dict(job, game=job['game'])
     if not os.path.exists(path): return C.rep.add(cid('pipeline', name, j), 'pipeline', 'skip', f'pipeline/{script} not in this commit', **tags(j))
+    if name == 'frame' and job['game'] in NO_FRAME: return C.rep.add(cid('pipeline', name, j), 'pipeline', 'skip', NO_FRAME[job['game']], **tags(j))
     t0 = time.time()
     p = await asyncio.create_subprocess_exec(sys.executable, path, *argv(job['game']), cwd=repo, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
     try: out, _ = await asyncio.wait_for(p.communicate(), timeout=1500)

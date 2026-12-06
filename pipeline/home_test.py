@@ -12,10 +12,12 @@ from playwright.async_api import async_playwright
 import os
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','web')
 games=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1]!='all' else ['world','usa','usc','ny','nyc','nysub','nyhd','phi','php','mnl','bag']
+SPIN=('world','flg')   # the home globes that spin (app.js isWorld): their longitude is not compared
+# World Flags' Learn is the UN plaza: settle() first waits for it to dissolve (#main.plaza) and the globe to fly home (#card busy)
 vp=sys.argv[2] if len(sys.argv)>2 else '390x844'; W,H=map(int,vp.split('x'))
 H0="(()=>{const v=__kmHome();const o={};for(const k of ['lam','phi','zoom','z','cx','cy'])if(k in v)o[k]=+(+v[k]).toFixed(4);return o})()"
 V="(()=>{const v=__kmDbg().v;const o={};for(const k of ['lam','phi','zoom','z','cx','cy','oy'])if(k in v)o[k]=+(+v[k]).toFixed(5);if(v.s)o.px=1/(v.s*v.z);return o})()"
-async def settle(pg): await pg.evaluate("""async()=>{let a='',n=0;for(let k=0;k<80&&(n<4||k<6);k++){await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,40)));const b=JSON.stringify(__kmDbg().v);n=b===a?n+1:0;a=b}}""")
+async def settle(pg): await pg.evaluate("""async()=>{for(let k=0;k<200&&((window.KM_PLAZA&&KM_PLAZA.isOpen())||document.querySelector('#main').classList.contains('plaza')||document.querySelector('#card').classList.contains('busy'));k++)await new Promise(r=>setTimeout(r,50));let a='',n=0;for(let k=0;k<80&&(n<4||k<6);k++){await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,40)));const b=JSON.stringify(__kmDbg().v);n=b===a?n+1:0;a=b}}""")
 def close(a,b,spin=False):
   for k in a:
     if k not in b or k=='px': continue
@@ -29,7 +31,7 @@ async def run(p,g):
   b=await p.chromium.launch(); ctx=await b.new_context(viewport={'width':W,'height':H},device_scale_factor=2,has_touch=True,is_mobile=W<700)
   pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
   await pg.route('**/*',lambda r: r.continue_() if r.request.url.startswith('file:') else r.abort())
-  await ctx.add_init_script("if(!sessionStorage.getItem('s')){localStorage.setItem('km:save',JSON.stringify({tip:true,hello:true,cur:%s}));sessionStorage.setItem('s','1')}"%json.dumps(g))
+  await ctx.add_init_script("if(!sessionStorage.getItem('s')){localStorage.setItem('km:save',JSON.stringify({tip:true,tipFlag:true,hello:true,cur:%s}));sessionStorage.setItem('s','1')}"%json.dumps(g))
   await pg.goto('file://'+os.path.abspath(ROOT)+'/index.html?dbg',timeout=120000)
   await pg.wait_for_function("window.__kmDbg && __kmDbg() && !document.querySelector('#card').classList.contains('busy')",timeout=90000)
   await settle(pg); home=await pg.evaluate(V); out=[]
@@ -47,14 +49,14 @@ async def run(p,g):
     elif how=='peekback':
       await pg.evaluate("(()=>{const P=__kmP();__kmSel(P.L.req.find(f=>f.c&&!P.solved.has(f.id)).i)})()"); await pg.wait_for_timeout(100)
       await pg.evaluate("document.querySelector('#peek').click()"); await pg.wait_for_timeout(120); await pg.click('#back')
-    await settle(pg); v=await pg.evaluate(V); h=await pg.evaluate(H0); out.append((how, close(h,v,g=='world') and close(home,v,g=='world'), (v,h)))
+    await settle(pg); v=await pg.evaluate(V); h=await pg.evaluate(H0); out.append((how, close(h,v,g in SPIN) and close(home,v,g in SPIN), (v,h)))
   # carousel: next then prev returns to same home
   await pg.click('#next'); await pg.wait_for_function("!document.querySelector('#card').classList.contains('busy')",timeout=30000); await settle(pg)
   k2=await pg.evaluate("__kmDbg().key"); v2=await pg.evaluate(V)
   await pg.click('#cplay'); await pg.wait_for_timeout(600); await pg.click('#back'); await settle(pg); v3=await pg.evaluate(V)
-  h2=await pg.evaluate(H0); out.append(('carousel->'+k2+' arrives at its home view', close(h2,v2,k2=='world'), (v2,h2))); out.append(('carousel->'+k2+' play and back', close(h2,v3,k2=='world'), (v3,h2)))
+  h2=await pg.evaluate(H0); out.append(('carousel->'+k2+' arrives at its home view', close(h2,v2,k2 in SPIN), (v2,h2))); out.append(('carousel->'+k2+' play and back', close(h2,v3,k2 in SPIN), (v3,h2)))
   await pg.click('#prev'); await pg.wait_for_function("!document.querySelector('#card').classList.contains('busy')",timeout=30000); await settle(pg); v4=await pg.evaluate(V)
-  h4=await pg.evaluate(H0); out.append(('carousel back', close(h4,v4,g=='world'), (v4,h4)))
+  h4=await pg.evaluate(H0); out.append(('carousel back', close(h4,v4,g in SPIN), (v4,h4)))
   await b.close(); return g,home,out,errs
 async def main():
   async with async_playwright() as p:

@@ -10,6 +10,10 @@
    "reason": "phone on its side with the keyboard up: the map above the answer panel is 29-38 % of the height (< 40 %)"
   },
   {
+   "id": "layout.stage.flg.classic.tabland.play",
+   "reason": "iPad Pro on its side with the keyboard up: the map above World Flags' panel (mode bar, flag and question, Skip row) is 35 % of the height (< 40 %); already so on 48dfc48. A smaller flag saves about 10 px: the question column is as tall"
+  },
+  {
    "id": "map.seams.ny.*",
    "reason": "unhealed border pixels where county borders meet water at the whole-state view and at 3x (48-78 px); new with main's merged engine (healSeams over seam candidates)"
   },
@@ -86,8 +90,8 @@
    "reason": "as perf.idle.world"
   },
   {
-   "id": "perf.idle.usc.*",
-   "reason": "as perf.idle.world"
+   "id": "perf.idle.flg.*",
+   "reason": "as perf.idle.world: World Flags is played on the globe since 2026-12-06 (it was in the plaza, where the map sleeps). 10-12 paints a second while idle: the 400 ms marker blink falls between the 110 ms ambient paints (app.js update)"
   },
   {
    "id": "perf.idle.nysub.*",
