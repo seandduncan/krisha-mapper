@@ -1719,9 +1719,9 @@ function flagImg(c) {
   p = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { flagImgs.delete(c); no(new Error('flag')) }; im.src = flagUrl(c) }); flagImgs.set(c, p); return p;
 }
 const flagMode = () => !!(P && P.L.flag && !P.learn && !P.done && !P.preview);
-function flagScale() {   /* css pixels per box unit: about 3 on a phone, 2.5 on a computer or a landscape phone */
+function flagScale() {   /* css pixels per box unit: 3 on a phone, 2.5 on a computer, 2 on a tablet or a landscape phone */
   const small = matchMedia('(orientation:landscape) and (max-height:500px)').matches || matchMedia('(hover:hover) and (pointer:fine)').matches || Math.min(innerWidth, innerHeight) >= 700 || innerHeight < 600;   /* (a tablet's UI zoom would make it huge; a small phone has no room) */
-  return (small ? 2.5 : 3) * (UI || 1);
+  return (small ? (matchMedia('(hover:hover) and (pointer:fine)').matches ? 2.5 : 2) : 3) * (UI || 1);   /* a computer has room for a larger flag; a tablet or a phone on its side keeps the map's share of the screen */
 }
 /* The flag asked is the real flag file, not pixel art: the owner's decision (2026-12-05, docs/flags.md "The flag in the
    panel"), a deliberate exception to the style guide. The SVG is shown as it is, at its own shape, as large as fits the box,
