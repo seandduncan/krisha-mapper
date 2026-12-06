@@ -40,6 +40,18 @@ function canvasOf(p) {
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const im = g.createImageData(p.w, p.h); im.data.set(p.data); g.putImageData(im, 0, 0);
   return (p.canvas = cv);
 }
+/* a flat flag: the cloth in its true colours, still, with the dark outline on the top, bottom and fly edges (the hoist
+   is at the pole). The clean way to show a flag at sizes whose wave would break it up (the globe, the plaza below the
+   close-up). Box: cloth at (0, 1), w + 1 x h + 2. Every size with a cloth has it (sizes) */
+function flat(code, w, h) {
+  const c = key(code), k = w + 'x' + h, s = SIZES[k]; if (c === null || !s || !D.cloth[k]) return null;
+  const i = CODE.get(c), id = 'f' + c + '|' + k; let e = CACHE.get(id); if (e) return e;
+  const W = w + 1, H = h + 2, d = new Uint8ClampedArray(W * H * 4), cl = cloth(i, s, k), R = RAMP[i], a = new Uint8Array(W * H);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = cl[y * w + x]; if (v === 255) continue; const col = R[v][0], j = (y + 1) * W + x, o = j * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; a[j] = 1 }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const j = y * W + x; if (a[j]) continue;
+    if ((x > 0 && a[j - 1]) || (y > 0 && a[j - W]) || (y < H - 1 && a[j + W])) { const o = j * 4; d[o] = OUTLINE[0]; d[o + 1] = OUTLINE[1]; d[o + 2] = OUTLINE[2]; d[o + 3] = 255 } }
+  e = { data: d, w: W, h: H, x: 0, y: 1 }; if (CACHE.size > 4000) CACHE.clear(); CACHE.set(id, e); return e;
+}
 const POLES = new Map();
 function polePix(len, big) {   /* the finial on top, then the shaft row repeated down to len rows */
   const P = big ? D.pole.big : D.pole.small, n = Math.max(len | 0, P.rows.length), id = (big ? 'b' : 's') + n; let e = POLES.get(id); if (e) return e;
@@ -55,6 +67,7 @@ window.KM_FLAGART = {
   period: (w, h) => { const s = SIZES[w + 'x' + h]; return s ? s.period / 1000 : 0 },
   waves: (w, h) => { const s = SIZES[w + 'x' + h]; return !!s && s.n > 1 },
   pix, frame: (code, w, h, t) => canvasOf(pix(code, w, h, t)),
+  flat, flatFrame: (code, w, h) => canvasOf(flat(code, w, h)),
   main: code => { const c = key(code); return c === null ? null : rgb(D.main[CODE.get(c)]) },
   pole: (len, big) => canvasOf(polePix(len, big)), polePix,
   colors: Object.fromEntries(Object.entries(D.colors).map(([k, v]) => [k, rgb(v)])),

@@ -34,7 +34,7 @@ async def run(C, job):
     if job['game'] == '_ui':
         flows = [first_run, play_loop, spelling, pause, finish, backup, settings, keyboard, groups]
         if job['vp'] == 'desktop': flows += [carousel, games_list, hover, themes]
-        else: flows += [wobble_tap, touch_keys]
+        else: flows += [wobble_tap, touch_keys, touch_ghost]
         for fl in flows:
             try: await fl(C, dict(job, game=UI_GAME))
             except Exception as e:
@@ -53,6 +53,8 @@ async def run(C, job):
                 except Exception as e: C.rep.add(cid('flows', 'plaza_spoilers', dict(job, vp=v)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, vp=v)))
                 try: await plaza_board(C, dict(job, vp=v))
                 except Exception as e: C.rep.add(cid('flows', 'plaza_board', dict(job, vp=v)), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, vp=v)))
+            try: await plaza_touch(C, dict(job, vp='phone'))
+            except Exception as e: C.rep.add(cid('flows', 'plaza_touch', dict(job, vp='phone')), 'flows', 'fail', 'the flow broke: ' + repr(e)[:300], **tags(dict(job, vp='phone')))
 
 
 async def first_run(C, job):
@@ -475,6 +477,53 @@ async def wobble_tap(C, job):
     await ok(C, job, 'wobble_tap', p)
 
 
+GHOST = """([sel, x, y, primary]) => { const c = document.querySelector(sel); c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 77, pointerType: 'touch', isPrimary: primary, clientX: x, clientY: y, button: 0, buttons: 1 })) }"""
+
+
+async def touch_ghost(C, job):
+    """(owner's report, 2026-12-06) a finger whose lift the page never hears (a half-done swipe back, a long press that
+    starts a text selection) must not break touch: afterwards one finger still pans (never zooms) and a pinch still zooms.
+    The lost finger is made with a pointerdown that never gets its pointerup"""
+    g = await C.S.game(job['game'], job['vp'], lazy=False); p = []
+    try:
+        home = await g.view()
+        for primary in (True, False):
+            await g.ev("v => __kmSet(v)", home); await g.frames(2)
+            x, y = await g.stage_point(.5, .4)
+            await g.ev(GHOST, ['#pc', x - 90, y + 60, primary])
+            v0 = await g.view(); await g.touch_drag(x, y, [(-12, 0)] * 8); await g.pg.wait_for_timeout(300); v1 = await g.view()
+            z0, z1 = v0.get('z', v0.get('zoom')), v1.get('z', v1.get('zoom'))
+            if abs(z1 - z0) > 1e-6: p.append(f'after a lost finger (primary={primary}) one finger zoomed ({z0:.3f} -> {z1:.3f}) instead of panning')
+            elif v1 == v0: p.append(f'after a lost finger (primary={primary}) one finger did not pan')
+            await g.pinch(x, y, 80, 260); await g.pg.wait_for_timeout(300); v2 = await g.view(); z2 = v2.get('z', v2.get('zoom'))
+            if not z2 > z1 * 1.3: p.append(f'after a lost finger (primary={primary}) a pinch did not zoom in ({z1:.3f} -> {z2:.3f})')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'touch_ghost', p)
+
+
+async def plaza_touch(C, job):
+    """the UN plaza on a phone: after a lost finger (see touch_ghost) one finger still pans the street and does not open
+    the board; a pinch in on the street makes the flags bigger, a pinch out smaller (the street's zoom), and the scroll
+    keeps the pole under the fingers"""
+    game = job['game']; g = await C.S.game(game, job['vp'], mode='learn', lazy=False); p = []
+    try:
+        x, y = await g.stage_point(.5, .5)
+        await g.ev(GHOST, ['#plz', x - 90, y + 60, True])
+        s0 = await g.ev("KM_PLAZA.state()"); await g.touch_drag(x, y, [(12 if s0['scroll'] > s0['max'] / 2 else -12, 0)] * 8); await g.pg.wait_for_timeout(300); s1 = await g.ev("KM_PLAZA.state()")
+        if s1['view'] != 'street': p.append(f'after a lost finger one finger opened the {s1["view"]}')
+        elif abs(s1['scroll'] - s0['scroll']) < 20: p.append(f'after a lost finger one finger did not pan the street ({s0["scroll"]:.0f} -> {s1["scroll"]:.0f})')
+        if 'fw' not in s1: p.append('the street has no zoom (KM_PLAZA.state().fw)')
+        else:
+            await g.pinch(x, y, 70, 250); await g.pg.wait_for_timeout(500); s2 = await g.ev("KM_PLAZA.state()")
+            if not s2['fw'] > s1['fw']: p.append(f'a pinch in did not make the flags bigger ({s1["fw"]} -> {s2["fw"]})')
+            await g.pinch(x, y, 250, 150); await g.pg.wait_for_timeout(500); s3 = await g.ev("KM_PLAZA.state()")
+            if s3['view'] != 'street' or not s3['fw'] < s2['fw']: p.append(f'a small pinch out did not make the flags smaller ({s2["fw"]} -> {s3.get("fw")}, {s3["view"]})')
+        p += await g.errs()
+    finally: await g.close()
+    await ok(C, job, 'plaza_touch', p)
+
+
 async def learn(C, job):
     """Learn: every place named; a tap opens the place's card (name, facts, flag); previous/next walk A-Z; long
     names are not cut off; closing returns to the map; nothing is saved"""
@@ -700,7 +749,7 @@ async def plaza_spoilers(C, job):
 async def plaza_board(C, job):
     """the UN plaza's roll-call board: the button opens it; all 198 countries fit above the panel (it never scrolls);
     every pixel is alpha 0 or 255; a tap on Kenya's cell takes the street to Kenya's pole, lit; Escape closes the board
-    before it leaves the UN or pauses the game; Ctrl+wheel opens it on a computer""" 
+    before it leaves the UN or pauses the game; Ctrl+wheel zooms the street out step by step and then opens it on a computer""" 
     game = job['game']; g = await C.S.game(game, job['vp'], lazy=False); p = []
     try:
         await open_un(g)
@@ -716,7 +765,7 @@ async def plaza_board(C, job):
             ke = next((c for c in st['cells'] if c['name'] == 'Kenya'), None)
             await g.tap(ke['x'], ke['y']); await g.pg.wait_for_timeout(700)
             st2 = await g.ev("KM_PLAZA.state()"); order = await g.ev("KM_PLAZA.order()"); i = order.index('Kenya')
-            x = 7 + i * 11 - st2['scroll']
+            x = 7 + i * st2.get('sp', 11) - st2['scroll']
             if st2['view'] != 'street': p.append('a tap on a country did not take the board back to the street')
             if not (0 < x < st2['W']): p.append("Kenya's pole is not on screen after picking it on the board")
             if st2['lit'] != i: p.append("Kenya's pole is not lit after picking it on the board")
@@ -726,8 +775,14 @@ async def plaza_board(C, job):
         if await vis(g, '#paused'): p.append('Escape paused the game instead of closing the board first')
         if not g.is_touch:
             r = await g.ev("(() => { const r = document.querySelector('#plz').getBoundingClientRect(); return [r.left + r.width / 2, r.top + 40] })()")
-            await g.pg.mouse.move(*r); await g.pg.keyboard.down('Control'); await g.pg.mouse.wheel(0, 120); await g.pg.keyboard.up('Control'); await g.pg.wait_for_timeout(400)
-            if (await g.ev("KM_PLAZA.state()"))['view'] != 'board': p.append('Ctrl + wheel did not open the board')
+            # Ctrl + wheel zooms the street out a step per notch (2026-12-06), then opens the board past the smallest step
+            await g.pg.mouse.move(*r); await g.pg.keyboard.down('Control'); fws = []
+            for _ in range(6):
+                await g.pg.mouse.wheel(0, 120); await g.pg.wait_for_timeout(150); s_ = await g.ev("KM_PLAZA.state()"); fws.append(s_['fw'] if s_['view'] == 'street' else 'board')
+                if s_['view'] == 'board': break
+            await g.pg.keyboard.up('Control'); await g.pg.wait_for_timeout(400)
+            if (await g.ev("KM_PLAZA.state()"))['view'] != 'board': p.append(f'Ctrl + wheel did not open the board ({fws})')
+            elif len(fws) > 1 and any(isinstance(a, int) and isinstance(b, int) and b >= a for a, b in zip(fws, fws[1:])): p.append(f'Ctrl + wheel did not make the flags smaller step by step ({fws})')
         p += await g.errs()
     finally: await g.close()
     await ok(C, job, 'plaza_board', p)

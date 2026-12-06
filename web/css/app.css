@@ -666,7 +666,7 @@ body:has(.over.dim:not(.hide)) #toast{top:auto;bottom:calc(env(safe-area-inset-b
 
 /* World Flags: the UN plaza (js/plaza.js) over the map; the map's own controls step aside */
 canvas.px.plz{position:absolute;left:0;top:0;width:auto;height:auto}
-#main.plaza .zoom,#main.plaza #mini,#main.plaza #spot{display:none}
+#main.plaza #zfit,#main.plaza #mini,#main.plaza #spot{display:none}   /* + and - zoom the UN street (its flags); the board button stands for fit */
 
 /* World Flags: the kind of question (Name the flag, Find the flag, Lookalikes) and the UN button (the flags collected), in a
    bar at the top of the panel; the chosen one is a palette swap (the accent colour) */
@@ -705,6 +705,7 @@ canvas.px.plz{position:absolute;left:0;top:0;width:auto;height:auto}
    only while the plaza is; the label line over the board's top rows, in the UI font */
 .plzall{position:absolute;right:10px;bottom:calc(var(--dockh,150px) + 10px);display:none;transition:bottom .22s steps(6);zoom:var(--ui,1)}
 #main.plaza .plzall{display:inline-flex}
+#main.plaza .zoom{grid-auto-flow:column;right:62px}   /* + and - in a row on the road beside the board button (it takes the fit button's place), never over a flag */
 .plzall svg{width:calc(var(--ico,16px) * 2);height:calc(var(--ico,16px) * 2)}
 .plzlbl{position:absolute;left:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;box-sizing:border-box;font-size:13px;line-height:1;color:#efe2bf;pointer-events:none;white-space:nowrap;overflow:hidden}
 .plzlbl.hide{display:none}

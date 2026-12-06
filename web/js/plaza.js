@@ -47,17 +47,26 @@ const C = {
 /* the sky: the anchor colours above, with an in-between band after each, so no step stands out */
 const SKY = C.sky.flatMap((c, i) => i < C.sky.length - 1 ? [c, c.map((v, k) => Math.round((v + C.sky[i + 1][k]) / 2))] : [c]);
 /* ---------- the row ---------- */
-const SP = 11, FW = 9, FH = 6, PADL = 7;   /* pole spacing; flag size; margin before the first pole */
-const rowLen = n => PADL * 2 + (n - 1) * SP + FW + 1;
-const poleX = i => PADL + i * SP;          /* in row coordinates; the flag flies to the right of its pole */
+/* the street's zoom (owner's request 2026-12-06: the flags animate as you zoom in and out). Five steps, each a flag
+   size with its pole spacing; a pinch, Ctrl/Cmd + wheel or the + and - buttons (in a row on the road) move through them one whole step at a
+   time, the pole under the fingers staying under them. Below the smallest step is the board (all flags at once).
+   The close-up (24 x 16) is the Aseprite waving flag; the steps below it are the flat cloth (true colours, outlined:
+   a wave breaks a small flag up) whose fly end flutters a pixel */
+const ZL = [{ fw: 9, fh: 6, sp: 12 }, { fw: 12, fh: 8, sp: 16 }, { fw: 15, fh: 10, sp: 20 }, { fw: 18, fh: 12, sp: 24 }, { fw: 24, fh: 16, sp: 30 }];
+const PADL = 7;   /* margin before the first pole */
+const zOf = z => ZL[clamp(Math.round(z == null ? 2 : z), 0, ZL.length - 1)];
+const rowLen = (n, Z) => PADL * 2 + (n - 1) * Z.sp + Z.fw + 1;
+const poleX = (i, Z) => PADL + i * Z.sp;   /* in row coordinates; the flag flies to the right of its pole */
+/* the step a street W game pixels wide opens at: the largest that shows at least five poles */
+const zHome = W => { for (let k = ZL.length - 1; k > 0; k--) if (W / ZL[k].sp >= 5) return k; return 0 };
 const PB = .12, PT = .5, PF = .05;        /* parallax: buildings, trees, the far skyline */
 /* the layout of a picture W x H whose open part runs from row `top` to row `vb` (the panel's top edge) */
-function layout(W, H, top, vb, n) {
-  const gy = vb - 24, room = gy - top;     /* gy: the plaza's paving line, where the poles stand */
-  const ph = clamp(Math.round(room * .3), 22, 34);   /* pole height: the flags fly above the tree crowns (gy - 10) */
+function layout(W, H, top, vb, n, z) {
+  const Z = zOf(z), gy = vb - 24, room = gy - top;     /* gy: the plaza's paving line, where the poles stand */
+  const ph = clamp(Math.round(room * .34), Z.fh + 15, Math.max(34, Z.fh * 3 + 12));   /* pole height: the flags fly above the tree crowns (gy - 10) */
   const sh = clamp(Math.round(room * .86), 28, 120), sw = clamp(Math.round(sh * .5), 18, 64);   /* the Secretariat */
-  const RL = rowLen(n), max = Math.max(0, RL - W);
-  return { W, H, top, vb, n, gy, ph, sh, sw, RL, max, BW: W + max * PB };
+  const RL = rowLen(n, Z), max = Math.max(0, RL - W);
+  return { W, H, top, vb, n, gy, ph, sh, sw, RL, max, BW: W + max * PB, Z, FW: Z.fw, FH: Z.fh, SP: Z.sp };
 }
 
 /* ---------- a 3 x 5 font for the brass letters ---------- */
@@ -80,7 +89,7 @@ function flagPix(code, done) {
   im.src = 'flags/' + code + (/\.\w+$/.test(code) ? '' : '.svg'); return null;
 }
 let RC = null;
-function reduce(im, FW_ = FW, FH_ = FH) {
+function reduce(im, FW_ = 9, FH_ = 6) {
   const FW = FW_, FH = FH_, K = FW < 9 ? 6 : 4, w = FW * K, h = FH * K; if (!RC) RC = document.createElement('canvas'); if (RC.width !== w || RC.height !== h) { RC.width = w; RC.height = h }
   const g = RC.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
   const s = g.getImageData(0, 0, w, h).data, out = new Uint8ClampedArray(FW * FH * 4);
@@ -101,7 +110,7 @@ function dominant(d) { const t = new Map(); let best = null; for (let i = 0; i <
 /* ---------- the picture ---------- */
 /* st: { scroll, top, vb, list: [{ id, code, name }] in row order, up(id), raising: Map id -> start T, hover, reduced } */
 function frame(W, H, T, st, out) {
-  const d = out || new Uint8ClampedArray(W * H * 4), n = st.list.length, Lo = layout(W, H, st.top, st.vb, n), { gy } = Lo;
+  const d = out || new Uint8ClampedArray(W * H * 4), n = st.list.length, Lo = layout(W, H, st.top, st.vb, n, st.z), { gy, FW, FH, SP, Z } = Lo;
   const sc = Math.round(clamp(st.scroll, 0, Lo.max)), still = !!st.reduced;
   const put = (x, y, c) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255 };
   const box = (x0, x1, y0, y1, c) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) put(x, y, c) };
@@ -133,11 +142,11 @@ function frame(W, H, T, st, out) {
   if (!still) for (const [sp, ph] of [[26, 0], [19, .55]]) { const L2 = Lo.RL + 60, wx = L2 - ((T * sp + ph * L2) % L2) - 30, x = Math.round(wx) - sc; if (x > -12 && x < W + 2) cab(put, x, gy + 12) }
   /* the brass letters: where each initial begins */
   { let last = ''; for (let i = 0; i < n; i++) { const L = sortInitial(st.list[i].name); if (L === last) continue; last = L;
-    const g = FONT[L], x0 = poleX(i) - sc - 1; if (!g || x0 < -4 || x0 >= W + 1) continue; box(x0 - 1, x0 + 3, gy + 2, gy + 8, C.wall[2]); for (let j = 0; j < 15; j++) if (g[j] === '1') put(x0 + j % 3, gy + 3 + (j / 3 | 0), C.brass) } }
+    const g = FONT[L], x0 = poleX(i, Z) - sc - 1; if (!g || x0 < -4 || x0 >= W + 1) continue; box(x0 - 1, x0 + 3, gy + 2, gy + 8, C.wall[2]); for (let j = 0; j < 15; j++) if (g[j] === '1') put(x0 + j % 3, gy + 3 + (j / 3 | 0), C.brass) } }
   /* the poles and their flags */
   const ftop = gy - Lo.ph + 1;
   for (let i = 0; i < n; i++) {
-    const x = poleX(i) - sc; if (x < -FW - 2 || x > W) continue;
+    const x = poleX(i, Z) - sc; if (x < -FW - 2 || x > W) continue;
     const it = st.list[i], lit = st.lit && st.lit.i === i && (still || T - st.lit.T0 < 1.9), hot = st.hover === i || st.sel === it.id || lit;   /* hover, the chosen country and a pole just picked on the board: a palette swap */
     if (lit && !still) { const q = T - st.lit.T0 - .3; if (q > 0 && q < .7) for (let k = 0; k < 6; k++) { const a = hash(i, k + 9) * 6.283, dist = 2 + q * 8; put(Math.round(x + Math.cos(a) * dist), Math.round(ftop + 2 + Math.sin(a) * dist * .7), C.spark[(k + (q * 8 | 0)) & 1]) } }
     box(x - 1, x + 1, gy, gy, C.base); box(x, x, ftop, gy - 1, hot ? C.poleHi : C.pole); put(x, ftop - 1, hot ? C.spark[0] : C.finial);
@@ -146,19 +155,22 @@ function frame(W, H, T, st, out) {
     let y0 = ftop, waving = !still; const r = st.raising && st.raising.get(it.id);
     if (r !== undefined && !still) { const p = clamp((T - r) / .9, 0, 1); if (p < 1) { y0 = Math.round(gy - FH - 2 + (ftop - (gy - FH - 2)) * smooth(p, 0, 1)); waving = false } }
     if (fp.art) {
-      /* the pixel flag: its folds travel from the hoist to the fly, one phase per flag; still while it is raised and
-         under reduced motion (the rest frame) */
-      const p = ART().pix(it.code, FW, FH, waving ? T + i * .37 : 0);
-      if (p) for (let py = 0; py < p.h; py++) for (let px = 0; px < p.w; px++) { const o = (py * p.w + px) * 4; if (p.data[o + 3]) put(x + 1 - p.x + px, y0 - p.y + py, [p.data[o], p.data[o + 1], p.data[o + 2]]) }
-    } else for (let fx = 0; fx < FW; fx++) {
+      /* the close-up: the Aseprite waving flag, its folds travelling from the hoist to the fly, one phase per flag; the
+         rest frame while it is raised and under reduced motion. Smaller steps: the flat cloth, its fly end (the last
+         third) dropping a pixel now and then, one phase per flag, so stripes and emblems stay whole */
+      const big = FW === 24, p = big ? ART().pix(it.code, FW, FH, waving ? T + i * .37 : 0) : ART().flat(it.code, FW, FH);
+      const fly = big || !waving || FW < 15 || Math.sin(T * 2.3 + i * 1.7) < .55 ? 1e9 : FW - 2;   /* the flutter: the last two columns, true colours (art review 2026-12-06) */
+      if (p) for (let py = 0; py < p.h; py++) for (let px = 0; px < p.w; px++) { const o = (py * p.w + px) * 4; if (!p.data[o + 3]) continue;
+        put(x + 1 - p.x + px, y0 - p.y + py + (px >= fly ? 1 : 0), [p.data[o], p.data[o + 1], p.data[o + 2]]) }
+    } else if (FW === 9) for (let fx = 0; fx < FW; fx++) {
       /* a flag file (no pixel flag): the fly end (the last three columns) drops a pixel as a block and darkens a
          little, the hoist never moves, so stripes stay whole */
-      const dy = waving && fx >= 6 && Math.sin(T * 3.1 + i * 1.7) > .35 ? 1 : 0;
+      const dy = waving && fx >= Math.ceil(FW * 2 / 3) && Math.sin(T * 2.3 + i * 1.7) > .55 ? 1 : 0;
       for (let fy = 0; fy < FH; fy++) { const o = (fy * FW + fx) * 4; if (!fp.d[o + 3]) continue; let c = [fp.d[o], fp.d[o + 1], fp.d[o + 2]];
         if (dy) c = c.map(v => v * .85);
         put(x + 1 + fx, y0 + fy + dy, c) }
     }
-    if (r !== undefined && !still) { const q = T - r - .9; if (q > 0 && q < .7) for (let k = 0; k < 6; k++) { const a = hash(i, k) * 6.283, dist = 2 + q * 9, sx = Math.round(x + 5 + Math.cos(a) * dist), sy = Math.round(y0 + 3 + Math.sin(a) * dist * .7); put(sx, sy, C.spark[(k + (q * 8 | 0)) & 1]) } }
+    if (r !== undefined && !still) { const q = T - r - .9; if (q > 0 && q < .7) for (let k = 0; k < 6; k++) { const a = hash(i, k) * 6.283, dist = 2 + q * 9, sx = Math.round(x + FW / 2 + 1 + Math.cos(a) * dist), sy = Math.round(y0 + FH / 2 + Math.sin(a) * dist * .7); put(sx, sy, C.spark[(k + (q * 8 | 0)) & 1]) } }
   }
   /* the overview strip: the whole row, a bracket over the part on screen */
   /* the overview strip: the whole row, in the brass letters' groups (a gap at each new initial); a raised flag's colour
@@ -272,17 +284,17 @@ function size() {
   S.ord = new Float32Array(W * H); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) S.ord[i] = Math.hypot(x - fx, y - fy) / far * .74 + bay(x, y) * .26;
 }
 const sceneT = t => S.hold !== null ? S.hold : (t - S.t0) / 1000;
-const maxScroll = () => S.L ? S.L.max : 0;
+const maxScroll = () => S && S.W ? Math.max(0, rowLen(S.api.list().length, zOf(S.z)) - S.W) : 0;
 function draw(t) {
   size(); const T = sceneT(t), list = S.api.list();
   S.btn = Math.ceil(54 / S.px);
-  const st = { scroll: S.scroll, top: S.top, vb: S.vb, list, up: S.api.up, raising: S.raising, hover: S.view === 'street' ? S.hover : -1, sel: S.api.sel ? S.api.sel() : null, lit: S.lit, cut: S.btn, boardTop: (S.view === 'board' || S.zk) && S.B ? S.B.y0 : null, reduced: S.calm, loaded: kick };
+  const st = { scroll: S.scroll, top: S.top, vb: S.vb, list, up: S.api.up, raising: S.raising, hover: S.view === 'street' ? S.hover : -1, sel: S.api.sel ? S.api.sel() : null, lit: S.lit, cut: S.btn, boardTop: (S.view === 'board' || S.zk) && S.B ? S.B.y0 : null, reduced: S.calm, loaded: kick, z: S.z };
   const a = frame(S.W, S.H, T, st, S.img.data); S.L = a.L;
   const d = S.img.data, n = S.W * S.H;
   let zbusy = false;
   if (S.view === 'board' || S.zk) {   /* the board over the street: whole, or wiping up/down in six whole-pixel steps, or dissolving away from a picked cell */
     if (!S.bd || S.bd.length !== n * 4) S.bd = new Uint8ClampedArray(n * 4);
-    const B = S.B = boardLayout(list, S.W, S.top, S.vb, S.btn), sc = Math.round(S.scroll), a0 = clamp(Math.round((sc - PADL) / SP), 0, list.length - 1);
+    const SP = zOf(S.z).sp, B = S.B = boardLayout(list, S.W, S.top, S.vb, S.btn), sc = Math.round(S.scroll), a0 = clamp(Math.round((sc - PADL) / SP), 0, list.length - 1);
     for (const o of list) if (S.api.up(o.id)) flagPix(o.code, kick);
     board(S.W, S.H, B, { list, up: S.api.up, focus: S.focus, onScreen: [a0, a0 + Math.floor(S.W / SP) - 1], vb: S.vb }, S.bd);
     const p = S.zk && !S.calm ? clamp((t - S.zt) / (S.zk === 'pick' ? 300 : 180), 0, 1) : 1, bd = S.bd;
@@ -313,7 +325,25 @@ function tick(t) {
   else if (S.next > 0) S.timer = setTimeout(() => { if (S && !S.raf) S.raf = requestAnimationFrame(tick) }, S.next - 6);
 }
 function kick() { if (!S) return; clearTimeout(S.timer); if (!S.raf) S.raf = requestAnimationFrame(tick) }
-const centreOn = i => clamp(poleX(i) + FW / 2 - S.W / 2, 0, maxScroll());
+const centreOn = i => { const Z = zOf(S.z); return clamp(poleX(i, Z) + Z.fw / 2 - S.W / 2, 0, Math.max(0, rowLen(S.api.list().length, Z) - S.W)) };
+/* the street's zoom: to step z (a float while pinching: drawn at its nearest whole step), keeping the row point under
+   page x (CSS px) where it is */
+function zoomTo(z, cx) {
+  if (!S || S.view !== 'street') return; z = clamp(z, -.49, ZL.length - .51);
+  const A = zOf(S.z), B = zOf(z); S.z = z; if (A === B) return;
+  const r = $('#plz').getBoundingClientRect(), x = cx == null ? S.W / 2 : (cx - r.left) / S.px, n = S.api.list().length;
+  const f = (x + S.scroll - PADL - A.fw / 2) / A.sp;   /* the pole index (fractional) under x */
+  S.scroll = clamp(PADL + f * B.sp + B.fw / 2 - x, 0, Math.max(0, rowLen(n, B) - S.W)); S.tw = null; S.vel = 0;
+  S.L = layout(S.W, S.H, S.top, S.vb, n, S.z); kick();
+}
+/* one whole step in or out (the buttons, the wheel): steps through the sizes between, about 70 ms each; out past the
+   smallest opens the board */
+function zoomStep(dir, cx) {
+  if (!S || S.closing || S.zk) return;
+  if (S.view === 'board') { if (dir > 0) overview(false); return }
+  const k = Math.round(S.z) + dir; if (k < 0) { overview(true); return } if (k >= ZL.length) return;
+  zoomTo(k, cx);
+}
 function panTo(b, ms, done) { if (S.calm || !ms) { S.scroll = b; S.tw = null; done && done(); kick(); return } S.vel = 0; S.tw = { a: S.scroll, b, t0: now(), ms, done }; kick() }
 
 /* api: { list() -> [{ id, code, name }] (any order: the row is alphabetical), up(id), tap(id), px(), top() (CSS px of the
@@ -327,7 +357,7 @@ function open(api, opt) {
     S = { api: Object.assign({}, api, { list }), calm: !!api.reduced, from: opt.from || [innerWidth / 2, innerHeight / 3], t0: t, openT: t, hold: null, closing: false, done: null, W: 0, H: 0, px: 0,
       scroll: 0, vel: 0, tw: null, drag: null, raising: new Map(), hover: -1, raf: 0, timer: 0, next: 0, L: null,
       view: 'street', zk: null, zt: 0, focus: -1, lit: null, B: null, pts: new Map(), pinch: null };
-    size(); S.L = layout(S.W, S.H, S.top, S.vb, list().length);
+    size(); S.z = opt.z != null ? opt.z : zHome(S.W); S.L = layout(S.W, S.H, S.top, S.vb, list().length, S.z);
     if (opt.at) { const i = list().findIndex(o => o.id === opt.at); if (i >= 0) S.scroll = centreOn(i) }
     const cv = $('#plz'); cv.classList.remove('hide'); if (S.calm) cv.style.opacity = 0; api.show(true);
     for (const o of list()) if (api.up(o.id)) flagPix(o.code, kick);   /* the flags already up, now */
@@ -390,36 +420,50 @@ function goTo(id) { if (!S) return; const i = S.api.list().findIndex(o => o.id =
 function hit(cx, cy) {
   const r = $('#plz').getBoundingClientRect(), x = (cx - r.left) / S.px, y = (cy - r.top) / S.px, Lo = S.L; if (!Lo) return null;
   if (y >= Lo.gy + 18) return { strip: clamp((x - 2) / (S.W - 4), 0, 1) };
-  const sc = Math.round(S.scroll), i = Math.round((x + sc - PADL - FW / 2) / SP); if (i < 0 || i >= Lo.n) return null;
-  const px0 = poleX(i) - sc; if (x < px0 - 2 || x > px0 + FW + 2 || y < Lo.gy - Lo.ph - 3 || y > Lo.gy + 1) return null; return { i };
+  const { FW, SP, Z } = Lo, sc = Math.round(S.scroll), i = Math.round((x + sc - PADL - FW / 2) / SP); if (i < 0 || i >= Lo.n) return null;
+  const px0 = poleX(i, Z) - sc; if (x < px0 - 2 || x > px0 + FW + 2 || y < Lo.gy - Lo.ph - 3 || y > Lo.gy + 1) return null; return { i };
 }
 function stripTo(f) { const b = clamp(f * S.L.RL - S.W / 2, 0, maxScroll()); S.scroll = b; S.vel = 0; S.tw = null; kick() }
 function bind() {
   const cv = $('#plz'); if (!cv) return;
-  cv.addEventListener('pointerdown', e => { if (!S || S.closing) return; cv.setPointerCapture(e.pointerId); if (S.calm && S.lit) S.lit = null;
+  /* fingers the page never hears lift (a half-done swipe back, a long press the browser takes; owner's report
+     2026-12-06) must not stay in S.pts, or one finger pinches: a first finger starts afresh, and so does every moment
+     with no finger on the screen, a hidden page or a lost focus */
+  const settle = () => { if (S && S.view === 'street') { const k = clamp(Math.round(S.z), 0, ZL.length - 1); if (k !== S.z) zoomTo(k) } };
+  const reset = () => { if (!S) return; S.pts.clear(); S.pinch = null; S.drag = null; S.bdrag = false; settle(); kick() };
+  const gone = e => { if (S && S.pts.size && e.touches && e.touches.length === 0) setTimeout(() => { if (S && S.pts.size) reset() }, 0) };
+  addEventListener('touchend', gone, true); addEventListener('touchcancel', gone, true);
+  addEventListener('blur', () => { if (S && S.pts.size) reset() }); addEventListener('pagehide', () => { if (S && S.pts.size) reset() });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => { if (!S || S.closing) return; if (e.isPrimary && S.pts.size) reset(); try { cv.setPointerCapture(e.pointerId) } catch (x) {} if (S.calm && S.lit) S.lit = null;
     S.pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (S.pts.size === 2) { const [a, b] = [...S.pts.values()]; S.pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 }; S.drag = null; S.bdrag = false; S.vel = 0; return }   /* two fingers: a pinch, never a pan */
+    if (S.pts.size === 2) { const [a, b] = [...S.pts.values()]; S.pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: S.z }; S.drag = null; S.bdrag = false; S.vel = 0; S.tw = null; return }   /* two fingers: a pinch, never a pan */
     if (S.pts.size > 2) return;
     if (S.view === 'board') { if (S.zk) return; const h = boardAt(e.clientX, e.clientY); if (!h || h.out) { overview(false); return } S.bdrag = true; S.focus = h.i; kick(); return }
     const h = hit(e.clientX, e.clientY);
     S.drag = { x: e.clientX, y: e.clientY, s: S.scroll, moved: false, strip: h && h.strip !== undefined, lx: e.clientX, lt: now() }; S.tw = null; S.vel = 0; if (S.drag.strip) stripTo(h.strip); kick() });
   cv.addEventListener('pointermove', e => { if (!S) return; if (S.pts.has(e.pointerId)) S.pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (S.pinch && S.pts.size === 2) { const [a, b] = [...S.pts.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]) / S.pinch.d0;   /* a switch past a threshold, never a continuous zoom */
-      if (q < .8 && S.view === 'street') { S.pinch = null; overview(true) } else if (q > 1.25 && S.view === 'board' && !S.zk) { S.pinch = null; const h = boardAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if (h && !h.out) pickCell(h.i); else overview(false) } return }
+    if (S.pinch && S.pts.size === 2) { const [a, b] = [...S.pts.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]) / S.pinch.d0;
+      /* the street: the flags grow and shrink with the fingers, a whole step for every 1.3 times, the pole between them
+         staying put; past the smallest step the board opens. The board: a pinch in goes to the street there */
+      if (S.view === 'street' && !S.zk) { const z = S.pinch.z0 + Math.log(q) / Math.log(1.3); if (z < -.6) { S.pinch = null; overview(true) } else zoomTo(z, (a[0] + b[0]) / 2) }
+      else if (q > 1.25 && S.view === 'board' && !S.zk) { S.pinch = null; const h = boardAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if (h && !h.out) pickCell(h.i); else overview(false) } return }
     if (S.view === 'board') { if (S.zk) return; if (S.bdrag || matchMedia('(hover:hover)').matches) { const h = boardAt(e.clientX, e.clientY), i = h && !h.out ? h.i : -1; if (i !== S.focus) { S.focus = i; cv.classList.toggle('can-pick', i >= 0); kick() } } return }
     const g = S.drag;
     if (!g) { const h = matchMedia('(hover:hover)').matches ? hit(e.clientX, e.clientY) : null, i = h && h.i !== undefined && S.api.up(S.api.list()[h.i].id) ? h.i : -1;   /* only a raised flag can be picked (a card) */ if (i !== S.hover) { S.hover = i; cv.classList.toggle('can-pick', i >= 0); kick() } return }
     if (Math.abs(e.clientX - g.x) > 4) g.moved = true;
     if (g.strip) { const h = hit(e.clientX, e.clientY); if (h && h.strip !== undefined) stripTo(h.strip); else if (h === null) { const r = cv.getBoundingClientRect(); stripTo(clamp(((e.clientX - r.left) / S.px - 2) / (S.W - 4), 0, 1)) } return }
     S.scroll = clamp(g.s - (e.clientX - g.x) / S.px, 0, maxScroll()); const t = now(), dt = t - g.lt; if (dt > 0) { S.vel = -((e.clientX - g.lx) / S.px) / dt * .9 + S.vel * .1; g.lx = e.clientX; g.lt = t } kick() });
-  const up = e => { if (!S) return; S.pts.delete(e.pointerId); if (S.pinch) { if (S.pts.size < 2) S.pinch = null; return }
+  const up = e => { if (!S) return; S.pts.delete(e.pointerId); if (S.pinch) { if (S.pts.size < 2) { S.pinch = null; settle() } return }
     if (S.view === 'board') { if (S.bdrag) { S.bdrag = false; if (e.type === 'pointerup' && S.focus >= 0) pickCell(S.focus) } return }
     if (!S.drag) return; const g = S.drag; S.drag = null; if (now() - g.lt > 90) S.vel = 0;
     if (!g.moved && !g.strip) { S.vel = 0; const h = hit(e.clientX, e.clientY); if (h && h.i !== undefined) { const o = S.api.list()[h.i]; if (S.api.up(o.id)) S.api.tap(o.id) } } kick() };   /* a raised flag: its card. A bare pole does nothing: it never asks its flag (its place in the A-Z row would give the initial away) */
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { if (S && S.hover >= 0 && !S.drag) { S.hover = -1; cv.classList.remove('can-pick'); kick() } });
   cv.addEventListener('wheel', e => { if (!S) return; e.preventDefault();
-    if (e.ctrlKey || e.metaKey) { if (e.deltaY > 0) overview(true); else if (e.deltaY < 0 && S.view === 'board' && !S.zk) { const h = boardAt(e.clientX, e.clientY); if (h && !h.out) pickCell(h.i); else overview(false) } return }   /* Ctrl/Cmd + wheel, or a trackpad pinch */
+    if (e.ctrlKey || e.metaKey) {   /* Ctrl/Cmd + wheel, or a trackpad pinch: a step per notch (small trackpad deltas add up) */
+      S.wz = (S.wz || 0) + e.deltaY; clearTimeout(S.wzT); S.wzT = setTimeout(() => { if (S) S.wz = 0 }, 300); if (Math.abs(S.wz) < 30) return; const dir = S.wz > 0 ? -1 : 1; S.wz = 0;
+      if (dir > 0 && S.view === 'board' && !S.zk) { const h = boardAt(e.clientX, e.clientY); if (h && !h.out) pickCell(h.i); else overview(false) } else zoomStep(dir, e.clientX); return }
     if (S.view === 'board') return; S.tw = null; S.vel = 0; S.scroll = clamp(S.scroll + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / S.px, 0, maxScroll()); kick() }, { passive: false });
   addEventListener('resize', () => { if (S) kick() });
   const b = $('#plzall'); if (b) b.addEventListener('click', () => { if (S) overview(S.view !== 'board') });
@@ -427,16 +471,16 @@ function bind() {
   document.addEventListener('visibilitychange', () => { if (!S) return; if (document.hidden) S.hid = now(); else { if (S.hid) { const dt = now() - S.hid; S.t0 += dt; S.openT += dt; for (const [k, v] of S.raising) S.raising.set(k, v); S.hid = 0 } kick() } });
 }
 if (typeof document !== 'undefined' && document.addEventListener) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind() }
-window.KM_PLAZA = { frame, layout, reduce, board, boardLayout, open, close, raise, refresh, overview: on => overview(on), goTo, view: () => S ? S.view : null, wake: () => { if (S && S.sleeping) kick() },
+window.KM_PLAZA = { frame, layout, reduce, zoom: dir => zoomStep(dir), ZL, board, boardLayout, open, close, raise, refresh, overview: on => overview(on), goTo, view: () => S ? S.view : null, wake: () => { if (S && S.sleeping) kick() },
   relayout: () => { if (!S) return; kick(); for (const ms of [120, 260]) setTimeout(() => { if (S) { S.next = 0; kick() } }, ms) },   /* the panel slides (0.22 s): follow it */
   isOpen: () => !!S && !S.closing, covers: () => !!S && !!S.full,
   /* tests (?dbg): the state, and a way to hold the scene clock */
-  state: () => S && { W: S.W, H: S.H, px: S.px, scroll: S.scroll, max: maxScroll(), full: !!S.full, n: S.L && S.L.n, gy: S.L && S.L.gy, top: S.top, vb: S.vb, raising: [...S.raising.keys()], view: S.view, moving: !!S.zk, lit: S.lit && S.lit.i,
+  state: () => S && { W: S.W, H: S.H, px: S.px, scroll: S.scroll, max: maxScroll(), z: S.z, fw: zOf(S.z).fw, fh: zOf(S.z).fh, sp: zOf(S.z).sp, full: !!S.full, n: S.L && S.L.n, gy: S.L && S.L.gy, top: S.top, vb: S.vb, raising: [...S.raising.keys()], view: S.view, moving: !!S.zk, lit: S.lit && S.lit.i,
     level: S.B && S.view === 'board' ? S.B.level : null, board: S.B && S.view === 'board' ? { y0: S.B.y0, bh: S.B.bh, lines: S.B.lines } : null,
     cells: S.B && S.view === 'board' ? (() => { const r = $('#plz').getBoundingClientRect(); return S.B.items.filter(e => !e.letter).map(e => ({ i: e.i, name: S.api.list()[e.i].name, x: r.left + (e.x + 2) * S.px, y: r.top + (S.B.top0 + e.line * S.B.z.lp + 3) * S.px })) })() : null },
   hold: T => { if (S) { S.hold = T; kick() } }, panTo: (i, ms) => { if (S) panTo(centreOn(i), ms || 0) },
   /* the raised flags on screen: their names and the page point of each flag's middle */
   visible: () => { if (!S || !S.L) return []; const r = $('#plz').getBoundingClientRect(), sc = Math.round(S.scroll), ft = S.L.gy - S.L.ph + 1, out = [];
-    S.api.list().forEach((o, i) => { const x = poleX(i) - sc + 1; if (x < 0 || x + FW > S.W || !S.api.up(o.id)) return; out.push({ id: o.id, name: o.name, i, x: r.left + (x + FW / 2) * S.px, y: r.top + (ft + FH / 2) * S.px }) }); return out },
+    const { FW, FH, Z } = S.L; S.api.list().forEach((o, i) => { const x = poleX(i, Z) - sc + 1; if (x < 0 || x + FW > S.W || !S.api.up(o.id)) return; out.push({ id: o.id, name: o.name, i, x: r.left + (x + FW / 2) * S.px, y: r.top + (ft + FH / 2) * S.px }) }); return out },
   order: () => S ? S.api.list().map(o => o.name) : [] };
 })();

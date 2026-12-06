@@ -27,7 +27,7 @@ from PIL import Image
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FLAGS = os.path.join(REPO, 'web', 'flags')
 OUT = os.path.join(REPO, 'art', 'flags', 'cloth')
-SIZES = [(3, 2), (4, 3), (5, 3), (6, 4), (9, 6), (24, 16)]
+SIZES = [(3, 2), (4, 3), (5, 3), (6, 4), (9, 6), (12, 8), (15, 10), (18, 12), (24, 16)]   # 12x8 to 18x12: the zoom steps between the street (9x6) and the close-up (24x16), still
 COLS = 16            # atlas cells per row
 MAXPAL = 12
 BIG = (360, 240)

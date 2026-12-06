@@ -32,7 +32,7 @@ Saves from before 2026-12-05 carry over (`sanitize`): `prog.flg` is unchanged (i
 
 ## Flags after a right answer
 
-- **On the globe:** a small pixel flag (9 x 6) on a dark pole at the country's centre, with a gold finial and a dark edge round the cloth so a white flag reads on light land (`globeFlags`). Readable, never a crowd: a flag whose box would touch one already drawn is left out (the one just named first, then the largest countries), and none is drawn near the rim. They wave for six seconds after a flag goes up, then rest, so the globe does not repaint forever (`WAVE_MS`, `WAVE_FOR`). Under reduced motion they never wave. The globe also turns to the country (`flagShow`).
+- **On the globe:** a pixel flag on a dark pole at the country's centre, with a gold finial and a dark outline round the cloth so a white flag reads on light land (`globeFlags`). **The flags grow with the zoom** (owner's request, 2026-12-06), a whole cloth size at a time: 9 x 6 on the whole globe, then 12 x 8, 15 x 10, 18 x 12 and the 24 x 16 close-up (`GF`, by the globe's zoom), so they animate with the map as it zooms in and out. Below the close-up they are the flat cloth (`KM_FLAGART.flat`: true colours, outlined; the 9 x 6 and 6 x 4 waves broke small flags up into smudges and left them resting in a bent pose). The close-up is the Aseprite waving flag: it waves for six seconds after a flag goes up and for 2.6 s when the zoom reaches the close-up, then rests flat (`WAVE_MS`, `WAVE_FOR`). A flag just named climbs its pole (`RAISE_MS`, 0.7 s). Readable, never a crowd: a flag whose box would touch one already drawn is left out (the one just named first, then the ones drawn a moment ago, so zooming and turning don't make them flicker, then the largest countries), and none is drawn near the rim. Under reduced motion they never wave or climb. The globe also turns to the country (`flagShow`).
 - **Where the pixels come from:** one adapter, `flagArt(code, w, h, t)` in `app.js` (also `window.KM_FLAGPX`): the Aseprite flag art (`web/js/gen/flags.js`, `KM_FLAGART.frame(code, w, h, t)`, waving) when it is there, else the plaza's reduction of the flag file (`KM_PLAZA.reduce`) with the plaza's block wave. A page opened from `file://` (the tests) may not read an SVG's pixels: a plain cloth stands in there.
 
 ## The UN: the flags collected
@@ -48,11 +48,12 @@ Saves from before 2026-12-05 carry over (`sanitize`): `prog.flg` is unchanged (i
 
 Seen from across First Avenue, looking east. Every country has a pole in one row, alphabetical as at the real UN (Afghanistan at the north end, on the left). 198 flags must never crowd the picture:
 
-- every flag is one size, 9 x 6 pixels (the UN flies them all at one size too), on poles 11 pixels apart. An empty pole is a thin line with a gold finial;
+- every flag is one size at a time (the UN flies them all at one size too), on evenly spaced poles. An empty pole is a thin line with a gold finial;
+- **the street zooms** (owner's request, 2026-12-06): five steps (`ZL`), 9 x 6 flags 12 px apart, 12 x 8 (16), 15 x 10 (20), 18 x 12 (24) and the 24 x 16 close-up (30). It opens at the largest step that shows at least five poles (18 x 12 on a phone, the close-up on a computer, `zHome`). A pinch moves through the steps with the fingers (a step for every 1.3 times), the pole between them staying put; the map's + and - buttons (shown at the UN in a row on the road, beside the board button) and Ctrl/Cmd + wheel move a step at a time; out past the smallest step opens the board. The close-up is the Aseprite waving flag; the smaller steps are the flat cloth (`KM_FLAGART.flat`); from 15 x 10 up its last two columns drop a pixel now and then, in true colours, one phase per flag, so stripes and emblems stay whole;
 - the row is longer than the screen and pans: drag (with a fling), the wheel, or the overview strip. The buildings behind move at 0.12 of the speed, the trees at 0.5, the far skyline at 0.05;
 - brass letters on plaques on the low wall mark where each initial begins;
 - the overview strip under the street shows the whole row, grouped by initial (a gap between letters): a raised flag's colour on its lower row, a dark slot for a bare pole, a bracket over the part on screen. A tap or drag on it pans there;
-- the flags fly above the tree crowns, against the sky and the Secretariat's glass. The wave keeps stripes whole: one phase per flag, only the fly end (three columns) drops a pixel as a block.
+- the flags fly above the tree crowns, against the sky and the Secretariat's glass (the pole grows with the flag size).
 
 Behind the plaza: the General Assembly (concave roof, small dome) to the north, the Conference Building, the Secretariat (green glass with three dark mechanical bands, white marble ends) and the Dag Hammarskjöld Library; Long Island City in haze; a few slow clouds; yellow cabs heading uptown. Light from the top left.
 
@@ -62,7 +63,7 @@ The UN buildings are drawn in code as part of the street scene, like the bench s
 
 ## The board (the roll-call board)
 
-The street is 198 poles long (about 17 phone screens). A button in the road corner (`#plzall`; or pinch in on a phone, Ctrl/Cmd + wheel or a trackpad pinch on a computer) opens the board: all 198 countries on one screen, the overview strip grown big. Small poles with small flags, A to Z in wrapped lines on dark navy, a brass plaque where each initial begins; a bare pole is a slate line, a named country has a light pole, a gold finial and its flag (reduced from the flag file like the street's, `miniPix`). A label line over its top (DOM, UI font) names the country under the finger or pointer, if it is named (an unnamed cell says only "Not named yet": no spoilers), and counts the flags up. A slate underline marks the part the street shows.
+The street is 198 poles long (17 to 46 phone screens, by its zoom). A button in the road corner (`#plzall`; or pinching out past the street's smallest step on a phone, Ctrl/Cmd + wheel or a trackpad pinch on a computer) opens the board: all 198 countries on one screen, the overview strip grown big. Small poles with small flags, A to Z in wrapped lines on dark navy, a brass plaque where each initial begins; a bare pole is a slate line, a named country has a light pole, a gold finial and its flag (reduced from the flag file like the street's, `miniPix`). A label line over its top (DOM, UI font) names the country under the finger or pointer, if it is named (an unnamed cell says only "Not named yet": no spoilers), and counts the flags up. A slate underline marks the part the street shows.
 
 - It never scrolls: its cell size is the largest of a ladder of whole-pixel sizes that fits the room (`LADDER`: flags 5x3, 4x3, 4x3 tighter, 3x2). Lines that pass the button stop short of it.
 - A tap (or press, slide and lift) on a country: the street jumps to its pole under the board, the board dissolves away from that cell (300 ms, the plaza's distance-plus-Bayer order) and the pole is lit (a palette swap and sparks). A tap on a letter goes to that letter's first country. A tap above the board, the button, pinch out, Ctrl/Cmd + wheel up or Escape closes it (Escape closes the board before it leaves the UN).
@@ -103,9 +104,10 @@ draws a review GIF with the game's own module.
 
 | Size | Use | Motion | Box (`box(w, h)`) |
 |---|---|---|---|
-| 24 x 16 | a reward / close-up | 8 frames, 110 ms (0.88 s); two folds, crest and trough 1 px each way | 25 x 20, cloth at (0, 2) |
-| 9 x 6 | the plaza street | 6 frames, 130 ms (0.78 s); a 1 px dip that enters at the hoist | 10 x 9, cloth at (0, 1) |
-| 6 x 4 | a globe marker | 6 frames, 140 ms (0.84 s); as 9 x 6 | 7 x 7, cloth at (0, 1) |
+| 24 x 16 | the close-up: the plaza's and the globe's biggest zoom step | 8 frames, 110 ms (0.88 s); two folds, crest and trough 1 px each way | 25 x 20, cloth at (0, 2) |
+| 12 x 8, 15 x 10, 18 x 12 | the zoom steps between (plaza street, globe) | still: drawn with `flat` (outlined) | `flat`: w + 1 x h + 2, cloth at (0, 1) |
+| 9 x 6 | the plaza street's and the globe's smallest step | 6 frames, 130 ms (0.78 s); a 1 px dip that enters at the hoist. Not used by the game since 2026-12-06 (`flat` instead) | 10 x 9, cloth at (0, 1) |
+| 6 x 4 | (was a globe marker) | 6 frames, 140 ms (0.84 s); as 9 x 6. Not used | 7 x 7, cloth at (0, 1) |
 | 5 x 3, 4 x 3, 3 x 2 | the board | still: flat true colours, no outline | the cloth size, at (0, 0) |
 
 **Hand-corrected** (`KM_FLAGART.fixed`): United States 9x6 and 6x4 (canton and whole stripes), Canada 24x16 and 9x6
@@ -124,6 +126,9 @@ in their files' reds, as the files do.
 - `has(code)` — a pixel flag exists for this flag code (a country's `flag` field, e.g. `'fr'`, `'gb-sct'`; an extension is ignored).
 - `box(w, h)` — `{ w, h, x, y }`: the size of every frame of that cloth size (outline and wave room included) and where
   the cloth's hoist top-left sits at rest. The pole stands in column `x - 1`.
+- `flat(code, w, h)` / `flatFrame(code, w, h)` — the flag still, in its true colours, with the dark outline on the top,
+  bottom and fly edges (`{ data, w: w + 1, h: h + 2, x: 0, y: 1 }`, or a canvas). Any size with a cloth. The game's
+  flags below the close-up are drawn with it.
 - `pix(code, w, h, t)` — `{ data, w, h, x, y }`: the flag at time `t` (seconds) as RGBA (`Uint8ClampedArray`, every
   alpha 0 or 255), cached; don't write into it. Add a per-flag phase to `t` so flags don't wave in step. `t = 0` is the
   rest frame (the middle of the cloth is lit or plain, never shaded): use it under reduced motion and while a flag is
@@ -138,7 +143,7 @@ in their files' reds, as the files do.
   palette swaps (a lit pole).
 - `fixed` — the hand-corrected cells, `'<code>-<w>x<h>'`.
 
-`plaza.js` draws the street's 9x6 flags (`pix`, phase `0.37 s` per pole), the board's still ones and the overview strip's
+`plaza.js` draws the street's flags (`flat`, or `pix` at the close-up, phase `0.37 s` per pole), the board's still ones and the overview strip's
 colour (`main`) from it; a flag the art lacks falls back to its reduced flag file.
 
 ## Tests
@@ -150,5 +155,7 @@ colour (`main`) from it; a flag the art lacks falls back to its reduced flag fil
 - `flows.plaza_board`: the board fits, opaque, a tap on Kenya lands on Kenya lit, Escape closes the board first, Ctrl + wheel opens it.
 - `flows.flag_finale`: every country named, the plaza opens with flags up, then the win dialog.
 - `flows.learn` taps a flag in the plaza.
+- `flows.plaza_touch` (phone): after a finger the page never heard lift, one finger still pans the street; a pinch in makes the flags bigger, a small pinch out smaller.
+- `flows.touch_ghost` (every phone `_ui` run, on the map): the same lost finger must not turn one-finger drags into zooming or stop pinches.
 
 Hooks (`?dbg`): `KM_PLAZA.state()`, `visible()`, `order()`, `hold(T)`, `panTo(i)`; the globe's flags drawn are in `#pc._s.gflags`.

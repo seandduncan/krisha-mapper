@@ -188,6 +188,15 @@ const overlay = (id, on) => { const el = $('#' + id), was = !el.classList.contai
 /* dialogs take the keyboard focus when they open (the first control in the card), keep Tab inside the card, and give it back on
    close. Focus goes back only to a control that had a keyboard focus ring: a tapped or clicked game button never keeps focus
    (Enter would press it again instead of guessing) */
+/* the page itself never zooms or selects (owner's report 2026-12-06, the web version on a phone): iOS Safari ignores
+   user-scalable=no, so a pinch that starts on the header or the panel would zoom the whole page and leave it stuck; a
+   long press would start a text selection in the background that takes the next touches. Text fields and the fact
+   card's text stay selectable */
+{ const keep = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest && el.closest('input, textarea, [contenteditable], .wtext')) };
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault() }, { passive: false });
+  document.addEventListener('selectstart', e => { if (!keep(e.target)) e.preventDefault() });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !keep(e.target)) { const sel = getSelection && getSelection(); if (sel && sel.rangeCount && !keep(sel.anchorNode)) sel.removeAllRanges() } }, true) }
 let kbUser = false; addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') kbUser = true }, true); addEventListener('pointerdown', () => { kbUser = false }, true);
 const FOCUSABLE = 'button:not(:disabled), a[href], input:not([type=hidden]):not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 const canFocus = e => !!(e && e.isConnected && e.getClientRects().length && !e.closest('.hide') && getComputedStyle(e).visibility !== 'hidden');
@@ -1267,13 +1276,30 @@ function drawMini() {
 }
 
 /* ---------- gestures ---------- */
+/* touch bookkeeping that cannot go stale (owner's report 2026-12-06: after a half-done swipe back or a long press,
+   one finger zoomed, or pinching stopped working). Calls reset() when every finger has left the screen (touchend /
+   touchcancel with no touches left), when the page loses focus or is hidden, and on a selection or callout the browser
+   starts over the canvas. count() says whether anything is tracked */
+function touchReset(cv, count, reset) {
+  const all = e => { if (e.touches && e.touches.length === 0 && count()) setTimeout(() => { if (count()) reset() }, 0) };
+  addEventListener('touchend', all, true); addEventListener('touchcancel', all, true);
+  addEventListener('blur', () => { if (count()) reset() }); document.addEventListener('visibilitychange', () => { if (document.hidden && count()) reset() });
+  addEventListener('pagehide', () => { if (count()) reset() });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+}
 function gestures(cv, h) {
   /* touch-friendly: a tap is judged by how far the finger ends up from where it landed (not the total wiggle),
      and the place tapped is where the finger came down; dragging starts only after a clear move */
   const pts = new Map(); let pd = 0, start = null, dragging = false, lastUp = null;
   const TAP = 16, DRAG = 13;
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }, mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  /* a finger whose lift never reaches the page (a half-done swipe back, a long press the browser takes for a text
+     selection, a system gesture) must not stay in pts: it would turn the next one-finger drag into a pinch, or block
+     pinching. A first finger (isPrimary) starts afresh, and so does the moment no finger is left on the screen */
+  const reset = () => { const was = pts.size; pts.clear(); pd = 0; start = null; dragging = false; if (was) { active = false; h.up && h.up() } };
+  touchReset(cv, () => pts.size, reset);
   cv.addEventListener('pointerdown', e => {
+    if (e.isPrimary && pts.size) reset();
     try { cv.setPointerCapture(e.pointerId) } catch (x) {}
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; dragging = false }
@@ -1285,8 +1311,13 @@ function gestures(cv, h) {
     if (pts.size === 1 && start) {
       start.far = Math.max(start.far, Math.hypot(e.clientX - start.x, e.clientY - start.y));
       if (!dragging && start.far > DRAG) { dragging = true; h.drag(e.clientX - start.x, e.clientY - start.y) } else if (dragging) h.drag(dx, dy);
-    } else if (pts.size === 2) { const d = dist(); if (pd) h.zoom(d / pd, mid()); pd = d }
+    } else if (pts.size === 2) {   /* a pinch zooms about the fingers, and moving both fingers pans: what is under them stays under them */
+      const d = dist(), m = mid(), q = { x: m.x - dx / 2, y: m.y - dy / 2 };
+      if (pd) h.zoom(d / pd, m); pd = d;
+      if (h.pan && (q.x !== m.x || q.y !== m.y)) h.pan(m.x - q.x, m.y - q.y);
+    }
   });
+  cv.addEventListener('lostpointercapture', e => { if (pts.has(e.pointerId) && !e.target.hasPointerCapture?.(e.pointerId)) setTimeout(() => { if (pts.has(e.pointerId)) up({ pointerId: e.pointerId, type: 'pointercancel' }) }, 0) });
   const up = e => {
     if (!pts.has(e.pointerId)) return; const one = pts.size === 1; pts.delete(e.pointerId);
     if (one && start && e.type === 'pointerup' && !dragging && start.far < TAP && performance.now() - start.t < 900) {
@@ -1775,27 +1806,36 @@ function flagArt(code, w, h, t) {
 }
 function plainCloth(w, h) { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) { const x = i % w, c = x === w - 1 ? [196, 198, 214] : [233, 228, 230]; d.set(c, i * 4); d[i * 4 + 3] = 255 } return d }
 window.KM_FLAGPX = flagArt;   /* for the plaza, once its flags go through the same door */
-/* the globe: a small flag on a pole at every country named, the pole's foot on the country's centre. Readable, never a crowd:
-   a flag whose box would touch one already drawn is left out (the one just named first, then the biggest countries), and
-   none is drawn near the globe's rim. They wave for a few seconds after a flag goes up, then rest (no endless repaint). */
-const GF_W = 9, GF_H = 6, WAVE_MS = 220, WAVE_FOR = 6000;
+/* the globe: a flag on a pole at every country named, the pole's foot on the country's centre (docs/flags.md, "Flags
+   after a right answer"). The flags grow with the zoom, a whole cloth size at a time (9 x 6 on the whole globe up to the
+   24 x 16 close-up), so they animate with the map as it zooms in and out. Below the close-up they are the flat cloth
+   (true colours, outlined: a wave breaks a small flag up); the close-up is the Aseprite waving flag, which waves for a
+   while after it goes up or comes into the close-up, then rests. A flag just named climbs its pole. Readable, never a
+   crowd: a flag whose box would touch one already drawn is left out (the one just named first, then the ones on screen
+   a moment ago, so zooming and turning don't make them flicker, then the biggest countries), none near the rim. */
+const GF = [[9, 6, 0], [12, 8, 1.9], [15, 10, 3], [18, 12, 4.5], [24, 16, 6.5]], WAVE_MS = 110, WAVE_FOR = 6000, RAISE_MS = 700;
+const gfSize = z => { let k = 0; for (let i = 0; i < GF.length; i++) if (z >= GF[i][2]) k = i; return GF[k] };
 function globeFlags(s, L, v, st, t) {
   const c = s.ctx, up = st.upAt || new Map(), named = L.req.filter(f => f.c && (st.solved.has(f.id) || st.rev.has(f.id)));
-  if (!named.length) return; c.imageSmoothingEnabled = false;
-  const rank = f => up.has(f.id) ? -up.get(f.id) : -landDeg(f) * 1e-6;   /* the latest first, then by land */
+  if (!named.length) { s.gflags = []; return } c.imageSmoothingEnabled = false;
+  const [GW, GH] = gfSize(v.zoom), big = GW === 24, art = window.KM_FLAGART;
+  if (s.gfw !== GW) { if (big && s.gfw && !REDUCED) st.waveTo = Math.max(st.waveTo || 0, t + 2600); s.gfw = GW }   /* into the close-up: the flags unfurl */
+  const was = new Set((s.gflags || []).map(o => o.id)), now = performance.now();
+  const rank = f => up.has(f.id) && now - up.get(f.id) < WAVE_FOR ? -3e9 - up.get(f.id) : (was.has(f.id) ? -2e9 : 0) - landDeg(f) * 1e-6;
   named.sort((a, b) => rank(a) - rank(b));
-  const boxes = [], waving = st.waveTo > t, ph = waving ? (t / WAVE_MS | 0) : null; s.gflags = [];
+  const boxes = [], waving = big && st.waveTo > t && !REDUCED; s.gflags = [];
   for (const f of named) {
     const [x0, y0, z] = gproj(v, f.c[0], f.c[1], s.W, s.H); if (z < .35) continue;
-    const X = Math.round(x0), Y = Math.round(y0), top = Y - GF_H - 4, bx = [X - 1, top - 1, X + GF_W + 2, Y];
+    const X = Math.round(x0), Y = Math.round(y0), top = Y - GH - 5, bx = [X - 1, top - 2, X + GW + 3, Y];
     if (bx[0] < 0 || bx[2] >= s.W || bx[1] < (s.top || 0)) continue;
     if (boxes.some(b => bx[0] <= b[2] && bx[2] >= b[0] && bx[1] <= b[3] && bx[3] >= b[1])) continue;
-    const fl = flagArt(L.fcode && L.fcode[f.id], GF_W, GF_H, ph == null ? null : ph * WAVE_MS / 1000 + f.i * .37); if (!fl) continue;
+    const code = L.fcode && L.fcode[f.id], fl = art && art.has(code) ? (waving ? art.frame(code, GW, GH, t / 1000 + f.i * .37) : art.flatFrame(code, GW, GH)) : flagArt(code, 9, 6, null); if (!fl) continue;
     boxes.push(bx); s.gflags.push({ id: f.id, x: X, y: top });
+    const r = up.has(f.id) && !REDUCED ? Math.min(1, (now - up.get(f.id)) / RAISE_MS) : 1, e = r * r * (3 - 2 * r);   /* just named: it climbs the pole */
+    const fy = Math.round(Y - fl.height + (top - 1 - (Y - fl.height)) * e);
     c.fillStyle = 'rgb(28,22,30)'; c.fillRect(X - 1, Y, 3, 1); c.fillRect(X, top - 1, 1, Y - top + 1);   /* the foot and the pole, dark */
-    c.fillStyle = 'rgb(232,194,90)'; c.fillRect(X, top - 1, 1, 1);   /* a gold finial */
-    c.fillStyle = 'rgb(28,22,30)'; c.fillRect(X + 1, top - 1, GF_W + 2, GF_H + 2);   /* a dark edge round the flag, so a white flag reads on light land */
-    c.drawImage(fl, X + 2, top);
+    c.fillStyle = 'rgb(232,194,90)'; c.fillRect(X, top - 2, 1, 1);   /* a gold finial */
+    c.drawImage(fl, X + 1, fy);
   }
 }
 function flagUp(f) {   /* a country just named: its flag goes up (the plaza when it is open, else the globe) and the globe turns to it */
@@ -2508,6 +2548,7 @@ kbd.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   const b = e.isTrusted ? kAt(e.clientX, e.clientY) : e.target.closest('.key'); if (!b) return;
   e.preventDefault();
+  if (e.isPrimary) { for (const t of KT.values()) kSettle(t, false); KT.clear() }   /* a first finger: any finger still held here lost its lift (a system gesture took it): drop it untyped */
   for (const t of KT.values()) kSettle(t, true);   /* another finger: the keys the others hold type now, in order */
   const t = { k0: b, b: null, id: e.pointerId, pop: e.pointerType !== 'mouse', done: false }; KT.set(e.pointerId, t);
   const k = b.dataset.k; if (k !== '⏎' && k !== 'hide') { blip(k === '⌫' ? 300 : k.length > 1 || k === '⇧' ? 600 : 820, .02, 0, 'keys'); buzz('tap') }
@@ -2528,6 +2569,7 @@ kbd.addEventListener('pointermove', e => {
 addEventListener('pointerup', e => { const t = KT.get(e.pointerId); if (!t) return; KT.delete(e.pointerId); kSettle(t, true) }, true);
 addEventListener('pointercancel', e => { const t = KT.get(e.pointerId); if (!t) return; KT.delete(e.pointerId); kSettle(t, false) }, true);
 kbd.addEventListener('contextmenu', e => e.preventDefault());
+touchReset(kbd, () => KT.size, () => { for (const t of KT.values()) kSettle(t, false); KT.clear() });
 document.addEventListener('keydown', e => {
   if (mode !== 'play' || !P || P.learn || document.querySelector('.over.dim:not(.hide)') || document.activeElement === $('#gsearch')) return;
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button:not(.key), a, summary')) return;
@@ -2717,7 +2759,7 @@ $('#dnext').addEventListener('click', () => { const k = $('#dnext').dataset.k, p
   toBrowse(() => { if (pl) $('#cplay').click(); else if (k) goTo(k, true) }) });
 $('#wkids').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; overlay('win', false); toBrowse(() => goTo(b.dataset.k, true)) });
 const zoomBy = f => { if (!P) return; wake(); const v = P.view; if (P.L.kind === 'globe') { v.zoom = Math.min(isWorld(P.L) ? 14 : 30, Math.max(1, v.zoom * f)); P.lblDirty = true } else { v.z = Math.min(24, Math.max(1, v.z * f)); P.dirty = P.lblDirty = true } };
-$('#zin').addEventListener('click', () => zoomBy(1.7)); $('#zout').addEventListener('click', () => zoomBy(1 / 1.7));
+$('#zin').addEventListener('click', () => plazaOn() ? KM_PLAZA.zoom(1) : zoomBy(1.7)); $('#zout').addEventListener('click', () => plazaOn() ? KM_PLAZA.zoom(-1) : zoomBy(1 / 1.7));
 $('#zfit').addEventListener('click', () => { if (!P) return; tween(P.view, homeView(P.L, true), 300).then(() => { if (P) P.dirty = P.lblDirty = true }) });
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
 $('#brand').addEventListener('click', () => $('#listbtn').click());
@@ -2885,10 +2927,15 @@ gestures($('#pc'), {
   },
   zoom(f, m) {
     if (!P || mode !== 'play') return; const v = P.view; P.lblDirty = true;
-    if (P.L.kind === 'globe') { v.zoom = Math.min(isWorld(P.L) ? 14 : 30, Math.max(1, v.zoom * f)); return }
+    if (P.L.kind === 'globe') {   /* about the fingers: the place under them stays under them */
+      const s = $('#pc')._s, [gx, gy] = toGame($('#pc'), m.x, m.y), a = globeLL(gx, gy, s, v);
+      v.zoom = Math.min(isWorld(P.L) ? 14 : 30, Math.max(1, v.zoom * f));
+      const b = a && globeLL(gx, gy, s, v); if (a && b) { let d = a[0] - b[0]; while (d > 180) d -= 360; while (d < -180) d += 360; v.lam += d; v.phi = Math.max(-85, Math.min(85, v.phi + a[1] - b[1])) }
+      return }
     const s = $('#pc')._s, [gx, gy] = toGame($('#pc'), m.x, m.y), k = v.s * v.z, ux = v.cx + (gx - s.W / 2) / k, uy = v.cy + (gy - s.H / 2) / k;
     v.z = Math.min(24, Math.max(1, v.z * f)); const k2 = v.s * v.z; v.cx = ux - (gx - s.W / 2) / k2; v.cy = uy - (gy - s.H / 2) / k2; P.dirty = true;
   },
+  pan(dx, dy) { if (P && mode === 'play') this.drag(dx, dy) },   /* two fingers moving together */
   dbl(x, y) {   /* double tap: zoom in twice as close, keeping the tapped spot under the finger */
     if (!P || !P.L.ready || paused || busy || mode !== 'play') return;
     /* the first tap of the pair already acted (selection is instant, never delayed): undo it, so a double tap only zooms */
@@ -3007,7 +3054,7 @@ function update(t) {
   { const pad = window.KM_SCENE ? KM_SCENE.padFor(artNow(), HEAL_MAX) : HEAL_MAX + 2; s0Pad = pad; if (s.PAD !== pad) { padIds(s, pad); P.dirty = true } }   /* [framework] the scene's reach sets the pad */
   const ly = LY(L), marks = ly && ly.draw ? true : !P.preview && (L.marks && L.marks.length || (P.L.req.length - P.solved.size - P.rev.size) <= 5);
   const blink = (P.vsel >= 0 ? t / 260 | 0 : 0) + (marks ? (t / 400 | 0) * 1e6 : 0);
-  const wv = P.waveTo > t ? t / WAVE_MS | 0 : -1;   /* World Flags: a wave step of the globe's flags */
+  const rais = P.upAt && P.upAt.size && performance.now() - Math.max(...P.upAt.values()) < RAISE_MS, wv = rais ? t / 33 | 0 : P.waveTo > t && $('#pc')._s.gfw === 24 ? t / WAVE_MS | 0 : -1;   /* World Flags: a step of the globe's flags (a flag climbing, or the close-up waving) */
   if (moving || spin || P.dirty || P.redraw || P.lblDirty || P.parts.length || blink !== P.blink || wv !== P.wv || t - lastPaint >= ambient() - 17) {
     P.wv = wv;
     P.blink = blink; P.redraw = false;
@@ -3029,7 +3076,7 @@ function update(t) {
   let ms = ambient() - (t - lastPaint);
   if (P.vsel >= 0) ms = Math.min(ms, 260 - t % 260);
   if (marks) ms = Math.min(ms, 400 - t % 400);
-  if (P.waveTo > t) ms = Math.min(ms, WAVE_MS - t % WAVE_MS);   /* the globe's flags wave for a while after one goes up */
+  if (rais) ms = Math.min(ms, 33); else if (wv >= 0) ms = Math.min(ms, WAVE_MS - t % WAVE_MS);   /* the globe's flags: climbing, or waving for a while in the close-up */
   return Math.max(1, ms);
 }
 
