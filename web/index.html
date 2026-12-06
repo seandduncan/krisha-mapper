@@ -60,10 +60,11 @@
     <p class="donehint"><span id="dhint">Tap any place to see its name and facts.</span> <button type="button" id="dfind" class="link">Find a place</button></p>
     <div class="row"><button type="button" id="dhome" class="btn ghostbtn">All games</button><button type="button" id="dnext" class="btn">Next game</button></div>
   </div>
-  <div id="kbd" class="kbd" aria-label="Keyboard">
-    <div class="krow knum hide" id="knum">1234567890</div>
-    <div class="krow k1">QWERTYUIOP</div><div class="krow k2">ASDFGHJKL</div><div class="krow k3">-ZXCVBNM⌫</div>
-    <div class="krow kbot"><button type="button" data-k="hide" class="key fn khide" aria-label="Hide keyboard"><span class="cap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM4 11h2v2H4zM6 13h4v2H6zM10 11h2v2h-2z"/></svg></span></button><button type="button" data-k="'" class="key fn kpun" aria-label="Apostrophe"><span class="cap">'</span></button><button type="button" data-k=" " class="key space" aria-label="Space"><span class="cap">space</span></button><button type="button" data-k="." class="key fn kpun" aria-label="Full stop"><span class="cap">.</span></button><button type="button" data-k="⏎" class="key go" aria-label="Guess"><span class="cap">Guess</span></button></div>
+  <div id="kbd" class="kbd caps" aria-label="Keyboard">
+    <div class="krow knum hide" id="knum" data-keys="1 2 3 4 5 6 7 8 9 0"></div>
+    <div class="krow k1 kl-abc" data-keys="Q W E R T Y U I O P"></div><div class="krow k2 kl-abc" data-keys="A S D F G H J K L"></div><div class="krow k3 kl-abc" data-keys="⇧ Z X C V B N M ⌫"></div>
+    <div class="krow k1 kl-sym" data-keys="1 2 3 4 5 6 7 8 9 0"></div><div class="krow k2s kl-sym" data-keys="- / : ; ( ) $ &amp; @ &quot;"></div><div class="krow k3s kl-sym" data-keys="ABC . , ? ! ' ⌫"></div>
+    <div class="krow kbot"><button type="button" data-k="123" class="key fn klay" aria-label="Numbers and punctuation"><span class="cap">123</span></button><button type="button" data-k="hide" class="key fn khide" aria-label="Hide keyboard"><span class="cap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM4 11h2v2H4zM6 13h4v2H6zM10 11h2v2h-2z"/></svg></span></button><button type="button" data-k=" " class="key space" aria-label="Space"><span class="cap">space</span></button><button type="button" data-k="⏎" class="key go" aria-label="Guess"><span class="cap">Guess</span></button></div>
     <div id="kpop" class="kpop hide" aria-hidden="true"></div>
   </div>
   </div>

@@ -352,7 +352,7 @@ async def dock(C, job, g, geo, px, cx, cy):
     else: await g.tap(cx, cy)
     for _ in range(24): await g.frames(1); await g.pg.wait_for_timeout(17)   # the slide is a CSS transition: real time, the scene's clock stays frozen
     await g.pg.wait_for_timeout(350); await g.repaint()
-    await g.ev("(()=>{const b=document.querySelector('.khide');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))})()")
+    await g.ev("(()=>{const b=document.querySelector('.khide');for(const t of ['pointerdown','pointerup'])b.dispatchEvent(new PointerEvent(t,{bubbles:true}))})()")
     for _ in range(24): await g.frames(1); await g.pg.wait_for_timeout(17)   # the slide is a CSS transition: real time, the scene's clock stays frozen
     await g.pg.wait_for_timeout(350); await g.repaint()
     fr = fill(await g.cap_stop(('base', 'after', 'ids', 'fin')))
