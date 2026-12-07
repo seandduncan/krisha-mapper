@@ -985,7 +985,9 @@ const fontsOk = () => { try { return document.fonts.check('16px "Jersey 10"') } 
    about 12.5 px on 3x phones, 14 on 2x phones and iPads, 18.7 on laptops and monitors, 23 on 5K */
 function lblFont() {
   const dpr = window.devicePixelRatio || 1, m = Math.min(innerWidth, innerHeight), fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  const T = fine ? (m >= 1000 ? 22 : 19) : (m >= 600 ? 15 : 13), step = dpr < 2 ? 1 : 2, n = Math.max(1, Math.round(T * dpr * step / 18.667));
+  /* place names a step bigger on every device (owner's request 2026-12-07: too small on a phone): a phone 15.6 CSS px
+     (was 12.4), a tablet 18.7 (15.6), a computer 23.3 / 28 at 2x (18.7 / 23.3); a 1x screen keeps its one step */
+  const T = fine ? (m >= 1000 ? 26 : 23) : (m >= 600 ? 18 : 16), step = dpr < 2 ? 1 : 2, n = Math.max(1, Math.round(T * dpr * step / 18.667));
   return 18.667 * n / (dpr * step);
 }
 window.KM_LBLFONT = lblFont;
