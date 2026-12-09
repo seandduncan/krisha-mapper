@@ -4,5 +4,10 @@
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "./web"
-  }
+  },
+  // Served at krisha-mapper.seanduncan.dev; the workers.dev address keeps working too.
+  "routes": [
+    { "pattern": "krisha-mapper.seanduncan.dev", "custom_domain": true }
+  ],
+  "workers_dev": true
 }
