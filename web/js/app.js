@@ -3125,4 +3125,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {   /* a computer:
   d.addEventListener('pointermove', e => { if (y0 !== null && e.clientY - y0 > 40 && P && P.sel >= 0) { y0 = null; if (flagMode()) { P.kbOff = true; showKbd(false) } else setSel(-1) } }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) d.addEventListener(ev, () => { y0 = null }, { passive: true });
 }
+/* inside seanduncan.dev's corridor: say when the first screen is up, so the frame can come forward */
+if (window.parent !== window) requestAnimationFrame(() => requestAnimationFrame(() => parent.postMessage({ sd: 'ready' }, 'https://seanduncan.dev')));
+
 })();
